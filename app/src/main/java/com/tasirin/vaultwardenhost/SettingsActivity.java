@@ -4240,16 +4240,32 @@ public class SettingsActivity extends Activity {
             return;
         }
         File out = new File(getFilesDir(), "bin/vaultwarden-" + ServerService.ABI);
-        new File(getFilesDir(), "bin/version.txt").delete();
-        if (out.exists() && out.delete()) {
+        // Audit 3057: keadaan "ada tapi gagal dihapus"
+        // dipisahkan dari "memang tidak ada", dan
+        // version.txt hanya dihapus sesudah binary
+        // sungguh terhapus - dulu cabang else yang sama
+        // mengklaim "tidak ada" untuk keduanya dan
+        // version.txt hilang lebih dulu.
+        boolean binerAda = out.exists();
+        boolean binerTerhapus = binerAda && out.delete();
+        if (binerTerhapus) {
+            new File(getFilesDir(), "bin/version.txt").delete();
+        }
+        if (binerTerhapus) {
             getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
                     .remove(ServerService.KEY_UPDATE_VERSION)
                     .remove(ServerService.KEY_BIN_DL_GAGAL_AT).apply();
             ServerService.binaryVersion = "";
             toast(getString(R.string.biner_dihapus));
             appendUiLog("[app] Binary di-reset; akan diunduh ulang saat Start.");
-        } else {
+        } else if (!binerAda) {
             toast(getString(R.string.biner_tidak_ada));
+        } else {
+            // Audit 3057: binary masih ada - katakan apa
+            // adanya, jangan "tidak ada".
+            toast(getString(R.string.biner_gagal_dihapus));
+            appendUiLog("[app] Reset binary gagal: berkas binary gagal dihapus"
+                    + " (mungkin sedang dipakai) - binary masih ada.");
         }
     }
 

@@ -274,6 +274,7 @@
     <string name="biner_stop_dulu">Hentikan server sebelum mereset binary.</string>
     <string name="biner_dihapus">Binary dihapus. Akan diunduh ulang (versi pilihan) saat Start.</string>
     <string name="biner_tidak_ada">Belum ada binary tersimpan.</string>
+    <string name="biner_gagal_dihapus">Binary gagal dihapus (mungkin sedang dipakai). Berkasnya masih ada.</string>
     <string name="ya">Ya</string>
     <string name="tugas_gagal">Tugas gagal: %1$s</string>
     <string name="reset_biner_pesan">Hapus binary tersimpan. Versi pilihan (atau terbaru bila tak dikunci) akan diunduh otomatis saat Start berikutnya (butuh internet). Lanjutkan?</string>

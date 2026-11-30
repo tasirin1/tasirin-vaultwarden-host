@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Toast reset binary jujur saat penghapusan gagal (Audit 3057)
+
+- Reset binary kini membedakan tiga keadaan: terhapus (toast sukses), memang tidak ada, dan ada tapi gagal dihapus (toast baru `biner_gagal_dihapus` + catatan log) — sebelumnya keadaan terakhir mengklaim "binary tidak ada" padahal berkasnya masih dipakai Start berikutnya. `version.txt` juga hanya dihapus sesudah binary sungguh terhapus, bukan sebelumnya tanpa syarat.
+
 ## [Belum rilis] — Log start yang ditunda izin tak lagi berbunyi "dibatalkan" (Audit 3060)
 
 - Saat Start tertahan dialog izin penyimpanan (API 23–29), log kini menulis "Start ditunda: menunggu izin penyimpanan" di `StoragePerm` maupun `MainActivity` — sebelumnya keduanya menulis "Start dibatalkan" padahal start-nya berjalan detik kemudian sesudah izin diberikan (flag mulai-ulang memang dipasang), menyesatkan diagnosis.
