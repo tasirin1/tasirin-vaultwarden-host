@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Betulkan skenario rentang3096lintas (koreksi Audit 3096)
+
+- Suite `uji-verifikasi`: skenario `rentang3096lintas` sempat memanggil `_sentuh_changelog` yang hanya terdefinisi di paruh `_bagian_awal` — CI merah `NameError` di paruh `_bagian_akhir` (tertutup kegagalan skenario 3112 di run sebelumnya). Panggilan diganti isi helpernya sebaris (tambah baris kosong ke CHANGELOG klon).
+
 ## [Belum rilis] — Betulkan skenario wf3112echo (koreksi Audit 3112)
 
 - Suite `uji-verifikasi`: skenario `wf3112echo` sempat memanggil `racun_workflow` yang hanya terdefinisi di paruh `_bagian_awal` — CI merah `NameError` di paruh `_bagian_akhir`. Skenario ditulis ulang memakai helper level modul (`klon`/`git`/`jalan`/`periksa`) dengan mutasi dan asersi yang sama.

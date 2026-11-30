@@ -8382,7 +8382,9 @@ def _bagian_akhir(tmp):
                            "bekas-hapusan.txt"), "a",
               encoding="utf-8") as f:
         f.write("flushPalsu3096\n")
-    _sentuh_changelog(klon_d)
+    with open(os.path.join(klon_d, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n")
     git(klon_d, "add", "-A")
     git(klon_d, "commit", "-qm", "test: edit + ganti nama 3096")
     rc, out = jalan(klon_d, [sys.executable, GERBANG,
