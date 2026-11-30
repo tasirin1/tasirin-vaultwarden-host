@@ -8269,6 +8269,10 @@ def _bagian_akhir(tmp):
                         '> >(crictl exec --timeout=5 -i abc -- sh; cat >> "$GITHUB_OUTPUT")',
                         'crictl --timeout=5 tak menyembunyikan -i: gerbang gagal (Audit 3102)', False)
 
+    skenario_substitusi(tmp, 'sub3103',
+                        '> >(helm install mychart --set-file mykey=-; cat >> "$GITHUB_OUTPUT")',
+                        'helm --set-file key=- membaca stdin: gerbang gagal (Audit 3103)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

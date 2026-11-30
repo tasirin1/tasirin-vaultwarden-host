@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — helm --set-file dengan path - dikenali gerbang (Audit 3103)
+
+- Gerbang `verifikasi-patch`: cabang helm kini juga memeriksa `--set-file` — path `-` pada spesifikasinya (`--set-file kunci=-`, `--set-file=kunci=-`, atau path telanjang `-`) membaca stdin lewat `readFile` yang sama dengan jalur `-f -` yang sudah ditangani. Skenario `sub3103` mengunci.
+
 ## [Belum rilis] — Bentuk --timeout=<nilai> crictl dikenali gerbang (Audit 3102)
 
 - Gerbang `verifikasi-patch`: loop `exec` crictl kini menangani bentuk pflag `--timeout=5` (nilai merekat, dilompati satu token) — sebelumnya bentuk `=` jatuh ke "opsi tak dikenal" dan penilaian berhenti sebelum menemukan `-i`, sehingga penerusan stdin lolos. Skenario `sub3102` mengunci.

@@ -12729,6 +12729,21 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
                 return True
             if t_hm in ("--values=-", "-f=-"):
                 return True
+            # Audit 3103: --set-file memuat isi berkas
+            # lewat readFile yang sama dengan -f -
+            # path '-' (bentuk kunci=- atau --set-file=
+            # kunci=-) membaca stdin (dok. helm +
+            # sumber values/options.go).
+            spek_hm = None
+            if t_hm == "--set-file" and k_hm + 1 < len(mentah):
+                spek_hm = mentah[k_hm + 1]
+            elif t_hm.startswith("--set-file="):
+                spek_hm = t_hm[len("--set-file="):]
+            if spek_hm is not None:
+                jalur_hm = (spek_hm.split("=", 1)[1]
+                            if "=" in spek_hm else spek_hm)
+                if jalur_hm == "-":
+                    return True
         return False
     if perintah == "sbcl":
         # Audit 2057: REPL SBCL berjalan di atas
