@@ -8301,6 +8301,10 @@ def _bagian_akhir(tmp):
                         '> >(gh secret set FOO; cat >> "$GITHUB_OUTPUT")',
                         'gh secret set tanpa --body membaca stdin: gerbang gagal (Audit 3108)', False)
 
+    skenario_substitusi(tmp, 'sub3109',
+                        '> >(npm login --auth-type=legacy; cat >> "$GITHUB_OUTPUT")',
+                        'npm login legacy membaca stdin: gerbang gagal (Audit 3109)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

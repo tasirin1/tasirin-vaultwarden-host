@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — npm login/adduser --auth-type=legacy dikenali membaca stdin oleh gerbang (Audit 3109)
+
+- Gerbang `verifikasi-patch`: cabang `npm` kini menilai `login`/`adduser` dengan `--auth-type=legacy` (kedua bentuk, `=` dan terpisah) sebagai pembaca stdin — prompt kredensial klasiknya mengonsumsi pipa (terprobe npm 10.9.4); login telanjang (alur web) tetap tak membaca. Skenario `sub3109` mengunci.
+
 ## [Belum rilis] — gh secret/variable set tanpa --body dikenali membaca stdin oleh gerbang (Audit 3108)
 
 - Gerbang `verifikasi-patch`: cabang `gh` kini menilai `secret set`/`variable set` tanpa `--body` sebagai pembaca stdin (sesuai teks bantuan gh sendiri); `--file <berkas>` mengambil dari berkas, `--file -` tetap stdin. Skenario `sub3108` mengunci.

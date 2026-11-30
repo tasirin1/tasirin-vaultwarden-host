@@ -18464,6 +18464,19 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
                          "--init-module", "--tmp", "--shell",
                          "--node-options", "--ca", "--cert",
                          "--key"})
+        # Audit 3109: login/adduser --auth-type=legacy
+        # memakai prompt klasik Username/Password yang
+        # mengonsumsi stdin (terprobe npm 10.9.4);
+        # login telanjang = alur web, tak membaca.
+        if ops_npm and ops_npm[0] in ("login", "adduser"):
+            for k_np, t_np in enumerate(mentah):
+                if t_np == "--auth-type=legacy":
+                    return True
+                if (t_np == "--auth-type"
+                        and k_np + 1 < len(mentah)
+                        and mentah[k_np + 1] == "legacy"):
+                    return True
+            return False
         if not ops_npm or ops_npm[0] != "init":
             return False
         return "-y" not in mentah and "--yes" not in mentah
