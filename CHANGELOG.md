@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Bendera zip -@ digit/huruf besar ikut dikenali gerbang (Audit 3099)
+
+- Gerbang `verifikasi-patch`: pola bendera zip pembaca daftar stdin dilebarkan dari `-[a-z]*@` menjadi `-[A-Za-z0-9]*@` — bentuk terprobe `-9@`, `-0@`, `-1@`, `-X@`, `-D@` kini tertangkap; `-R@` dikecualikan karena terprobe tidak membaca stdin. Skenario `sub3099` mengunci.
+
 ## [Belum rilis] — Opsi bernilai 10 perintah dilengkapi di penilaian operand gerbang (Audit 3098)
 
 - Gerbang `verifikasi-patch`: nilai opsi tak dikenal dulu terhitung operand oleh `_operand_sesudah_opsi` sehingga posisi sub-perintah/operand penentu bergeser dan perintah pembaca stdin lolos. Himpunan bernilai dilengkapi per cabang sesuai dokumentasi perintahnya: gcloud `--format`, skopeo `--override-os` + `--format`, rclone `--log-level` + `--bwlimit`, restic `--password-command` + `--cacert`, borg `--remote-path` + `--lock-wait`, ipfs `--input-codec` + `--chunker`, pandoc `--filter` + `--bibliography`, groff `-F` + `-w`, units `-o`/`--output-format`; cabang gst-launch kini juga mengenali `filesrc location=` fd-0 sebagai pembaca stdin. Skenario `sub3098`–`sub3098d` mengunci perwakilan rclone/borg/pandoc/gst.

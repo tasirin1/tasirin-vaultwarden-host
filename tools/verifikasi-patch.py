@@ -8158,7 +8158,13 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
                  if not t.startswith("-") or t == "-"]
         if len(polos) >= 2 and "-" in polos[1:]:
             return True
-        if not any(t == "-@" or re.fullmatch(r"-[a-z]*@", t)
+        # Audit 3099: bendera digit/huruf besar sebelum
+        # @ (-9@/-0@/-X@/-D@) juga membaca daftar dari
+        # stdin (terprobe biner); regex lama hanya
+        # huruf kecil. -R@ dikecualikan: terprobe TIDAK
+        # membaca stdin (rc=16 pola tak berlaku).
+        if not any(t == "-@" or (re.fullmatch(r"-[A-Za-z0-9]*@", t)
+                                 and t != "-R@")
                    for t in mentah):
             return False
         # Audit 1130: arsip "-" (ditulis ke stdout) adalah operand
