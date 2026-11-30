@@ -21280,10 +21280,16 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     # 1775; make/date/sysctl/nft/file 1279; gm;
     # keluarga skrip awk 1099) - mereka menilai token
     # asli, sebagian ditambal di cabangnya sendiri.
+    # Audit 3093 (koreksi CI): dd 1041, wayland-scanner
+    # 1332, dan skopeo 1938 juga sudah menangani fd-0
+    # sendiri dan '-' di slotnya harfiah - normalisasi
+    # membalik vonis terprobe mereka, jadi ketiganya
+    # ikut dikecualikan.
     if perintah not in ("openssl", "cpio", "hexdump", "hd",
                         "xxd", "make", "date", "sysctl", "nft",
                         "file", "gm", "awk", "mawk", "nawk",
-                        "gawk"):
+                        "gawk", "dd", "wayland-scanner",
+                        "skopeo"):
         toks = _normalisasi_fd0(toks)
     if perintah not in _PEMBACA_STDIN:
         # Audit 1039/1040: perintah yang menguras hanya pada
