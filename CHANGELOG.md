@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Push AGENTS.md kini memicu gerbang cek-wajib (Audit 3050)
+
+- `AGENTS.md` ditambahkan ke daftar path push `cek-wajib.yml` dan daftar saringannya (keduanya dijaga tetap sama persis oleh gerbang) — sebelumnya push langsung yang hanya mengubah AGENTS.md hanya memicu Gitleaks, jadi pemeriksaan acuan AGENTS (nama metode yang disebut aturan harus benar-benar ada di kode) tidak pernah berjalan untuk berkas yang justru memeriksanya.
+
 ## [Belum rilis] — Langkah wajib build-binary ikut dijaga gerbang (Audit 3049)
 
 - Peta langkah wajib workflow di `verifikasi-patch.py` kini memuat `build-binary.yml` (verifikasi patch + cek cepat) — sebelumnya hanya build-apk dan cek-wajib yang dijaga, padahal job verifikasi build-binary adalah satu-satunya gerbang untuk push yang hanya menyentuh shim, build-binary, atau resolve-vw; langkahnya bisa hilang tanpa ada gerbang yang menyala. Skenario racun suite baru membuktikannya.

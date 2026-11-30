@@ -67,6 +67,13 @@ on:
       - 'README.md'
       - 'README.id.md'
       - 'README.ru.md'
+      # Audit 3050: AGENTS.md ditambahkan -
+      # cek acuan AGENTS (nama metode yang
+      # dirujuk aturan repo harus ada di kode)
+      # tak pernah jalan untuk push yang justru
+      # mengedit AGENTS.md, karena tak ada
+      # workflow yang terpicu oleh berkas itu.
+      - 'AGENTS.md'
 
 permissions:
   contents: read
@@ -109,7 +116,7 @@ jobs:
             if [ -n "$BERKAS" ]; then
               while IFS= read -r b; do
                 case "$b" in
-                  .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md) ;;
+                  .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md) ;;
                   *) LANJUT=false ;;
                 esac
               done <<EOF
