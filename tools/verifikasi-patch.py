@@ -23586,7 +23586,15 @@ def segmen_redirect_output(segmen):
                             hasil = True
                             break
                         if _menguras_stdin(efektif):
-                            break
+                            # Audit 3077: penguras pertama tidak
+                            # mematikan penilaian - segmen
+                            # penulis non-penguras sesudahnya
+                            # (echo harfiah) tetap menulis
+                            # output. Tandai stdin habis lalu
+                            # lanjut, seperti cabang lingkar
+                            # baca (badan_kuras).
+                            stdin_habis = True
+                            continue
                 else:
                     hasil = False
                 # Target sudah dikonsumsi lompatan ini — keadaan

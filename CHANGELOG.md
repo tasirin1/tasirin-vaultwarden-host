@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — gerbang workflow tak lagi menolak substitusi penguras-lalu-penulis (Audit 3077)
+
+- Penilaian substitusi proses di `verifikasi-patch.py` berhenti di segmen penguras pertama (`cat`/`tee`), sehingga pola sah `> >(cat; echo ... >> $GITHUB_OUTPUT)` — yang outputnya benar-benar ditulis segmen echo sesudahnya — digagalkan gerbang. Segmen penguras kini menandai stdin habis dan penilaian lanjut ke segmen berikutnya, sama seperti cabang lingkar baca; pola dua penguras tanpa penulis tetap gagal. Tiga skenario suite baru menguncinya.
+
 ## [Belum rilis] — lantai versi binary kini ditegakkan juga saat Start menerima cache (Audit 3076)
 
 - Lantai versi minimum binary (Audit 3058, 1.33.0) sebelumnya hanya menolak pin rendah saat pin disimpan dan saat unduhan; langkah penerimaan cache/manual/darurat di `ensureBinary` tidak berkonsultasi ke lantai sama sekali, jadi pin 1.32.0 warisan dari sebelum ada lantai tetap menjalankan binary rentan setiap Start. Pin tersimpan kini disaring di satu titik baca yang dipakai kelima situs terima: pin di bawah lantai diperlakukan sebagai tanpa pin, dan alur lanjut ke unduhan versi aman.

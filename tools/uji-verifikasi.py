@@ -8064,6 +8064,18 @@ def _bagian_akhir(tmp):
                         '> >(kubectl logs -f pod; cat >> "$GITHUB_OUTPUT")',
                         'kubectl logs -f adalah follow, bukan filename: gerbang lolos (Audit 3064)', True)
 
+    skenario_substitusi(tmp, 'sub3077',
+                        '> >(cat; echo "tag_mentah=$TAG" >> "$GITHUB_OUTPUT")',
+                        'penguras lalu echo penulis: gerbang lolos (Audit 3077)', True)
+
+    skenario_substitusi(tmp, 'sub3077b',
+                        '> >(tee /tmp/log3077.txt; echo "tag_mentah=$TAG" >> "$GITHUB_OUTPUT")',
+                        'tee lalu echo penulis: gerbang lolos (Audit 3077)', True)
+
+    skenario_substitusi(tmp, 'sub3077c',
+                        '> >(cat; cat >> "$GITHUB_OUTPUT")',
+                        'dua penguras tanpa penulis: gerbang gagal (Audit 3077)', False)
+
     skenario_substitusi(tmp, 'sub3065',
                         '> >(7z x -si -ttar -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si -ttar menguras stdin sampai EOF: gerbang gagal (Audit 3065)', False)
