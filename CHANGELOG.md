@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Nama tes flushGagal diluruskan (Audit 3094)
+
+- Kelas #3068/#3084: `flushGagalTulisMempertahankanBuffer` berbohong untuk paruh pertamanya — saat pindah folder, buffer sisa flush gagal justru DIBUANG (Audit 2604); yang dipertahankan hanya kasus berkas sama (Audit 2564). Nama diganti `flushGagalTulis_pindahFolderBuang_berkasSamaPertahankan` agar mencakup kedua paruh; asersi tak berubah, nama lama dicatat di `tools/bekas-hapusan.txt`.
+
 ## [Belum rilis] — Jalur fd-0 (/dev/stdin & keluarga) disamakan dengan stdin secara generik (Audit 3093)
 
 - Pola sistemik ditutup di satu titik: `/dev/stdin`, `/dev/fd/0`, `/proc/self/fd/0` sebagai operand/nilai berkas luput di semua cabang yang hanya memeriksa `"-"` (40 bentuk terprobe lolos di putaran 22). Kini token dinormalisasi di titik dispatch `_menguras_stdin` (token utuh, nilai sesudah `@`/`=`/`:`, dan nilai menempel bendera huruf) sebelum cabang menilai. Keluarga yang semantik fd-vs-dash-nya sudah terprobe BERBEDA dikecualikan dan menilai token asli (openssl, make/date/sysctl/nft/file, gm, awk) — dua di antaranya ditambal di cabangnya sendiri: cpio (nilai `-F` jalur fd-0 = stdin, beda dari `-` harfiah Audit 1780) serta operand hexdump/xxd. Skenario `sub3093`/`sub3093b`/`sub3093c` mengunci bentuk tar/kubectl/curl. Koreksi sesudah CI pertama: `dd` (Audit 1041), `wayland-scanner` (1332), dan `skopeo` (1938) ternyata juga sudah menangani fd-0 sendiri dengan `-` harfiah di slotnya — normalisasi membalik vonis terprobe mereka (3 skenario suite menyimpang), jadi ketiganya ditambahkan ke daftar pengecualian.

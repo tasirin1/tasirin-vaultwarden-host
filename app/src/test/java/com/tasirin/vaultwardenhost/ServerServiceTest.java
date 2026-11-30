@@ -1299,7 +1299,7 @@ public class ServerServiceTest {
     }
 
     @Test
-    public void flushGagalTulisMempertahankanBuffer() throws Exception {
+    public void flushGagalTulis_pindahFolderBuang_berkasSamaPertahankan() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwlogfail").toFile();
         java.io.File penghalang = new java.io.File(dir, "penghalang");
         java.nio.file.Files.write(penghalang.toPath(),
