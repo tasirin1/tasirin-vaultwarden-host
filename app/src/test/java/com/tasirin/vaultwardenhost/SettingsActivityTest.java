@@ -12,6 +12,26 @@ public class SettingsActivityTest {
 
 
     @Test
+    public void berkasMulaiZip_hanyaMagicPk() throws Exception {
+        // Audit 3075: intip magic zip untuk potret TLS
+        // sebelum hapusWalShm.
+        java.io.File zip = java.io.File.createTempFile("vwzip3075", ".bin");
+        java.io.FileOutputStream out = new java.io.FileOutputStream(zip);
+        out.write(new byte[]{'P', 'K', 3, 4});
+        out.close();
+        assertTrue(SettingsActivity.berkasMulaiZip(zip));
+        java.io.File teks = java.io.File.createTempFile("vwteks3075", ".bin");
+        out = new java.io.FileOutputStream(teks);
+        out.write(new byte[]{'S', 'Q', 'L'});
+        out.close();
+        assertFalse(SettingsActivity.berkasMulaiZip(teks));
+        assertFalse(SettingsActivity.berkasMulaiZip(
+                new java.io.File(teks.getParent(), "tak-ada-3075.bin")));
+        zip.delete();
+        teks.delete();
+    }
+
+    @Test
     public void barisIzinExactAlarmHanyaSaatPerlu() {
         // Audit 2846: baris satu-ketuk hanya tampil di
         // Android 12+ saat izin exact alarm belum ada.

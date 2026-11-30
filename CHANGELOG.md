@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — restore dari pemilih berkas kini memotret TLS sebelum menghapus WAL (Audit 3075)
+
+- Perbaikan Audit 3044 (potret TLS sebelum hapus WAL) ternyata hanya diterapkan di jalur restore bot; jalur pemilih berkas masih menghapus WAL dulu baru memotret TLS di cabang zip, jadi potret yang gagal membatalkan restore tanpa rollback dan transaksi terbaru tertinggal hanya di pre-backup. Jalur pemilih kini mengintip magic zip dan memotret TLS (dengan cek gagal yang sama) sebelum WAL disentuh.
+
 ## [Belum rilis] — logout bot kini commit() dan dilaporkan jujur (Audit 3074)
 
 - Penghapusan sesi login bot dulu memakai `apply()` yang asinkron: bila proses aplikasi mati sebelum tulisannya sempat ke disk, sesi 7 hari diam-diam bertahan padahal bot sudah membalas "Sudah logout". Kini memakai `commit()` sinkron seperti penyimpanan login (Audit 2961), dan bila penyimpanan gagal bot membalas jujur bahwa logout gagal tersimpan, bukan sukses palsu.

@@ -2419,6 +2419,18 @@ public class SettingsActivity extends Activity {
         return tujuan;
     }
 
+    // Audit 3075: intip dua byte pertama berkas restore -
+    // true bila magic zip (PK), sama seperti deteksi
+    // isZip di restoreDatabaseIsi. Gagal baca = false;
+    // deteksi utama di hilir yang memutuskan.
+    static boolean berkasMulaiZip(java.io.File berkas) {
+        try (java.io.InputStream in = new java.io.FileInputStream(berkas)) {
+            return in.read() == 'P' && in.read() == 'K';
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private void restoreDatabaseIsi(File berkas, String dataDirMentah) {
         String dataDir = dataDirMentah == null ? "" : dataDirMentah.trim();
         if (TextUtils.isEmpty(dataDir)) {
@@ -2526,6 +2538,24 @@ public class SettingsActivity extends Activity {
                 }
                 TgBackup.cleanupOldBackups(backupDir, preBackup);
 
+                // Audit 3075: cermin Audit 3044 di jalur bot -
+                // potret TLS diambil SEBELUM hapusWalShm.
+                // Dulu potret baru diambil di cabang zip
+                // sesudah WAL terhapus; potret null di sana
+                // membatalkan restore tanpa rollback,
+                // menyisakan transaksi ter-commit hanya di
+                // pre-backup. Intip magic zip di sini agar
+                // batalnya terjadi sebelum WAL disentuh.
+                if (berkasMulaiZip(berkas)) {
+                    tlsAsal = TgBackup.potretTls(new File(dataDir, "tls"));
+                    if (tlsAsal == null) {
+                        toast(getString(R.string.restore_tls_potret_gagal));
+                        appendUiLog("[app] Restore dibatalkan: potret TLS"
+                                + " lama gagal dibaca.");
+                        return;
+                    }
+                }
+
                 TgBackup.hapusWalShm(new File(dataDir));
             }
 
@@ -2549,7 +2579,12 @@ public class SettingsActivity extends Activity {
                     in.unread(magic, 0, n);
 
                     File dataFolder = new File(dataDir);
-                    tlsAsal = TgBackup.potretTls(new File(dataFolder, "tls"));
+                    // Audit 3075: potret biasanya sudah
+                    // diambil sebelum hapusWalShm; baris ini
+                    // jaring pengaman bila intip awal gagal.
+                    if (tlsAsal == null) {
+                        tlsAsal = TgBackup.potretTls(new File(dataFolder, "tls"));
+                    }
                     if (tlsAsal == null) {
                         toast(getString(R.string.restore_tls_potret_gagal));
                         appendUiLog("[app] Restore dibatalkan: potret TLS"
