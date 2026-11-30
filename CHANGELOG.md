@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Salinan web-vault .bak tak lagi dimusnahkan saat pemulihan gagal (Audit 3054)
+
+- `cleanupTempFiles` kini mempertahankan `web-vault.bak` bila rename pemulihannya gagal (dan mencatatnya di log), bukan menghapusnya — sebelumnya satu kegagalan hapus pada folder rusak membuat rename pasti gagal dan salinan web-vault baik terakhir ikut dimusnahkan, memaksa unduh ulang ±35 MB.
+
 ## [Belum rilis] — Masa soak auto-update kebal lompatan jam STB (Audit 3041)
 
 - Keputusan soak 48 jam (Audit 2792) tidak lagi memakai jam dinding mentah: AutoUpdate menyimpan jangkar (jam dinding + elapsedRealtime) yang konsisten dan menaksir jam kini secara monotonik — jam STB yang melompat ke masa depan tidak lagi melewati soak diam-diam, dan jam yang mundur menunda update (fail-closed), bukan sebaliknya. Taksirannya predikat murni teruji JVM.

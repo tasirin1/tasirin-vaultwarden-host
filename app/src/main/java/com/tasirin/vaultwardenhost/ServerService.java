@@ -4440,7 +4440,14 @@ public class ServerService extends Service {
                 if (!aktifSehat) {
                     Updater.deleteRecursive(target);
                     if (!bak.renameTo(target)) {
-                        Updater.deleteRecursive(bak);
+                        // Audit 3054: rename gagal - .bak
+                        // adalah salinan baik terakhir,
+                        // JANGAN dihapus. Biarkan di
+                        // tempatnya agar Start berikutnya
+                        // mencoba memulihkan lagi.
+                        catatLog("[app] Pemulihan web-vault dari .bak"
+                                + " gagal (rename) - salinan .bak"
+                                + " dipertahankan.");
                     }
                 } else {
                     Updater.deleteRecursive(bak);
