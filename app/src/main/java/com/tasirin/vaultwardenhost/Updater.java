@@ -2972,9 +2972,33 @@ public final class Updater {
 
             synchronized (KUNCI_WEBVAULT) {
                 File bakDir = new File(dataFolder, "web-vault.bak");
-                deleteRecursive(bakDir);
+                // Audit 3071: .bak yang sudah ada adalah jaring
+                // pengaman pemulihan Start (Audit 3054) - jangan
+                // dihapus di muka, karena deleteRecursive bisa
+                // gagal sebagian dan merusaknya. Sisihkan dulu
+                // ke .bak.lama; dibuang hanya sesudah swap baru
+                // terpasang, dikembalikan di jalur batal.
+                File bakLama = new File(dataFolder, "web-vault.bak.lama");
+                if (bakLama.exists() && !bakDir.exists()) {
+                    bakLama.renameTo(bakDir);
+                }
+                deleteRecursive(bakLama);
+                boolean bakDisisihkan = false;
+                if (bakDir.exists()) {
+                    bakDisisihkan = bakDir.renameTo(bakLama);
+                    if (!bakDisisihkan) {
+                        lepasStagingAktif(newDir);
+                        deleteRecursive(newDir);
+                        throw new IOException("Gagal menyisihkan cadangan"
+                                + " web vault lama - versi lama"
+                                + " dipertahankan.");
+                    }
+                }
                 boolean adaLama = targetDir.exists();
                 if (adaLama && !targetDir.renameTo(bakDir)) {
+                    if (bakDisisihkan) {
+                        bakLama.renameTo(bakDir);
+                    }
 
                     lepasStagingAktif(newDir);
                     deleteRecursive(newDir);
@@ -2985,6 +3009,11 @@ public final class Updater {
                     lepasStagingAktif(newDir);
                     deleteRecursive(newDir);
                     boolean pulih = !adaLama || bakDir.renameTo(targetDir);
+                    if (bakDisisihkan && !bakDir.exists()) {
+                        bakLama.renameTo(bakDir);
+                    } else if (bakDisisihkan) {
+                        deleteRecursive(bakLama);
+                    }
                     if (pulih) {
                         TlsCert.fsyncDirektori(dataFolder);
                         throw new IOException("Gagal memasang web vault baru"
@@ -2997,6 +3026,7 @@ public final class Updater {
                             + " pemulihan berjalan.");
                 }
                 deleteRecursive(bakDir);
+                deleteRecursive(bakLama);
                 terpasang = true;
                 TlsCert.fsyncDirektori(dataFolder);
                 lepasStagingAktif(newDir);

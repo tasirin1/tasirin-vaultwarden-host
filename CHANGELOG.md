@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — swap update web-vault tak lagi menghapus .bak di muka (Audit 3071)
+
+- Swap update web-vault dulu menghapus `web-vault.bak` tanpa syarat sebelum memasang versi baru — padahal `.bak` itu jaring pengaman pemulihan Start (Audit 3054), dan penghapusan yang gagal sebagian bisa merusaknya. Kini `.bak` disisihkan dulu ke `web-vault.bak.lama`, dikembalikan pada setiap jalur batal, dan hanya dibuang sesudah versi baru terbukti terpasang; bila penyisihan gagal, update dibatalkan daripada jaring pengaman dihancurkan.
+
 ## [Belum rilis] — contoh versi 1.32.0 di pesan bot & dialog diganti 1.33.0 (Audit 3070)
 
 - Pesan bantuan dan pesan penolakan bot (`/update`, `/webvault`) serta dialog versi manual di Pengaturan masih memberi contoh `1.32.0` — versi yang sejak perbaikan lantai #3058 justru ditolak (di bawah lantai aman 1.33.0), jadi pengguna yang mengikuti contoh ditolak berputar-putar. Semua contoh versi yang menghadap pengguna diganti ke `1.33.0`. Komentar sejarah CVE yang menyebut 1.32.0 sebagai versi rentan memang benar dan tidak diubah.
