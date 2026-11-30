@@ -8035,6 +8035,10 @@ def _bagian_akhir(tmp):
                         '> >(kubectl exec -i pod -- perintah; cat >> "$GITHUB_OUTPUT")',
                         'kubectl exec -i meneruskan stdin: gerbang gagal (Audit 1897)', False)
 
+    skenario_substitusi(tmp, 'sub3063',
+                        '> >(mail; cat >> "$GITHUB_OUTPUT")',
+                        'mail telanjang mode Receive membaca perintah dari stdin: gerbang gagal (Audit 3063)', False)
+
     skenario_substitusi(tmp, 'sub1027',
                         '> >(docker exec -i kontainer perintah; cat >> "$GITHUB_OUTPUT")',
                         'docker exec -i meneruskan stdin: gerbang gagal (Audit 1898)', False)

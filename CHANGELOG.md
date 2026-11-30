@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — mail telanjang dinilai menguras stdin oleh gerbang (Audit 3063)
+
+- Penilai penguras stdin di `verifikasi-patch.py` kini menilai `mail`/`mailx`/`s-nail` tanpa operand alamat (dan tanpa `-f`/`-t`) sebagai penguras: mode Receive interaktif mailx membaca perintah dari stdin, jadi produsen sesudahnya dalam substitusi proses memang kehabisan masukan. Sebelumnya lolos sebagai false negative Audit 931. Skenario suite baru menguncinya.
+
 ## [Belum rilis] — Gerbang tak lagi crash pada perintah qsv/xsv telanjang (Audit 3062)
 
 - Penilai penguras stdin di `verifikasi-patch.py` kini menjaga daftar operand kosong pada cabang qsv/xsv — sebelumnya satu baris `> >(qsv)` di workflow membuat gerbang crash dengan IndexError (tanpa vonis apa pun) untuk semua push sampai di-revert. Perintah telanjang kini dinilai normal (tidak menguras) dan gerbang memberi vonis bersih; skenario suite baru menguncinya.

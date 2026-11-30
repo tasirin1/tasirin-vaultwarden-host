@@ -12151,7 +12151,14 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
                          "-S", "-A", "-m", "-T"})
         if "\x00gantung" in ops_mx:
             return False
-        return len(ops_mx) >= 1
+        if len(ops_mx) >= 1:
+            return True
+        # Audit 3063: tanpa operand alamat dan tanpa
+        # -f/-t, mailx masuk mode Receive interaktif -
+        # perintah dibaca dari stdin (POSIX mailx:
+        # command mode), sejajar perlakuan gerbang ke
+        # perintah interaktif pembaca stdin lain.
+        return True
     if perintah == "R":
         # Audit 1980: R CMD menjalankan sub-perintah
         # perkakas (BATCH membaca berkas), bukan R
