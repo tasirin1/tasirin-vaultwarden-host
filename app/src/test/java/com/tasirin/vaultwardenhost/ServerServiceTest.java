@@ -752,14 +752,27 @@ public class ServerServiceTest {
     public void cacheSesuaiPin_hormatiKuncian() {
         assertTrue(ServerService.cacheSesuaiPin("", "vaultwarden 1.37.3"));
         assertTrue(ServerService.cacheSesuaiPin(null, "vaultwarden 1.37.3"));
-        assertTrue(ServerService.cacheSesuaiPin("1.32.0", "vaultwarden 1.32.0"));
-        assertTrue(ServerService.cacheSesuaiPin("1.32", "vaultwarden 1.32.0"));
-        assertFalse(ServerService.cacheSesuaiPin("1.32.0", "vaultwarden 1.37.3"));
-        assertFalse(ServerService.cacheSesuaiPin("1.32.0", "tanpa-versi"));
-        assertFalse(ServerService.cacheSesuaiPin("1.32.0", null));
+        assertTrue(ServerService.cacheSesuaiPin("1.37.3", "vaultwarden 1.37.3"));
+        assertTrue(ServerService.cacheSesuaiPin("1.37", "vaultwarden 1.37.0"));
+        assertFalse(ServerService.cacheSesuaiPin("1.37.3", "vaultwarden 1.37.4"));
+        assertFalse(ServerService.cacheSesuaiPin("1.37.3", "tanpa-versi"));
+        assertFalse(ServerService.cacheSesuaiPin("1.37.3", null));
         assertFalse(ServerService.cacheSesuaiPin("1.37.3-beta", "vaultwarden 1.37.3"));
         assertFalse(ServerService.cacheSesuaiPin("1.37.3", "vaultwarden 1.37.3-beta"));
         assertTrue(ServerService.cacheSesuaiPin("1.37.3-beta", "vaultwarden 1.37.3-beta"));
+    }
+
+    @Test
+    public void cacheSesuaiPin_tolakVersiBawahLantai() {
+        // Audit 3076 (perbaikan ulang): versi terdeteksi
+        // di bawah lantai 1.33.0 ditolak walau pin kosong
+        // - inilah lubang perbaikan pertama (pin legasi
+        // disaring jadi kosong lalu cache 1.32.0 lolos).
+        assertFalse(ServerService.cacheSesuaiPin("", "vaultwarden 1.32.0"));
+        assertFalse(ServerService.cacheSesuaiPin(null, "vaultwarden 1.32.0"));
+        assertFalse(ServerService.cacheSesuaiPin("1.32.0", "vaultwarden 1.32.0"));
+        assertTrue(ServerService.cacheSesuaiPin("", "vaultwarden 1.33.0"));
+        assertTrue(ServerService.cacheSesuaiPin("1.33.0", "vaultwarden 1.33.0"));
     }
 
     @Test

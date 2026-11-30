@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Perbaikan ulang #3076: lantai versi kini dicek ke versi terdeteksi
+
+- Perbaikan pertama #3076 tidak bekerja (terbukti di verifikasi putaran 21 Dev dan dikonfirmasi langsung): pin legasi di bawah lantai disaring menjadi kosong, tetapi `cacheSesuaiPin` menganggap pin kosong sebagai lolos, jadi cache 1.32.0 tetap diterima di kelima situs Start. Kini `cacheSesuaiPin` menolak versi TERDETEKSI di bawah lantai 1.33.0 apa pun pinnya; tes lama yang mengunci perilaku lama diperbarui dan tes baru `cacheSesuaiPin_tolakVersiBawahLantai` mengunci lubang persisnya (pin kosong + terdeteksi 1.32.0 = ditolak).
+
 ## [Belum rilis] — PabrikTls12 kini gagal tertutup bila pemasangan TLS gagal (Audit 3047)
 
 - Dugaan fail-open ditutup secara defensif atas keputusan pemilik: dulu, bila `setEnabledProtocols`/`setEnabledCipherSuites` melempar dan cadangan ikut gagal, `nyalakan()` hanya mencatat log lalu koneksi berjalan dengan bawaan platform (TLS lama + cipher lemah) karena gerbang akhir hanya memeriksa array hasil hitungan. Kini yang berhasil dipasang dilacak, keadaan soket dibaca balik dan dibandingkan sebagai himpunan — tak sesuai (termasuk gagal total) berarti koneksi digagalkan dengan `IOException`, bukan dilanjutkan diam-diam.

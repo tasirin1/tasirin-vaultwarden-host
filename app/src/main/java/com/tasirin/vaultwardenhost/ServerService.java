@@ -311,12 +311,12 @@ public class ServerService extends Service {
         }
     }
 
-    // Audit 3076: lantai versi (Audit 3058) ditegakkan
-    // juga di penerimaan - pin tersimpan di bawah lantai
-    // (legasi pra-lantai) diperlakukan sebagai tanpa pin.
-    // Kelima situs terima di ensureBinary membaca pin
-    // lewat pinBinaryTersimpan, jadi penyaringan di sini
-    // menutup semuanya sekaligus.
+    // Audit 3076: pin tersimpan di bawah lantai
+    // (legasi pra-lantai) dinormalkan jadi tanpa pin di
+    // sini; penegakan lantainya sendiri ada di
+    // cacheSesuaiPin yang memeriksa versi TERDETEKSI
+    // (perbaikan pertama mengira penyaringan pin ini
+    // cukup - ternyata tidak, lihat perbaikan ulang).
     static String pinUntukTerima(String pinMentah) {
         String pin = Updater.normalisasiPinVersi(pinMentah);
         if (pin == null || Updater.pinBinaryDitolak(pin)) {
@@ -329,10 +329,19 @@ public class ServerService extends Service {
             java.util.regex.Pattern.compile("\\d+\\.\\d+\\.\\d+(-[A-Za-z0-9.]+)?");
 
     static boolean cacheSesuaiPin(String pin, String terdeteksi) {
+        // Audit 3076 (perbaikan ulang): lantai versi
+        // dicek ke versi TERDETEKSI - perbaikan pertama
+        // hanya menyaring pin jadi kosong, dan pin
+        // kosong di sini berarti lolos, jadi cache
+        // bawah lantai tetap diterima. Kini versi
+        // terdeteksi di bawah lantai selalu ditolak.
+        String real = Updater.parseBinaryVersion(terdeteksi);
+        if (real != null && Updater.pinBinaryDitolak(real)) {
+            return false;
+        }
         if (pin == null || pin.isEmpty()) {
             return true;
         }
-        String real = Updater.parseBinaryVersion(terdeteksi);
         if (real == null || Updater.bandingVersi(real, pin) != 0) {
             return false;
         }
