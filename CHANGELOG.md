@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Retensi pre-restore menghitung satu set pendamping WAL (Audit 3043)
+
+- Pendamping `-wal`/`-shm` dari pre-backup kini diklasifikasikan sebagai pre-restore (dari nama dasarnya) dan retensinya menghitung set utuh — induk dan pendampingnya bertahan atau terhapus bersama. Sebelumnya pendamping jatuh ke kolam backup rutin sehingga induk dan pendampingnya bisa terhapus terpisah dan transaksi yang belum ter-checkpoint hilang diam-diam saat rollback.
+
 ## [Belum rilis] — Kegagalan kunci enkripsi prefs tak lagi permanen (Audit 3040)
 
 - `TgBackup.kunciEnkripsi` tidak lagi mengunci kegagalan KeyStore apa pun sebagai permanen sampai proses mati: kegagalan sementara (mis. KeyStore belum siap sesudah boot) kini hanya dicatat stempel waktunya dan dicoba lagi sesudah jeda 5 menit, sehingga rahasia prefs tidak terus-menerus tersimpan plaintext hanya karena satu kegagalan sesaat. Kegagalan API < 23 tetap permanen sesuai desain. Predikat jedanya teruji JVM.

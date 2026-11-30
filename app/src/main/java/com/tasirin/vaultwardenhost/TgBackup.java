@@ -2906,8 +2906,23 @@ public final class TgBackup {
 
     static final int KEEP_PRE_RESTORE = 2;
 
+    // Audit 3043: nama dasar backup - pendamping
+    // WAL/SHM berbagi nama dasar dengan berkas
+    // induknya.
+    static String namaDasarBackup(String nama) {
+        if (nama != null && (nama.endsWith("-wal") || nama.endsWith("-shm"))) {
+            return nama.substring(0, nama.length() - 4);
+        }
+        return nama;
+    }
+
     static boolean isPreRestore(String nama) {
-        return nama != null && nama.startsWith("db-backup-") && nama.endsWith("-pre.sqlite3");
+        // Audit 3043: pendamping pre-backup berakhiran
+        // -pre.sqlite3-wal/-shm - klasifikasikan dari
+        // nama dasarnya agar ikut kolam pre-restore,
+        // bukan kolam rutin.
+        String dasar = namaDasarBackup(nama);
+        return dasar != null && dasar.startsWith("db-backup-") && dasar.endsWith("-pre.sqlite3");
     }
 
     public static void cleanupOldBackups(File backupDir) {
@@ -2987,8 +3002,21 @@ public final class TgBackup {
         }
         File[] pengaman = pre.toArray(new File[0]);
         Arrays.sort(pengaman, terbaruDulu);
-        for (int i = KEEP_PRE_RESTORE; i < pengaman.length; i++) {
-            pengaman[i].delete();
+        // Audit 3043: retensi pre-restore menghitung
+        // SET (induk + pendamping -wal/-shm), bukan
+        // berkas satuan - pendamping tak boleh terpisah
+        // dari induknya saat penyusutan kolam.
+        java.util.Set<String> setPreTerjaga = new java.util.HashSet<>();
+        for (File f : pengaman) {
+            String dasar = namaDasarBackup(f.getName());
+            if (setPreTerjaga.contains(dasar)) {
+                continue;
+            }
+            if (setPreTerjaga.size() >= KEEP_PRE_RESTORE) {
+                f.delete();
+            } else {
+                setPreTerjaga.add(dasar);
+            }
         }
     }
 

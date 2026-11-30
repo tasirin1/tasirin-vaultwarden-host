@@ -161,6 +161,35 @@ public class TgBackupTest {
                 1000 + TgBackup.JEDA_COBA_KUNCI_MS));
     }
 
+    @Test
+    public void retensiPreRestoreMenghitungSetPendamping() throws Exception {
+        // Audit 3043: pendamping -wal/-shm dari pre-backup
+        // ikut kolam pre-restore sebagai satu set utuh.
+        assertTrue(TgBackup.isPreRestore("db-backup-20260101-000000-001-pre.sqlite3"));
+        assertTrue(TgBackup.isPreRestore("db-backup-20260101-000000-001-pre.sqlite3-wal"));
+        assertTrue(TgBackup.isPreRestore("db-backup-20260101-000000-001-pre.sqlite3-shm"));
+        assertFalse(TgBackup.isPreRestore("db-backup-20260101-000000-001.sqlite3-wal"));
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwpre3043").toFile();
+        String[] setNama = new String[3];
+        for (int i = 0; i < 3; i++) {
+            setNama[i] = "db-backup-2026010" + (i + 1) + "-000000-001-pre.sqlite3";
+            String[] sufiks = {"", "-wal", "-shm"};
+            for (String suf : sufiks) {
+                java.io.File f = new java.io.File(dir, setNama[i] + suf);
+                f.createNewFile();
+                f.setLastModified(100000L + i * 10000L);
+            }
+        }
+        TgBackup.cleanupOldBackups(dir);
+        // Audit 3043: dua set terbaru utuh (6 berkas),
+        // set tertua hilang semua.
+        assertEquals(6, dir.listFiles().length);
+        assertFalse(new java.io.File(dir, setNama[0]).exists());
+        assertFalse(new java.io.File(dir, setNama[0] + "-wal").exists());
+        assertTrue(new java.io.File(dir, setNama[2] + "-wal").exists());
+        assertTrue(new java.io.File(dir, setNama[1] + "-shm").exists());
+    }
+
     public void cleanupPreTakMengusirBackupRutin() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwretensi").toFile();
         for (int i = 0; i < 10; i++) {
