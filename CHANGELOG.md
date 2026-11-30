@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — gh secret/variable set tanpa --body dikenali membaca stdin oleh gerbang (Audit 3108)
+
+- Gerbang `verifikasi-patch`: cabang `gh` kini menilai `secret set`/`variable set` tanpa `--body` sebagai pembaca stdin (sesuai teks bantuan gh sendiri); `--file <berkas>` mengambil dari berkas, `--file -` tetap stdin. Skenario `sub3108` mengunci.
+
 ## [Belum rilis] — apt-key add tanpa nama berkas dikenali membaca stdin oleh gerbang (Audit 3107)
 
 - Gerbang `verifikasi-patch`: cabang `apt-key` kini menilai `add` telanjang (tanpa nama berkas) sebagai pembaca stdin — terprobe biner, gpg mengonsumsi pipa persis seperti `add -`. Skenario `sub3107` mengunci.

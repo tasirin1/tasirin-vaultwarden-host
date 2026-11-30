@@ -18417,6 +18417,31 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
             elif (t2_gh == "-F" and k2_gh + 1 < len(sisa_gh)
                     and "@-" in sisa_gh[k2_gh + 1]):
                 return True
+        # Audit 3108: secret/variable set tanpa
+        # --body membaca nilai dari stdin (teks
+        # bantuan gh sendiri: 'reads from standard
+        # input if not specified'); --file <berkas>
+        # mengambil dari berkas, --file - dari stdin.
+        if (len(sisa_gh) >= 3
+                and sisa_gh[0] in ("secret", "variable")
+                and sisa_gh[1] == "set"):
+            badan_gh = False
+            berkas_gh = None
+            for k3_gh, t3_gh in enumerate(sisa_gh):
+                if t3_gh in ("--body", "-b"):
+                    badan_gh = True
+                elif t3_gh.startswith("--body="):
+                    badan_gh = True
+                elif t3_gh in ("--file", "-f"):
+                    if k3_gh + 1 < len(sisa_gh):
+                        berkas_gh = sisa_gh[k3_gh + 1]
+                elif t3_gh.startswith("--file="):
+                    berkas_gh = t3_gh.split("=", 1)[1]
+            if badan_gh:
+                return False
+            if berkas_gh is not None:
+                return berkas_gh == "-"
+            return True
         return (len(mentah) - k_gh >= 2
                 and mentah[k_gh] == "auth"
                 and mentah[k_gh + 1] == "login"

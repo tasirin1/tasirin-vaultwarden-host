@@ -8297,6 +8297,10 @@ def _bagian_akhir(tmp):
                         '> >(apt-key add; cat >> "$GITHUB_OUTPUT")',
                         'apt-key add telanjang membaca stdin: gerbang gagal (Audit 3107)', False)
 
+    skenario_substitusi(tmp, 'sub3108',
+                        '> >(gh secret set FOO; cat >> "$GITHUB_OUTPUT")',
+                        'gh secret set tanpa --body membaca stdin: gerbang gagal (Audit 3108)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)
