@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rebuild factory TLS 24 jam kini sungguh berjalan (Audit 3059)
+
+- `HttpsCompat.bangunFactory` tidak lagi mengembalikan cache factory tanpa memedulikan kesegarannya — penjaga lamanya membuat pembangunan ulang factory TLS sesudah 24 jam (Audit 2851) tidak pernah terjadi, jadi pencabutan root CA di store sistem tidak berlaku sampai aplikasi di-restart. Cache kini hanya dipakai ulang bila masih segar, sama seperti pemeriksaan di `socketFactory`.
+
 ## [Belum rilis] — Pembersihan clipboard basi juga berjalan dari service (Audit 3052)
 
 - `ServerService.onCreate` kini ikut memanggil pemulihan clipboard basi — sebelumnya hanya tiga activity yang memanggilnya, jadi janji "clipboard dibersihkan 30 detik sesudah menyalin rahasia" batal di STB headless: penjadwalnya Handler dalam memori yang mati bersama proses, dan bila UI tak pernah dibuka lagi, rahasia yang disalin tinggal di clipboard tanpa batas.

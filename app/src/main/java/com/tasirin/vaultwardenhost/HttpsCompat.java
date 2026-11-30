@@ -318,7 +318,14 @@ public final class HttpsCompat {
 
     private static SSLSocketFactory bangunFactory(Context ctx) throws Exception {
         synchronized (HttpsCompat.class) {
-            if (cached != null) {
+            // Audit 3059: cache basi jangan dikembalikan -
+            // socketFactory memanggil metode ini justru
+            // untuk membangun ulang sesudah 24 jam
+            // (Audit 2851); penjaga lama mengembalikan
+            // cache apa pun, membuat cabang bangun-ulang
+            // di bawahnya tak terjangkau.
+            if (cached != null && cacheFactorySegar(cachedPada,
+                    android.os.SystemClock.elapsedRealtime())) {
                 return cached;
             }
             KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
