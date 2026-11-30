@@ -6731,6 +6731,24 @@ def _bagian_awal(tmp):
                 "(Audit 3066)",
                 "tanpa @Test")
 
+    def _pohon3079_anotasi(klon_p):
+        p = os.path.join(klon_p, "app", "src", "test", "java",
+                         "com", "tasirin", "vaultwardenhost",
+                         "LogActivityTest.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "    @Test\n"
+                "    public void samarkanLog_ipv6Tersamar()",
+                "    /* @Test */\n"
+                "    public void samarkanLog_ipv6Tersamar()",
+                1))
+    racun_pohon("pohon3079anotasi", _pohon3079_anotasi,
+                "@Test samaran di komentar blok: gerbang gagal "
+                "(Audit 3079)",
+                "tanpa @Test")
+
     naik2907a = klon(tmp, "naik2907a")
     berkas_main = os.path.join(
         naik2907a, "app", "src", "main", "java", "com",

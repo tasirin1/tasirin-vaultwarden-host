@@ -24901,6 +24901,59 @@ def cek_anotasi_tes(gagal):
                     baris_baris = f.read().splitlines()
             except OSError:
                 continue
+            # Audit 3079: @Test di dalam komentar blok
+            # (/* @Test */) bukan anotasi - lookback
+            # substring dulu menganggapnya sah. Bersihkan
+            # komentar blok dari salinan baris khusus
+            # lookback; baris asli tetap dipakai untuk
+            # pencocokan tanda tangan metode.
+            baris_bersih = []
+            dalam_blok = False
+            for mentah_b in baris_baris:
+                bersih_b = []
+                k_b = 0
+                dalam_string = False
+                dalam_char = False
+                while k_b < len(mentah_b):
+                    c_b = mentah_b[k_b]
+                    if dalam_blok:
+                        if (c_b == "*" and k_b + 1 < len(mentah_b)
+                                and mentah_b[k_b + 1] == "/"):
+                            dalam_blok = False
+                            k_b += 2
+                        else:
+                            k_b += 1
+                        continue
+                    if dalam_string or dalam_char:
+                        bersih_b.append(c_b)
+                        if c_b == "\\":
+                            if k_b + 1 < len(mentah_b):
+                                bersih_b.append(mentah_b[k_b + 1])
+                                k_b += 2
+                            else:
+                                k_b += 1
+                            continue
+                        if dalam_string and c_b == "\"":
+                            dalam_string = False
+                        elif dalam_char and c_b == "'":
+                            dalam_char = False
+                        k_b += 1
+                        continue
+                    if (c_b == "/" and k_b + 1 < len(mentah_b)
+                            and mentah_b[k_b + 1] == "/"):
+                        break
+                    if (c_b == "/" and k_b + 1 < len(mentah_b)
+                            and mentah_b[k_b + 1] == "*"):
+                        dalam_blok = True
+                        k_b += 2
+                        continue
+                    if c_b == "\"":
+                        dalam_string = True
+                    elif c_b == "'":
+                        dalam_char = True
+                    bersih_b.append(c_b)
+                    k_b += 1
+                baris_bersih.append("".join(bersih_b))
             for i, baris in enumerate(baris_baris):
                 m = pola.match(baris)
                 if not m:
@@ -24909,7 +24962,7 @@ def cek_anotasi_tes(gagal):
                 j = i - 1
                 langkah = 0
                 while j >= 0 and langkah < 5:
-                    atas = baris_baris[j].strip()
+                    atas = baris_bersih[j].strip()
                     if atas == "" or atas.startswith("//"):
                         j -= 1
                         langkah += 1

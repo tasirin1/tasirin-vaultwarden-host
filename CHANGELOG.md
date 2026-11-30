@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — gerbang @Test tak lagi tertipu anotasi di komentar blok (Audit 3079)
+
+- Pemeriksa anotasi tes di `verifikasi-patch.py` mencari `@Test` sebagai substring pada baris di atas metode, jadi `/* @Test */` atau `/** @Test */` — yang bukan anotasi sama sekali — dianggap sah dan metode mati lolos dari gerbang Audit 3066. Lookback kini berjalan di atas salinan baris yang komentar bloknya sudah dibersihkan. Skenario suite baru menguncinya.
+
 ## [Belum rilis] — daftar sub-perintah berkas kubectl dilengkapi + bundel bendera diurai (Audit 3078)
 
 - Cabang kubectl di `verifikasi-patch.py` hanya mengenal 10 sub-perintah berkas, padahal `label`, `set`, `expose`, `scale`, `autoscale`, `wait`, dan `debug` juga membaca `-f -` dari stdin (dan `debug` punya `-i`), dan bundel bendera pendek seperti `-Rf -` lolos karena pflag menggabungkan bendera bool dengan bendera bernilai. Daftar dilengkapi, `debug` masuk cabang stdin, dan bundel pendek kini diurai setia pflag (huruf bernilai menelan sisa bundel). Empat skenario suite baru menguncinya.
