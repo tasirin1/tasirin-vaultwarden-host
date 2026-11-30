@@ -149,6 +149,18 @@ public class TgBackupTest {
         assertEquals(10, dir.listFiles().length);
     }
 
+    @Test
+    public void jedaCobaKunciLewat_batasJeda() {
+        // Audit 3040: belum pernah gagal -> boleh coba;
+        // di dalam jeda -> jangan; sesudah jeda -> boleh.
+        assertTrue(TgBackup.jedaCobaKunciLewat(0, 12345));
+        assertFalse(TgBackup.jedaCobaKunciLewat(1000, 1000));
+        assertFalse(TgBackup.jedaCobaKunciLewat(1000,
+                1000 + TgBackup.JEDA_COBA_KUNCI_MS - 1));
+        assertTrue(TgBackup.jedaCobaKunciLewat(1000,
+                1000 + TgBackup.JEDA_COBA_KUNCI_MS));
+    }
+
     public void cleanupPreTakMengusirBackupRutin() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwretensi").toFile();
         for (int i = 0; i < 10; i++) {

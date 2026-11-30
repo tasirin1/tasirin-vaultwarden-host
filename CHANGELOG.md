@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kegagalan kunci enkripsi prefs tak lagi permanen (Audit 3040)
+
+- `TgBackup.kunciEnkripsi` tidak lagi mengunci kegagalan KeyStore apa pun sebagai permanen sampai proses mati: kegagalan sementara (mis. KeyStore belum siap sesudah boot) kini hanya dicatat stempel waktunya dan dicoba lagi sesudah jeda 5 menit, sehingga rahasia prefs tidak terus-menerus tersimpan plaintext hanya karena satu kegagalan sesaat. Kegagalan API < 23 tetap permanen sesuai desain. Predikat jedanya teruji JVM.
+
 ## [Belum rilis] — Lantai versi berlaku juga untuk update web-vault (Audit 3048)
 
 - `updateWebVaultVersi` kini menolak versi di bawah lantai aman 1.33.0 (Audit 2788) dengan pesan jelas — sebelumnya lantai hanya menegakkan jalur binary, sementara web-vault dari Settings (daftar versi maupun ketikan manual) bisa memasang versi berapa pun termasuk yang di bawah lantai; jalur bot sudah tertutup lebih dulu, kini jalur Settings dan otomatis ikut tertutup di titik penegakan yang sama.

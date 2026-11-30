@@ -5613,12 +5613,30 @@ public final class TgBackup {
     private static javax.crypto.SecretKey kunciEnkripsiCache;
     private static boolean kunciEnkripsiGagal;
 
+    // Audit 3040: kegagalan sementara KeyStore (belum
+    // siap sesudah boot, galat sesaat) tak boleh dikunci
+    // permanen sampai proses mati - stempel kegagalan
+    // terakhir (elapsedRealtime) membuka coba lagi
+    // sesudah jeda. kunciEnkripsiGagal kini hanya untuk
+    // API < 23 yang memang permanen.
+    private static long kunciEnkripsiGagalPada;
+    static final long JEDA_COBA_KUNCI_MS = 5L * 60L * 1000L;
+
+    // Audit 3040: jeda coba-lagi kunci enkripsi.
+    static boolean jedaCobaKunciLewat(long gagalPada, long kini) {
+        return gagalPada == 0 || kini - gagalPada >= JEDA_COBA_KUNCI_MS;
+    }
+
     private static javax.crypto.SecretKey kunciEnkripsi() {
-        if (kunciEnkripsiCache != null || kunciEnkripsiGagal) {
+        if (kunciEnkripsiCache != null || kunciEnkripsiGagal
+                || !jedaCobaKunciLewat(kunciEnkripsiGagalPada,
+                        android.os.SystemClock.elapsedRealtime())) {
             return kunciEnkripsiCache;
         }
         synchronized (TgBackup.class) {
-            if (kunciEnkripsiCache != null || kunciEnkripsiGagal) {
+            if (kunciEnkripsiCache != null || kunciEnkripsiGagal
+                    || !jedaCobaKunciLewat(kunciEnkripsiGagalPada,
+                            android.os.SystemClock.elapsedRealtime())) {
                 return kunciEnkripsiCache;
             }
             try {
@@ -5632,6 +5650,7 @@ public final class TgBackup {
                 java.security.Key ada = ks.getKey("vw_rahasia", null);
                 if (ada instanceof javax.crypto.SecretKey) {
                     kunciEnkripsiCache = (javax.crypto.SecretKey) ada;
+                    kunciEnkripsiGagalPada = 0;
                     return kunciEnkripsiCache;
                 }
                 javax.crypto.KeyGenerator kg = javax.crypto.KeyGenerator
@@ -5647,9 +5666,14 @@ public final class TgBackup {
                                 .KeyProperties.ENCRYPTION_PADDING_NONE)
                         .build());
                 kunciEnkripsiCache = kg.generateKey();
+                kunciEnkripsiGagalPada = 0;
                 return kunciEnkripsiCache;
             } catch (Exception e) {
-                kunciEnkripsiGagal = true;
+                // Audit 3040: catat stempel kegagalannya
+                // saja - panggilan berikutnya sesudah jeda
+                // mencoba lagi, bukan plaintext selamanya.
+                kunciEnkripsiGagalPada =
+                        android.os.SystemClock.elapsedRealtime();
                 ServerService.catatLog("[tg] Kunci enkripsi prefs tak"
                         + " tersedia: " + e);
                 return null;
