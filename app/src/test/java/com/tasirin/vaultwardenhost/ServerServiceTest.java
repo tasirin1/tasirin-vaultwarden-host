@@ -735,6 +735,20 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void pinUntukTerima_menolakPinBawahLantai() {
+        // Audit 3076: pin legasi 1.32.0 (di bawah lantai
+        // 1.33.0) diperlakukan sebagai tanpa pin oleh
+        // jalur terima; pin sah lolos apa adanya.
+        assertEquals("", ServerService.pinUntukTerima("1.32.0"));
+        assertEquals("", ServerService.pinUntukTerima("v1.32.0"));
+        assertEquals("1.33.0", ServerService.pinUntukTerima("1.33.0"));
+        assertEquals("1.34.1", ServerService.pinUntukTerima(" 1.34.1 "));
+        assertEquals("", ServerService.pinUntukTerima(""));
+        assertEquals("", ServerService.pinUntukTerima(null));
+        assertEquals("", ServerService.pinUntukTerima("bukan-versi"));
+    }
+
+    @Test
     public void cacheSesuaiPin_hormatiKuncian() {
         assertTrue(ServerService.cacheSesuaiPin("", "vaultwarden 1.37.3"));
         assertTrue(ServerService.cacheSesuaiPin(null, "vaultwarden 1.37.3"));

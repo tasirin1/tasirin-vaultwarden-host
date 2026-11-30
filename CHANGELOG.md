@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — lantai versi binary kini ditegakkan juga saat Start menerima cache (Audit 3076)
+
+- Lantai versi minimum binary (Audit 3058, 1.33.0) sebelumnya hanya menolak pin rendah saat pin disimpan dan saat unduhan; langkah penerimaan cache/manual/darurat di `ensureBinary` tidak berkonsultasi ke lantai sama sekali, jadi pin 1.32.0 warisan dari sebelum ada lantai tetap menjalankan binary rentan setiap Start. Pin tersimpan kini disaring di satu titik baca yang dipakai kelima situs terima: pin di bawah lantai diperlakukan sebagai tanpa pin, dan alur lanjut ke unduhan versi aman.
+
 ## [Belum rilis] — restore dari pemilih berkas kini memotret TLS sebelum menghapus WAL (Audit 3075)
 
 - Perbaikan Audit 3044 (potret TLS sebelum hapus WAL) ternyata hanya diterapkan di jalur restore bot; jalur pemilih berkas masih menghapus WAL dulu baru memotret TLS di cabang zip, jadi potret yang gagal membatalkan restore tanpa rollback dan transaksi terbaru tertinggal hanya di pre-backup. Jalur pemilih kini mengintip magic zip dan memotret TLS (dengan cek gagal yang sama) sebelum WAL disentuh.

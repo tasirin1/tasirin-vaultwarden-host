@@ -304,12 +304,25 @@ public class ServerService extends Service {
 
     static String pinBinaryTersimpan(SharedPreferences sp) {
         try {
-            String pin = Updater.normalisasiPinVersi(
-                    sp == null ? null : TgBackup.amanString(sp, KEY_BIN_PILIH, ""));
-            return pin == null ? "" : pin;
+            return pinUntukTerima(sp == null ? null
+                    : TgBackup.amanString(sp, KEY_BIN_PILIH, ""));
         } catch (Exception e) {
             return "";
         }
+    }
+
+    // Audit 3076: lantai versi (Audit 3058) ditegakkan
+    // juga di penerimaan - pin tersimpan di bawah lantai
+    // (legasi pra-lantai) diperlakukan sebagai tanpa pin.
+    // Kelima situs terima di ensureBinary membaca pin
+    // lewat pinBinaryTersimpan, jadi penyaringan di sini
+    // menutup semuanya sekaligus.
+    static String pinUntukTerima(String pinMentah) {
+        String pin = Updater.normalisasiPinVersi(pinMentah);
+        if (pin == null || Updater.pinBinaryDitolak(pin)) {
+            return "";
+        }
+        return pin;
     }
 
     private static final java.util.regex.Pattern POLA_SUFIKS_VERSI =
