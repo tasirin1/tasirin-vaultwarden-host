@@ -26741,7 +26741,13 @@ def utama():
         cek_audit_disebut(peringatan, diff, rentang_cek)
     if args.semua:
         cek_literal_rahasia_pohon(gagal, berubah)
-        cek_anotasi_tes(gagal)
+    # Audit 3080: cek_anotasi_tes berjalan di SEMUA
+    # mode - CI hanya memanggil --rentang, jadi
+    # menaruhnya di balik args.semua membuatnya tak
+    # pernah berjalan di CI (gerbang Audit 3066 mati
+    # di tempat yang paling penting). Pindai pohon
+    # tesnya murah (25 berkas).
+    cek_anotasi_tes(gagal)
     if diff_gagal:
 
         gagal.append(

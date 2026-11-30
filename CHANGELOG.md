@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — gerbang @Test kini berjalan juga di mode --rentang yang dipakai CI (Audit 3080)
+
+- Pemeriksa anotasi tes Audit 3066 ternyata hanya dipanggil pada mode `--semua`, sedangkan seluruh workflow CI memanggil gerbang dengan `--rentang` — gerbangnya tak pernah berjalan di CI dan metode tes mati hanya tertangkap bila seseorang menjalankan mode penuh lokal. Pemeriksa itu kini berjalan di semua mode (pindaiannya murah), dan skenario suite baru membuktikan jalur `--rentang` menangkap metode tanpa `@Test`.
+
 ## [Belum rilis] — gerbang @Test tak lagi tertipu anotasi di komentar blok (Audit 3079)
 
 - Pemeriksa anotasi tes di `verifikasi-patch.py` mencari `@Test` sebagai substring pada baris di atas metode, jadi `/* @Test */` atau `/** @Test */` — yang bukan anotasi sama sekali — dianggap sah dan metode mati lolos dari gerbang Audit 3066. Lookback kini berjalan di atas salinan baris yang komentar bloknya sudah dibersihkan. Skenario suite baru menguncinya.

@@ -6749,6 +6749,28 @@ def _bagian_awal(tmp):
                 "(Audit 3079)",
                 "tanpa @Test")
 
+    naik3080 = klon(tmp, "naik3080")
+    berkas_tes3080 = os.path.join(
+        naik3080, "app", "src", "test", "java", "com",
+        "tasirin", "vaultwardenhost", "LogActivityTest.java")
+    with open(berkas_tes3080, encoding="utf-8") as f:
+        isi_tes3080 = f.read()
+    with open(berkas_tes3080, "w", encoding="utf-8") as f:
+        f.write(isi_tes3080.replace(
+            "    @Test\n"
+            "    public void samarkanLog_ipv6Tersamar()",
+            "    public void samarkanLog_ipv6Tersamar()",
+            1))
+    git(naik3080, "add", "-A")
+    git(naik3080, "commit", "-qm", "test: racun anotasi 3080")
+    rc, out = jalan(naik3080,
+                    [sys.executable, GERBANG,
+                     "--rentang", "HEAD~1..HEAD"])
+    periksa("mode --rentang (jalur CI) menangkap metode "
+            "tanpa @Test: gerbang gagal (Audit 3080)",
+            rc != 0 and rc != 124 and "tanpa @Test" in out)
+    shutil.rmtree(naik3080, ignore_errors=True)
+
     naik2907a = klon(tmp, "naik2907a")
     berkas_main = os.path.join(
         naik2907a, "app", "src", "main", "java", "com",
