@@ -18478,8 +18478,13 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
     # Audit 1435: apt-key add - menyerahkan materi
     # kunci ke gpg yang membacanya dari stdin.
     if perintah == "apt-key":
-        return (len(mentah) >= 2 and mentah[0] == "add"
-                and "-" in mentah[1:])
+        # Audit 3107: add TANPA nama berkas sama sekali
+        # juga membaca stdin (terprobe biner: gpg
+        # mengonsumsi pipa dan menjawab persis seperti
+        # 'add -'; bunyi man menyesatkan).
+        return (len(mentah) >= 1 and mentah[0] == "add"
+                and (len(mentah) == 1
+                     or "-" in mentah[1:]))
     return None
 
 

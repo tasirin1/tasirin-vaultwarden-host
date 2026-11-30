@@ -8293,6 +8293,10 @@ def _bagian_akhir(tmp):
                         '> >(localedef --prefix=out -f UTF-8 test_YY; cat >> "$GITHUB_OUTPUT")',
                         'localedef tanpa -i membaca stdin: gerbang gagal (Audit 3106)', False)
 
+    skenario_substitusi(tmp, 'sub3107',
+                        '> >(apt-key add; cat >> "$GITHUB_OUTPUT")',
+                        'apt-key add telanjang membaca stdin: gerbang gagal (Audit 3107)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

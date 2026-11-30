@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — apt-key add tanpa nama berkas dikenali membaca stdin oleh gerbang (Audit 3107)
+
+- Gerbang `verifikasi-patch`: cabang `apt-key` kini menilai `add` telanjang (tanpa nama berkas) sebagai pembaca stdin — terprobe biner, gpg mengonsumsi pipa persis seperti `add -`. Skenario `sub3107` mengunci.
+
 ## [Belum rilis] — localedef tanpa -i dikenali membaca stdin oleh gerbang (Audit 3106)
 
 - Gerbang `verifikasi-patch`: cabang `localedef` kini menilai ketiadaan `-i`/`--inputfile` sama sekali sebagai pembaca stdin (terprobe biner) bila ada operand nama lokal; tanpa nama lokal tetap galat. Skenario `sub3106` mengunci.
