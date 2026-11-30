@@ -8367,7 +8367,9 @@ def _bagian_akhir(tmp):
                 "        assertFalse(ServerService.cacheSesuaiPin(\"1.32.0\", \"x\"));\n"
                 "        assertFalse(ServerService.cacheSesuaiPin(\"1.32.0\", null));\n"
                 "    }\n"
-                + "    // pengisi\n" * 40
+                + "".join("    int pengisi%d;\n" % i
+                          for i in range(40))
+                + "    @Test\n"
                 + "    public void flushPalsu3096() { }\n"
                 "}\n")
     git(klon_d, "add", "-A")

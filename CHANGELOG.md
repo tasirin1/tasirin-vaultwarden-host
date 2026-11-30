@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Betulkan berkas sintetis skenario rentang3096lintas (koreksi Audit 3096)
+
+- Suite `uji-verifikasi`: berkas uji sintetis skenario `rentang3096lintas` memicu dua gerbang lain — baris pengisi `// pengisi` ditolak gerbang komentar (Audit 2922) dan metode ganti-nama tanpa `@Test` ditolak gerbang anotasi (Audit 3066), terbukti dari jalan paruh akhir lokal. Pengisi kini field `int` bernama beda-beda dan metodenya beranotasi `@Test`; jarak lintas hunk dan asersi skenario tak berubah.
+
 ## [Belum rilis] — Betulkan skenario rentang3096lintas (koreksi Audit 3096)
 
 - Suite `uji-verifikasi`: skenario `rentang3096lintas` sempat memanggil `_sentuh_changelog` yang hanya terdefinisi di paruh `_bagian_awal` — CI merah `NameError` di paruh `_bagian_akhir` (tertutup kegagalan skenario 3112 di run sebelumnya). Panggilan diganti isi helpernya sebaris (tambah baris kosong ke CHANGELOG klon).
