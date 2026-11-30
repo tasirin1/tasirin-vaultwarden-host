@@ -22610,13 +22610,32 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     # (du/find sudah benar lewat penilai khususnya, Audit 1111).
     if perintah in ("sort", "wc"):
         sisa_f0 = toks[awal + 1:]
-        for k_f0, t_f0 in enumerate(sisa_f0):
+        k_f0 = 0
+        while k_f0 < len(sisa_f0):
+            t_f0 = sisa_f0[k_f0]
             b_f0 = t_f0.strip("\"'")
+            # Audit 3111: --files0-from yang menjadi
+            # NILAI -o/--output sort adalah nama berkas
+            # keluaran, bukan saklar sumber daftar
+            # (terprobe: sort menulis hasil urutan
+            # stdin ke berkas bernama itu).
+            if b_f0 in ("-o", "--output"):
+                k_f0 += 2
+                continue
+            if b_f0.startswith("--output="):
+                k_f0 += 1
+                continue
+            if (b_f0.startswith("-o")
+                    and not b_f0.startswith("--")
+                    and len(b_f0) > 2):
+                k_f0 += 1
+                continue
             if b_f0 == "--files0-from":
                 return (k_f0 + 1 < len(sisa_f0)
                         and sisa_f0[k_f0 + 1].strip("\"'") == "-")
             if b_f0.startswith("--files0-from="):
                 return b_f0.split("=", 1)[1] == "-"
+            k_f0 += 1
     # Audit 2578: singkatan tak ambigu --help/
     # --version GNU coreutils juga informasional -
     # penyusuran sadar nilai (pembawa menelan token

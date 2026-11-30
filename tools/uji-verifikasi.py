@@ -8309,6 +8309,10 @@ def _bagian_akhir(tmp):
                         '> >(shuf -o -i; cat >> "$GITHUB_OUTPUT")',
                         'shuf -o menelan -i sebagai nama berkas: gerbang gagal (Audit 3110)', False)
 
+    skenario_substitusi(tmp, 'sub3111',
+                        '> >(sort -o --files0-from; cat >> "$GITHUB_OUTPUT")',
+                        'sort -o menelan --files0-from sebagai nama berkas: gerbang gagal (Audit 3111)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

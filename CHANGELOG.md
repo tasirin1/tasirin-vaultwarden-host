@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pindaian --files0-from sort/wc di gerbang sadar nilai -o (Audit 3111)
+
+- Gerbang `verifikasi-patch`: pindaian `--files0-from` (Audit 1139) kini melompati nilai `-o`/`--output` lebih dulu — `sort -o --files0-from` (terprobe: menulis hasil urutan stdin ke berkas bernama `--files0-from`) tak lagi dinilai membaca daftar dari berkas. Skenario `sub3111` mengunci.
+
 ## [Belum rilis] — Penilaian shuf di gerbang sadar nilai -o (Audit 3110)
 
 - Gerbang `verifikasi-patch`: cek `shuf -e/-i` kini menyusuri token sadar nilai `-o`/`--output` lebih dulu — `-i`/`-e` yang menjadi nama berkas keluaran (`shuf -o -i`, terprobe membuat berkas bernama `-i` sambil membaca stdin) tak lagi dihitung bendera masukan. Skenario `sub3110` mengunci.
