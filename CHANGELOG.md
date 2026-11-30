@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang tak lagi crash pada perintah qsv/xsv telanjang (Audit 3062)
+
+- Penilai penguras stdin di `verifikasi-patch.py` kini menjaga daftar operand kosong pada cabang qsv/xsv — sebelumnya satu baris `> >(qsv)` di workflow membuat gerbang crash dengan IndexError (tanpa vonis apa pun) untuk semua push sampai di-revert. Perintah telanjang kini dinilai normal (tidak menguras) dan gerbang memberi vonis bersih; skenario suite baru menguncinya.
+
 ## [Belum rilis] — Array PIN ganti-PIN di-nol-kan di semua jalur pelepasannya (Audit 3056)
 
 - Tiga jalur yang dulu melepas array `char[]` kandidat PIN tanpa menol-kannya kini dibersihkan: pembatalan debounce tiap ketikan (array awalan "1", "12", "123" tak lagi yatim di heap), penimpaan kandidat baru (yang lama di-nol-kan dulu), dan penutupan Settings (array tertunda + kandidat di-nol-kan di `onDestroy`, karena dialog yang ditutup lewat `dismiss()` tidak memicu pembuang kandidat). Array tertunda kini dilacak di field khusus dan tanggung jawabnya berpindah jelas saat runnable berjalan.

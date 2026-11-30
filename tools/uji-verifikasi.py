@@ -6249,6 +6249,27 @@ def _bagian_awal(tmp):
                    "gerbang gagal (Audit 3049)",
                    "kehilangan langkah wajib")
 
+    # Audit 3062: qsv telanjang di substitusi proses
+    # tak boleh membuat gerbang crash - vonis bersih
+    # (LOLOS/GAGAL) tanpa Traceback.
+    klon_3062 = klon(tmp, "kuras3062qsv")
+    _p3062 = os.path.join(klon_3062, ".github", "actions",
+                          "resolve-vw", "action.yml")
+    with open(_p3062, encoding="utf-8") as f:
+        _isi3062 = f.read()
+    with open(_p3062, "w", encoding="utf-8") as f:
+        f.write(_isi3062.replace(
+            'echo "tag_mentah=$TAG" >> "$GITHUB_OUTPUT"',
+            'echo "tag_mentah=$TAG" > >(qsv)'))
+    git(klon_3062, "add", "-A")
+    git(klon_3062, "commit", "-qm", "racun qsv telanjang uji")
+    rc, out = jalan(klon_3062,
+                    [sys.executable, GERBANG, "--hanya-workflow"])
+    periksa("qsv telanjang: gerbang memberi vonis, "
+            "bukan crash (Audit 3062)",
+            rc != 124 and "Traceback" not in out and "Hasil:" in out)
+    shutil.rmtree(klon_3062, ignore_errors=True)
+
     racun_workflow("wf2908labeler", _wf2908_labeler,
                    "glob labeler tak cocok berkas apa pun: "
                    "gerbang gagal (Audit 2908)",

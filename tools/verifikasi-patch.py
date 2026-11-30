@@ -18206,14 +18206,20 @@ def _menguras_khusus(perintah, toks, awal):
         # dasar bersama (bukan digabung) - token
         # dasar yang asing bagi subperintah
         # (mis. -f di select) tak lagi melindungi.
+        # Audit 3062: perintah telanjang (mentah
+        # kosong) dulu mengindeks mentah[0] tanpa
+        # penjaga - gerbang CRASH IndexError, bukan
+        # memberi vonis. Subperintah kosong kini
+        # menghasilkan himpunan kosong dan vonis
+        # berlanjut normal (tak menguras).
         if perintah == "qsv":
             pendahulu = set(
                 _PENDAHULU_QSV_PER_SUB.get(
-                    mentah[0], frozenset()))
+                    mentah[0] if mentah else "", frozenset()))
         if perintah == "xsv":
             pendahulu = set(
                 _PENDAHULU_XSV_PER_SUB.get(
-                    mentah[0], frozenset()))
+                    mentah[0] if mentah else "", frozenset()))
         # Audit 2575: pendahulu khas tsv-summarize -
         # opsi bernilai dan operator (callback dua-
         # parameter) memakan token berikutnya
