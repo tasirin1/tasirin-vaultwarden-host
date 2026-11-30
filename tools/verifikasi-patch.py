@@ -11115,7 +11115,7 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
             "apply", "create", "delete", "describe", "diff",
             "edit", "get", "patch", "replace", "annotate",
             "label", "set", "expose", "scale", "autoscale",
-            "wait", "debug")
+            "wait", "debug", "rollout", "auth")
         for k_kc2, t_kc2 in enumerate(mentah):
             if t_kc2 == "--":
                 break

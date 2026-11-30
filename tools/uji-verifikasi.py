@@ -8217,6 +8217,14 @@ def _bagian_akhir(tmp):
                         '> >(kubectl apply -Rf manifes.yaml; cat >> "$GITHUB_OUTPUT")',
                         'kubectl bundel -Rf berkas nyata: gerbang lolos (Audit 3078)', True)
 
+    skenario_substitusi(tmp, 'sub3091',
+                        '> >(kubectl rollout restart -f -; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl rollout -f - membaca dari stdin: gerbang gagal (Audit 3091)', False)
+
+    skenario_substitusi(tmp, 'sub3091b',
+                        '> >(kubectl auth reconcile -f -; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl auth reconcile -f - membaca dari stdin: gerbang gagal (Audit 3091)', False)
+
     skenario_substitusi(tmp, 'sub3065',
                         '> >(7z x -si -ttar -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si -ttar menguras stdin sampai EOF: gerbang gagal (Audit 3065)', False)

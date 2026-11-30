@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — kubectl rollout dan auth kini dikenali gerbang penguras (Audit 3091)
+
+- Varian #3078: daftar sub-perintah berkas kubectl (`sub_berkas_kc`) belum memuat `rollout` dan `auth`, padahal `kubectl rollout restart -f -` dan `kubectl auth reconcile -f -` membaca manifes dari stdin (dok resmi kubernetes.io). Keduanya ditambahkan — satu tambahan menutup semua sub-perintah di bawahnya; skenario `sub3091`/`sub3091b` menguncinya. Dugaan terkait `-k`/`--kustomize` tetap dugaan (belum terbukti membaca stdin) dan tidak diubah.
+
 ## [Belum rilis] — Lexer gerbang anotasi kini mengosongkan isi literal string (Audit 3090)
 
 - Varian #3079: lexer `cek_anotasi_tes` membuang komentar tapi MEMPERTAHANKAN isi string, jadi metode tes tanpa `@Test` lolos bila baris di atasnya memuat literal `"@Test"`. Isi literal string/char kini diganti spasi di salinan lookback (status lexer tetap dilacak, tanda tangan metode tetap dari baris asli). Skenario racun `pohon3090string` menguncinya.
