@@ -4468,16 +4468,37 @@ public class ServerService extends Service {
             if (bak.exists()) {
                 boolean aktifSehat = Updater.wvPayloadAda(target);
                 if (!aktifSehat) {
-                    Updater.deleteRecursive(target);
-                    if (!bak.renameTo(target)) {
-                        // Audit 3054: rename gagal - .bak
-                        // adalah salinan baik terakhir,
-                        // JANGAN dihapus. Biarkan di
-                        // tempatnya agar Start berikutnya
-                        // mencoba memulihkan lagi.
-                        catatLog("[app] Pemulihan web-vault dari .bak"
-                                + " gagal (rename) - salinan .bak"
-                                + " dipertahankan.");
+                    // Audit 3087: kesehatan .bak sendiri
+                    // tak pernah dicek - sisa .bak.lama
+                    // yang rusak sebagian dari swap
+                    // terputus bisa terpromosi jadi .bak
+                    // lalu dipulihkan buta. Cek payload
+                    // .bak SEBELUM memulihkan, dan cek
+                    // ulang hasil pulihnya; yang tak lolos
+                    // dibuang agar jalur unduh mengambil
+                    // alih, bukan vault cacat tersaji.
+                    if (!Updater.wvPayloadAda(bak)) {
+                        Updater.deleteRecursive(bak);
+                        catatLog("[app] Salinan web-vault.bak"
+                                + " tak utuh - dibuang, web-vault"
+                                + " akan diunduh ulang.");
+                    } else {
+                        Updater.deleteRecursive(target);
+                        if (!bak.renameTo(target)) {
+                            // Audit 3054: rename gagal - .bak
+                            // adalah salinan baik terakhir,
+                            // JANGAN dihapus. Biarkan di
+                            // tempatnya agar Start berikutnya
+                            // mencoba memulihkan lagi.
+                            catatLog("[app] Pemulihan web-vault dari .bak"
+                                    + " gagal (rename) - salinan .bak"
+                                    + " dipertahankan.");
+                        } else if (!Updater.wvPayloadAda(target)) {
+                            Updater.deleteRecursive(target);
+                            catatLog("[app] Hasil pulih web-vault"
+                                    + " tak lolos cek payload -"
+                                    + " dibuang, akan diunduh ulang.");
+                        }
                     }
                 } else {
                     Updater.deleteRecursive(bak);

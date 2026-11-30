@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pemulihan web-vault.bak di Start kini memeriksa payload .bak dan hasil pulihnya (Audit 3087)
+
+- Rantai kerusakan diam-diam ditutup di mata rantai terakhirnya: sisa `.bak.lama` yang terhapus sebagian dari swap update yang terputus bisa terpromosi menjadi `.bak`, lalu retensi Start memulihkannya tanpa pernah memeriksa kesehatan `.bak` itu sendiri — vault cacat sebagian tersaji tanpa pemicu unduh-ulang. Kini payload `.bak` diperiksa sebelum dipulihkan (tak utuh = dibuang, unduh ulang mengambil alih) dan hasil pulihnya diperiksa ulang dengan `wvPayloadAda` (tak lolos = dibuang juga). Batas jujur: cek payload tetap berbasis `index.html`, jadi kerusakan sebagian yang menyisakan index.html utuh belum tertangkap di sini.
+
 ## [Belum rilis] — Semua titik batal restore sesudah hapusWalShm kini memulihkan database lama (Audit 3086)
 
 - Varian lanjutan #3075: di `restoreDatabaseIsi` jalur pemilih berkas, batal karena berkas kosong dan batal karena header SQLite tak cocok dulu `return` polos sesudah WAL live dihapus — try luar tak punya finally jadi rollback catch tak jalan dan WAL hilang diam-diam. Keduanya kini melempar `IOException` (pola yang sama dengan jalur salin-terpotong) agar catch menjalankan `pulihkanDbLama` + `kembalikanTls`; blok batal `!restored` (zip tanpa db) juga ditambah panggilan `pulihkanDbLama` yang selama ini hilang.
