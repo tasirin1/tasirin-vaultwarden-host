@@ -8313,6 +8313,19 @@ def _bagian_akhir(tmp):
                         '> >(sort -o --files0-from; cat >> "$GITHUB_OUTPUT")',
                         'sort -o menelan --files0-from sebagai nama berkas: gerbang gagal (Audit 3111)', False)
 
+    def _wf3112echo(klon_d):
+        p = os.path.join(klon_d, ".github", "workflows",
+                         "cek-wajib.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+                "echo python3 tools/verifikasi-patch.py --rentang", 1))
+    racun_workflow("wf3112echo", _wf3112echo,
+                   "pemanggilan gerbang diganti echo: gerbang "
+                   "gagal (Audit 3112)", "kehilangan langkah wajib")
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

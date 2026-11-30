@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penanda langkah wajib gerbang dituntut di kepala segmen peluncur (Audit 3112)
+
+- Gerbang `verifikasi-patch`: `_penanda_di_run` ditulis ulang sadar kutip dan sadar segmen — penanda langkah wajib kini hanya dihitung bila muncul di luar kutip, di segmen perintah yang token-token sebelumnya hanya penugasan `VAR=` dan/atau peluncur, dengan peluncur tepat sebelum penanda (atau sebagai token pertama penanda). Bentuk `echo python3 <penanda>`, penanda berkutip sesudah `&&`/`;`/`|`, dan `echo FOO=bar <penanda>` yang dulu lolos end-to-end kini tertangkap. Skenario `wf3112echo` mengunci.
+
 ## [Belum rilis] — Pindaian --files0-from sort/wc di gerbang sadar nilai -o (Audit 3111)
 
 - Gerbang `verifikasi-patch`: pindaian `--files0-from` (Audit 1139) kini melompati nilai `-o`/`--output` lebih dulu — `sort -o --files0-from` (terprobe: menulis hasil urutan stdin ke berkas bernama `--files0-from`) tak lagi dinilai membaca daftar dari berkas. Skenario `sub3111` mengunci.

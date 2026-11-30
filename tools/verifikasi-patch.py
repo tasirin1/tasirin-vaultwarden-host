@@ -320,26 +320,69 @@ def _teks_run_workflow(teks_aktif):
 
 
 def _penanda_di_run(teks_run, langkah):
-    # Audit 3089: penanda harus di POSISI PERINTAH di
-    # dalam run: - awal baris, sesudah pemisah perintah
-    # (&& ; | (), sesudah peluncur (python3/bash/env/
-    # sudo), atau sesudah penugasan VAR=. Kemunculan
-    # sebagai argumen echo/teks tak dihitung: workflow
-    # yang hanya MENCETAK nama gerbang bukan menjalankannya.
-    awalan_ok = ("python3", "python", "bash", "sh", "env", "sudo")
+    # Audit 3112: aturan Audit 3089 terlalu longgar -
+    # ia hanya memeriksa token tepat sebelum penanda,
+    # tanpa sadar kutip dan tanpa memeriksa kepala
+    # segmen perintahnya: 'echo python3 <penanda>',
+    # penanda di dalam kutip sesudah &&/;/|, dan
+    # 'echo FOO=bar <penanda>' semua terhitung hadir
+    # (terbukti end-to-end: cek-wajib yang gerbangnya
+    # diganti echo LOLOS total). Kini penanda hanya
+    # dihitung bila: (a) kemunculannya di LUAR kutip,
+    # (b) di segmen perintah yang semua token sebelum
+    # penanda hanya penugasan VAR= dan/atau peluncur,
+    # dan (c) token tepat sebelum penanda adalah
+    # peluncur - atau token pertama penanda itu
+    # sendiri peluncur (bentuk 'bash scripts/...').
+    peluncur = ("python3", "python", "bash", "sh",
+                "env", "sudo")
+    kata = langkah.split()
+    token0 = kata[0] if kata else ""
     for baris in teks_run.splitlines():
-        idx = baris.find(langkah)
+        bersih = []
+        kutip = None
+        i = 0
+        while i < len(baris):
+            c = baris[i]
+            if kutip is not None:
+                bersih.append(" ")
+                if (c == "\\" and kutip == '"'
+                        and i + 1 < len(baris)):
+                    bersih.append(" ")
+                    i += 2
+                    continue
+                if c == kutip:
+                    kutip = None
+                i += 1
+                continue
+            if c in ("'", '"'):
+                kutip = c
+                bersih.append(" ")
+                i += 1
+                continue
+            bersih.append(c)
+            i += 1
+        garis = "".join(bersih)
+        idx = garis.find(langkah)
         while idx != -1:
-            sebelum = baris[:idx].strip()
-            if not sebelum:
+            awal_seg = 0
+            for sep in ("&&", "||", ";", "|", "(", ")",
+                        "&"):
+                p = garis.rfind(sep, 0, idx)
+                if p != -1:
+                    awal_seg = max(awal_seg, p + len(sep))
+            sebelum = garis[awal_seg:idx].split()
+            if (sebelum and sebelum[-1] in peluncur
+                    and all(t in peluncur or "=" in t
+                            for t in sebelum[:-1])):
                 return True
-            if sebelum.endswith(("&&", ";", "|", "(")):
+            if (token0 in peluncur
+                    and all(t in peluncur or "=" in t
+                            for t in sebelum)):
                 return True
-            token = sebelum.split()[-1]
-            if token in awalan_ok or "=" in token:
-                return True
-            idx = baris.find(langkah, idx + 1)
+            idx = garis.find(langkah, idx + 1)
     return False
+
 
 
 def cek_workflow_yaml(gagal, peringatan):
