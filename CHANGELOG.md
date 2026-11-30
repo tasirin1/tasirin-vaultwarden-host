@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sambungan signatur gerbang hanya baris berurutan asli (Audit 3096)
+
+- `nama_metode_hilang` tak lagi menyambung baris terhapus lintas hunk: generator baru `hapus_java_bernomor` membawa nomor baris asli tiap baris terhapus, dan sambungan 2–3 baris (Audit 2903) hanya dinilai bila nomornya bersambung di berkas asli. Rentang gabungan multi-commit tak lagi memunculkan 'metode terhapus' palsu (kasus `assertFalse` maraton putaran 22). Skenario `rentang3096lintas` menguncinya.
+
 ## [Belum rilis] — Nama tes flushGagal diluruskan (Audit 3094)
 
 - Kelas #3068/#3084: `flushGagalTulisMempertahankanBuffer` berbohong untuk paruh pertamanya — saat pindah folder, buffer sisa flush gagal justru DIBUANG (Audit 2604); yang dipertahankan hanya kasus berkas sama (Audit 2564). Nama diganti `flushGagalTulis_pindahFolderBuang_berkasSamaPertahankan` agar mencakup kedua paruh; asersi tak berubah, nama lama dicatat di `tools/bekas-hapusan.txt`.

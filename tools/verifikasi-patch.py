@@ -24697,6 +24697,37 @@ def hapus_java(diff):
             if path.endswith(".java"):
                 yield path, baris[1:]
 
+
+def hapus_java_bernomor(diff):
+    # Audit 3096: seperti hapus_java, tapi tiap baris
+    # terhapus membawa nomor baris aslinya (sisi kiri
+    # diff). Penilaian sambungan signatur harus tahu dua
+    # baris benar-benar berurutan di berkas asli - dulu
+    # baris dari hunk yang berjauhan ikut tersambung
+    # karena berurutan di daftar baris terhapus, dan
+    # memunculkan 'metode terhapus' palsu pada rentang
+    # gabungan multi-commit.
+    path = ""
+    nomor = None
+    for baris in diff.splitlines():
+        if baris.startswith("diff --git "):
+            bagian = baris.split()
+            path = bagian[-1][2:] if len(bagian) >= 4 else ""
+            nomor = None
+        elif baris.startswith("@@ "):
+            m = re.match(r"@@ -(\d+)", baris)
+            nomor = int(m.group(1)) if m else None
+        elif nomor is not None and path.endswith(".java"):
+            if baris.startswith("-") and not baris.startswith("---"):
+                yield path, nomor, baris[1:]
+                nomor += 1
+            elif baris.startswith("+") and not baris.startswith("+++"):
+                pass
+            elif baris.startswith("\\"):
+                pass
+            else:
+                nomor += 1
+
 _KUPAS_CACHE = {}
 
 
@@ -25572,20 +25603,23 @@ def nama_metode_hilang(diff, lewati_berkas=()):
     # signatur terbelah (tipe balik di baris sendiri, nama di
     # baris berikut) dulu tak terlihat penilaian per baris.
     per_berkas = {}
-    for path, baris in hapus_java(diff):
-        per_berkas.setdefault(path, []).append(baris)
+    for path, nomor, baris in hapus_java_bernomor(diff):
+        per_berkas.setdefault(path, []).append((nomor, baris))
     for path, daftar in per_berkas.items():
         if path in lewati_berkas or not os.path.isfile(os.path.join(AKAR, path)):
             continue
-        for i, baris in enumerate(daftar):
+        for i, (nomor, baris) in enumerate(daftar):
             kandidat = [baris]
-            if i + 1 < len(daftar):
+            # Audit 3096: sambungan hanya bila nomor baris
+            # asli bersambung (satu hunk, baris tetangga) -
+            # lintas hunk bukan signatur terbelah.
+            if i + 1 < len(daftar) and daftar[i + 1][0] == nomor + 1:
                 kandidat.append(baris.rstrip() + " "
-                                + daftar[i + 1].strip())
-            if i + 2 < len(daftar):
-                kandidat.append(baris.rstrip() + " "
-                                + daftar[i + 1].strip() + " "
-                                + daftar[i + 2].strip())
+                                + daftar[i + 1][1].strip())
+                if i + 2 < len(daftar) and daftar[i + 2][0] == nomor + 2:
+                    kandidat.append(baris.rstrip() + " "
+                                    + daftar[i + 1][1].strip() + " "
+                                    + daftar[i + 2][1].strip())
             for teks in kandidat:
                 nama = _nama_dari_kandidat_signatur(teks)
                 if nama and nama not in hilang:
