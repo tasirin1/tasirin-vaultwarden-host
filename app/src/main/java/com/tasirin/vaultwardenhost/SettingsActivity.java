@@ -2152,7 +2152,7 @@ public class SettingsActivity extends Activity {
                 appendUiLog("[app] Backup dibuang: isi DB korup (" + galatIsi + ").");
                 return;
             }
-            TgBackup.cleanupOldBackups(backupDir);
+            TgBackup.cleanupOldBackups(backupDir, backup);
             toast(getString(R.string.backup_tersimpan, backup.getAbsolutePath()));
             appendUiLog("[app] Backup DB: " + backup.getName() + " (" + backup.length() + " bytes)");
         } catch (Exception e) {
@@ -2524,7 +2524,7 @@ public class SettingsActivity extends Activity {
                     TgBackup.salinPendampingWal(new File(dataDir), backupDir,
                             preBackup);
                 }
-                TgBackup.cleanupOldBackups(backupDir);
+                TgBackup.cleanupOldBackups(backupDir, preBackup);
 
                 TgBackup.hapusWalShm(new File(dataDir));
             }

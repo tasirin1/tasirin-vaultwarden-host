@@ -191,6 +191,31 @@ public class TgBackupTest {
     }
 
     @Test
+    public void retensiMelindungiBackupBaruSaatJamMundur() throws Exception {
+        // Audit 3072: backup baru bercap lebih lama dari
+        // yang sudah ada (jam STB mundur) tak boleh
+        // dihapus cleanup yang dipanggil tepat sesudah
+        // pembuatannya.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwpre3072").toFile();
+        String[] lama = new String[3];
+        for (int i = 0; i < 3; i++) {
+            lama[i] = "db-backup-2026010" + (i + 1) + "-000000-001-pre.sqlite3";
+            new java.io.File(dir, lama[i]).createNewFile();
+        }
+        java.io.File baru = new java.io.File(dir,
+                "db-backup-20250101-000000-001-pre.sqlite3");
+        baru.createNewFile();
+        new java.io.File(dir, baru.getName() + "-wal").createNewFile();
+        TgBackup.cleanupOldBackups(dir, baru);
+        assertTrue(baru.exists());
+        assertTrue(new java.io.File(dir, baru.getName() + "-wal").exists());
+        // Audit 3072: kolam pre tetap menyimpan 2 set
+        // lama terbaru di luar yang dilindungi.
+        assertFalse(new java.io.File(dir, lama[0]).exists());
+        assertTrue(new java.io.File(dir, lama[2]).exists());
+    }
+
+    @Test
     public void cleanupPreTakMengusirBackupRutin() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwretensi").toFile();
         for (int i = 0; i < 10; i++) {

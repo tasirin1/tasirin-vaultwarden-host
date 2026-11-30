@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — retensi tak lagi menghapus backup yang baru dibuat saat jam mundur (Audit 3072)
+
+- Urutan retensi backup berasal dari stempel nama yang wall-clock, jadi bila jam STB mundur, pre-backup/backup yang baru dibuat terurut paling akhir dan bisa dihapus oleh cleanup yang dipanggil tepat sesudah pembuatannya — jaring pengaman rollback hilang diam-diam. `cleanupOldBackups` kini menerima berkas yang dilindungi (satu set utuh termasuk pendamping `-wal`/`-shm`), dan keempat situs buat-lalu-sapu (restore bot, restore pemilih, backup bot, backup lokal) memakainya.
+
 ## [Belum rilis] — swap update web-vault tak lagi menghapus .bak di muka (Audit 3071)
 
 - Swap update web-vault dulu menghapus `web-vault.bak` tanpa syarat sebelum memasang versi baru — padahal `.bak` itu jaring pengaman pemulihan Start (Audit 3054), dan penghapusan yang gagal sebagian bisa merusaknya. Kini `.bak` disisihkan dulu ke `web-vault.bak.lama`, dikembalikan pada setiap jalur batal, dan hanya dibuang sesudah versi baru terbukti terpasang; bila penyisihan gagal, update dibatalkan daripada jaring pengaman dihancurkan.

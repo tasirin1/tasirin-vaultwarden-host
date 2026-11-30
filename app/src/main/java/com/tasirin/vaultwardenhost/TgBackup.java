@@ -887,7 +887,7 @@ public final class TgBackup {
             }
             upload = enc;
 
-            cleanupOldBackups(backupDir);
+            cleanupOldBackups(backupDir, enc);
         }
         if (!semuaChatAman(chat)) {
             throw new IOException("Chat ID Telegram tidak valid"
@@ -2925,7 +2925,16 @@ public final class TgBackup {
         return dasar != null && dasar.startsWith("db-backup-") && dasar.endsWith("-pre.sqlite3");
     }
 
+    // Audit 3072: berkas yang BARU dibuat pada jalan ini
+    // dilindungi dari retensi - stempel namanya wall-clock,
+    // jadi jam STB yang mundur bisa membuatnya terurut
+    // paling akhir dan terhapus oleh cleanup yang
+    // dipanggil tepat sesudah pembuatannya.
     public static void cleanupOldBackups(File backupDir) {
+        cleanupOldBackups(backupDir, null);
+    }
+
+    public static void cleanupOldBackups(File backupDir, File lindungi) {
         if (backupDir == null) {
             return;
         }
@@ -2962,8 +2971,14 @@ public final class TgBackup {
 
         java.util.List<File> biasa = new java.util.ArrayList<>();
         java.util.List<File> pre = new java.util.ArrayList<>();
+        String dasarLindungi = lindungi == null ? null
+                : namaDasarBackup(lindungi.getName());
         for (File f : all) {
             if (!isFileBackup(f.getName())) {
+                continue;
+            }
+            if (dasarLindungi != null
+                    && dasarLindungi.equals(namaDasarBackup(f.getName()))) {
                 continue;
             }
             if (isPreRestore(f.getName())) {
@@ -4769,7 +4784,7 @@ public final class TgBackup {
             if (!wajibCheckpoint) {
                 salinPendampingWal(dataFolder, backupDir, preBackup);
             }
-            cleanupOldBackups(backupDir);
+            cleanupOldBackups(backupDir, preBackup);
             hapusWalShm(dataFolder);
         }
 
