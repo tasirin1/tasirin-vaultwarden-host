@@ -12137,6 +12137,13 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
             if t_ct == "--timeout":
                 j_ct += 2
                 continue
+            # Audit 3102: bentuk --timeout=<nilai>
+            # (pflag) menelan nilainya sendiri - dulu
+            # jatuh ke 'opsi tak dikenal' dan loop
+            # menyerah sebelum menemukan -i.
+            if t_ct.startswith("--timeout="):
+                j_ct += 1
+                continue
             # Audit 1948: opsi tak dikenal = galat
             # parsing crictl sebelum berjalan.
             return False

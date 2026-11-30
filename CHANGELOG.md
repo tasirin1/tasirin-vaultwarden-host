@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Bentuk --timeout=<nilai> crictl dikenali gerbang (Audit 3102)
+
+- Gerbang `verifikasi-patch`: loop `exec` crictl kini menangani bentuk pflag `--timeout=5` (nilai merekat, dilompati satu token) — sebelumnya bentuk `=` jatuh ke "opsi tak dikenal" dan penilaian berhenti sebelum menemukan `-i`, sehingga penerusan stdin lolos. Skenario `sub3102` mengunci.
+
 ## [Belum rilis] — websocat -k bukan lagi opsi bernilai di gerbang (Audit 3101)
 
 - Gerbang `verifikasi-patch`: `-k` dikeluarkan dari himpunan opsi bernilai websocat — menurut dokumentasi websocat ia bendera boolean (`--insecure`); sebelumnya alamat `ws://` sesudah `-k` tertelan sebagai "nilai" sehingga mode klien pembaca stdin lolos. Skenario `sub3101` mengunci.
