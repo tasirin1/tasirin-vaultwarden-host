@@ -2821,9 +2821,9 @@ public final class TgBot {
         }
     }
 
-    static void hapusLogin(Context ctx, long idRuang) {
+    static boolean hapusLogin(Context ctx, long idRuang) {
         if (ctx == null) {
-            return;
+            return false;
         }
         try {
             SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS,
@@ -2833,8 +2833,14 @@ public final class TgBot {
             if (TgBackup.amanLong(sp, KEY_TG_LOGIN_CHAT, 0) == idRuang) {
                 ed.remove(KEY_TG_LOGIN_CHAT).remove(KEY_TG_LOGIN_HASH);
             }
-            ed.apply();
+            // Audit 3074: commit() sinkron seperti
+            // simpanLogin (Audit 2961) - apply() asinkron
+            // bisa hilang sebelum flush bila proses mati,
+            // membuat sesi 7 hari bertahan sesudah
+            // balasan "Sudah logout".
+            return ed.commit();
         } catch (Exception ignored) {
+            return false;
         }
     }
 
@@ -3386,10 +3392,13 @@ public final class TgBot {
             return false;
         }
         boolean sedang = sudahLogin(ctx, idRuang);
-        hapusLogin(ctx, idRuang);
-        balas(ctx, idRuang, sedang
+        boolean terhapus = hapusLogin(ctx, idRuang);
+        balas(ctx, idRuang, !sedang
+                ? "Kamu belum login."
+                : terhapus
                 ? "Sudah logout. Perintah ber-PIN akan meminta login lagi."
-                : "Kamu belum login.");
+                : "Logout gagal tersimpan (penyimpanan bermasalah) - sesi"
+                + " mungkin masih berlaku. Coba /logout lagi.");
         return false;
     }
 

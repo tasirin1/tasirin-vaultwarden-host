@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — logout bot kini commit() dan dilaporkan jujur (Audit 3074)
+
+- Penghapusan sesi login bot dulu memakai `apply()` yang asinkron: bila proses aplikasi mati sebelum tulisannya sempat ke disk, sesi 7 hari diam-diam bertahan padahal bot sudah membalas "Sudah logout". Kini memakai `commit()` sinkron seperti penyimpanan login (Audit 2961), dan bila penyimpanan gagal bot membalas jujur bahwa logout gagal tersimpan, bukan sukses palsu.
+
 ## [Belum rilis] — hapus pesan yang sudah hilang tak lagi dianggap gagal (Audit 3073)
 
 - Bila Telegram menjawab 400 `message to delete not found` (pesan sudah dihapus manual atau memang sudah tidak ada), tugas hapus pesan ber-PIN kini menganggap tujuannya tercapai: entri dicoret diam-diam, tanpa peringatan palsu "bot tak bisa menghapus" dan tanpa coba-ulang sia-sia selama 48 jam. Galat lain (`message can't be deleted`, `message is too old`) tetap diperlakukan sebagai gagal karena PIN-nya memang masih ada.
