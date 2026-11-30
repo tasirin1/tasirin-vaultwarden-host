@@ -11544,9 +11544,13 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         if any(t_ws in ("-l", "--listen", "-s", "--server")
                for t_ws in mentah):
             return False
+        # Audit 3101: -k/--insecure bendera BOOLEAN
+        # (dok. websocat) - dulu terdaftar bernilai
+        # sehingga alamat ws:// sesudahnya tertelan
+        # sebagai nilainya dan mode klien lolos.
         ops_ws = _operand_sesudah_opsi(
             toks, awal, {"-H", "--header", "--origin",
-                         "--protocol", "-k"})
+                         "--protocol"})
         if "\x00gantung" in ops_ws:
             return False
         return (len(ops_ws) == 1

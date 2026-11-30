@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — websocat -k bukan lagi opsi bernilai di gerbang (Audit 3101)
+
+- Gerbang `verifikasi-patch`: `-k` dikeluarkan dari himpunan opsi bernilai websocat — menurut dokumentasi websocat ia bendera boolean (`--insecure`); sebelumnya alamat `ws://` sesudah `-k` tertelan sebagai "nilai" sehingga mode klien pembaca stdin lolos. Skenario `sub3101` mengunci.
+
 ## [Belum rilis] — Nilai -lf/-lp socat dilewati pada pindaian alamat gerbang (Audit 3100)
 
 - Gerbang `verifikasi-patch`: pindaian alamat socat untuk mode satu arah (`-u`/`-U`) kini juga melompati nilai `-lf` (berkas log) dan `-lp` (nama program log) seperti `-b`/`-t`/`-T`/`-S` — nilai keduanya dulu terkumpul sebagai alamat dan menggeser posisi alamat sumber sehingga `STDIN` lolos. Skenario `sub3100` mengunci.
