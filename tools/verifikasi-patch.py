@@ -247,6 +247,9 @@ def _teks_aktif_workflow(teks_wf):
     # sadar-kutip: '#' mengawali komentar hanya di
     # awal kata (awal baris / sesudah spasi-tab) dan
     # di luar kutip tunggal/ganda.
+    # Audit 3088: '#' sesudah pemisah perintah shell
+    # (; & | () juga awal kata - perintah baru mulai
+    # di sana, jadi '#' di posisi itu komentar juga.
     hasil = []
     for baris in teks_wf.splitlines():
         if baris.lstrip().startswith("#"):
@@ -273,7 +276,7 @@ def _teks_aktif_workflow(teks_wf):
                 dalam_ganda = True
             elif c == "'":
                 dalam_tunggal = True
-            elif c == "#" and (i == 0 or baris[i - 1] in " \t"):
+            elif c == "#" and (i == 0 or baris[i - 1] in " \t;&|("):
                 potong = i
                 break
             i += 1

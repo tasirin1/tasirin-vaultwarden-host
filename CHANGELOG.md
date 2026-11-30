@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Komentar workflow: `#` sesudah pemisah perintah kini dikenali (Audit 3088)
+
+- Varian #3081: `_teks_aktif_workflow` hanya menganggap `#` awal komentar bila di awal baris atau sesudah spasi/tab, padahal di shell `#` sesudah `;`, `&`, `|`, atau `(` juga memulai komentar — penanda gerbang palsu di posisi itu (`run: echo ok;# <penanda>`) lolos sebagai langkah aktif. Himpunan karakter sebelumnya kini memuat `; & | (`; skenario racun `wf3088pemisah` menguncinya.
+
 ## [Belum rilis] — Pemulihan web-vault.bak di Start kini memeriksa payload .bak dan hasil pulihnya (Audit 3087)
 
 - Rantai kerusakan diam-diam ditutup di mata rantai terakhirnya: sisa `.bak.lama` yang terhapus sebagian dari swap update yang terputus bisa terpromosi menjadi `.bak`, lalu retensi Start memulihkannya tanpa pernah memeriksa kesehatan `.bak` itu sendiri — vault cacat sebagian tersaji tanpa pemicu unduh-ulang. Kini payload `.bak` diperiksa sebelum dipulihkan (tak utuh = dibuang, unduh ulang mengambil alih) dan hasil pulihnya diperiksa ulang dengan `wvPayloadAda` (tak lolos = dibuang juga). Batas jujur: cek payload tetap berbasis `index.html`, jadi kerusakan sebagian yang menyisakan index.html utuh belum tertangkap di sini.
