@@ -92,7 +92,18 @@ public final class LogExport {
                         try {
                             ContentValues done = new ContentValues();
                             done.put(MediaStore.Downloads.IS_PENDING, 0);
-                            resolver.update(uri, done, null, null);
+                            // Audit 3061: nilai kembali update
+                            // diperiksa - 0 baris tanpa lemparan
+                            // berarti IS_PENDING tak terlepas dan
+                            // berkas tak terlihat di Downloads;
+                            // perlakukan seperti cabang gagal.
+                            if (resolver.update(uri, done, null, null) <= 0) {
+                                try {
+                                    resolver.delete(uri, null, null);
+                                } catch (Exception ignored) {
+                                }
+                                ok = false;
+                            }
                         } catch (Exception e) {
                             try {
                                 resolver.delete(uri, null, null);

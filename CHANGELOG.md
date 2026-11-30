@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hasil update MediaStore ekspor log kini diperiksa (Audit 3061)
+
+- Ekspor log ke Downloads (API 29+) kini memeriksa nilai kembali `resolver.update()` saat melepas `IS_PENDING` — bila 0 baris terpengaruh tanpa galat, berkas dihapus dan ekspor dilaporkan gagal, bukan lagi sukses palsu dengan berkas yang tak pernah terlihat di Downloads.
+
 ## [Belum rilis] — Rebuild factory TLS 24 jam kini sungguh berjalan (Audit 3059)
 
 - `HttpsCompat.bangunFactory` tidak lagi mengembalikan cache factory tanpa memedulikan kesegarannya — penjaga lamanya membuat pembangunan ulang factory TLS sesudah 24 jam (Audit 2851) tidak pernah terjadi, jadi pencabutan root CA di store sistem tidak berlaku sampai aplikasi di-restart. Cache kini hanya dipakai ulang bila masih segar, sama seperti pemeriksaan di `socketFactory`.
