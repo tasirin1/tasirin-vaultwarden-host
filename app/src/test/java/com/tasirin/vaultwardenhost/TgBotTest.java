@@ -456,12 +456,31 @@ public class TgBotTest {
     }
 
     @Test
+    public void adaTokenPin_kenaliTokenDiTengah() {
+        assertTrue(TgBot.adaTokenPin("123456 ok"));
+        assertTrue(TgBot.adaTokenPin("/restore 123456 YA"));
+        assertTrue(TgBot.adaTokenPin("berapa pin-nya? 123456"));
+        assertTrue(TgBot.adaTokenPin("PIN:123456 tolong"));
+        assertFalse(TgBot.adaTokenPin("halo apa kabar"));
+        assertFalse(TgBot.adaTokenPin("besok jam lima ya"));
+        assertFalse(TgBot.adaTokenPin("laporan.pdf biasa"));
+        assertFalse(TgBot.adaTokenPin(""));
+        assertFalse(TgBot.adaTokenPin(null));
+        assertTrue(TgBot.teksSuntinganPerluHapus("123456 ok"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false,
+                false, false, false, "/restore 123456 YA"));
+    }
+
+    @Test
     public void teksSuntinganPerluHapus_kenaliBentukPin() {
         assertTrue(TgBot.teksSuntinganPerluHapus("123456"));
         assertTrue(TgBot.teksSuntinganPerluHapus("PIN: 123456"));
         assertTrue(TgBot.teksSuntinganPerluHapus("/login 123456"));
         assertFalse(TgBot.teksSuntinganPerluHapus("halo apa kabar"));
-        assertFalse(TgBot.teksSuntinganPerluHapus("besok jam 12:30 ya"));
+        // Audit 3097: token mirip jam "12:30" berbentuk
+        // PIN (pinKataValid + digit) - pindaian token
+        // kini ikut menghapusnya (arah aman).
+        assertTrue(TgBot.teksSuntinganPerluHapus("besok jam 12:30 ya"));
         assertFalse(TgBot.teksSuntinganPerluHapus(""));
     }
 
@@ -485,13 +504,16 @@ public class TgBotTest {
         // atau di opsi sama-sama menghapus pesannya.
         // Predikatnya sama seperti teks lain: teks poll
         // yang utuh adalah tebakan PIN (bentuk balasan)
-        // terhapus; PIN di tengah kalimat bukan tebakan.
+        // terhapus; PIN di tengah kalimat pun terhapus
+        // sejak Audit 3097 (pindaian token).
         assertTrue(TgBot.pesanPerluHapus("", "", "",
                 "123456"));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
                 TgBot.gabungTeksPoll("123456",
                         new String[0])));
-        assertFalse(TgBot.pesanPerluHapus("", "", "",
+        // Audit 3097: PIN di tengah kalimat kini ikut
+        // terhapus lewat pindaian token adaTokenPin.
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
                 "berapa pin-nya? 123456"));
         assertFalse(TgBot.pesanPerluHapus("", "", "",
                 TgBot.gabungTeksPoll("makan apa hari ini",

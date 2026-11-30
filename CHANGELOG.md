@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — PIN di tengah pesan ikut terhapus otomatis (Audit 3097)
+
+- Bot Telegram: predikat hapus kini memindai tiap token terpisah spasi lewat predikat murni baru `TgBot.adaTokenPin` (token berbentuk PIN: `pinKataValid` + mengandung digit, di posisi mana pun), dikabelkan ke `teksSuntinganPerluHapus` (menjangkau teks/caption/nama berkas/teks poll) dan `wajibHapusPesanPin`. Pesan seperti `/restore 123456 YA` atau balasan `123456 ok` — yang dulu lolos karena PIN bukan teks utuh/token terakhir — kini terhapus sesuai janji bot. Konsekuensi yang disadari: token mirip jam (`12:30`) di tengah kalimat ikut terhapus (arah aman). Penguraian PIN untuk auth (`pinDariBalasan`/`pisahkanPin`) tidak diubah. Tes pengunci lama yang berbalik disapu di commit ini; tes baru `adaTokenPin_kenaliTokenDiTengah` mengunci perilaku barunya.
+
 ## [Belum rilis] — Sambungan signatur gerbang hanya baris berurutan asli (Audit 3096)
 
 - `nama_metode_hilang` tak lagi menyambung baris terhapus lintas hunk: generator baru `hapus_java_bernomor` membawa nomor baris asli tiap baris terhapus, dan sambungan 2–3 baris (Audit 2903) hanya dinilai bila nomornya bersambung di berkas asli. Rentang gabungan multi-commit tak lagi memunculkan 'metode terhapus' palsu (kasus `assertFalse` maraton putaran 22). Skenario `rentang3096lintas` menguncinya.

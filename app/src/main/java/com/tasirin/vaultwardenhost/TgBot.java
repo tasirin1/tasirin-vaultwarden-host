@@ -1845,6 +1845,11 @@ public final class TgBot {
         if (pinDariBalasan(text) != null) {
             return true;
         }
+        // Audit 3097: PIN di tengah pesan ikut dihapus
+        // (pindaian token adaTokenPin).
+        if (adaTokenPin(text)) {
+            return true;
+        }
         return terotorisasi && (pinPending || pesanPinWajibHapus(text));
     }
 
@@ -1872,9 +1877,39 @@ public final class TgBot {
         return caption == null ? "" : caption.trim();
     }
 
+    // Audit 3097: kedua predikat lama hanya mengenal
+    // PIN sebagai teks utuh atau token terakhir - PIN
+    // di tengah pesan ("/restore 123456 YA", balasan
+    // "123456 ok") lolos dari semua jalur hapus dan
+    // menetap di riwayat chat. Pindaian token: token
+    // terpisah spasi yang berbentuk PIN (pinKataValid
+    // + mengandung digit) di posisi mana pun kini
+    // ikut memicu hapus. Konsekuensi yang disadari:
+    // token mirip jam ("12:30") di tengah kalimat
+    // ikut terhapus - arah aman untuk bot yang
+    // berjanji menghapus pesan berisi PIN otomatis.
+    static boolean adaTokenPin(String teks) {
+        if (teks == null) {
+            return false;
+        }
+        for (String token : teks.split("\\s+")) {
+            if (!Util.pinKataValid(token)) {
+                continue;
+            }
+            for (int i = 0; i < token.length(); i++) {
+                char c = token.charAt(i);
+                if (c >= '0' && c <= '9') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     static boolean teksSuntinganPerluHapus(String teks) {
         return pinTebakan(teks) != null
-                || pinDariBalasan(teks) != null;
+                || pinDariBalasan(teks) != null
+                || adaTokenPin(teks);
     }
 
     // Audit 2967: pesan dokumen membawa teks
