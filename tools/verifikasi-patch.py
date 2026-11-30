@@ -239,6 +239,48 @@ LANGKAH_WAJIB_WORKFLOW = {
 }
 
 
+def _teks_aktif_workflow(teks_wf):
+    # Audit 3081: penanda di komentar SEBARIS
+    # (run: echo ok # tools/verifikasi-patch.py ...)
+    # bukan langkah aktif - Audit 2889 hanya membuang
+    # baris komentar utuh. Potong komentar sebaris
+    # sadar-kutip: '#' mengawali komentar hanya di
+    # awal kata (awal baris / sesudah spasi-tab) dan
+    # di luar kutip tunggal/ganda.
+    hasil = []
+    for baris in teks_wf.splitlines():
+        if baris.lstrip().startswith("#"):
+            continue
+        potong = len(baris)
+        dalam_tunggal = False
+        dalam_ganda = False
+        i = 0
+        while i < len(baris):
+            c = baris[i]
+            if dalam_ganda:
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == '"':
+                    dalam_ganda = False
+            elif dalam_tunggal:
+                if c == "'":
+                    if i + 1 < len(baris) and baris[i + 1] == "'":
+                        i += 2
+                        continue
+                    dalam_tunggal = False
+            elif c == '"':
+                dalam_ganda = True
+            elif c == "'":
+                dalam_tunggal = True
+            elif c == "#" and (i == 0 or baris[i - 1] in " \t"):
+                potong = i
+                break
+            i += 1
+        hasil.append(baris[:potong])
+    return "\n".join(hasil)
+
+
 def cek_workflow_yaml(gagal, peringatan):
     folder = os.path.join(AKAR, ".github", "workflows")
     if not os.path.isdir(folder):
@@ -264,9 +306,7 @@ def cek_workflow_yaml(gagal, peringatan):
         # berawalan #) dulu tetap terhitung ada karena
         # teksnya masih di berkas, padahal workflow tak
         # menjalankannya. Baris komentar dibuang dulu.
-        teks_aktif = "\n".join(
-            baris for baris in teks_wf.splitlines()
-            if not baris.lstrip().startswith("#"))
+        teks_aktif = _teks_aktif_workflow(teks_wf)
         for langkah in penanda:
             if langkah not in teks_aktif:
                 gagal.append("Workflow %s kehilangan langkah wajib "

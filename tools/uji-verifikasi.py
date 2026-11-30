@@ -6249,6 +6249,21 @@ def _bagian_awal(tmp):
                    "gerbang gagal (Audit 3049)",
                    "kehilangan langkah wajib")
 
+    def _wf3081_komentar(klon_w):
+        p = os.path.join(klon_w, ".github", "workflows",
+                         "build-apk.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "python3 tools/verifikasi-patch.py --rentang",
+                "echo ok # python3 tools/verifikasi-patch.py "
+                "--rentang"))
+    racun_workflow("wf3081komentar", _wf3081_komentar,
+                   "penanda wajib hanya di komentar sebaris: "
+                   "gerbang gagal (Audit 3081)",
+                   "kehilangan langkah wajib")
+
     # Audit 3062: qsv telanjang di substitusi proses
     # tak boleh membuat gerbang crash - vonis bersih
     # (LOLOS/GAGAL) tanpa Traceback.

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — penanda langkah wajib di komentar sebaris tak lagi dihitung ada (Audit 3081)
+
+- Pemeriksa langkah wajib workflow (Audit 2889) hanya membuang baris komentar utuh, jadi langkah verifikasi yang dihapus tetap "terhitung ada" bila penandanya ditinggalkan di komentar sebaris seperti `run: echo ok # tools/verifikasi-patch.py --rentang`. Teks aktif kini juga memotong komentar sebaris secara sadar-kutip sebelum penanda dicocokkan. Skenario suite baru menguncinya.
+
 ## [Belum rilis] — gerbang @Test kini berjalan juga di mode --rentang yang dipakai CI (Audit 3080)
 
 - Pemeriksa anotasi tes Audit 3066 ternyata hanya dipanggil pada mode `--semua`, sedangkan seluruh workflow CI memanggil gerbang dengan `--rentang` — gerbangnya tak pernah berjalan di CI dan metode tes mati hanya tertangkap bila seseorang menjalankan mode penuh lokal. Pemeriksa itu kini berjalan di semua mode (pindaiannya murah), dan skenario suite baru membuktikan jalur `--rentang` menangkap metode tanpa `@Test`.
