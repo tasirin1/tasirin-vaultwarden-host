@@ -1063,7 +1063,7 @@ public final class TgBot {
             return "\u2B06\uFE0F Update binary & web vault\n"
                     + "Update mengunduh dari rilis GitHub lalu restart otomatis bila"
                     + " server sedang jalan. Versi tertentu bisa dikunci lewat teks:"
-                    + " /update 1.32.0; lepas kunci: /update terbaru.";
+                    + " /update 1.33.0; lepas kunci: /update terbaru.";
         }
         if (MENU_SERTIFIKAT.equals(p)) {
             return "\uD83D\uDD10 Sertifikat HTTPS\n"
@@ -3552,7 +3552,7 @@ public final class TgBot {
         }
         if (!argumenVersiValid(bersih)) {
             balas(ctx, idRuang, "Versi tidak valid."
-                    + " Contoh: " + cmd + " 1.32.0 atau " + cmd + " terbaru");
+                    + " Contoh: " + cmd + " 1.33.0 atau " + cmd + " terbaru");
             return true;
         }
         boolean kunci = !bersih.isEmpty();
@@ -3590,7 +3590,7 @@ public final class TgBot {
                 boolean was = ServerService.running || ServerService.isProcessAlive();
                 if (kunci && !Updater.simpanKuncianBinary(ctx, versiDiminta)) {
                     balas(ctx, idRuang, "Versi tidak valid."
-                            + " Contoh: /update 1.32.0 atau /update terbaru");
+                            + " Contoh: /update 1.33.0 atau /update terbaru");
                     return;
                 }
                 String imbuhShim = "";
@@ -3634,7 +3634,7 @@ public final class TgBot {
                 boolean was = ServerService.running || ServerService.isProcessAlive();
                 if (kunci && !Updater.simpanKuncianWebVault(ctx, versiDiminta)) {
                     balas(ctx, idRuang, "Versi tidak valid."
-                            + " Contoh: /webvault 1.32.0 atau /webvault terbaru");
+                            + " Contoh: /webvault 1.33.0 atau /webvault terbaru");
                     return;
                 }
                 String msg = Updater.updateWebVaultVersi(ctx, versi);

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — contoh versi 1.32.0 di pesan bot & dialog diganti 1.33.0 (Audit 3070)
+
+- Pesan bantuan dan pesan penolakan bot (`/update`, `/webvault`) serta dialog versi manual di Pengaturan masih memberi contoh `1.32.0` — versi yang sejak perbaikan lantai #3058 justru ditolak (di bawah lantai aman 1.33.0), jadi pengguna yang mengikuti contoh ditolak berputar-putar. Semua contoh versi yang menghadap pengguna diganti ke `1.33.0`. Komentar sejarah CVE yang menyebut 1.32.0 sebagai versi rentan memang benar dan tidak diubah.
+
 ## [Belum rilis] — nama tes kunciWallBasi diluruskan (Audit 3068)
 
 - Tes `kunciWallBasiDianggapKedaluwarsa` diganti nama jadi `kunciWallBasiDianggapTerkunciPenuh`: isinya memang menegaskan sisa kunci PENUH (fail-closed) untuk cap wall yang basi, bukan kedaluwarsa — produksi `PinCrypto.sisaKunciMs` sudah benar; hanya nama tesnya yang berbohong dan bisa menyesatkan pembaca audit berikutnya.
