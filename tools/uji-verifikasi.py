@@ -8305,6 +8305,10 @@ def _bagian_akhir(tmp):
                         '> >(npm login --auth-type=legacy; cat >> "$GITHUB_OUTPUT")',
                         'npm login legacy membaca stdin: gerbang gagal (Audit 3109)', False)
 
+    skenario_substitusi(tmp, 'sub3110',
+                        '> >(shuf -o -i; cat >> "$GITHUB_OUTPUT")',
+                        'shuf -o menelan -i sebagai nama berkas: gerbang gagal (Audit 3110)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penilaian shuf di gerbang sadar nilai -o (Audit 3110)
+
+- Gerbang `verifikasi-patch`: cek `shuf -e/-i` kini menyusuri token sadar nilai `-o`/`--output` lebih dulu — `-i`/`-e` yang menjadi nama berkas keluaran (`shuf -o -i`, terprobe membuat berkas bernama `-i` sambil membaca stdin) tak lagi dihitung bendera masukan. Skenario `sub3110` mengunci.
+
 ## [Belum rilis] — npm login/adduser --auth-type=legacy dikenali membaca stdin oleh gerbang (Audit 3109)
 
 - Gerbang `verifikasi-patch`: cabang `npm` kini menilai `login`/`adduser` dengan `--auth-type=legacy` (kedua bentuk, `=` dan terpisah) sebagai pembaca stdin — prompt kredensial klasiknya mengonsumsi pipa (terprobe npm 10.9.4); login telanjang (alur web) tetap tak membaca. Skenario `sub3109` mengunci.

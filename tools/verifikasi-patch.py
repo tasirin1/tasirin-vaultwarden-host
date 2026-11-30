@@ -22576,13 +22576,35 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
         # Audit 1038: semantik operand keluarga skrip/pola.
         # Audit 1067: varian nama dipetakan ke kanonisnya.
         return _menguras_keluarga_skrip(perintah, toks, awal)
-    if perintah == "shuf" and any(
-            t in ("-e", "--echo") or t == "-i"
-            or t.startswith("--input-range")
-            for t in toks[awal + 1:]):
-        # Audit 1037: shuf -e/-i mengambil masukan dari argumen/
-        # rentang, bukan stdin.
-        return False
+    # Audit 3110: token -e/-i yang menjadi NILAI -o
+    # (nama berkas keluaran) bukan bendera masukan -
+    # susuri sadar nilai -o dulu sebelum menilai.
+    if perintah == "shuf":
+        sisa_sh = [t.strip("\"'") for t in toks[awal + 1:]]
+        ada_ei_sh = False
+        i_sh = 0
+        while i_sh < len(sisa_sh):
+            t_sh = sisa_sh[i_sh]
+            if t_sh in ("-o", "--output"):
+                i_sh += 2
+                continue
+            if t_sh.startswith("--output="):
+                i_sh += 1
+                continue
+            if (t_sh.startswith("-o")
+                    and not t_sh.startswith("--")
+                    and len(t_sh) > 2):
+                i_sh += 1
+                continue
+            if (t_sh in ("-e", "--echo") or t_sh == "-i"
+                    or t_sh.startswith("--input-range")):
+                ada_ei_sh = True
+                break
+            i_sh += 1
+        if ada_ei_sh:
+            # Audit 1037: shuf -e/-i mengambil masukan dari
+            # argumen/rentang, bukan stdin.
+            return False
     # Audit 1139: --files0-from pada sort/wc — sumber daftarnya
     # menentukan vonis: "-" stdin, selain itu berkas daftar
     # (du/find sudah benar lewat penilai khususnya, Audit 1111).
