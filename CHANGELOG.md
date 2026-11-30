@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Masa soak auto-update kebal lompatan jam STB (Audit 3041)
+
+- Keputusan soak 48 jam (Audit 2792) tidak lagi memakai jam dinding mentah: AutoUpdate menyimpan jangkar (jam dinding + elapsedRealtime) yang konsisten dan menaksir jam kini secara monotonik — jam STB yang melompat ke masa depan tidak lagi melewati soak diam-diam, dan jam yang mundur menunda update (fail-closed), bukan sebaliknya. Taksirannya predikat murni teruji JVM.
+
 ## [Belum rilis] — Potret TLS restore diambil sebelum WAL dihapus (Audit 3044)
 
 - Pada jalur restore yang databasenya tak bisa dibuka, potret pengaman TLS kini diambil sebelum pre-backup dibuat dan WAL live dihapus — sebelumnya pembatalan karena potret TLS gagal terjadi sesudah WAL live sudah terhapus, menghilangkan transaksi yang belum ter-checkpoint tanpa disebut di pesan batalnya. Kini pembatalan itu terjadi sebelum apa pun disentuh.

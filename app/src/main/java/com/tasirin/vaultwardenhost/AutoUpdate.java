@@ -32,6 +32,13 @@ public final class AutoUpdate {
 
     static final String KEY_TAWARAN_UPDATE = "update_ditawarkan_untuk";
 
+    // Audit 3041: jangkar jam untuk soak - pasangan
+    // (jam dinding, elapsedRealtime) terakhir yang
+    // konsisten, agar lompatan jam dinding sesudahnya
+    // tak mengarang umur rilis.
+    static final String KEY_SOAK_JANGKAR_WALL = "soak_jangkar_wall";
+    static final String KEY_SOAK_JANGKAR_ELAPSED = "soak_jangkar_elapsed";
+
     private static final java.util.concurrent.locks.ReentrantLock KUNCI_CEK =
             new java.util.concurrent.locks.ReentrantLock();
 
@@ -152,6 +159,45 @@ public final class AutoUpdate {
         return sekarang - terbitMs >= SOAK_UPDATE_MS;
     }
 
+    // Audit 3041: taksiran jam dinding kini dari
+    // jangkar monotonik. Jam dinding mentah hanya
+    // dipakai bila jangkar tak ada atau elapsed
+    // ter-reset (reboot); selain itu hasilnya nilai
+    // terkecil antara jam dinding dan taksiran -
+    // lompatan maju dikalahkan taksiran, lompatan
+    // mundur fail-closed oleh jam dinding sendiri.
+    static long kiniSoak(long wallKini, long wallJangkar,
+            long elapsedJangkar, long elapsedKini) {
+        if (wallJangkar <= 0 || elapsedJangkar <= 0
+                || elapsedKini < elapsedJangkar) {
+            return wallKini;
+        }
+        long taksiran = wallJangkar + (elapsedKini - elapsedJangkar);
+        return Math.min(wallKini, taksiran);
+    }
+
+    // Audit 3041: jam kini untuk soak + perawatan
+    // jangkar. Jangkar hanya diperbarui bila jam
+    // dinding konsisten dengan taksiran (selisih
+    // <= 24 jam); bila tak konsisten jangkar lama
+    // dipertahankan dan taksiran yang dipakai.
+    private static long kiniUntukSoak(SharedPreferences sp) {
+        long wallKini = System.currentTimeMillis();
+        long elapsedKini = android.os.SystemClock.elapsedRealtime();
+        long wallJangkar = TgBackup.amanLong(sp, KEY_SOAK_JANGKAR_WALL, 0);
+        long elapsedJangkar = TgBackup.amanLong(sp, KEY_SOAK_JANGKAR_ELAPSED, 0);
+        long hasil = kiniSoak(wallKini, wallJangkar, elapsedJangkar, elapsedKini);
+        boolean konsisten = wallJangkar <= 0 || elapsedJangkar <= 0
+                || elapsedKini < elapsedJangkar
+                || Math.abs(wallKini - (wallJangkar + (elapsedKini - elapsedJangkar)))
+                        <= 24L * 3600 * 1000;
+        if (konsisten) {
+            sp.edit().putLong(KEY_SOAK_JANGKAR_WALL, wallKini)
+                    .putLong(KEY_SOAK_JANGKAR_ELAPSED, elapsedKini).apply();
+        }
+        return hasil;
+    }
+
     public static void cek(Context ctx, Aksi aksi, AturPending pending, boolean lengkap) {
         // Audit 1473: tryLock — cek berkala yang menumpuk antre di
         // belakang cek lain yang sedang berjalan (unduh bisa
@@ -233,7 +279,7 @@ public final class AutoUpdate {
                     // pemasangan otomatis (lihat
                     // soakTerlewati).
                     if (!soakTerlewati(Updater.rilisTerbitMs(ctx, latest),
-                            System.currentTimeMillis())) {
+                            kiniUntukSoak(sp))) {
                         aksi.catat("[app] Auto-update v" + latest + " ditunda:"
                                 + " rilis belum berumur 48 jam (masa soak).");
                         pending.atur(latest);
@@ -350,7 +396,7 @@ public final class AutoUpdate {
                                 // untuk web vault (rilis yang
                                 // sama dengan binary).
                                 if (!soakTerlewati(Updater.rilisTerbitMs(ctx, targetWv),
-                                        System.currentTimeMillis())) {
+                                        kiniUntukSoak(sp))) {
                                     aksi.catat("[app] Auto-update web-vault v"
                                             + targetWv + " ditunda: rilis belum"
                                             + " berumur 48 jam (masa soak).");

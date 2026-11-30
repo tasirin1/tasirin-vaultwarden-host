@@ -10,6 +10,27 @@ public class AutoUpdateTest {
 
 
     @Test
+    public void kiniSoak_jagaLompatanJam() {
+        // Audit 3041: tanpa jangkar -> jam dinding apa adanya.
+        org.junit.Assert.assertEquals(5000,
+                AutoUpdate.kiniSoak(5000, 0, 0, 999));
+        long wallJ = 1_700_000_000_000L;
+        // Audit 3041: jam dinding melompat +30 hari sesudah
+        // jangkar; taksiran monotonik (+1 jam) yang menang.
+        org.junit.Assert.assertEquals(wallJ + 3600000L,
+                AutoUpdate.kiniSoak(wallJ + 30L * 24 * 3600000,
+                        wallJ, 10000, 10000 + 3600000));
+        // Audit 3041: jam dinding mundur -> nilai terkecil
+        // (fail-closed, soak tertunda bukan terlewati).
+        org.junit.Assert.assertEquals(wallJ - 3600000L,
+                AutoUpdate.kiniSoak(wallJ - 3600000L,
+                        wallJ, 10000, 10000 + 3600000));
+        // Audit 3041: elapsed ter-reset (reboot) -> jam dinding.
+        org.junit.Assert.assertEquals(777,
+                AutoUpdate.kiniSoak(777, wallJ, 99999, 5));
+    }
+
+    @Test
     public void soakTerlewatiBatas48Jam() {
         // Audit 2792: batas soak + gagal-baca lolos.
         long terbit = 1_700_000_000_000L;
