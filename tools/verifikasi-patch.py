@@ -17789,17 +17789,42 @@ def _menguras_khusus_w17(perintah, toks, awal, _ada_informatif):
     if perintah == "localedef":
         # Audit 1353: kemunculan -i TERAKHIR yang menang.
         nilai_ld = None
+        ada_i_ld = False
         for k_ld, t_ld in enumerate(mentah):
             if t_ld in ("-i", "--inputfile"):
+                ada_i_ld = True
                 if k_ld + 1 < len(mentah):
                     nilai_ld = mentah[k_ld + 1]
             elif t_ld.startswith("--inputfile="):
+                ada_i_ld = True
                 nilai_ld = t_ld.split("=", 1)[1]
             # Audit 1355: bentuk merekat -i<berkas> sah pada
             # getopt ('-i-' = stdin).
             elif t_ld.startswith("-i") and len(t_ld) > 2:
+                ada_i_ld = True
                 nilai_ld = t_ld[2:]
-        return nilai_ld in ("-", "/dev/stdin")
+        if nilai_ld is not None:
+            return nilai_ld in ("-", "/dev/stdin")
+        # Audit 3106: TANPA -i sama sekali, localedef
+        # membaca berkas definisi dari stdin (terprobe
+        # biner: arsip hasil memuat lokalnya; stdin
+        # kosong galat 'cannot open locale definition
+        # file (null)'). Tanpa nama lokal = galat.
+        if ada_i_ld:
+            return False
+        operand_ld = []
+        lewati_ld = False
+        for t_ld in mentah:
+            if lewati_ld:
+                lewati_ld = False
+                continue
+            if t_ld in ("-f", "--charmap", "-u",
+                        "--repertoire-map"):
+                lewati_ld = True
+                continue
+            if not t_ld.startswith("-"):
+                operand_ld.append(t_ld)
+        return len(operand_ld) >= 1
     # Audit 1334: glib-genmarshal — hanya '-' yang membaca.
     if perintah == "glib-genmarshal":
         ops_gm2 = _operand_sesudah_opsi(

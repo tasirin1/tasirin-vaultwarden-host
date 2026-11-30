@@ -8289,6 +8289,10 @@ def _bagian_akhir(tmp):
                         '> >(mlr --oformat json cat; cat >> "$GITHUB_OUTPUT")',
                         'mlr --oformat menelan kata kerja: gerbang gagal (Audit 3105)', False)
 
+    skenario_substitusi(tmp, 'sub3106',
+                        '> >(localedef --prefix=out -f UTF-8 test_YY; cat >> "$GITHUB_OUTPUT")',
+                        'localedef tanpa -i membaca stdin: gerbang gagal (Audit 3106)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

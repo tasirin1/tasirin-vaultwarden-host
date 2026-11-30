@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — localedef tanpa -i dikenali membaca stdin oleh gerbang (Audit 3106)
+
+- Gerbang `verifikasi-patch`: cabang `localedef` kini menilai ketiadaan `-i`/`--inputfile` sama sekali sebagai pembaca stdin (terprobe biner) bila ada operand nama lokal; tanpa nama lokal tetap galat. Skenario `sub3106` mengunci.
+
 ## [Belum rilis] — Opsi format global mlr dilengkapi di gerbang (Audit 3105)
 
 - Gerbang `verifikasi-patch`: daftar opsi global bernilai Miller dilengkapi `--oformat`, `--iformat`, `-o`, `--io`, `-i` (dokumentasi Miller) — nilai formatnya dulu terhitung kata kerja sehingga sub `cat` tanpa berkas (pembaca stdin) lolos. Skenario `sub3105` mengunci.
