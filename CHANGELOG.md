@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Langkah wajib build-binary ikut dijaga gerbang (Audit 3049)
+
+- Peta langkah wajib workflow di `verifikasi-patch.py` kini memuat `build-binary.yml` (verifikasi patch + cek cepat) — sebelumnya hanya build-apk dan cek-wajib yang dijaga, padahal job verifikasi build-binary adalah satu-satunya gerbang untuk push yang hanya menyentuh shim, build-binary, atau resolve-vw; langkahnya bisa hilang tanpa ada gerbang yang menyala. Skenario racun suite baru membuktikannya.
+
 ## [Belum rilis] — Salinan web-vault .bak tak lagi dimusnahkan saat pemulihan gagal (Audit 3054)
 
 - `cleanupTempFiles` kini mempertahankan `web-vault.bak` bila rename pemulihannya gagal (dan mencatatnya di log), bukan menghapusnya — sebelumnya satu kegagalan hapus pada folder rusak membuat rename pasti gagal dan salinan web-vault baik terakhir ikut dimusnahkan, memaksa unduh ulang ±35 MB.

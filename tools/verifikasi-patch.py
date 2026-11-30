@@ -226,6 +226,16 @@ LANGKAH_WAJIB_WORKFLOW = {
         "python3 tools/uji-cek-cepat-1.py",
         "python3 tools/uji-cek-cepat-2.py",
     ),
+    # Audit 3049: build-binary.yml menjalankan gerbang
+    # yang sama di job verifikasinya dan adalah SATU-
+    # SATUNYA gerbang untuk push shim/build-binary/
+    # resolve-vw - dulu tak masuk peta ini, jadi langkah
+    # wajibnya bisa hilang tanpa gerbang menyala. Tanpa
+    # penanda suite: workflow itu tak menjalankan suite.
+    "build-binary.yml": (
+        "tools/verifikasi-patch.py --rentang",
+        "bash scripts/cek-cepat.sh",
+    ),
 }
 
 

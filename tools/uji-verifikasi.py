@@ -6235,6 +6235,20 @@ def _bagian_awal(tmp):
                    "gagal (Audit 2889)",
                    "kehilangan langkah wajib")
 
+    def _wf3049_binary(klon_w):
+        p = os.path.join(klon_w, ".github", "workflows",
+                         "build-binary.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "python3 tools/verifikasi-patch.py --rentang",
+                "# python3 tools/verifikasi-patch.py --rentang"))
+    racun_workflow("wf3049binary", _wf3049_binary,
+                   "langkah wajib build-binary dikomentari: "
+                   "gerbang gagal (Audit 3049)",
+                   "kehilangan langkah wajib")
+
     racun_workflow("wf2908labeler", _wf2908_labeler,
                    "glob labeler tak cocok berkas apa pun: "
                    "gerbang gagal (Audit 2908)",
