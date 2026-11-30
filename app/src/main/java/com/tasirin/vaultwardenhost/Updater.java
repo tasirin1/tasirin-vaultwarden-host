@@ -2561,6 +2561,19 @@ public final class Updater {
     }
 
     public static String updateWebVaultVersi(Context ctx, String versi) throws Exception {
+        // Audit 3048: lantai versi #2788 berlaku juga
+        // untuk web-vault - separuh janji lantai yang
+        // hilang di Settings: jalur binary menolak versi
+        // di bawah lantai, jalur web-vault dulu memasang
+        // versi berapa pun dari daftar/ketikan manual.
+        // Penegakan di titik ini (bukan di predikat
+        // webVaultOtomatisPerluUpdate) agar semua
+        // pemanggil - Settings maupun otomatis - tertutup.
+        if (versiDiBawahLantai(versi)) {
+            throw new java.io.IOException("Versi web-vault " + versi
+                    + " di bawah lantai aman " + VERSI_MINIMUM_BINARY
+                    + " - update ditolak.");
+        }
         // Audit 2856: pola kunci yang sama dengan jalur
         // binary (Audit 2601) - dulu synchronized tanpa
         // batas: pemanggil kedua menggantung tanpa teks

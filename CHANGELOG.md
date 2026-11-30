@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Lantai versi berlaku juga untuk update web-vault (Audit 3048)
+
+- `updateWebVaultVersi` kini menolak versi di bawah lantai aman 1.33.0 (Audit 2788) dengan pesan jelas — sebelumnya lantai hanya menegakkan jalur binary, sementara web-vault dari Settings (daftar versi maupun ketikan manual) bisa memasang versi berapa pun termasuk yang di bawah lantai; jalur bot sudah tertutup lebih dulu, kini jalur Settings dan otomatis ikut tertutup di titik penegakan yang sama.
+
 ## [Belum rilis] — Teks log kegagalan trust diperjujur (Audit 3046)
 
 - Log aplikasi pada kegagalan memasang trust tambahan kini menulis "koneksi DIBATALKAN (tidak diteruskan dengan trust bawaan)" — teks lama mengklaim koneksi memakai trust bawaan Android, padahal sejak perbaikan Audit 2848 koneksi selalu dibatalkan; teks yang berbohong itu menyesatkan diagnosis.
