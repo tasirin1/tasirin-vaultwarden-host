@@ -11926,10 +11926,14 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # stdin, -I membaca daftar dari stdin
         # (dokumentasi cloud.google.com).
         if "-I" in mentah:
-            sub_gc = _operand_sesudah_opsi(toks, awal, set())
+            sub_gc = _operand_sesudah_opsi(
+                toks, awal, {"--format"})
             return len(sub_gc) >= 2 and sub_gc[:2] == ["storage", "cp"]
+        # Audit 3098: --format flag global bernilai -
+        # nilainya dulu terhitung operand penentu sub.
         ops_gc = _operand_sesudah_opsi(
-            toks, awal, {"--project", "--account"})
+            toks, awal, {"--project", "--account",
+                         "--format"})
         if "\x00gantung" in ops_gc:
             return False
         if len(ops_gc) < 3 or ops_gc[:2] != ["storage", "cp"]:
@@ -12069,7 +12073,11 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
     if perintah == "skopeo":
         # Audit 1938: copy dari docker-archive:/dev/stdin
         # membaca aliran stdin (containers-transports(5)).
-        ops_sk = _operand_sesudah_opsi(toks, awal, set())
+        # Audit 3098: --override-os opsi global dan
+        # --format opsi sub copy bernilai - keduanya
+        # dulu menggeser posisi operand sumber.
+        ops_sk = _operand_sesudah_opsi(
+            toks, awal, {"--override-os", "--format"})
         if "\x00gantung" in ops_sk:
             return False
         return (len(ops_sk) >= 2 and ops_sk[0] == "copy"
@@ -12129,7 +12137,8 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
             toks, awal, {"--config", "--cache-dir",
                          "--log-file", "--files-from",
                          "--files-from-raw", "--filter-from",
-                         "--temp-dir", "--metadata"})
+                         "--temp-dir", "--metadata",
+                         "--log-level", "--bwlimit"})
         if "\x00gantung" in ops_rx:
             return False
         # Audit 1957: rcat menuntut tepat satu
@@ -12158,7 +12167,8 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         ops_re = _operand_sesudah_opsi(
             toks, awal, {"-r", "--repo", "--repo-file",
                          "--password-file", "--cache-dir",
-                         "-o", "--option", "--tls-client-cert"})
+                         "-o", "--option", "--tls-client-cert",
+                         "--password-command", "--cacert"})
         if "\x00gantung" in ops_re:
             return False
         if not ops_re or ops_re[0] != "backup":
@@ -12180,7 +12190,11 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 1952: create dengan path '-' membaca
         # data dari stdin; --paths-from-stdin membaca
         # daftar path dari stdin (dokumentasi borg).
-        ops_bg = _operand_sesudah_opsi(toks, awal, set())
+        # Audit 3098: --remote-path/--lock-wait opsi
+        # umum bernilai - nilainya dulu terhitung
+        # operand sehingga 'create' bergeser.
+        ops_bg = _operand_sesudah_opsi(
+            toks, awal, {"--remote-path", "--lock-wait"})
         if "\x00gantung" in ops_bg:
             return False
         if not ops_bg or ops_bg[0] != "create":
@@ -12197,7 +12211,8 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         ops_ip = _operand_sesudah_opsi(
             toks, awal, {"--stdin-name", "-f", "--file",
                          "--api", "--config", "-c",
-                         "--mount", "-v", "--json"})
+                         "--mount", "-v", "--json",
+                         "--input-codec", "--chunker"})
         if "\x00gantung" in ops_ip:
             return False
         # Audit 1962/1963: dag put/block put membaca
@@ -12246,7 +12261,8 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
                          "-o", "--output", "--template",
                          "--metadata-file", "-M",
                          "--metadata", "-V", "--variable",
-                         "--defaults", "--reference-doc"})
+                         "--defaults", "--reference-doc",
+                         "--filter", "--bibliography"})
         if "\x00gantung" in ops_pd:
             return False
         # Audit 1979: operand '-' adalah stdin
@@ -12644,7 +12660,14 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # "Read from a file descriptor"; fd 0 =
         # stdin POSIX). Tanpa fd TERTAHAN
         # (bawaan -1 tak terdokumentasi).
-        return "fdsrc" in mentah and "fd=0" in mentah
+        if "fdsrc" in mentah and "fd=0" in mentah:
+            return True
+        # Audit 3098: filesrc location=/dev/stdin
+        # membaca aliran stdin lewat berkas fd-0 -
+        # sesudah normalisasi Audit 3093 tokennya
+        # berwujud location=- (nilai fd-0 jadi '-').
+        return ("filesrc" in mentah
+                and "location=-" in mentah)
     if perintah == "irb":
         # Audit 2052: IRB mengeksekusi ekspresi
         # Ruby yang dibaca dari stdin (RDoc
@@ -12912,7 +12935,7 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # (groff(1)).
         ops_gf = _operand_sesudah_opsi(
             toks, awal, {"-T", "-K", "-m", "-n",
-                         "-r", "-D"})
+                         "-r", "-D", "-F", "-w"})
         if "\x00gantung" in ops_gf:
             return False
         return not ops_gf or "-" in ops_gf
@@ -13132,7 +13155,8 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # membaca pasangan HAVE/WANT dari stdin
         # (GNU Units Manual).
         ops_un = _operand_sesudah_opsi(
-            toks, awal, {"-f", "--file"})
+            toks, awal, {"-f", "--file", "-o",
+                         "--output-format"})
         if "\x00gantung" in ops_un:
             return False
         return not ops_un

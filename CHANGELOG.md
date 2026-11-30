@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Opsi bernilai 10 perintah dilengkapi di penilaian operand gerbang (Audit 3098)
+
+- Gerbang `verifikasi-patch`: nilai opsi tak dikenal dulu terhitung operand oleh `_operand_sesudah_opsi` sehingga posisi sub-perintah/operand penentu bergeser dan perintah pembaca stdin lolos. Himpunan bernilai dilengkapi per cabang sesuai dokumentasi perintahnya: gcloud `--format`, skopeo `--override-os` + `--format`, rclone `--log-level` + `--bwlimit`, restic `--password-command` + `--cacert`, borg `--remote-path` + `--lock-wait`, ipfs `--input-codec` + `--chunker`, pandoc `--filter` + `--bibliography`, groff `-F` + `-w`, units `-o`/`--output-format`; cabang gst-launch kini juga mengenali `filesrc location=` fd-0 sebagai pembaca stdin. Skenario `sub3098`–`sub3098d` mengunci perwakilan rclone/borg/pandoc/gst.
+
 ## [Belum rilis] — PIN di tengah pesan ikut terhapus otomatis (Audit 3097)
 
 - Bot Telegram: predikat hapus kini memindai tiap token terpisah spasi lewat predikat murni baru `TgBot.adaTokenPin` (token berbentuk PIN: `pinKataValid` + mengandung digit, di posisi mana pun), dikabelkan ke `teksSuntinganPerluHapus` (menjangkau teks/caption/nama berkas/teks poll) dan `wajibHapusPesanPin`. Pesan seperti `/restore 123456 YA` atau balasan `123456 ok` — yang dulu lolos karena PIN bukan teks utuh/token terakhir — kini terhapus sesuai janji bot. Konsekuensi yang disadari: token mirip jam (`12:30`) di tengah kalimat ikut terhapus (arah aman). Penguraian PIN untuk auth (`pinDariBalasan`/`pisahkanPin`) tidak diubah. Tes pengunci lama yang berbalik disapu di commit ini; tes baru `adaTokenPin_kenaliTokenDiTengah` mengunci perilaku barunya.
