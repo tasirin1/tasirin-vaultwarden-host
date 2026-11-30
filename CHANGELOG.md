@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — 7z x/e/t/l -si -t<streaming> dinilai menguras stdin (Audit 3065)
+
+- Penilai penguras stdin kini menilai subperintah `7z x/e/t/l` dengan `-si` dan `-t` format streaming (tar/gzip/bzip2/xz) sebagai penguras sampai EOF — cabang 7z dulu hanya menangani `a`/`u`. Koreksi jujur dari auditnya dipertahankan: `-si` tanpa `-t` mati sebelum membaca (E_NOTIMPL), jadi bentuk itu tetap dinilai tidak menguras. Skenario suite + kontrolnya mengunci kedua arah.
+
 ## [Belum rilis] — kubectl -f - dinilai menguras stdin oleh gerbang (Audit 3064)
 
 - Penilai penguras stdin kini mengenali sub-perintah berkas kubectl (`apply`/`create`/`delete`/`describe`/`diff`/`edit`/`get`/`patch`/`replace`/`annotate`) dengan `-f`/`--filename` bernilai `-` sebagai penguras manifest dari stdin — sebelumnya hanya `exec`/`attach`/`run -i` yang dikenal. `kubectl logs -f` (follow) dan `-f` sesudah `--` tetap dinilai tidak menguras. Skenario suite baru menguncinya.

@@ -8047,6 +8047,14 @@ def _bagian_akhir(tmp):
                         '> >(kubectl logs -f pod; cat >> "$GITHUB_OUTPUT")',
                         'kubectl logs -f adalah follow, bukan filename: gerbang lolos (Audit 3064)', True)
 
+    skenario_substitusi(tmp, 'sub3065',
+                        '> >(7z x -si -ttar -so; cat >> "$GITHUB_OUTPUT")',
+                        '7z x -si -ttar menguras stdin sampai EOF: gerbang gagal (Audit 3065)', False)
+
+    skenario_substitusi(tmp, 'sub3065b',
+                        '> >(7z x -si -so; cat >> "$GITHUB_OUTPUT")',
+                        '7z x -si tanpa -t mati sebelum membaca: gerbang lolos (Audit 3065)', True)
+
     skenario_substitusi(tmp, 'sub1027',
                         '> >(docker exec -i kontainer perintah; cat >> "$GITHUB_OUTPUT")',
                         'docker exec -i meneruskan stdin: gerbang gagal (Audit 1898)', False)

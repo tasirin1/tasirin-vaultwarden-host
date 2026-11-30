@@ -17188,6 +17188,24 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                     # daftar isi, bukan nama arsip.
                     arsip_7z = True
             return si_7z and arsip_7z
+        # Audit 3065: subperintah x/e/t/l dengan -si
+        # DAN -t format streaming (tar/gzip/bzip2/xz)
+        # membaca arsip dari stdin sampai EOF
+        # (terbukti fungsional p7zip 23.01). Tanpa -t,
+        # -si mati E_NOTIMPL sebelum membaca - tetap
+        # tak menguras.
+        if mentah and mentah[0].lower() in ("x", "e", "t", "l"):
+            si_7z2 = False
+            t_7z2 = ""
+            for t_7zx in mentah[1:]:
+                if t_7zx == "--":
+                    break
+                if t_7zx.lower().startswith("-si"):
+                    si_7z2 = True
+                elif t_7zx.lower().startswith("-t"):
+                    t_7z2 = t_7zx[2:].lower()
+            return si_7z2 and t_7z2 in (
+                "tar", "gzip", "bzip2", "xz")
         return False
     # Audit 1204: bun repl mengevaluasi masukan pipa; bentuk
     # lain (skrip/bantuan) tak membaca stdin.
