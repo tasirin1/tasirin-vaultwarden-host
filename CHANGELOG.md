@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Log start yang ditunda izin tak lagi berbunyi "dibatalkan" (Audit 3060)
+
+- Saat Start tertahan dialog izin penyimpanan (API 23–29), log kini menulis "Start ditunda: menunggu izin penyimpanan" di `StoragePerm` maupun `MainActivity` — sebelumnya keduanya menulis "Start dibatalkan" padahal start-nya berjalan detik kemudian sesudah izin diberikan (flag mulai-ulang memang dipasang), menyesatkan diagnosis.
+
 ## [Belum rilis] — Hasil update MediaStore ekspor log kini diperiksa (Audit 3061)
 
 - Ekspor log ke Downloads (API 29+) kini memeriksa nilai kembali `resolver.update()` saat melepas `IS_PENDING` — bila 0 baris terpengaruh tanpa galat, berkas dihapus dan ekspor dilaporkan gagal, bukan lagi sukses palsu dengan berkas yang tak pernah terlihat di Downloads.

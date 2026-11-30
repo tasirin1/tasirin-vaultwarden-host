@@ -251,8 +251,17 @@ public final class StoragePerm {
             Toast.makeText(act, act.getString(R.string.izin_storage_belum),
                     Toast.LENGTH_LONG).show();
         }
-        ServerService.catatLog("[app] Start dibatalkan: izin penyimpanan belum diberikan "
-                + "untuk " + dataDir + ".");
+        // Audit 3060: bila dialog izin baru saja
+        // ditampilkan (diminta), start DITUNDA menunggu
+        // hasil izin dan berjalan sesudahnya - log tak
+        // boleh mengklaim "dibatalkan".
+        if (diminta) {
+            ServerService.catatLog("[app] Start ditunda: menunggu izin "
+                    + "penyimpanan untuk " + dataDir + ".");
+        } else {
+            ServerService.catatLog("[app] Start dibatalkan: izin penyimpanan belum diberikan "
+                    + "untuk " + dataDir + ".");
+        }
         return false;
     }
 

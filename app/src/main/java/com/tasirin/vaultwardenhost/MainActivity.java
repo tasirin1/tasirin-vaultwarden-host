@@ -448,7 +448,9 @@ public class MainActivity extends Activity {
         if (!StoragePerm.siapStart(this, dataDir, REQ_WRITE)) {
 
             mulaiUlangSetelahIzin = true;
-            appendUiLog("[app] Start dibatalkan: izin penyimpanan belum diberikan.");
+            // Audit 3060: cabang ini MEMASANG mulai-ulang
+            // sesudah izin - start ditunda, bukan dibatalkan.
+            appendUiLog("[app] Start ditunda: menunggu izin penyimpanan.");
             return;
         }
         final String finalDataDir = dataDir;
