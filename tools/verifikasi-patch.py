@@ -25040,10 +25040,17 @@ def cek_anotasi_tes(gagal):
                             k_b += 1
                         continue
                     if dalam_string or dalam_char:
-                        bersih_b.append(c_b)
+                        # Audit 3090: isi literal string/char
+                        # TIDAK disalin ke baris bersih -
+                        # literal "@Test" di baris di atas
+                        # metode dulu memenuhi lookback
+                        # substring dan meloloskan metode
+                        # tanpa anotasi. Isi diganti spasi;
+                        # status lexer tetap dilacak.
+                        bersih_b.append(" ")
                         if c_b == "\\":
                             if k_b + 1 < len(mentah_b):
-                                bersih_b.append(mentah_b[k_b + 1])
+                                bersih_b.append(" ")
                                 k_b += 2
                             else:
                                 k_b += 1

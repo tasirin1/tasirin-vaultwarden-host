@@ -6812,6 +6812,24 @@ def _bagian_awal(tmp):
                 "(Audit 3079)",
                 "tanpa @Test")
 
+    def _pohon3090_string(klon_p):
+        p = os.path.join(klon_p, "app", "src", "test", "java",
+                         "com", "tasirin", "vaultwardenhost",
+                         "LogActivityTest.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "    @Test\n"
+                "    public void samarkanLog_ipv6Tersamar()",
+                "    String s3090 = \"@Test\";\n"
+                "    public void samarkanLog_ipv6Tersamar()",
+                1))
+    racun_pohon("pohon3090string", _pohon3090_string,
+                "@Test samaran di literal string: gerbang gagal "
+                "(Audit 3090)",
+                "tanpa @Test")
+
     naik3080 = klon(tmp, "naik3080")
     berkas_tes3080 = os.path.join(
         naik3080, "app", "src", "test", "java", "com",

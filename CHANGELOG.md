@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Lexer gerbang anotasi kini mengosongkan isi literal string (Audit 3090)
+
+- Varian #3079: lexer `cek_anotasi_tes` membuang komentar tapi MEMPERTAHANKAN isi string, jadi metode tes tanpa `@Test` lolos bila baris di atasnya memuat literal `"@Test"`. Isi literal string/char kini diganti spasi di salinan lookback (status lexer tetap dilacak, tanda tangan metode tetap dari baris asli). Skenario racun `pohon3090string` menguncinya.
+
 ## [Belum rilis] — Penanda langkah wajib workflow harus di posisi perintah run: (Audit 3089)
 
 - Keluarga #2889/#3081: `cek_workflow_yaml` menghitung penanda ada bila muncul sebagai teks HIDUP di mana saja — `run: echo <penanda>` (hanya mencetak) dan penanda di `- name:` langkah sama-sama lolos. Kini penanda hanya dihitung bila muncul di teks perintah `run:` sungguhan (sebaris atau isi blok `run: |`) DAN di posisi perintah (awal baris, sesudah pemisah, atau sesudah peluncur seperti `python3`/`bash`). Skenario racun `wf3089echo` + `wf3089nama` menguncinya; workflow asli terverifikasi tetap lolos semua penandanya.
