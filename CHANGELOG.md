@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Lantai versi binary berlaku juga di jalur Start (Audit 3058)
+
+- Pin binary di bawah lantai aman 1.33.0 (Audit 2788) kini ditolak di semua jalur pemasangan, bukan hanya update eksplisit: `versiTargetBinary` mengabaikan pin di bawah lantai (dicatat di log, memakai versi terbaru) sehingga Start tidak lagi memasang diam-diam versi yang membawa CVE-2025-24364/CVE-2024-39925, dan `simpanKuncianBinary` menolak pin di bawah lantai sejak disimpan. Keputusan penegakannya diekstrak ke predikat murni `pinBinaryDitolak` yang teruji JVM (sekalian menutup celah uji Audit 3067 untuk lantai binary).
+
 ## [Belum rilis] — Reset sertifikat ditolak saat restore berjalan (Audit 3042)
 
 - `TgBackup.resetSertifikat` kini memeriksa `restoreJalan()` sebelum mengambil kunci data: perintah `/careset` dari bot yang datang saat restore dari Settings sedang berjalan (kunci restore dipegang melewati dialog konfirmasi) ditolak dengan pesan jelas, bukan lagi menghapus folder TLS di tengah restore — sebelumnya `potretTls` bisa membaca folder kosong sesudah reset, restore mengklaim TLS dipertahankan, dan Start berikutnya membuat CA baru yang memutus semua klien.

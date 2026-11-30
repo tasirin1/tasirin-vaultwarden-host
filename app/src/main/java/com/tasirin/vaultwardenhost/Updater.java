@@ -135,6 +135,16 @@ public final class Updater {
     public static String versiTargetBinary(Context ctx) {
         String pin = kuncianBinary(ctx);
         if (pin != null && !pin.isEmpty()) {
+            // Audit 3058: lantai #2788 juga berlaku di
+            // jalur Start/unduh - pin di bawah lantai
+            // diabaikan dan dicatat, bukan dipasang
+            // diam-diam.
+            if (pinBinaryDitolak(pin)) {
+                ServerService.catatLog("[updater] Pin binary v" + pin
+                        + " di bawah lantai aman v" + VERSI_MINIMUM_BINARY
+                        + " - pin diabaikan, memakai versi terbaru.");
+                return latestVersion(ctx);
+            }
             return pin;
         }
         return pilihTarget(pin, latestVersion(ctx));
@@ -149,6 +159,11 @@ public final class Updater {
     }
 
     public static boolean simpanKuncianBinary(Context ctx, String versi) {
+        // Audit 3058: pin di bawah lantai ditolak sejak
+        // disimpan, bukan hanya saat update eksplisit.
+        if (pinBinaryDitolak(normalisasiPinVersi(versi))) {
+            return false;
+        }
         return simpanKuncian(ctx, ServerService.KEY_BIN_PILIH, versi);
     }
 
@@ -3242,6 +3257,13 @@ public final class Updater {
             return false;
         }
         return bandingVersi(versi, VERSI_MINIMUM_BINARY) < 0;
+    }
+
+    // Audit 3058: keputusan penegakan lantai di titik
+    // pakai pin - pin kosong lolos, pin di bawah lantai
+    // ditolak. Murni agar teruji JVM (Audit 3067).
+    static boolean pinBinaryDitolak(String pin) {
+        return pin != null && !pin.isEmpty() && versiDiBawahLantai(pin);
     }
 
     // Audit 2788: true bila target lebih lama dari

@@ -51,6 +51,19 @@ public class UpdaterTest {
     }
 
     @Test
+    public void pinBinaryDitolak_hanyaBawahLantai() {
+        // Audit 3058/3067: keputusan penegakan lantai yang
+        // dipakai versiTargetBinary (jalur Start) dan
+        // simpanKuncianBinary (titik simpan pin).
+        assertTrue(Updater.pinBinaryDitolak("1.32.0"));
+        assertTrue(Updater.pinBinaryDitolak("1.29.0"));
+        assertFalse(Updater.pinBinaryDitolak("1.33.0"));
+        assertFalse(Updater.pinBinaryDitolak("1.37.1"));
+        assertFalse(Updater.pinBinaryDitolak(""));
+        assertFalse(Updater.pinBinaryDitolak(null));
+    }
+
+    @Test
     public void pesanGalatUnduh_intiTeredaksi() {
         // Audit 3014: URL lengkap di pesan exception
         // tidak tampil mentah ke bot/status.
