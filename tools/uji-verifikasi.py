@@ -8273,6 +8273,18 @@ def _bagian_akhir(tmp):
                         '> >(helm install mychart --set-file mykey=-; cat >> "$GITHUB_OUTPUT")',
                         'helm --set-file key=- membaca stdin: gerbang gagal (Audit 3103)', False)
 
+    skenario_substitusi(tmp, 'sub3104',
+                        '> >(qsv to sqlite out.db; cat >> "$GITHUB_OUTPUT")',
+                        'qsv to tanpa masukan membaca stdin: gerbang gagal (Audit 3104)', False)
+
+    skenario_substitusi(tmp, 'sub3104b',
+                        '> >(qsv sqlp "select * from data"; cat >> "$GITHUB_OUTPUT")',
+                        'qsv sqlp hanya SQL membaca stdin: gerbang gagal (Audit 3104)', False)
+
+    skenario_substitusi(tmp, 'sub3104c',
+                        "> >(qsv apply datefmt 'Open Date' -; cat >> \"$GITHUB_OUTPUT\")",
+                        'qsv apply datefmt dimodelkan: gerbang gagal (Audit 3104)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

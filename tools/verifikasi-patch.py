@@ -13414,6 +13414,20 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                 return (len(ops_ap) == 1
                         or (len(ops_ap) == 2
                             and ops_ap[1] == "-"))
+            if sub_ap == "datefmt":
+                # Audit 3104: apply datefmt <kolom>
+                # [<input>] (apply.rs) - dulu tak
+                # dimodelkan sama sekali sehingga
+                # bentuk '-' maupun kosong lolos;
+                # tanpa syarat opsi wajib (kolom
+                # adalah operand pertama).
+                ops_ap = _operand_sesudah_opsi(
+                    toks, awal + 2, {"-c", "--new-column", "-r", "--rename", "-C", "--comparand", "-R", "--replacement", "-f", "--formatstr", "-j", "--jobs", "-b", "--batch", "-o", "--output", "-d", "--delimiter", "-u", "--base-url", "-m", "--model", "-k", "--api-key", "-t", "--max-tokens", "--timeout", "--addl-props", "--prompt", "--prompt-file", "--rate-limit", "--on-error", "--user-agent", "--cache-dir"})
+                if "\x00gantung" in ops_ap:
+                    return False
+                return (len(ops_ap) == 1
+                        or (len(ops_ap) == 2
+                            and ops_ap[1] == "-"))
         # Audit 2142: sub 'slice' - tanpa masukan
         # membaca stdin (slice.rs).
         if mentah and mentah[0] == "slice":
@@ -13663,8 +13677,13 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                  "--infer-len"})
             if "\x00gantung" in ops_qto:
                 return False
-            return (len(ops_qto) >= 2
-                    and "-" in ops_qto[1:])
+            # Audit 3104: daftar masukan boleh
+            # KOSONG - tanpa masukan sesudah target,
+            # qsv membaca stdin (to.rs: arg_input
+            # vektor; kosong berarti stdin).
+            return (len(ops_qto) == 1
+                    or (len(ops_qto) >= 2
+                        and "-" in ops_qto[1:]))
         # Audit 2208: sub 'sqlp' - daftar
         # masukan lalu SQL terakhir; '-' di
         # masukan berarti stdin (sqlp.rs).
@@ -13682,8 +13701,13 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                  "--delimiter"})
             if "\x00gantung" in ops_qsq:
                 return False
-            return (len(ops_qsq) >= 2
-                    and "-" in ops_qsq[:-1])
+            # Audit 3104: daftar masukan boleh
+            # KOSONG - hanya SQL tanpa berkas berarti
+            # stdin ditanya sebagai tabel (sqlp.rs:
+            # default_input membacakan stdin).
+            return (len(ops_qsq) == 1
+                    or (len(ops_qsq) >= 2
+                        and "-" in ops_qsq[:-1]))
         # Audit 2213: sub 'behead' - masukan
         # [<input>] opsional (behead.rs).
         if mentah and mentah[0] == "behead":

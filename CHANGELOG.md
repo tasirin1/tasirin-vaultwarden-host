@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Masukan kosong qsv to/sqlp = stdin + apply datefmt dimodelkan di gerbang (Audit 3104)
+
+- Gerbang `verifikasi-patch`: sub `to` dan `sqlp` qsv kini mengakui daftar masukan kosong sebagai pembaca stdin (`qsv to sqlite out.db` tanpa berkas masukan; `qsv sqlp` dengan hanya SQL) sesuai `to.rs`/`sqlp.rs`; sub `apply datefmt` yang dulu tak dimodelkan sama sekali kini dinilai seperti sub apply lain (`<kolom> [<input>]`). Skenario `sub3104`–`sub3104c` mengunci.
+
 ## [Belum rilis] — helm --set-file dengan path - dikenali gerbang (Audit 3103)
 
 - Gerbang `verifikasi-patch`: cabang helm kini juga memeriksa `--set-file` — path `-` pada spesifikasinya (`--set-file kunci=-`, `--set-file=kunci=-`, atau path telanjang `-`) membaca stdin lewat `readFile` yang sama dengan jalur `-f -` yang sudah ditangani. Skenario `sub3103` mengunci.
