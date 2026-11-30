@@ -71,7 +71,7 @@ public class AutoUpdateTest {
     }
 
     @Test
-    public void lewatiBilaBaruGagalDanCacheAda() {
+    public void lewatiBilaBaruGagal() {
         long sekarang = 10_000_000L;
         assertTrue(AutoUpdate.bolehLewatiCobaLagi(sekarang - 1000, sekarang));
     }
@@ -84,7 +84,7 @@ public class AutoUpdateTest {
     }
 
     @Test
-    public void tetapCobaBilaTanpaCache() {
+    public void lewatiBilaBaruGagalWalauTanpaCache() {
         long sekarang = 10_000_000L;
         // Audit 2863: tanpa cache pun backoff berlaku.
         assertTrue(AutoUpdate.bolehLewatiCobaLagi(sekarang - 1000, sekarang));

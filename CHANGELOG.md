@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — nama tes backoff tanpa cache diluruskan (Audit 3084)
+
+- Tes `tetapCobaBilaTanpaCache` mengunci perilaku sebaliknya (baru gagal = lewati, sesuai perubahan Audit 2863 yang membalik asersinya tanpa mengganti nama), jadi nama tesnya berbohong dan bisa menyesatkan pembaca berikutnya. Diganti `lewatiBilaBaruGagalWalauTanpaCache`; nama kakaknya `lewatiBilaBaruGagalDanCacheAda` yang menyebut syarat cache yang sudah tidak ada ikut diluruskan jadi `lewatiBilaBaruGagal`. Asersi tidak berubah.
+
 ## [Belum rilis] — mailx -f kini dinilai membaca stdin (Audit 3083)
 
 - Koreksi atas Audit 1975: cabang mail di `verifikasi-patch.py` menganggap mode `-f kotak` tidak membaca stdin, padahal bukti fungsional bsd-mailx menunjukkan perintah tetap dibaca dari stdin sesudah kotak dimuat (`printf 'p\nq\n' | mailx -f kotak` menjalankan `p`; pipa tertahan menunggu EOF) — dan bentuk tempel `-fbox` selama ini sudah dinilai menguras, jadi penilaiannya tak konsisten. Mode `-f` kini dinilai menguras seperti bentuk tempelnya, dengan skenario suite baru.

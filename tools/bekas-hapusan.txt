@@ -150,3 +150,5 @@ konstanta:KEY_BIN_SHA_FP
 samakanHexLegasi
 hashLamaTetapDikenali
 kunciWallBasiDianggapKedaluwarsa
+tetapCobaBilaTanpaCache
+lewatiBilaBaruGagalDanCacheAda
