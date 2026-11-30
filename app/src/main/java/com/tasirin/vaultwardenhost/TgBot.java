@@ -336,6 +336,16 @@ public final class TgBot {
         return POLA_OK_TRUE.matcher(body).find();
     }
 
+    // Audit 3073: 400 "message to delete not found"
+    // berarti tujuan hapus SUDAH tercapai (pesan memang
+    // sudah tidak ada) - bukan kegagalan hak hapus.
+    // Bentuk galat lain (can't be deleted, too old)
+    // tetap gagal: PIN-nya memang masih ada.
+    static boolean responsHapusSudahTidakAda(String body) {
+        return body != null
+                && body.contains("message to delete not found");
+    }
+
     static String kupasAt(String u) {
         if (u == null) {
             return "";
@@ -2910,6 +2920,16 @@ public final class TgBot {
                 if (kode != 200) {
                     sesaat = kode == 429 || kode >= 500;
                     if (!sesaat) {
+                        // Audit 3073: pesan yang sudah tidak
+                        // ada = tujuan tercapai, bukan gagal -
+                        // coret entri tanpa peringatan palsu.
+                        try (InputStream ein = c.getErrorStream()) {
+                            if (ein != null && responsHapusSudahTidakAda(
+                                    bacaResponsHapus(ein, mulaiMs))) {
+                                return true;
+                            }
+                        } catch (Exception ignored) {
+                        }
                         return false;
                     }
                     if (kode == 429) {

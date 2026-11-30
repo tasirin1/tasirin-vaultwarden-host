@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — hapus pesan yang sudah hilang tak lagi dianggap gagal (Audit 3073)
+
+- Bila Telegram menjawab 400 `message to delete not found` (pesan sudah dihapus manual atau memang sudah tidak ada), tugas hapus pesan ber-PIN kini menganggap tujuannya tercapai: entri dicoret diam-diam, tanpa peringatan palsu "bot tak bisa menghapus" dan tanpa coba-ulang sia-sia selama 48 jam. Galat lain (`message can't be deleted`, `message is too old`) tetap diperlakukan sebagai gagal karena PIN-nya memang masih ada.
+
 ## [Belum rilis] — retensi tak lagi menghapus backup yang baru dibuat saat jam mundur (Audit 3072)
 
 - Urutan retensi backup berasal dari stempel nama yang wall-clock, jadi bila jam STB mundur, pre-backup/backup yang baru dibuat terurut paling akhir dan bisa dihapus oleh cleanup yang dipanggil tepat sesudah pembuatannya — jaring pengaman rollback hilang diam-diam. `cleanupOldBackups` kini menerima berkas yang dilindungi (satu set utuh termasuk pendamping `-wal`/`-shm`), dan keempat situs buat-lalu-sapu (restore bot, restore pemilih, backup bot, backup lokal) memakainya.

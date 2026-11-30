@@ -903,6 +903,23 @@ public class TgBotTest {
     }
 
     @Test
+    public void responsHapusSudahTidakAda_hanyaUntukPesanHilang() {
+        // Audit 3073: hanya galat pesan-sudah-hilang yang
+        // dianggap tercapai; galat lain tetap gagal.
+        assertTrue(TgBot.responsHapusSudahTidakAda(
+                "{\"ok\":false,\"error_code\":400,\"description\":"
+                        + "\"Bad Request: message to delete not found\"}"));
+        assertFalse(TgBot.responsHapusSudahTidakAda(
+                "{\"ok\":false,\"error_code\":400,\"description\":"
+                        + "\"Bad Request: message can't be deleted\"}"));
+        assertFalse(TgBot.responsHapusSudahTidakAda(
+                "{\"ok\":false,\"error_code\":400,\"description\":"
+                        + "\"Bad Request: message is too old\"}"));
+        assertFalse(TgBot.responsHapusSudahTidakAda(""));
+        assertFalse(TgBot.responsHapusSudahTidakAda(null));
+    }
+
+    @Test
     public void responsOk_toleranSpasi() {
         assertTrue(TgBot.responsOk("{\"ok\":true,\"result\":{}}"));
         assertTrue(TgBot.responsOk("{\"ok\": true,\"result\":{}}"));
