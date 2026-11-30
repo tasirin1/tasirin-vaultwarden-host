@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Lima format streaming 7z lagi dikenali gerbang (Audit 3092)
+
+- Varian #3082: tupel format aliran 7z belum memuat `mslz`, `lzma86`, `swf`, `swfc`, dan `ppmd` — kelimanya terbukti membaca stdin (uji FIFO + hitungan byte di putaran 22). Kelimanya ditambahkan; skenario `sub3092`/`sub3092b` menguncinya.
+
 ## [Belum rilis] — kubectl rollout dan auth kini dikenali gerbang penguras (Audit 3091)
 
 - Varian #3078: daftar sub-perintah berkas kubectl (`sub_berkas_kc`) belum memuat `rollout` dan `auth`, padahal `kubectl rollout restart -f -` dan `kubectl auth reconcile -f -` membaca manifes dari stdin (dok resmi kubernetes.io). Keduanya ditambahkan — satu tambahan menutup semua sub-perintah di bawahnya; skenario `sub3091`/`sub3091b` menguncinya. Dugaan terkait `-k`/`--kustomize` tetap dugaan (belum terbukti membaca stdin) dan tidak diubah.

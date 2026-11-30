@@ -17351,7 +17351,12 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                 # Audit 3082: lzma juga format aliran
                 # (matriks fungsi p7zip: 7z x -si -tlzma
                 # membaca stdin sampai EOF, rc 0).
-                "lzma")
+                # Audit 3092: lima format aliran lain
+                # terbukti membaca stdin (uji FIFO +
+                # hitungan byte): mslz, lzma86, swf,
+                # swfc, ppmd.
+                "lzma", "mslz", "lzma86", "swf", "swfc",
+                "ppmd")
         return False
     # Audit 1204: bun repl mengevaluasi masukan pipa; bentuk
     # lain (skrip/bantuan) tak membaca stdin.
