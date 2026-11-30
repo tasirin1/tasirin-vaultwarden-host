@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penyapu cache kini mengenal plaintext restore-pemilih .dec (Audit 3051)
+
+- Cabang sapu `restore-pilih-` di Settings kini juga mencakup berkas `.bin.dec` (plaintext database hasil dekripsi) dengan penjaga umur dan pengecualian salinan aktif yang sama — sebelumnya pola itu lolos dari semua penyapu, jadi plaintext yatim dari restore yang terputus di tengah jalan tertinggal di cache selamanya.
+
 ## [Belum rilis] — Plaintext restore-pemilih ikut dihapus saat restore ditolak (Audit 3055)
 
 - Bila restore dari pemilih berkas ditolak karena kunci restore sedang dipegang tugas lain, berkas plaintext hasil dekripsi (`restore-pilih-*.bin.dec`) kini ikut dihapus di cabang penolakan itu — sebelumnya hanya salinan terenkripsinya yang dibuang dan plaintext-nya tertinggal di cache tanpa batas waktu (tak ada penyapu yang mengenal polanya).

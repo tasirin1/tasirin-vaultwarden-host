@@ -3191,7 +3191,13 @@ public class SettingsActivity extends Activity {
                         }
                         continue;
                     }
-                    if (n.startsWith("restore-pilih-") && n.endsWith(".bin")) {
+                    // Audit 3051: pola diperluas ke .bin.dec -
+                    // plaintext hasil dekripsi restore pemilih
+                    // dulu lolos dari semua penyapu (cabang ini
+                    // menuntut akhiran .bin, penyapu TgBackup
+                    // tak mengenal awalan restore-pilih-).
+                    if (n.startsWith("restore-pilih-") && (n.endsWith(".bin")
+                            || n.endsWith(".bin.dec"))) {
                         // Audit 993: salinan restore pemilih (Audit
                         // 982) sebelumnya hanya terhapus di jalur
                         // finally — proses yang mati di tengah restore
@@ -3214,7 +3220,9 @@ public class SettingsActivity extends Activity {
                         File aktif = salinanRestorePilihAktif;
                         if (umur <= RESTORE_TG_TTL_MS
                                 && aktif != null
-                                && f.getAbsolutePath().equals(aktif.getAbsolutePath())) {
+                                && (f.getAbsolutePath().equals(aktif.getAbsolutePath())
+                                        || f.getAbsolutePath().equals(
+                                                aktif.getAbsolutePath() + ".dec"))) {
                             continue;
                         }
                         if (umur > RESTORE_TG_TTL_MS) {
