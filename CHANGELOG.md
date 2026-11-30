@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — 7z -tlzma masuk daftar format aliran stdin (Audit 3082)
+
+- Daftar format aliran pada cabang 7z di `verifikasi-patch.py` (Audit 3065) belum memuat `lzma`, padahal matriks fungsi p7zip membuktikan `7z x -si -tlzma` membaca stdin sampai EOF seperti `-txz` — jadi pola itu lolos dari gerbang penguras. `lzma` kini masuk daftar, dengan skenario suite baru.
+
 ## [Belum rilis] — penanda langkah wajib di komentar sebaris tak lagi dihitung ada (Audit 3081)
 
 - Pemeriksa langkah wajib workflow (Audit 2889) hanya membuang baris komentar utuh, jadi langkah verifikasi yang dihapus tetap "terhitung ada" bila penandanya ditinggalkan di komentar sebaris seperti `run: echo ok # tools/verifikasi-patch.py --rentang`. Teks aktif kini juga memotong komentar sebaris secara sadar-kutip sebelum penanda dicocokkan. Skenario suite baru menguncinya.

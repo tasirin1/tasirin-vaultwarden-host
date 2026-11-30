@@ -17276,7 +17276,11 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                 elif t_7zx.lower().startswith("-t"):
                     t_7z2 = t_7zx[2:].lower()
             return si_7z2 and t_7z2 in (
-                "tar", "gzip", "bzip2", "xz")
+                "tar", "gzip", "bzip2", "xz",
+                # Audit 3082: lzma juga format aliran
+                # (matriks fungsi p7zip: 7z x -si -tlzma
+                # membaca stdin sampai EOF, rc 0).
+                "lzma")
         return False
     # Audit 1204: bun repl mengevaluasi masukan pipa; bentuk
     # lain (skrip/bantuan) tak membaca stdin.

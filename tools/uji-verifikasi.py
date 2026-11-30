@@ -8151,6 +8151,10 @@ def _bagian_akhir(tmp):
                         '> >(7z x -si -ttar -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si -ttar menguras stdin sampai EOF: gerbang gagal (Audit 3065)', False)
 
+    skenario_substitusi(tmp, 'sub3082',
+                        '> >(7z x -si -tlzma -so; cat >> "$GITHUB_OUTPUT")',
+                        '7z x -si -tlzma menguras stdin sampai EOF: gerbang gagal (Audit 3082)', False)
+
     skenario_substitusi(tmp, 'sub3065b',
                         '> >(7z x -si -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si tanpa -t mati sebelum membaca: gerbang lolos (Audit 3065)', True)
