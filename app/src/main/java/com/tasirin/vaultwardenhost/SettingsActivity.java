@@ -71,6 +71,12 @@ public class SettingsActivity extends Activity {
 
     private Runnable pinTunda = null;
 
+    // Audit 3056: array yang ditangkap pinTunda yang
+    // sedang terjadwal - agar bisa di-nol-kan saat
+    // runnable-nya dibatalkan (runnable yang tak
+    // pernah berjalan tak menol-kan arraynya sendiri).
+    private char[] pinTertundaArray = null;
+
     private boolean pinDialogBoleh = true;
 
     private char[] pinGantiKandidat = null;
@@ -798,6 +804,9 @@ public class SettingsActivity extends Activity {
                 if (pinTunda != null) {
                     ui.removeCallbacks(pinTunda);
                     pinTunda = null;
+                    // Audit 3056: array ketikan sebelumnya
+                    // ikut di-nol-kan, bukan yatim di heap.
+                    buangPinTertunda();
                 }
                 java.util.concurrent.Future<?> basi = pinPending;
                 if (basi != null && !basi.isDone()) {
@@ -817,9 +826,17 @@ public class SettingsActivity extends Activity {
                 // bukan String abadi di heap.
                 final char[] pin = s.toString().toCharArray();
                 final int seq = pinSeq;
+                pinTertundaArray = pin;
                 pinTunda = () -> {
 
                     pinTunda = null;
+                    // Audit 3056: runnable berjalan - array
+                    // ini tanggung jawab runnable (dan
+                    // kandidat sesudahnya), bukan lagi
+                    // array tertunda.
+                    if (pinTertundaArray == pin) {
+                        pinTertundaArray = null;
+                    }
                     if (seq != pinSeq) {
                         java.util.Arrays.fill(pin, '\0');
                         return;
@@ -836,6 +853,9 @@ public class SettingsActivity extends Activity {
                         java.util.Arrays.fill(pin, '\0');
                         return;
                     }
+                    // Audit 3056: kandidat lama di-nol-kan
+                    // sebelum ditimpa, bukan yatim di heap.
+                    buangKandidatPin();
                     pinGantiKandidat = pin;
                     if (!bolehDialogPin(pinDialogBoleh, isFinishing(), isDestroyed())) {
 
@@ -906,6 +926,9 @@ public class SettingsActivity extends Activity {
             if (pinTunda != null) {
                 ui.removeCallbacks(pinTunda);
                 pinTunda = null;
+                // Audit 3056: array tertunda ikut
+                // di-nol-kan saat dibatalkan.
+                buangPinTertunda();
             }
             java.util.concurrent.Future<?> basiAktif = pinPending;
             if (basiAktif != null && !basiAktif.isDone()) {
@@ -4965,6 +4988,15 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    // Audit 3056: menol-kan array kandidat yang
+    // runnable tertundanya dibatalkan/ditimpa/ditutup.
+    private void buangPinTertunda() {
+        if (pinTertundaArray != null) {
+            java.util.Arrays.fill(pinTertundaArray, '\0');
+            pinTertundaArray = null;
+        }
+    }
+
     private void tulisHashPin(final char[] pin, final int seq,
             final boolean pinAktif, final boolean beriKabar) {
         pinPending = Util.kirimPin(() -> {
@@ -5181,6 +5213,12 @@ public class SettingsActivity extends Activity {
         synchronized (kunciAktifPin) {
             epAktifPin++;
         }
+        // Audit 3056: tutup activity ikut menol-kan
+        // array tertunda dan kandidat - dialog yang
+        // ditutup lewat dismiss() tak memicu
+        // OnCancelListener pembuang kandidat.
+        buangPinTertunda();
+        buangKandidatPin();
         Runnable tundaPin = pinTunda;
         pinTunda = null;
         if (tundaPin != null) {

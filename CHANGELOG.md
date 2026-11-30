@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Array PIN ganti-PIN di-nol-kan di semua jalur pelepasannya (Audit 3056)
+
+- Tiga jalur yang dulu melepas array `char[]` kandidat PIN tanpa menol-kannya kini dibersihkan: pembatalan debounce tiap ketikan (array awalan "1", "12", "123" tak lagi yatim di heap), penimpaan kandidat baru (yang lama di-nol-kan dulu), dan penutupan Settings (array tertunda + kandidat di-nol-kan di `onDestroy`, karena dialog yang ditutup lewat `dismiss()` tidak memicu pembuang kandidat). Array tertunda kini dilacak di field khusus dan tanggung jawabnya berpindah jelas saat runnable berjalan.
+
 ## [Belum rilis] — Toast reset binary jujur saat penghapusan gagal (Audit 3057)
 
 - Reset binary kini membedakan tiga keadaan: terhapus (toast sukses), memang tidak ada, dan ada tapi gagal dihapus (toast baru `biner_gagal_dihapus` + catatan log) — sebelumnya keadaan terakhir mengklaim "binary tidak ada" padahal berkasnya masih dipakai Start berikutnya. `version.txt` juga hanya dihapus sesudah binary sungguh terhapus, bukan sebelumnya tanpa syarat.
