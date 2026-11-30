@@ -17301,6 +17301,11 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                     # Audit 1849: opsi global bernilai
                     # lain nilainya ditelan, bukan kata
                     # kerja/berkas.
+                    # Audit 3105: --oformat/--iformat/
+                    # -o/--io/-i opsi format global
+                    # bernilai (dok. Miller) - dulu
+                    # hilang sehingga nilainya terhitung
+                    # kata kerja dan 'cat' jadi berkas.
                     i_m += 2 if t_m in (
                         "--ofmt", "--ofmte", "--ofmtf",
                         "--ofmtg", "--seed", "--tz", "--load",
@@ -17308,7 +17313,9 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                         "--nr-progress-mod", "--rs",
                         "--irs", "--ors", "--fs", "--ifs",
                         "--ofs", "--ps", "--ips", "--ops",
-                        "--ifs-regex", "--ips-regex") else 1
+                        "--ifs-regex", "--ips-regex",
+                        "--oformat", "--iformat", "-o",
+                        "--io", "-i") else 1
                     continue
                 if "." in t_m or "/" in t_m:
                     return False

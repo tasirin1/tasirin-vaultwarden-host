@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Opsi format global mlr dilengkapi di gerbang (Audit 3105)
+
+- Gerbang `verifikasi-patch`: daftar opsi global bernilai Miller dilengkapi `--oformat`, `--iformat`, `-o`, `--io`, `-i` (dokumentasi Miller) — nilai formatnya dulu terhitung kata kerja sehingga sub `cat` tanpa berkas (pembaca stdin) lolos. Skenario `sub3105` mengunci.
+
 ## [Belum rilis] — Masukan kosong qsv to/sqlp = stdin + apply datefmt dimodelkan di gerbang (Audit 3104)
 
 - Gerbang `verifikasi-patch`: sub `to` dan `sqlp` qsv kini mengakui daftar masukan kosong sebagai pembaca stdin (`qsv to sqlite out.db` tanpa berkas masukan; `qsv sqlp` dengan hanya SQL) sesuai `to.rs`/`sqlp.rs`; sub `apply datefmt` yang dulu tak dimodelkan sama sekali kini dinilai seperti sub apply lain (`<kolom> [<input>]`). Skenario `sub3104`–`sub3104c` mengunci.
