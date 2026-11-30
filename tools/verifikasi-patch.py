@@ -10633,7 +10633,9 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
                     return False
                 i_hx += 2
                 continue
-            if mentah[i_hx] == "-":
+            # Audit 3093: operand jalur fd-0 = stdin.
+            if mentah[i_hx] in ("-", "/dev/stdin", "/dev/fd/0",
+                                "/proc/self/fd/0"):
                 return True
             if t_hx.startswith("-"):
                 i_hx += 1
@@ -10654,7 +10656,9 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
                     return False
                 i_xx += 2
                 continue
-            if mentah[i_xx] == "-":
+            # Audit 3093: operand jalur fd-0 = stdin.
+            if mentah[i_xx] in ("-", "/dev/stdin", "/dev/fd/0",
+                                "/proc/self/fd/0"):
                 return True
             if t_xx.startswith("-"):
                 i_xx += 1
@@ -10721,7 +10725,12 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
             # berkas harfiah - manual GNU cpio tidak
             # mendokumentasikan '-' sebagai stdin di sini
             # (beda dari tar/gzip yang eksplisit).
-            return berkas_cp is None
+            # Audit 3093: nilai -F berupa jalur fd-0
+            # adalah stdin itu sendiri - path nyata yang
+            # dibuka ke fd 0 (terprobe: mengekstrak dari
+            # pipa), TIDAK setara '-' harfiah di atas.
+            return berkas_cp is None or berkas_cp in (
+                "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0")
         return False
     # Audit 1766: pax (POSIX) - mode list dan read membaca
     # arsip dari standard input kecuali -f menyebut berkas;
@@ -19245,6 +19254,36 @@ def _dd_operand_sah(tok):
     return False
 
 
+def _normalisasi_fd0(toks):
+    # Audit 3093: /dev/stdin, /dev/fd/0, /proc/self/fd/0
+    # adalah stdin lewat nama berkas - puluhan cabang
+    # hanya memeriksa literal "-" dan luput ketiganya
+    # (pola sistemik). Samakan di SATU titik ini agar
+    # semua cabang mewarisi: token utuh, nilai sesudah
+    # @/=/ (curl -d @..., --file=...), dan nilai yang
+    # menempel pada bendera huruf (-F/dev/stdin).
+    jalur = ("/dev/stdin", "/dev/fd/0", "/proc/self/fd/0")
+    hasil = []
+    for tok in toks:
+        inti = tok.strip("\"'")
+        ganti = None
+        if inti in jalur:
+            ganti = "-"
+        else:
+            for j in jalur:
+                if inti.endswith(j):
+                    sebelum = inti[:len(inti) - len(j)]
+                    if sebelum and (
+                            sebelum[-1] in "@=:"
+                            or (inti.startswith("-")
+                                and sebelum.startswith("-")
+                                and sebelum[-1].isalpha())):
+                        ganti = sebelum + "-"
+                    break
+        hasil.append(ganti if ganti is not None else tok)
+    return hasil
+
+
 def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     """True bila perintah pembaca ini sungguh menguras stdin bersama
     (Audit 934): sumber masukannya stdin itu sendiri. Pembaca yang
@@ -21233,6 +21272,19 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             return True
         return xargs_sendiri
     perintah = _kata_shell(toks[awal])
+    # Audit 3093: samakan jalur fd-0 dengan "-" untuk
+    # cabang-cabang pemeriksa "-" - KECUALI keluarga
+    # yang semantik fd-vs-dash-nya sudah terprobe
+    # BERBEDA (openssl 1215/1239: '-in -' bukan stdin
+    # tapi '-in /dev/stdin' ya; cpio 1780; hexdump
+    # 1775; make/date/sysctl/nft/file 1279; gm;
+    # keluarga skrip awk 1099) - mereka menilai token
+    # asli, sebagian ditambal di cabangnya sendiri.
+    if perintah not in ("openssl", "cpio", "hexdump", "hd",
+                        "xxd", "make", "date", "sysctl", "nft",
+                        "file", "gm", "awk", "mawk", "nawk",
+                        "gawk"):
+        toks = _normalisasi_fd0(toks)
     if perintah not in _PEMBACA_STDIN:
         # Audit 1039/1040: perintah yang menguras hanya pada
         # bentuk tertentu (interpreter skrip-dari-stdin, builtin

