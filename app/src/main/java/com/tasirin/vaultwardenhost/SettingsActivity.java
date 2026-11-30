@@ -2278,6 +2278,17 @@ public class SettingsActivity extends Activity {
             }
         }
         if (!TgBackup.kunciRestore()) {
+            // Audit 3055: polos (plaintext hasil dekripsi)
+            // ikut dihapus - dulu hanya salinan terenkripsi
+            // yang dibuang di cabang ini, dan tak ada
+            // penyapu yang mengenal pola namanya.
+            if (polos != null) {
+                try {
+                    polos.delete();
+                } catch (Exception ignored) {
+                }
+                polos = null;
+            }
             salinanRestorePilihAktif = null;
             salinan.delete();
             toast(getString(R.string.tugas_lain_jalan));

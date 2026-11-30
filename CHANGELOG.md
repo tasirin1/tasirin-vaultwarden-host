@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Plaintext restore-pemilih ikut dihapus saat restore ditolak (Audit 3055)
+
+- Bila restore dari pemilih berkas ditolak karena kunci restore sedang dipegang tugas lain, berkas plaintext hasil dekripsi (`restore-pilih-*.bin.dec`) kini ikut dihapus di cabang penolakan itu — sebelumnya hanya salinan terenkripsinya yang dibuang dan plaintext-nya tertinggal di cache tanpa batas waktu (tak ada penyapu yang mengenal polanya).
+
 ## [Belum rilis] — Push AGENTS.md kini memicu gerbang cek-wajib (Audit 3050)
 
 - `AGENTS.md` ditambahkan ke daftar path push `cek-wajib.yml` dan daftar saringannya (keduanya dijaga tetap sama persis oleh gerbang) — sebelumnya push langsung yang hanya mengubah AGENTS.md hanya memicu Gitleaks, jadi pemeriksaan acuan AGENTS (nama metode yang disebut aturan harus benar-benar ada di kode) tidak pernah berjalan untuk berkas yang justru memeriksanya.
