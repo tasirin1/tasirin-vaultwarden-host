@@ -8313,18 +8313,25 @@ def _bagian_akhir(tmp):
                         '> >(sort -o --files0-from; cat >> "$GITHUB_OUTPUT")',
                         'sort -o menelan --files0-from sebagai nama berkas: gerbang gagal (Audit 3111)', False)
 
-    def _wf3112echo(klon_d):
-        p = os.path.join(klon_d, ".github", "workflows",
+    klon3112 = klon(tmp, "wf3112echo")
+    p3112 = os.path.join(klon3112, ".github", "workflows",
                          "cek-wajib.yml")
-        with open(p, encoding="utf-8") as f:
-            isi = f.read()
-        with open(p, "w", encoding="utf-8") as f:
-            f.write(isi.replace(
-                'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
-                "echo python3 tools/verifikasi-patch.py --rentang", 1))
-    racun_workflow("wf3112echo", _wf3112echo,
-                   "pemanggilan gerbang diganti echo: gerbang "
-                   "gagal (Audit 3112)", "kehilangan langkah wajib")
+    with open(p3112, encoding="utf-8") as f:
+        isi3112 = f.read()
+    assert 'python3 tools/verifikasi-patch.py --rentang' in isi3112
+    with open(p3112, "w", encoding="utf-8") as f:
+        f.write(isi3112.replace(
+            'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+            "echo python3 tools/verifikasi-patch.py --rentang", 1))
+    git(klon3112, "add", "-A")
+    git(klon3112, "commit", "-qm", "test: skenario 3112")
+    rc3112, out3112 = jalan(klon3112, [sys.executable, GERBANG,
+                                       "--hanya-workflow"])
+    periksa("pemanggilan gerbang diganti echo: gerbang gagal "
+            "(Audit 3112)",
+            rc3112 != 0 and rc3112 != 124
+            and "kehilangan langkah wajib" in out3112)
+    shutil.rmtree(klon3112, ignore_errors=True)
 
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',

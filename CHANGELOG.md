@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Betulkan skenario wf3112echo (koreksi Audit 3112)
+
+- Suite `uji-verifikasi`: skenario `wf3112echo` sempat memanggil `racun_workflow` yang hanya terdefinisi di paruh `_bagian_awal` — CI merah `NameError` di paruh `_bagian_akhir`. Skenario ditulis ulang memakai helper level modul (`klon`/`git`/`jalan`/`periksa`) dengan mutasi dan asersi yang sama.
+
 ## [Belum rilis] — Penanda langkah wajib gerbang dituntut di kepala segmen peluncur (Audit 3112)
 
 - Gerbang `verifikasi-patch`: `_penanda_di_run` ditulis ulang sadar kutip dan sadar segmen — penanda langkah wajib kini hanya dihitung bila muncul di luar kutip, di segmen perintah yang token-token sebelumnya hanya penugasan `VAR=` dan/atau peluncur, dengan peluncur tepat sebelum penanda (atau sebagai token pertama penanda). Bentuk `echo python3 <penanda>`, penanda berkutip sesudah `&&`/`;`/`|`, dan `echo FOO=bar <penanda>` yang dulu lolos end-to-end kini tertangkap. Skenario `wf3112echo` mengunci.
