@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — mailx -f kini dinilai membaca stdin (Audit 3083)
+
+- Koreksi atas Audit 1975: cabang mail di `verifikasi-patch.py` menganggap mode `-f kotak` tidak membaca stdin, padahal bukti fungsional bsd-mailx menunjukkan perintah tetap dibaca dari stdin sesudah kotak dimuat (`printf 'p\nq\n' | mailx -f kotak` menjalankan `p`; pipa tertahan menunggu EOF) — dan bentuk tempel `-fbox` selama ini sudah dinilai menguras, jadi penilaiannya tak konsisten. Mode `-f` kini dinilai menguras seperti bentuk tempelnya, dengan skenario suite baru.
+
 ## [Belum rilis] — 7z -tlzma masuk daftar format aliran stdin (Audit 3082)
 
 - Daftar format aliran pada cabang 7z di `verifikasi-patch.py` (Audit 3065) belum memuat `lzma`, padahal matriks fungsi p7zip membuktikan `7z x -si -tlzma` membaca stdin sampai EOF seperti `-txz` — jadi pola itu lolos dari gerbang penguras. `lzma` kini masuk daftar, dengan skenario suite baru.

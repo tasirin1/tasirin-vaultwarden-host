@@ -8111,6 +8111,10 @@ def _bagian_akhir(tmp):
                         '> >(mail; cat >> "$GITHUB_OUTPUT")',
                         'mail telanjang mode Receive membaca perintah dari stdin: gerbang gagal (Audit 3063)', False)
 
+    skenario_substitusi(tmp, 'sub3083',
+                        '> >(mailx -f /tmp/kotak3083; cat >> "$GITHUB_OUTPUT")',
+                        'mailx -f membaca perintah dari stdin: gerbang gagal (Audit 3083)', False)
+
     skenario_substitusi(tmp, 'sub3064',
                         '> >(kubectl apply -f -; cat >> "$GITHUB_OUTPUT")',
                         'kubectl apply -f - membaca manifest dari stdin: gerbang gagal (Audit 3064)', False)

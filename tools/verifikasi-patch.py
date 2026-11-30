@@ -12238,14 +12238,20 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         return True
     if perintah in ("mailx", "s-nail", "mail"):
         # Audit 1975: mode kirim (operand alamat)
-        # membaca isi surat dari stdin; mode baca
-        # (-f kotak) tidak (POSIX mailx + s-nail(1)).
+        # membaca isi surat dari stdin.
         # Audit 1978: mode -t membaca seluruh pesan
         # dari stdin (penerima dari header).
+        # Audit 3083 (KOREKSI Audit 1975): mode -f
+        # juga membaca perintah dari stdin sesudah
+        # memuat kotak surat - terbukti fungsional
+        # bsd-mailx: printf 'p\nq\n' | mailx -f kotak
+        # menjalankan p, dan pipa tertahan menunggu
+        # EOF stdin. Klaim lama bahwa mode baca tak
+        # membaca stdin salah.
         if "-t" in mentah:
             return True
         if "-f" in mentah:
-            return False
+            return True
         ops_mx = _operand_sesudah_opsi(
             toks, awal, {"-s", "-c", "-b", "-a", "-r",
                          "-S", "-A", "-m", "-T"})
