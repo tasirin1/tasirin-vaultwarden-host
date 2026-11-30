@@ -8039,6 +8039,14 @@ def _bagian_akhir(tmp):
                         '> >(mail; cat >> "$GITHUB_OUTPUT")',
                         'mail telanjang mode Receive membaca perintah dari stdin: gerbang gagal (Audit 3063)', False)
 
+    skenario_substitusi(tmp, 'sub3064',
+                        '> >(kubectl apply -f -; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl apply -f - membaca manifest dari stdin: gerbang gagal (Audit 3064)', False)
+
+    skenario_substitusi(tmp, 'sub3064b',
+                        '> >(kubectl logs -f pod; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl logs -f adalah follow, bukan filename: gerbang lolos (Audit 3064)', True)
+
     skenario_substitusi(tmp, 'sub1027',
                         '> >(docker exec -i kontainer perintah; cat >> "$GITHUB_OUTPUT")',
                         'docker exec -i meneruskan stdin: gerbang gagal (Audit 1898)', False)

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — kubectl -f - dinilai menguras stdin oleh gerbang (Audit 3064)
+
+- Penilai penguras stdin kini mengenali sub-perintah berkas kubectl (`apply`/`create`/`delete`/`describe`/`diff`/`edit`/`get`/`patch`/`replace`/`annotate`) dengan `-f`/`--filename` bernilai `-` sebagai penguras manifest dari stdin — sebelumnya hanya `exec`/`attach`/`run -i` yang dikenal. `kubectl logs -f` (follow) dan `-f` sesudah `--` tetap dinilai tidak menguras. Skenario suite baru menguncinya.
+
 ## [Belum rilis] — mail telanjang dinilai menguras stdin oleh gerbang (Audit 3063)
 
 - Penilai penguras stdin di `verifikasi-patch.py` kini menilai `mail`/`mailx`/`s-nail` tanpa operand alamat (dan tanpa `-f`/`-t`) sebagai penguras: mode Receive interaktif mailx membaca perintah dari stdin, jadi produsen sesudahnya dalam substitusi proses memang kehabisan masukan. Sebelumnya lolos sebagai false negative Audit 931. Skenario suite baru menguncinya.

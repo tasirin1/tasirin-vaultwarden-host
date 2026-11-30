@@ -10993,6 +10993,35 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # kontainer); bundel diurai dengan -c bernilai
         # (sisa bundel/nilai berikutnya adalah nama
         # kontainer, bukan bendera).
+        # Audit 3064: sub-perintah berkas dengan
+        # -f/--filename bernilai '-' membaca manifest
+        # dari stdin (dokumentasi resmi kubectl: -f
+        # adalah "file atau stdin"). Pemindaian berhenti
+        # di '--' (sesudahnya milik perintah kontainer).
+        # 'logs' tak masuk daftar: -f di sana = follow,
+        # bukan filename.
+        sub_berkas_kc = (
+            "apply", "create", "delete", "describe", "diff",
+            "edit", "get", "patch", "replace", "annotate")
+        for k_kc2, t_kc2 in enumerate(mentah):
+            if t_kc2 == "--":
+                break
+            if t_kc2 in sub_berkas_kc:
+                j_kc2 = k_kc2 + 1
+                while j_kc2 < len(mentah):
+                    f_kc2 = mentah[j_kc2]
+                    if f_kc2 == "--":
+                        break
+                    if f_kc2 in ("-f", "--filename"):
+                        if (j_kc2 + 1 < len(mentah)
+                                and mentah[j_kc2 + 1] == "-"):
+                            return True
+                        j_kc2 += 2
+                        continue
+                    if f_kc2 in ("-f=-", "--filename=-", "-f-"):
+                        return True
+                    j_kc2 += 1
+                break
         sub_kc = None
         for k_kc, t_kc in enumerate(mentah):
             if t_kc in ("exec", "attach", "run"):
