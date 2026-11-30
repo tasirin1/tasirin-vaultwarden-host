@@ -8205,7 +8205,12 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
             i_sc = 0
             while i_sc < len(mentah):
                 t_sc = mentah[i_sc]
-                if t_sc in ("-b", "-t", "-T", "-S"):
+                # Audit 3100: -lf (berkas log) dan -lp
+                # (nama program log) juga bernilai -
+                # nilainya dulu terkumpul sebagai alamat
+                # dan menggeser posisi alamat sumber.
+                if t_sc in ("-b", "-t", "-T", "-S",
+                            "-lf", "-lp"):
                     i_sc += 2
                     continue
                 if not t_sc.startswith("-") or t_sc == "-":

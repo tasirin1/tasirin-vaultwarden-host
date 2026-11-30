@@ -8257,6 +8257,10 @@ def _bagian_akhir(tmp):
                         '> >(zip -9@ a.zip; cat >> "$GITHUB_OUTPUT")',
                         'zip -9@ membaca daftar dari stdin: gerbang gagal (Audit 3099)', False)
 
+    skenario_substitusi(tmp, 'sub3100',
+                        '> >(socat -lf /tmp/x.log -u STDIN EXEC:/bin/cat; cat >> "$GITHUB_OUTPUT")',
+                        'socat -lf menggeser alamat: gerbang gagal (Audit 3100)', False)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

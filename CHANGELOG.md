@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Nilai -lf/-lp socat dilewati pada pindaian alamat gerbang (Audit 3100)
+
+- Gerbang `verifikasi-patch`: pindaian alamat socat untuk mode satu arah (`-u`/`-U`) kini juga melompati nilai `-lf` (berkas log) dan `-lp` (nama program log) seperti `-b`/`-t`/`-T`/`-S` — nilai keduanya dulu terkumpul sebagai alamat dan menggeser posisi alamat sumber sehingga `STDIN` lolos. Skenario `sub3100` mengunci.
+
 ## [Belum rilis] — Bendera zip -@ digit/huruf besar ikut dikenali gerbang (Audit 3099)
 
 - Gerbang `verifikasi-patch`: pola bendera zip pembaca daftar stdin dilebarkan dari `-[a-z]*@` menjadi `-[A-Za-z0-9]*@` — bentuk terprobe `-9@`, `-0@`, `-1@`, `-X@`, `-D@` kini tertangkap; `-R@` dikecualikan karena terprobe tidak membaca stdin. Skenario `sub3099` mengunci.
