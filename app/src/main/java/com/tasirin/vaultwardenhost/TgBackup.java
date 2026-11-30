@@ -3186,6 +3186,14 @@ public final class TgBackup {
             throw new IOException("Start sedang berjalan - tunggu sampai"
                     + " selesai, lalu reset sertifikat.");
         }
+        // Audit 3042: tolak saat restore berjalan - reset di
+        // tengah restore menghapus CA yang sedang dipulihkan
+        // (potretTls membaca folder kosong) dan Start sesudahnya
+        // membuat CA baru yang memutus semua klien.
+        if (restoreJalan()) {
+            throw new IOException("Restore sedang berjalan - tunggu sampai"
+                    + " selesai, lalu reset sertifikat.");
+        }
         ServerService.kunciData();
         try {
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Reset sertifikat ditolak saat restore berjalan (Audit 3042)
+
+- `TgBackup.resetSertifikat` kini memeriksa `restoreJalan()` sebelum mengambil kunci data: perintah `/careset` dari bot yang datang saat restore dari Settings sedang berjalan (kunci restore dipegang melewati dialog konfirmasi) ditolak dengan pesan jelas, bukan lagi menghapus folder TLS di tengah restore — sebelumnya `potretTls` bisa membaca folder kosong sesudah reset, restore mengklaim TLS dipertahankan, dan Start berikutnya membuat CA baru yang memutus semua klien.
+
 ## [Belum rilis] — Koreksi regresi Audit 3039: anotasi ApplySharedPref kembali ke catatHasil
 
 - Ekstraksi `catatanHasilBaru` pada solusi #2936 menyisipkan metode baru di antara anotasi `@SuppressLint` Audit 3039 dan `catatHasil`, sehingga anotasi itu kini menempel ke helper murni dan dua warning ApplySharedPref di `catatHasil` muncul lagi di build. Anotasi + komentar alasannya dipindah menempel langsung di atas `catatHasil`; perilaku tak berubah.
