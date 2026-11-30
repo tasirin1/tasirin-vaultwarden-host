@@ -145,6 +145,26 @@ public final class HttpsCompat {
                 && cipher != null && cipher.length > 0;
     }
 
+    // Audit 3047: keadaan soket AKTUAL (dibaca balik)
+    // harus sama dengan yang berhasil dipasang -
+    // setter yang gagal total atau diam-diam tak
+    // menerapkan tak boleh lolos hanya karena array
+    // hitungannya bagus. terpasang null = pemasangan
+    // gagal total = tidak sesuai.
+    static boolean keadaanSoketSesuai(String[] terpasang, String[] aktual) {
+        if (terpasang == null || aktual == null) {
+            return false;
+        }
+        if (terpasang.length != aktual.length) {
+            return false;
+        }
+        java.util.Set<String> a = new java.util.HashSet<>(
+                java.util.Arrays.asList(terpasang));
+        java.util.Set<String> b = new java.util.HashSet<>(
+                java.util.Arrays.asList(aktual));
+        return a.equals(b);
+    }
+
     static boolean cipherKuat(String c) {
         if (c == null) {
             return false;
@@ -492,6 +512,24 @@ public final class HttpsCompat {
             return kuat;
         }
 
+        // Audit 3047: baca-balik keadaan soket;
+        // gagal baca = null = dianggap tak sesuai.
+        private static String[] bacaProtokolAktual(SSLSocket ssl) {
+            try {
+                return ssl.getEnabledProtocols();
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        private static String[] bacaCipherAktual(SSLSocket ssl) {
+            try {
+                return ssl.getEnabledCipherSuites();
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
         private Socket nyalakan(Socket s) throws java.io.IOException {
             if (s instanceof SSLSocket) {
                 SSLSocket ssl = (SSLSocket) s;
@@ -499,10 +537,12 @@ public final class HttpsCompat {
                 String[] dukungIni = dukunganProtokol(ssl);
                 String[] protokol = protokolUntuk(dukungIni);
 
+                String[] protokolTerpasang = null;
                 if (protokol.length > 0) {
 
                     try {
                         ssl.setEnabledProtocols(protokol);
+                        protokolTerpasang = protokol;
                     } catch (Exception e) {
                         String[] cadangan = dukungIni != null
                                 ? protokolCadangan(protokol, dukungIni) : new String[0];
@@ -510,6 +550,7 @@ public final class HttpsCompat {
                         if (cadangan.length > 0 && cadangan.length < protokol.length) {
                             try {
                                 ssl.setEnabledProtocols(cadangan);
+                                protokolTerpasang = cadangan;
                                 ok = true;
                             } catch (Exception ignored) {
                             }
@@ -526,9 +567,11 @@ public final class HttpsCompat {
 
                 String[] dukungCipher = dukunganCipher(ssl);
                 String[] kuat = cipherUntuk(dukungCipher);
+                String[] cipherTerpasang = null;
                 try {
                     if (kuat.length > 0) {
                         ssl.setEnabledCipherSuites(kuat);
+                        cipherTerpasang = kuat;
                     }
 
                 } catch (Exception e) {
@@ -538,6 +581,7 @@ public final class HttpsCompat {
                     if (cadangan.length > 0 && cadangan.length < kuat.length) {
                         try {
                             ssl.setEnabledCipherSuites(cadangan);
+                            cipherTerpasang = cadangan;
                             ok = true;
                         } catch (Exception ignored) {
                         }
@@ -549,6 +593,38 @@ public final class HttpsCompat {
                         }
                     }
 
+                }
+                // Audit 3047: verifikasi keadaan soket
+                // AKTUAL sebelum gerbang hitungan - dulu
+                // setter yang gagal total hanya dicatat
+                // log lalu koneksi berjalan dengan
+                // bawaan platform (fail-open: TLS lama
+                // + cipher lemah lolos gerbang).
+                if (protokol.length > 0 && !keadaanSoketSesuai(
+                        protokolTerpasang, bacaProtokolAktual(ssl))) {
+                    try {
+                        android.util.Log.e("HttpsCompat",
+                                "Protokol TLS soket tak sesuai"
+                                        + " yang dipasang - koneksi"
+                                        + " digagalkan.");
+                    } catch (Exception ignored) {
+                    }
+                    throw new java.io.IOException("HttpsCompat: protokol"
+                            + " TLS soket tidak sesuai yang dipasang"
+                            + " - koneksi digagalkan demi keamanan.");
+                }
+                if (kuat.length > 0 && !keadaanSoketSesuai(
+                        cipherTerpasang, bacaCipherAktual(ssl))) {
+                    try {
+                        android.util.Log.e("HttpsCompat",
+                                "Cipher soket tak sesuai yang"
+                                        + " dipasang - koneksi"
+                                        + " digagalkan.");
+                    } catch (Exception ignored) {
+                    }
+                    throw new java.io.IOException("HttpsCompat: cipher"
+                            + " soket tidak sesuai yang dipasang"
+                            + " - koneksi digagalkan demi keamanan.");
                 }
                 if (!saringanSiap(protokol, kuat)) {
                     try {

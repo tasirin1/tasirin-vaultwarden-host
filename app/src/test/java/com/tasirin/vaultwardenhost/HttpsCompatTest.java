@@ -112,6 +112,25 @@ public class HttpsCompatTest {
     }
 
     @Test
+    public void keadaanSoketSesuai_hanyaSetYangSama() {
+        // Audit 3047: baca-balik soket harus sama persis
+        // (sebagai himpunan) dengan yang dipasang;
+        // pemasangan gagal total (null) tak pernah lolos.
+        org.junit.Assert.assertTrue(HttpsCompat.keadaanSoketSesuai(
+                new String[]{"TLSv1.3", "TLSv1.2"},
+                new String[]{"TLSv1.2", "TLSv1.3"}));
+        org.junit.Assert.assertFalse(HttpsCompat.keadaanSoketSesuai(
+                new String[]{"TLSv1.2"},
+                new String[]{"TLSv1.2", "TLSv1.1"}));
+        org.junit.Assert.assertFalse(HttpsCompat.keadaanSoketSesuai(
+                new String[]{"TLSv1.2"}, new String[]{"TLSv1.1"}));
+        org.junit.Assert.assertFalse(HttpsCompat.keadaanSoketSesuai(
+                null, new String[]{"TLSv1.2"}));
+        org.junit.Assert.assertFalse(HttpsCompat.keadaanSoketSesuai(
+                new String[]{"TLSv1.2"}, null));
+    }
+
+    @Test
     public void saringCipher_buangLemahPertahankanUrutan() {
         String[] masuk = {
                 "TLS_RSA_WITH_RC4_128_SHA",

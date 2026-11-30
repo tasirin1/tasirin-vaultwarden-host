@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — PabrikTls12 kini gagal tertutup bila pemasangan TLS gagal (Audit 3047)
+
+- Dugaan fail-open ditutup secara defensif atas keputusan pemilik: dulu, bila `setEnabledProtocols`/`setEnabledCipherSuites` melempar dan cadangan ikut gagal, `nyalakan()` hanya mencatat log lalu koneksi berjalan dengan bawaan platform (TLS lama + cipher lemah) karena gerbang akhir hanya memeriksa array hasil hitungan. Kini yang berhasil dipasang dilacak, keadaan soket dibaca balik dan dibandingkan sebagai himpunan — tak sesuai (termasuk gagal total) berarti koneksi digagalkan dengan `IOException`, bukan dilanjutkan diam-diam.
+
 ## [Belum rilis] — nama tes backoff tanpa cache diluruskan (Audit 3084)
 
 - Tes `tetapCobaBilaTanpaCache` mengunci perilaku sebaliknya (baru gagal = lewati, sesuai perubahan Audit 2863 yang membalik asersinya tanpa mengganti nama), jadi nama tesnya berbohong dan bisa menyesatkan pembaca berikutnya. Diganti `lewatiBilaBaruGagalWalauTanpaCache`; nama kakaknya `lewatiBilaBaruGagalDanCacheAda` yang menyebut syarat cache yang sudah tidak ada ikut diluruskan jadi `lewatiBilaBaruGagal`. Asersi tidak berubah.
