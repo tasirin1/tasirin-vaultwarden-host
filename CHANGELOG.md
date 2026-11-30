@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Balik dua skenario qsv lama ke semantik dokumen (koreksi Audit 3104)
+
+- Suite `uji-verifikasi`: skenario `sub1290` (Audit 2195, `apply datefmt` "hantu" diharapkan lolos) dan `sub1411` (Audit 2314, `qsv to sqlite` tanpa masukan diharapkan lolos sebagai "galat") mengunci premis lama yang dibatalkan dokumen resmi qsv — input kosong pada `to`/`apply datefmt` berarti stdin. Keduanya kini mengharapkan gerbang gagal sesuai perbaikan Audit 3104; penyimpangannya terbukti dari jalan paruh akhir lokal.
+
 ## [Belum rilis] — Betulkan berkas sintetis skenario rentang3096lintas (koreksi Audit 3096)
 
 - Suite `uji-verifikasi`: berkas uji sintetis skenario `rentang3096lintas` memicu dua gerbang lain — baris pengisi `// pengisi` ditolak gerbang komentar (Audit 2922) dan metode ganti-nama tanpa `@Test` ditolak gerbang anotasi (Audit 3066), terbukti dari jalan paruh akhir lokal. Pengisi kini field `int` bernama beda-beda dan metodenya beranotasi `@Test`; jarak lintas hunk dan asersi skenario tak berubah.
