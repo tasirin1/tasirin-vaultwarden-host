@@ -4734,6 +4734,17 @@ public final class TgBackup {
         hapusStagingTls(dataFolder);
         hapusStagingLampiranYatim(dataFolder);
 
+        // Audit 3044: potret TLS diambil SEBELUM pre-backup
+        // dan penghapusan WAL - dulu potret diambil sesudah
+        // hapusWalShm, jadi pembatalan karena potret gagal
+        // terjadi sesudah WAL live terhapus dan pesannya
+        // tak menyebut penghapusan itu.
+        java.util.Map<String, byte[]> tlsAsal = potretTls(new File(dataFolder, "tls"));
+        if (tlsAsal == null) {
+            return "Restore dibatalkan: berkas TLS lama gagal dibaca"
+                    + " untuk potret pengaman.";
+        }
+
         File preBackup = null;
         if (dbFile.exists()) {
             File backupDir = new File(dataFolder, "backups");
@@ -4762,11 +4773,6 @@ public final class TgBackup {
             hapusWalShm(dataFolder);
         }
 
-        java.util.Map<String, byte[]> tlsAsal = potretTls(new File(dataFolder, "tls"));
-        if (tlsAsal == null) {
-            return "Restore dibatalkan: berkas TLS lama gagal dibaca"
-                    + " untuk potret pengaman.";
-        }
         byte[] buf = new byte[64 * 1024];
         long totalUnzip = 0;
         int jumlahEntri = 0;

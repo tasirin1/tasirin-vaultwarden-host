@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Potret TLS restore diambil sebelum WAL dihapus (Audit 3044)
+
+- Pada jalur restore yang databasenya tak bisa dibuka, potret pengaman TLS kini diambil sebelum pre-backup dibuat dan WAL live dihapus — sebelumnya pembatalan karena potret TLS gagal terjadi sesudah WAL live sudah terhapus, menghilangkan transaksi yang belum ter-checkpoint tanpa disebut di pesan batalnya. Kini pembatalan itu terjadi sebelum apa pun disentuh.
+
 ## [Belum rilis] — Retensi pre-restore menghitung satu set pendamping WAL (Audit 3043)
 
 - Pendamping `-wal`/`-shm` dari pre-backup kini diklasifikasikan sebagai pre-restore (dari nama dasarnya) dan retensinya menghitung set utuh — induk dan pendampingnya bertahan atau terhapus bersama. Sebelumnya pendamping jatuh ke kolam backup rutin sehingga induk dan pendampingnya bisa terhapus terpisah dan transaksi yang belum ter-checkpoint hilang diam-diam saat rollback.
