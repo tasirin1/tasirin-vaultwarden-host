@@ -31,6 +31,7 @@ public class LogActivityTest {
         assertFalse(LogActivity.mengandungNilaiTersimpan("bersih", nilai));
     }
 
+    @Test
     public void samarkanLog_ipv6Tersamar() {
         String r = LogActivity.samarkanLog(
                 "koneksi dari 2401:1700:1a2b:3c4d:5e6f:7a8b:9c0d:1e2f gagal");

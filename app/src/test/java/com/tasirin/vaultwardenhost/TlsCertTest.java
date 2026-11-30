@@ -593,6 +593,7 @@ public class TlsCertTest {
         assertTrue(TlsCert.skidDariKunci(null) == null);
     }
 
+    @Test
     public void pasanganCertKeyCocok_stabilUntukPasanganSilang() throws Exception {
         // Audit 1468: hasil tak cocok kini ikut dimemoisasi —
         // putusan untuk berkas yang sama harus stabil antar

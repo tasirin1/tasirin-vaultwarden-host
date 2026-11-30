@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — tujuh metode tes mati dihidupkan + gerbang @Test (Audit 3066)
+
+- Tujuh metode di berkas tes ternyata tak beranotasi `@Test` sehingga JUnit tak pernah menjalankannya — termasuk penjaga penyamaran IPv6 di log, pemisahan kolam retensi pre-restore, dan larangan impor DATABASE_URL. Anotasi dipulihkan ke ketujuhnya. Gerbang kini gagal bila ada metode `public void` di berkas `*Test.java` tanpa `@Test`/`@Before`/`@After`/`@Override`, supaya tes mati tak terulang diam-diam.
+
 ## [Belum rilis] — 7z x/e/t/l -si -t<streaming> dinilai menguras stdin (Audit 3065)
 
 - Penilai penguras stdin kini menilai subperintah `7z x/e/t/l` dengan `-si` dan `-t` format streaming (tar/gzip/bzip2/xz) sebagai penguras sampai EOF — cabang 7z dulu hanya menangani `a`/`u`. Koreksi jujur dari auditnya dipertahankan: `-si` tanpa `-t` mati sebelum membaca (E_NOTIMPL), jadi bentuk itu tetap dinilai tidak menguras. Skenario suite + kontrolnya mengunci kedua arah.

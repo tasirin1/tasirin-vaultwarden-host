@@ -24837,6 +24837,55 @@ def cek_literal_rahasia_pohon(gagal, berubah):
                 "Gitleaks CI tidak menandainya: " + path)
             return
 
+def cek_anotasi_tes(gagal):
+    # Audit 3066: metode tes tanpa @Test tak pernah
+    # dijalankan JUnit - tujuh metode mati memberi
+    # rasa aman palsu bertahun-tahun (satu anotasinya
+    # tercuri metode sisipan di sebelahnya). Setiap
+    # metode `public void nama()` di berkas *Test.java
+    # wajib beranotasi @Test/@Before/@After, atau
+    # @Override untuk kelas palsu di berkas yang sama.
+    akar_tes = os.path.join(AKAR, "app", "src", "test", "java")
+    if not os.path.isdir(akar_tes):
+        return
+    pola = re.compile(r"^\s*public void (\w+)\(\)")
+    diterima = ("@Test", "@org.junit.Test", "@Before",
+                "@After", "@Override")
+    for root, _dirs, daftar_berkas in os.walk(akar_tes):
+        for nama_berkas in sorted(daftar_berkas):
+            if not nama_berkas.endswith("Test.java"):
+                continue
+            path = os.path.join(root, nama_berkas)
+            try:
+                with open(path, encoding="utf-8",
+                          errors="replace") as f:
+                    baris_baris = f.read().splitlines()
+            except OSError:
+                continue
+            for i, baris in enumerate(baris_baris):
+                m = pola.match(baris)
+                if not m:
+                    continue
+                ok = False
+                j = i - 1
+                langkah = 0
+                while j >= 0 and langkah < 5:
+                    atas = baris_baris[j].strip()
+                    if atas == "" or atas.startswith("//"):
+                        j -= 1
+                        langkah += 1
+                        continue
+                    ok = any(a in atas for a in diterima)
+                    break
+                if not ok:
+                    gagal.append(
+                        "Metode tes %s di %s tanpa @Test - "
+                        "JUnit tak akan menjalankannya "
+                        "(Audit 3066)" % (
+                            m.group(1),
+                            os.path.relpath(path, AKAR)))
+
+
 def cek_definisi_baru(peringatan, diff):
     # Audit 2906: atribut name= bisa jatuh di baris berikut
     # tag-nya - nilai teks tergabung per berkas res.
@@ -26600,6 +26649,7 @@ def utama():
         cek_audit_disebut(peringatan, diff, rentang_cek)
     if args.semua:
         cek_literal_rahasia_pohon(gagal, berubah)
+        cek_anotasi_tes(gagal)
     if diff_gagal:
 
         gagal.append(

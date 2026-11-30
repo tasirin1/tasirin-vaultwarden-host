@@ -770,6 +770,7 @@ public class ServerServiceTest {
         assertTrue(ServerService.uraiRiwayatRestartJam(null, kini).isEmpty());
     }
 
+    @Test
     public void hitungRestartBaru_jendelaLimaMenit() {
         java.util.List<Long> riwayat = new java.util.ArrayList<Long>();
         long kini = 10_000_000L;

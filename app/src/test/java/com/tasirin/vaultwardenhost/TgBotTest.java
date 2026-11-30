@@ -455,6 +455,7 @@ public class TgBotTest {
                 TgBot.pilihTeksSuntingan("", ""));
     }
 
+    @Test
     public void teksSuntinganPerluHapus_kenaliBentukPin() {
         assertTrue(TgBot.teksSuntinganPerluHapus("123456"));
         assertTrue(TgBot.teksSuntinganPerluHapus("PIN: 123456"));
@@ -502,6 +503,7 @@ public class TgBotTest {
         assertEquals("tanya", TgBot.gabungTeksPoll("tanya", null));
     }
 
+    @Test
     public void pinDariBalasanBedakanPinDanObrolan() {
 
         assertEquals("123456", TgBot.pinDariBalasan("123456"));

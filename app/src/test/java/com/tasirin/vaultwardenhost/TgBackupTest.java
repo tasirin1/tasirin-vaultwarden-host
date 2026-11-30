@@ -190,6 +190,7 @@ public class TgBackupTest {
         assertTrue(new java.io.File(dir, setNama[1] + "-shm").exists());
     }
 
+    @Test
     public void cleanupPreTakMengusirBackupRutin() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwretensi").toFile();
         for (int i = 0; i < 10; i++) {
@@ -2091,6 +2092,7 @@ public class TgBackupTest {
         assertFalse(TgBackup.BOLEH_IMPOR.contains(ServerService.KEY_WV_PILIH));
     }
 
+    @Test
     public void databaseUrlRahasiaTakDieksporDanTakBolehImpor() {
         assertTrue(TgBackup.KUNCI_STRING.contains(ServerService.KEY_DATABASE_URL));
         assertFalse(TgBackup.BOLEH_IMPOR.contains(ServerService.KEY_DATABASE_URL));

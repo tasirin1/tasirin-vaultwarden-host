@@ -6714,6 +6714,23 @@ def _bagian_awal(tmp):
                 "gagal (Audit 2896)",
                 "Komponen manifest tanpa kelas")
 
+    def _pohon3066_anotasi(klon_p):
+        p = os.path.join(klon_p, "app", "src", "test", "java",
+                         "com", "tasirin", "vaultwardenhost",
+                         "LogActivityTest.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "    @Test\n"
+                "    public void samarkanLog_ipv6Tersamar()",
+                "    public void samarkanLog_ipv6Tersamar()",
+                1))
+    racun_pohon("pohon3066anotasi", _pohon3066_anotasi,
+                "metode tes tanpa @Test: gerbang gagal "
+                "(Audit 3066)",
+                "tanpa @Test")
+
     naik2907a = klon(tmp, "naik2907a")
     berkas_main = os.path.join(
         naik2907a, "app", "src", "main", "java", "com",
