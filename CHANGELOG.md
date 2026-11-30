@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Semua titik batal restore sesudah hapusWalShm kini memulihkan database lama (Audit 3086)
+
+- Varian lanjutan #3075: di `restoreDatabaseIsi` jalur pemilih berkas, batal karena berkas kosong dan batal karena header SQLite tak cocok dulu `return` polos sesudah WAL live dihapus — try luar tak punya finally jadi rollback catch tak jalan dan WAL hilang diam-diam. Keduanya kini melempar `IOException` (pola yang sama dengan jalur salin-terpotong) agar catch menjalankan `pulihkanDbLama` + `kembalikanTls`; blok batal `!restored` (zip tanpa db) juga ditambah panggilan `pulihkanDbLama` yang selama ini hilang.
+
 ## [Belum rilis] — Perbaikan ulang #3076: lantai versi kini dicek ke versi terdeteksi
 
 - Perbaikan pertama #3076 tidak bekerja (terbukti di verifikasi putaran 21 Dev dan dikonfirmasi langsung): pin legasi di bawah lantai disaring menjadi kosong, tetapi `cacheSesuaiPin` menganggap pin kosong sebagai lolos, jadi cache 1.32.0 tetap diterima di kelima situs Start. Kini `cacheSesuaiPin` menolak versi TERDETEKSI di bawah lantai 1.33.0 apa pun pinnya; tes lama yang mengunci perilaku lama diperbarui dan tes baru `cacheSesuaiPin_tolakVersiBawahLantai` mengunci lubang persisnya (pin kosong + terdeteksi 1.32.0 = ditolak).

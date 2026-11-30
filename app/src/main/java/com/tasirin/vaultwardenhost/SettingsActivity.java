@@ -2712,9 +2712,14 @@ public class SettingsActivity extends Activity {
                 } else {
 
                     if (n <= 0) {
-                        toast(getString(R.string.restore_kosong));
+                        // Audit 3086: lempar agar catch
+                        // menjalankan rollback (pulihkanDbLama
+                        // + kembalikanTls) - return polos di
+                        // sini dulu membiarkan WAL live yang
+                        // sudah dihapus hilang tanpa pemulihan.
                         appendUiLog("[app] Restore gagal: file kosong");
-                        return;
+                        throw new java.io.IOException(
+                                getString(R.string.restore_kosong));
                     }
                     byte[] head = new byte[16];
                     head[0] = magic[0];
@@ -2737,9 +2742,13 @@ public class SettingsActivity extends Activity {
                         }
                     }
                     if (!ok) {
-                        toast(getString(R.string.restore_bukan_sqlite));
+                        // Audit 3086: sama seperti berkas
+                        // kosong di atas - lempar agar catch
+                        // memulihkan database lama, bukan
+                        // return sesudah hapusWalShm.
                         appendUiLog("[app] Restore gagal: header SQLite tidak cocok");
-                        return;
+                        throw new java.io.IOException(
+                                getString(R.string.restore_bukan_sqlite));
                     }
                     long salin = off;
                     File stagingDb = new File(dataDir,
@@ -2783,6 +2792,12 @@ public class SettingsActivity extends Activity {
                         lampTerStaging);
                 TgBackup.hapusWalShm(new File(dataDir));
                 TgBackup.kembalikanTls(new File(dataDir, "tls"), tlsAsal);
+                // Audit 3086: blok batal ini membersihkan
+                // staging sendiri tapi dulu tak pernah
+                // memulihkan database lama - WAL live yang
+                // dihapus di awal restore hilang diam-diam.
+                TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
+                        dbAdaSebelum);
                 toast(getString(R.string.restore_tanpa_db));
                 appendUiLog("[app] Restore gagal: file zip tanpa db.sqlite3");
                 return;
