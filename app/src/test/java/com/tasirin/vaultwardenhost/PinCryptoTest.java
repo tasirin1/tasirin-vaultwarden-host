@@ -320,7 +320,7 @@ public class PinCryptoTest {
     }
 
     @Test
-    public void kunciWallBasiDianggapKedaluwarsa() {
+    public void kunciWallBasiDianggapTerkunciPenuh() {
         long wallBasi = 1_700_000_000_000L;
         long elapsed = 1_000_000L;
         assertTrue(PinCrypto.sisaKunciMs(5, wallBasi, elapsed) == PinCrypto.KUNCI_MS);

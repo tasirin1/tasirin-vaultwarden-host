@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — nama tes kunciWallBasi diluruskan (Audit 3068)
+
+- Tes `kunciWallBasiDianggapKedaluwarsa` diganti nama jadi `kunciWallBasiDianggapTerkunciPenuh`: isinya memang menegaskan sisa kunci PENUH (fail-closed) untuk cap wall yang basi, bukan kedaluwarsa — produksi `PinCrypto.sisaKunciMs` sudah benar; hanya nama tesnya yang berbohong dan bisa menyesatkan pembaca audit berikutnya.
+
 ## [Belum rilis] — tujuh metode tes mati dihidupkan + gerbang @Test (Audit 3066)
 
 - Tujuh metode di berkas tes ternyata tak beranotasi `@Test` sehingga JUnit tak pernah menjalankannya — termasuk penjaga penyamaran IPv6 di log, pemisahan kolam retensi pre-restore, dan larangan impor DATABASE_URL. Anotasi dipulihkan ke ketujuhnya. Gerbang kini gagal bila ada metode `public void` di berkas `*Test.java` tanpa `@Test`/`@Before`/`@After`/`@Override`, supaya tes mati tak terulang diam-diam.
