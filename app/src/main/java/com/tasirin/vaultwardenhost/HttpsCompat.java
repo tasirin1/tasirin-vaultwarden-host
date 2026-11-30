@@ -257,9 +257,12 @@ public final class HttpsCompat {
         if (sinyalGagalTrust(gagalTrustTerakhir, kini)) {
             gagalTrustTerakhir = kini;
             try {
+                // Audit 3046: teks lama berbohong ("koneksi
+                // memakai trust bawaan") - sejak Audit 2848
+                // apply() selalu melempar dan koneksi batal.
                 ServerService.catatLog("[app] Trust tambahan GitHub gagal"
-                        + " dipasang (" + kini + "); koneksi memakai trust"
-                        + " bawaan Android.");
+                        + " dipasang (" + kini + "); koneksi DIBATALKAN"
+                        + " (tidak diteruskan dengan trust bawaan).");
             } catch (Exception ignored) {
             }
         }

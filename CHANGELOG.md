@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Teks log kegagalan trust diperjujur (Audit 3046)
+
+- Log aplikasi pada kegagalan memasang trust tambahan kini menulis "koneksi DIBATALKAN (tidak diteruskan dengan trust bawaan)" — teks lama mengklaim koneksi memakai trust bawaan Android, padahal sejak perbaikan Audit 2848 koneksi selalu dibatalkan; teks yang berbohong itu menyesatkan diagnosis.
+
 ## [Belum rilis] — Lantai versi binary berlaku juga di jalur Start (Audit 3058)
 
 - Pin binary di bawah lantai aman 1.33.0 (Audit 2788) kini ditolak di semua jalur pemasangan, bukan hanya update eksplisit: `versiTargetBinary` mengabaikan pin di bawah lantai (dicatat di log, memakai versi terbaru) sehingga Start tidak lagi memasang diam-diam versi yang membawa CVE-2025-24364/CVE-2024-39925, dan `simpanKuncianBinary` menolak pin di bawah lantai sejak disimpan. Keputusan penegakannya diekstrak ke predikat murni `pinBinaryDitolak` yang teruji JVM (sekalian menutup celah uji Audit 3067 untuk lantai binary).
