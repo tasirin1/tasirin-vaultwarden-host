@@ -11000,9 +11000,17 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # di '--' (sesudahnya milik perintah kontainer).
         # 'logs' tak masuk daftar: -f di sana = follow,
         # bukan filename.
+        # Audit 3078: daftar Audit 3064 tak lengkap -
+        # label/set/expose/scale/autoscale/wait/debug
+        # juga menerima -f (dokumentasi resmi kubectl)
+        # dan debug juga punya -i/--stdin. Bundel
+        # bendera pendek juga diurai: pflag menggabungkan
+        # bool dengan bendera bernilai (-Rf - = -R + -f -).
         sub_berkas_kc = (
             "apply", "create", "delete", "describe", "diff",
-            "edit", "get", "patch", "replace", "annotate")
+            "edit", "get", "patch", "replace", "annotate",
+            "label", "set", "expose", "scale", "autoscale",
+            "wait", "debug")
         for k_kc2, t_kc2 in enumerate(mentah):
             if t_kc2 == "--":
                 break
@@ -11020,11 +11028,34 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                         continue
                     if f_kc2 in ("-f=-", "--filename=-", "-f-"):
                         return True
+                    if (f_kc2.startswith("-")
+                            and not f_kc2.startswith("--")
+                            and len(f_kc2) > 2
+                            and f_kc2[1].isalpha()):
+                        # Audit 3078: urai bundel pendek -
+                        # f terakhir bernilai token berikut,
+                        # f di tengah bernilai sisa bundel;
+                        # huruf bernilai (c/n/l/o/s) menelan
+                        # sisa bundel lebih dulu.
+                        huruf_kc2 = f_kc2[1:]
+                        for pos_kc2, h_kc2 in enumerate(huruf_kc2):
+                            if h_kc2 == "f":
+                                if pos_kc2 == len(huruf_kc2) - 1:
+                                    if (j_kc2 + 1 < len(mentah)
+                                            and mentah[j_kc2 + 1] == "-"):
+                                        return True
+                                elif huruf_kc2[pos_kc2 + 1:] == "-":
+                                    return True
+                                break
+                            if h_kc2 in ("c", "n", "l", "o", "s"):
+                                break
+                        j_kc2 += 1
+                        continue
                     j_kc2 += 1
                 break
         sub_kc = None
         for k_kc, t_kc in enumerate(mentah):
-            if t_kc in ("exec", "attach", "run"):
+            if t_kc in ("exec", "attach", "run", "debug"):
                 sub_kc = k_kc
                 break
         if sub_kc is None:

@@ -8076,6 +8076,22 @@ def _bagian_akhir(tmp):
                         '> >(cat; cat >> "$GITHUB_OUTPUT")',
                         'dua penguras tanpa penulis: gerbang gagal (Audit 3077)', False)
 
+    skenario_substitusi(tmp, 'sub3078',
+                        '> >(kubectl label -f -; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl label -f - membaca dari stdin: gerbang gagal (Audit 3078)', False)
+
+    skenario_substitusi(tmp, 'sub3078b',
+                        '> >(kubectl apply -Rf -; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl bundel -Rf - mengurai ke -f -: gerbang gagal (Audit 3078)', False)
+
+    skenario_substitusi(tmp, 'sub3078c',
+                        '> >(kubectl debug -i pod -- perintah; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl debug -i meneruskan stdin: gerbang gagal (Audit 3078)', False)
+
+    skenario_substitusi(tmp, 'sub3078d',
+                        '> >(kubectl apply -Rf manifes.yaml; cat >> "$GITHUB_OUTPUT")',
+                        'kubectl bundel -Rf berkas nyata: gerbang lolos (Audit 3078)', True)
+
     skenario_substitusi(tmp, 'sub3065',
                         '> >(7z x -si -ttar -so; cat >> "$GITHUB_OUTPUT")',
                         '7z x -si -ttar menguras stdin sampai EOF: gerbang gagal (Audit 3065)', False)

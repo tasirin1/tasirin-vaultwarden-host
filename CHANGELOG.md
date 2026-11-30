@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — daftar sub-perintah berkas kubectl dilengkapi + bundel bendera diurai (Audit 3078)
+
+- Cabang kubectl di `verifikasi-patch.py` hanya mengenal 10 sub-perintah berkas, padahal `label`, `set`, `expose`, `scale`, `autoscale`, `wait`, dan `debug` juga membaca `-f -` dari stdin (dan `debug` punya `-i`), dan bundel bendera pendek seperti `-Rf -` lolos karena pflag menggabungkan bendera bool dengan bendera bernilai. Daftar dilengkapi, `debug` masuk cabang stdin, dan bundel pendek kini diurai setia pflag (huruf bernilai menelan sisa bundel). Empat skenario suite baru menguncinya.
+
 ## [Belum rilis] — gerbang workflow tak lagi menolak substitusi penguras-lalu-penulis (Audit 3077)
 
 - Penilaian substitusi proses di `verifikasi-patch.py` berhenti di segmen penguras pertama (`cat`/`tee`), sehingga pola sah `> >(cat; echo ... >> $GITHUB_OUTPUT)` — yang outputnya benar-benar ditulis segmen echo sesudahnya — digagalkan gerbang. Segmen penguras kini menandai stdin habis dan penilaian lanjut ke segmen berikutnya, sama seperti cabang lingkar baca; pola dua penguras tanpa penulis tetap gagal. Tiga skenario suite baru menguncinya.
