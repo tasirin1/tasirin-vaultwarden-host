@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pembersihan clipboard basi juga berjalan dari service (Audit 3052)
+
+- `ServerService.onCreate` kini ikut memanggil pemulihan clipboard basi — sebelumnya hanya tiga activity yang memanggilnya, jadi janji "clipboard dibersihkan 30 detik sesudah menyalin rahasia" batal di STB headless: penjadwalnya Handler dalam memori yang mati bersama proses, dan bila UI tak pernah dibuka lagi, rahasia yang disalin tinggal di clipboard tanpa batas.
+
 ## [Belum rilis] — Penyapu cache kini mengenal plaintext restore-pemilih .dec (Audit 3051)
 
 - Cabang sapu `restore-pilih-` di Settings kini juga mencakup berkas `.bin.dec` (plaintext database hasil dekripsi) dengan penjaga umur dan pengecualian salinan aktif yang sama — sebelumnya pola itu lolos dari semua penyapu, jadi plaintext yatim dari restore yang terputus di tengah jalan tertinggal di cache selamanya.

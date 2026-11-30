@@ -1308,6 +1308,14 @@ public class ServerService extends Service {
             // penyamaran log berbasis nilai aktif di proses ini.
             LogActivity.catatNilaiRahasiaDariPrefs(
                     getSharedPreferences(PREFS, MODE_PRIVATE));
+            // Audit 3052: pemulihan clipboard basi ikut
+            // dijalankan dari sini - dulu hanya dari
+            // onCreate tiga activity, jadi di STB headless
+            // yang UI-nya tak pernah dibuka, rahasia yang
+            // disalin bisa tinggal di clipboard tanpa batas
+            // sesudah proses mati (penjadwal aslinya
+            // Handler dalam memori).
+            LogActivity.bersihkanClipBasiJikaAda(this);
         } catch (Exception ignored) {
     catatLog("[app] Penyiapan prefs awal service gagal: " + ignored);
 }
