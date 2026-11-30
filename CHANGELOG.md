@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penanda langkah wajib workflow harus di posisi perintah run: (Audit 3089)
+
+- Keluarga #2889/#3081: `cek_workflow_yaml` menghitung penanda ada bila muncul sebagai teks HIDUP di mana saja — `run: echo <penanda>` (hanya mencetak) dan penanda di `- name:` langkah sama-sama lolos. Kini penanda hanya dihitung bila muncul di teks perintah `run:` sungguhan (sebaris atau isi blok `run: |`) DAN di posisi perintah (awal baris, sesudah pemisah, atau sesudah peluncur seperti `python3`/`bash`). Skenario racun `wf3089echo` + `wf3089nama` menguncinya; workflow asli terverifikasi tetap lolos semua penandanya.
+
 ## [Belum rilis] — Komentar workflow: `#` sesudah pemisah perintah kini dikenali (Audit 3088)
 
 - Varian #3081: `_teks_aktif_workflow` hanya menganggap `#` awal komentar bila di awal baris atau sesudah spasi/tab, padahal di shell `#` sesudah `;`, `&`, `|`, atau `(` juga memulai komentar — penanda gerbang palsu di posisi itu (`run: echo ok;# <penanda>`) lolos sebagai langkah aktif. Himpunan karakter sebelumnya kini memuat `; & | (`; skenario racun `wf3088pemisah` menguncinya.

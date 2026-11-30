@@ -6279,6 +6279,39 @@ def _bagian_awal(tmp):
                    "gerbang gagal (Audit 3088)",
                    "kehilangan langkah wajib")
 
+    def _wf3089_echo(klon_w):
+        p = os.path.join(klon_w, ".github", "workflows",
+                         "build-apk.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "python3 tools/verifikasi-patch.py --rentang",
+                "echo tools/verifikasi-patch.py --rentang"))
+    racun_workflow("wf3089echo", _wf3089_echo,
+                   "penanda wajib hanya dicetak echo di "
+                   "run:: gerbang gagal (Audit 3089)",
+                   "kehilangan langkah wajib")
+
+    def _wf3089_nama(klon_w):
+        p = os.path.join(klon_w, ".github", "workflows",
+                         "build-apk.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        isi = isi.replace(
+            "python3 tools/verifikasi-patch.py --rentang",
+            "true")
+        isi = isi.replace(
+            "- name: Verifikasi patch (tanpa SDK Android)",
+            "- name: Verifikasi patch "
+            "tools/verifikasi-patch.py --rentang")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi)
+    racun_workflow("wf3089nama", _wf3089_nama,
+                   "penanda wajib hanya di name: langkah: "
+                   "gerbang gagal (Audit 3089)",
+                   "kehilangan langkah wajib")
+
     # Audit 3062: qsv telanjang di substitusi proses
     # tak boleh membuat gerbang crash - vonis bersih
     # (LOLOS/GAGAL) tanpa Traceback.

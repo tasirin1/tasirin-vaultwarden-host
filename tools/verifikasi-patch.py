@@ -284,6 +284,64 @@ def _teks_aktif_workflow(teks_wf):
     return "\n".join(hasil)
 
 
+def _teks_run_workflow(teks_aktif):
+    # Audit 3089: kumpulkan hanya teks perintah run:
+    # sungguhan - sebaris (run: <perintah>) atau isi
+    # blok skalar (run: | / run: >). Penanda di luar
+    # run: (name:, komentar, teks lain) bukan langkah.
+    hasil = []
+    baris_baris = teks_aktif.splitlines()
+    i = 0
+    while i < len(baris_baris):
+        baris = baris_baris[i]
+        stripped = baris.lstrip()
+        inti = stripped[2:].lstrip() \
+            if stripped.startswith("- ") else stripped
+        if inti.startswith("run:"):
+            inden_run = len(baris) - len(inti)
+            sisa = inti[4:].strip()
+            if sisa.startswith(("|", ">")):
+                j = i + 1
+                while j < len(baris_baris):
+                    b = baris_baris[j]
+                    if b.strip() == "":
+                        j += 1
+                        continue
+                    if len(b) - len(b.lstrip()) > inden_run:
+                        hasil.append(b)
+                        j += 1
+                    else:
+                        break
+                i = j
+                continue
+            hasil.append(inti[4:])
+        i += 1
+    return "\n".join(hasil)
+
+
+def _penanda_di_run(teks_run, langkah):
+    # Audit 3089: penanda harus di POSISI PERINTAH di
+    # dalam run: - awal baris, sesudah pemisah perintah
+    # (&& ; | (), sesudah peluncur (python3/bash/env/
+    # sudo), atau sesudah penugasan VAR=. Kemunculan
+    # sebagai argumen echo/teks tak dihitung: workflow
+    # yang hanya MENCETAK nama gerbang bukan menjalankannya.
+    awalan_ok = ("python3", "python", "bash", "sh", "env", "sudo")
+    for baris in teks_run.splitlines():
+        idx = baris.find(langkah)
+        while idx != -1:
+            sebelum = baris[:idx].strip()
+            if not sebelum:
+                return True
+            if sebelum.endswith(("&&", ";", "|", "(")):
+                return True
+            token = sebelum.split()[-1]
+            if token in awalan_ok or "=" in token:
+                return True
+            idx = baris.find(langkah, idx + 1)
+    return False
+
+
 def cek_workflow_yaml(gagal, peringatan):
     folder = os.path.join(AKAR, ".github", "workflows")
     if not os.path.isdir(folder):
@@ -310,8 +368,12 @@ def cek_workflow_yaml(gagal, peringatan):
         # teksnya masih di berkas, padahal workflow tak
         # menjalankannya. Baris komentar dibuang dulu.
         teks_aktif = _teks_aktif_workflow(teks_wf)
+        # Audit 3089: penanda hanya dihitung bila ada di
+        # posisi perintah dalam run: sungguhan - teks
+        # HIDUP di name:/echo dulu ikut dihitung ada.
+        teks_run = _teks_run_workflow(teks_aktif)
         for langkah in penanda:
-            if langkah not in teks_aktif:
+            if not _penanda_di_run(teks_run, langkah):
                 gagal.append("Workflow %s kehilangan langkah wajib "
                              "\"%s\" — penegakan gerbang tak boleh "
                              "dimatikan lewat workflow (Audit 2889)"
