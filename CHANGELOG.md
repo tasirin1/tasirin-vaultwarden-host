@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — AWS: 3 bendera global bernilai kini dikenal (Audit 3162)
+
+- Gelung prefix aws (8 bendera) tak memuat `--color`, `--cli-binary-format`, `--cli-pager` (opsi global bernilai AWS CLI v2) — yang tak dikenal hanya dilompati 1 token sehingga nilainya jadi "bukan s3" dan perintah penguras lolos. Kini ketiganya ditambah. Skenario baru `sub3162` + probe in-process 9/9 (kontrol bool `--no-sign-request` tetap terdeteksi menguras).
+
 ## [Belum rilis] — Gcloud: 5 bendera global bernilai kini dikenal (Audit 3161)
 
 - Skip set gcloud (6) tak memuat `--billing-project`, `--flags-file`, `--flatten`, `--trace-token`, `--access-token-file` (GCLOUD WIDE FLAGS, bernilai) — nilainya terhitung operand sehingga `storage cp` bergeser dan perintah penguras lolos di kedua cabang (biasa dan `-I`, yang memakai himpunan sama). Kini kelimanya ditambah ke kedua set. Skenario baru `sub3161`/`sub3161b` + probe in-process 12/12 (kontrol bool `--log-http` tetap terdeteksi menguras).

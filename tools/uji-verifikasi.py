@@ -8660,6 +8660,10 @@ def _bagian_akhir(tmp):
                         '> >(aws --region x s3 cp - s3://b/k; cat >> "$GITHUB_OUTPUT")',
                         "aws opsi global sebelum s3 cp dari '-': gerbang gagal (Audit 1942)", False)
 
+    skenario_substitusi(tmp, 'sub3162',
+                        '> >(aws --color off s3 cp - s3://b/k; cat >> "$GITHUB_OUTPUT")',
+                        "aws --color sebelum s3 cp dari '-': gerbang gagal (Audit 3162)", False)
+
     skenario_substitusi(tmp, 'sub1070',
                         '> >(mysql -psecret db; cat >> "$GITHUB_OUTPUT")',
                         "'e' di nilai -p mysql bukan -e: gerbang gagal menguras (Audit 1943)", False)

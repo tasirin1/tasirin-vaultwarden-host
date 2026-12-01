@@ -11984,7 +11984,12 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         global_aw = {"--region", "--profile",
                      "--endpoint-url", "--output", "--query",
                      "--ca-bundle", "--cli-read-timeout",
-                     "--cli-connect-timeout"}
+                     "--cli-connect-timeout", "--color",
+                     "--cli-binary-format", "--cli-pager"}
+        # Audit 3162: --color, --cli-binary-format,
+        # --cli-pager opsi global bernilai AWS CLI v2 -
+        # tanpa ketiganya gelung hanya melompati 1
+        # token sehingga nilainya jadi "bukan s3".
         while k_aw < len(mentah) and mentah[k_aw].startswith("--"):
             if "=" in mentah[k_aw]:
                 k_aw += 1
