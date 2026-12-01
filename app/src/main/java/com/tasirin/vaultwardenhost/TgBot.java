@@ -472,6 +472,9 @@ public final class TgBot {
     // ulang jalan tiap alarm poll, galat yang sama tak
     // boleh membanjiri log.
     private static volatile String galatJadwalPollTercatat = "";
+    // Audit 3141: sama untuk jawabCallback - jalan tiap
+    // penekanan tombol.
+    private static volatile String galatJawabCallbackTercatat = "";
     // Audit 1010: sentinel negatif sebesar jendela jepit — nilai 0
     // bertabrakan dengan elapsedRealtime pada 10 menit pertama
     // sesudah boot sehingga upaya pulih pertama tertelan.
@@ -3257,7 +3260,19 @@ public final class TgBot {
                 }
                 TgBackup.tolakRedirectTelegram(c);
                 c.getResponseCode();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                // Audit 3141: catch kosong menelan kegagalan
+                // answerCallbackQuery - tombol terus berputar
+                // tanpa jejak. Catat sekali per jenis galat.
+                try {
+                    String jenis = e.getClass().getSimpleName();
+                    if (!jenis.equals(galatJawabCallbackTercatat)) {
+                        galatJawabCallbackTercatat = jenis;
+                        ServerService.catatLog("[tg] Gagal menjawab callback ("
+                                + jenis + ").");
+                    }
+                } catch (Exception ignored2) {
+                }
             } finally {
                 if (c != null) {
                     c.disconnect();

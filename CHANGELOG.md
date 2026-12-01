@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kegagalan answerCallbackQuery kini tercatat di log (Audit 3141)
+
+- `TgBot.jawabCallback` menelan `Exception` di catch kosong — bila `answerCallbackQuery` gagal (token dicabut, jaringan putus), tombol Telegram terus berputar tanpa jejak di log. Kini galat dicatat sekali per jenis (`galatJawabCallbackTercatat`, pola dedup yang sama seperti #3140 — jawabCallback jalan tiap penekanan tombol). Tanpa tes JVM (butuh `Context`/jaringan).
+
 ## [Belum rilis] — Kegagalan jadwal-ulang poll kini tercatat di log (Audit 3140)
 
 - `TgBot.jadwalUlangPoll` menelan `Exception` di catch kosong — bila `setAndAllowWhileIdle`/`pendingIntent` gagal, rantai alarm poll putus diam-diam dan bot berhenti menerima perintah tanpa jejak di log. Kini galat dicatat sekali per jenis (`galatJadwalPollTercatat`, pola dedup `galatPollTercatat` yang sama — jadwal ulang jalan tiap alarm, jadi tanpa dedup log dibanjiri). Tanpa tes JVM (butuh `Context`/`AlarmManager`).
