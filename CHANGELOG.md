@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hapus pemodelan qsv apply datefmt yang salah untuk qsv ≥1.0.0 (Audit 3114)
+
+- Gerbang `verifikasi-patch`: cabang `apply datefmt` dihapus — subcommand itu tak ada di qsv ≥1.0.0 (hanya qsv lama 0.57.1/0.87.0); perintah gagal di docopt parse tanpa membaca stdin, jadi gerbang tak lagi menggagalkannya. Perintah datefmt yang nyata kini top-level `qsv datefmt` (Audit 2247, sudah dimodelkan). Skenario `sub1290` dikembalikan ke ekspektasi lolos (premis "hantu" Audit 2195 ternyata benar untuk qsv saat ini); `sub1411` (`qsv to`) tidak disentuh (perbaikannya terverifikasi benar).
+
 ## [Belum rilis] — Balik dua skenario qsv lama ke semantik dokumen (koreksi Audit 3104)
 
 - Suite `uji-verifikasi`: skenario `sub1290` (Audit 2195, `apply datefmt` "hantu" diharapkan lolos) dan `sub1411` (Audit 2314, `qsv to sqlite` tanpa masukan diharapkan lolos sebagai "galat") mengunci premis lama yang dibatalkan dokumen resmi qsv — input kosong pada `to`/`apply datefmt` berarti stdin. Keduanya kini mengharapkan gerbang gagal sesuai perbaikan Audit 3104; penyimpangannya terbukti dari jalan paruh akhir lokal.

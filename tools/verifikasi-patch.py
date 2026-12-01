@@ -13457,20 +13457,13 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                 return (len(ops_ap) == 1
                         or (len(ops_ap) == 2
                             and ops_ap[1] == "-"))
-            if sub_ap == "datefmt":
-                # Audit 3104: apply datefmt <kolom>
-                # [<input>] (apply.rs) - dulu tak
-                # dimodelkan sama sekali sehingga
-                # bentuk '-' maupun kosong lolos;
-                # tanpa syarat opsi wajib (kolom
-                # adalah operand pertama).
-                ops_ap = _operand_sesudah_opsi(
-                    toks, awal + 2, {"-c", "--new-column", "-r", "--rename", "-C", "--comparand", "-R", "--replacement", "-f", "--formatstr", "-j", "--jobs", "-b", "--batch", "-o", "--output", "-d", "--delimiter", "-u", "--base-url", "-m", "--model", "-k", "--api-key", "-t", "--max-tokens", "--timeout", "--addl-props", "--prompt", "--prompt-file", "--rate-limit", "--on-error", "--user-agent", "--cache-dir"})
-                if "\x00gantung" in ops_ap:
-                    return False
-                return (len(ops_ap) == 1
-                        or (len(ops_ap) == 2
-                            and ops_ap[1] == "-"))
+            # Audit 3114: apply datefmt sengaja tak
+            # dimodelkan - subcommand tak ada di qsv
+            # >=1.0.0 (hanya qsv lama 0.57.1/0.87.0);
+            # perintah gagal di docopt parse tanpa
+            # membaca stdin. Perintah datefmt yang
+            # nyata kini top-level qsv datefmt
+            # (Audit 2247).
         # Audit 2142: sub 'slice' - tanpa masukan
         # membaca stdin (slice.rs).
         if mentah and mentah[0] == "slice":

@@ -9458,7 +9458,7 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub1290',
                         '> >(qsv apply datefmt kolom; cat >> "$GITHUB_OUTPUT")',
-                        'qsv apply datefmt kolom tanpa masukan berkas: input kosong = stdin - gerbang gagal (Audit 3104)', False)
+                        'qsv apply datefmt hantu: gerbang lolos (Audit 2195)', True)
 
     skenario_substitusi(tmp, 'sub1291',
                         '> >(qsv apply operations upper nama -r baru -; cat >> "$GITHUB_OUTPUT")',
