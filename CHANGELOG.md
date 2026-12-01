@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hapus cabang retry mati nyalakan() + betulkan log TLS (Audit 3122)
+
+- `HttpsCompat`: dua cabang retry di `nyalakan()` (protokol + cipher) tak pernah terjangkau — `protokolUntuk`/`cipherUntuk` menjamin keluaran himpunan bagian daftar dukungan, jadi syarat `cadangan.length < ...` tak pernah benar; keduanya dihapus. Teks log "Gagal set protokol TLS - memakai bawaan soket" dibetulkan menjadi "koneksi digagalkan" — sejak Audit 3047 kegagalan set selalu menggagalkan koneksi (cek `keadaanSoketSesuai` di bawahnya), tak pernah lanjut dengan bawaan soket. Perilaku koneksi tidak berubah (tetap fail-closed).
+
 ## [Belum rilis] — Hapus dua overload kenyamanan mati di SettingsActivity (Audit 3121)
 
 - `SettingsActivity`: overload `restoreFromZip(File)` 1-arg dan `confirm(String, String, Runnable)` 3-arg hanya mendelegasikan ke versi berargumen lebih lengkap dan tak punya pemanggil (kedelapan situs `confirm` memakai versi 5-arg/4-arg; satu-satunya pemanggil `restoreFromZip` memakai versi 2-arg) — dihapus. Nama keduanya tetap terdefinisi (overload lain + `TgBackup.restoreFromZip`), jadi bukan penghapusan nama dan tidak masuk `tools/bekas-hapusan.txt` (aturan #15).

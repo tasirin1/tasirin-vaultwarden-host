@@ -544,23 +544,10 @@ public final class HttpsCompat {
                         ssl.setEnabledProtocols(protokol);
                         protokolTerpasang = protokol;
                     } catch (Exception e) {
-                        String[] cadangan = dukungIni != null
-                                ? protokolCadangan(protokol, dukungIni) : new String[0];
-                        boolean ok = false;
-                        if (cadangan.length > 0 && cadangan.length < protokol.length) {
-                            try {
-                                ssl.setEnabledProtocols(cadangan);
-                                protokolTerpasang = cadangan;
-                                ok = true;
-                            } catch (Exception ignored) {
-                            }
-                        }
-                        if (!ok) {
-                            try {
-                                android.util.Log.w("HttpsCompat",
-                                        "Gagal set protokol TLS - memakai bawaan soket: " + e);
-                            } catch (Exception ignored2) {
-                            }
+                        try {
+                            android.util.Log.w("HttpsCompat",
+                                    "Gagal set protokol TLS - koneksi digagalkan: " + e);
+                        } catch (Exception ignored2) {
                         }
                     }
                 }
@@ -575,24 +562,10 @@ public final class HttpsCompat {
                     }
 
                 } catch (Exception e) {
-                    String[] cadangan = dukungCipher != null
-                            ? cipherCadangan(kuat, dukungCipher) : new String[0];
-                    boolean ok = false;
-                    if (cadangan.length > 0 && cadangan.length < kuat.length) {
-                        try {
-                            ssl.setEnabledCipherSuites(cadangan);
-                            cipherTerpasang = cadangan;
-                            ok = true;
-                        } catch (Exception ignored) {
-                        }
+                    try {
+                        android.util.Log.w("HttpsCompat", "Gagal filter cipher: " + e);
+                    } catch (Exception ignored) {
                     }
-                    if (!ok) {
-                        try {
-                            android.util.Log.w("HttpsCompat", "Gagal filter cipher: " + e);
-                        } catch (Exception ignored) {
-                        }
-                    }
-
                 }
                 // Audit 3047: verifikasi keadaan soket
                 // AKTUAL sebelum gerbang hitungan - dulu
