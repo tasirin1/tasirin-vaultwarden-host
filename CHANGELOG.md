@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes wrapperTakCrash yang berbohong dihapus (Audit 3174)
+
+- `TgBackupTest.tundaBilaBootBaru_wrapperTakCrash` lolos walau wrapper melempar: try/catch-nya menelan `RuntimeException` lalu menguji fallback `tundaBilaBootBaruPada(null, "uji", 0)` — asersi yang identik dengan tes tetangga `tundaBilaBootBaru_tundaBilaBootBaru`. Saran literal issue (hapus try/catch, panggil wrapper langsung) TIDAK diterapkan: tes JUnit polos tanpa Robolectric/`returnDefaultValues` membuat `SystemClock.elapsedRealtime()` di wrapper melempar `Stub!` di JVM, sehingga tes itu akan ERROR di CI, bukan menguji crash prod. Wrapper sendiri tak terpanggil di JVM tanpa Robolectric/seam (keputusan #3067). Tes duplikat yang berbohong dihapus; alasannya dicatat di komentar `// Audit 3174:` pada tes tetangga. Cakupan tak berkurang (asersi yang sama tetap terkunci di tes tetangga); jumlah `@Test` 914 → 913.
+
 ## [Belum rilis] — Daftar Audit disegarkan (Audit 3167)
 
 - `tools/daftar-audit.txt` basi 134 commit (tertinggi 3036, padahal pohon sudah 3128). Dijalankan ulang `tools/daftar-audit.py` apa adanya: kini 2237 nomor, 0 tak terlacak, tertinggi 3166, kepala 05f36669; Audit 3124–3128 + 3132–3166 masuk. Audit 2314 keluar dari daftar karena nomornya memang tak lagi hidup di pohon (bukan kerusakan — generator hanya mencatat nomor yang ada). Gerbang tak terpengaruh (tak ada kode yang membaca berkas ini).

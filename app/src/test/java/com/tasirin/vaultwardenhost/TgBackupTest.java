@@ -1697,27 +1697,17 @@ public class TgBackupTest {
     }
 
     @Test
-    public void tundaBilaBootBaru_wrapperTakCrash() {
-        boolean hasil;
-        try {
-
-            hasil = TgBackup.tundaBilaBootBaru(null, "uji");
-        } catch (RuntimeException e) {
-            hasil = TgBackup.tundaBilaBootBaruPada(null, "uji", 0);
-        }
-        // Audit 2976: tanpa konteks penjadwalan alarm
-        // pasti gagal, jadi nilai balik false (pemanggil
-        // jatuh ke backup langsung) - dulu true asal
-        // masih masa tunggu, walau alarm gagal.
-        assertFalse(hasil);
-    }
-
-    @Test
     public void tundaBilaBootBaru_tundaBilaBootBaru() {
 
         // Audit 2976: masa tunggu boot masih berlaku
         // (elapsed 0), tetapi penjadwalan tanpa konteks
         // gagal sehingga hasilnya false.
+        // Audit 3174: tes wrapperTakCrash yang dulu di
+        // sini DIHAPUS - try/catch-nya menelan Stub!
+        // SystemClock di JVM (bukan crash prod), dan
+        // yang diuji fallback-nya identik dengan tes
+        // ini; wrapper sendiri tak terpanggil di JVM
+        // tanpa Robolectric/seam (keputusan #3067).
         assertFalse(TgBackup.tundaBilaBootBaruPada(null, "uji", 0));
     }
 
