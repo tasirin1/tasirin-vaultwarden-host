@@ -8620,6 +8620,10 @@ def _bagian_akhir(tmp):
                         '> >(skopeo copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
                         'skopeo copy dari /dev/stdin membaca aliran: gerbang gagal (Audit 1938)', False)
 
+    skenario_substitusi(tmp, 'sub3159',
+                        '> >(skopeo --tls-details /tmp/x copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo --tls-details sebelum sub tetap membaca stdin: gerbang gagal (Audit 3159)', False)
+
     skenario_substitusi(tmp, 'sub3126',
                         '> >(skopeo --override-arch amd64 copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
                         'skopeo --override-arch sebelum sub tetap membaca stdin: gerbang gagal (Audit 3126)', False)

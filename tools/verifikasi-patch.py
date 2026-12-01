@@ -12184,12 +12184,15 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # --registries.d, --user-agent-prefix) -
         # ketujuhnya opsi global sah (man skopeo:
         # "placed before the subcommand name").
+        # Audit 3159: --tls-details bendera global
+        # bernilai (man page) - nilainya dulu
+        # terhitung operand sumber.
         ops_sk = _operand_sesudah_opsi(
             toks, awal, {"--override-os", "--format",
                          "--override-arch", "--override-variant",
                          "--command-timeout", "--tmpdir",
                          "--policy", "--registries.d",
-                         "--user-agent-prefix"})
+                         "--user-agent-prefix", "--tls-details"})
         if "\x00gantung" in ops_sk:
             return False
         return (len(ops_sk) >= 2 and ops_sk[0] == "copy"

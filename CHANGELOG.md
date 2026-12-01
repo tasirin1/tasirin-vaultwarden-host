@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skopeo: --tls-details kini dikenal sebagai opsi global bernilai (Audit 3159)
+
+- Skip set skopeo tak memuat `--tls-details` (bendera global bernilai, man page) — `skopeo --tls-details /tmp/x copy docker-archive:/dev/stdin docker://x` lolos gerbang padahal menguras stdin. Kini ditambah. Skenario baru `sub3159` + probe in-process 6/6. (`--format` tetap di set walau bukan global skopeo — over-inklusi fail-safe, bukan temuan.)
+
 ## [Belum rilis] — Borg: --remote-buffer kini dikenal sebagai opsi bernilai (Audit 3158)
 
 - Skip set borg tak memuat `--remote-buffer` (alias usang 1.x dari `--upload-buffer`, docs borg 1.4) — `borg --remote-buffer 5 create repo::arc -` lolos gerbang padahal menguras stdin. Kini ditambah (13/13 ejaan opsi umum bernilai). Skenario baru `sub3158` + probe in-process 7/7.
