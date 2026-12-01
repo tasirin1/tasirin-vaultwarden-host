@@ -2962,6 +2962,12 @@ public final class Updater {
                 }
                 lepasStagingAktif(newDir);
                 deleteRecursive(newDir);
+                // Audit 3151: IOException non-zip (mis. disk
+                // penuh saat ekstrak) dulu tak menghapus tmpZip
+                // - simetris dengan jalur ZipException di atas.
+                // 150 MB-nya justru menghalangi percobaan ulang
+                // bila penyebabnya kehabisan ruang.
+                tmpZip.delete();
                 throw e;
             }
             if (entriTerlewat > 0) {
@@ -2982,6 +2988,15 @@ public final class Updater {
             }
             TlsCert.fsyncDirektori(newDir);
             if (!wvPayloadAda(newDir)) {
+                // Audit 3151: tmpZip SENGAJA dipertahankan di
+                // sini - penanda gagal + berkasnya adalah
+                // pasangan dedup (Audit 994): zipSudahGagal
+                // butuh berkasnya ada agar percobaan berikut
+                // gagal cepat TANPA unduh ulang 150 MB. Hapus
+                // berkasnya justru mengubah tiap percobaan ulang
+                // AutoUpdate jadi unduhan penuh yang gagal lagi.
+                // Sapuan versi lain (sapuTmpUnduhBasi) yang
+                // membersihkannya nanti.
                 catatZipGagal(penandaGagal, tmpZip, expectedSha);
                 lepasStagingAktif(newDir);
                 deleteRecursive(newDir);

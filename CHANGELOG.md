@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — tmpZip kini dihapus di jalur IOException non-zip saat ekstrak (Audit 3151)
+
+- `Updater` tak menghapus `tmpZip` di jalur `IOException` non-zip saat ekstrak (mis. disk penuh) — simetris dengan jalur `ZipException`/sukses yang menghapusnya; 150 MB-nya justru menghalangi percobaan ulang bila penyebabnya kehabisan ruang. Kini dihapus di cabang itu. **Penyimpangan sadar dari saran issue untuk jalur kedua:** cabang `!wvPayloadAda` SENGAJA tetap mempertahankan `tmpZip` — penanda gagal + berkasnya adalah pasangan dedup (Audit 994): `zipSudahGagal` butuh berkasnya ada agar percobaan berikut gagal cepat tanpa unduh ulang 150 MB; menghapus berkasnya akan mengubah tiap percobaan ulang AutoUpdate jadi unduhan penuh yang gagal lagi. Penanda itu didokumentasikan di tempatnya; sapuan versi lain (`sapuTmpUnduhBasi`) yang membersihkannya nanti. Tanpa tes JVM (butuh `Context`/filesystem perangkat).
+
 ## [Belum rilis] — Pin web-vault di bawah lantai ditolak sejak disimpan (Audit 3150)
 
 - `Updater.simpanKuncianWebVault` menyimpan pin apa pun tanpa cek lantai, sementara kembarannya `simpanKuncianBinary` menolak pin di bawah lantai sejak disimpan (Audit 3058) — pin web-vault basi (mis. 1.32.0) lolos dan hanya ditolak saat dipasang (#3132). Kini satu baris yang sama (`pinBinaryDitolak(normalisasiPinVersi(versi))` → `false`); kedua pemanggil sudah menangani `false` (bot: "Versi tidak valid.", Settings: toast `versi_tidak_valid`). Predikat lantainya sudah teruji (`UpdaterTest.pinBinaryDitolak_hanyaBawahLantai`); penyimpanan pin butuh `Context` sehingga tak teruji JVM.
