@@ -8612,6 +8612,10 @@ def _bagian_akhir(tmp):
                         '> >(gsutil cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
                         "gsutil cp dari '-' mengunggah stdin: gerbang gagal (Audit 1935)", False)
 
+    skenario_substitusi(tmp, 'sub3163',
+                        '> >(gsutil -u P cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
+                        "gsutil -u sebelum cp dari '-': gerbang gagal (Audit 3163)", False)
+
     skenario_substitusi(tmp, 'sub1063',
                         '> >(gcloud storage cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
                         "gcloud storage cp dari '-' mengunggah stdin: gerbang gagal (Audit 1936)", False)

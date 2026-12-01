@@ -12010,10 +12010,13 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # Audit 1935: cp dengan sumber '-' mengunggah
         # stdin dan -I membaca daftar URL dari stdin
         # (help resmi gslib, streaming transfers).
+        # Audit 3163: -u USER_PROJECT opsi global
+        # gsutil bernilai - nilainya dulu terhitung
+        # operand sehingga ops_gu[0] bukan 'cp'.
         if "-I" in mentah:
             return True
         ops_gu = _operand_sesudah_opsi(
-            toks, awal, {"-o", "-h", "-x"})
+            toks, awal, {"-o", "-h", "-x", "-u"})
         if "\x00gantung" in ops_gu:
             return False
         if not ops_gu or ops_gu[0] != "cp":

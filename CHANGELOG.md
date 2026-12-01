@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gsutil: -u kini dikenal sebagai opsi global bernilai (Audit 3163)
+
+- Skip set gsutil (`-o`, `-h`, `-x`) tak memuat `-u USER_PROJECT` (opsi global bernilai) — `gsutil -u P cp - gs://b/k` lolos gerbang padahal menguras stdin (nilai `P` terhitung operand). Kini ditambah. Skenario baru `sub3163` + probe in-process 7/7 (bentuk merekat `-uP` sudah aman sebelumnya).
+
 ## [Belum rilis] — AWS: 3 bendera global bernilai kini dikenal (Audit 3162)
 
 - Gelung prefix aws (8 bendera) tak memuat `--color`, `--cli-binary-format`, `--cli-pager` (opsi global bernilai AWS CLI v2) — yang tak dikenal hanya dilompati 1 token sehingga nilainya jadi "bukan s3" dan perintah penguras lolos. Kini ketiganya ditambah. Skenario baru `sub3162` + probe in-process 9/9 (kontrol bool `--no-sign-request` tetap terdeteksi menguras).
