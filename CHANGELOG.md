@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rapikan indentasi 6 situs catch di TgBackup (Audit 3116)
+
+- `TgBackup`: pola yang sama dengan Audit 3115 — badan `catch` (`ServerService.catatLog`) dan penutup `}` di 6 situs ditulis tak sesuai sarang (4 spasi + kolom 0); kini dirapikan ke kedalaman yang benar. Perilaku tidak berubah, hanya format.
+
 ## [Belum rilis] — Rapikan indentasi 12 situs catch di ServerService (Audit 3115)
 
 - `ServerService`: badan `catch` (`catatLog`) dan penutup `}` di 12 situs ditulis dengan indentasi yang tak sesuai sarang (4 spasi + kolom 0), sehingga alur error mudah salah dibaca — kini dirapikan ke kedalaman yang benar. Perilaku tidak berubah, hanya format.
