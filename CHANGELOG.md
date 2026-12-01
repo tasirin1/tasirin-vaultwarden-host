@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Daftar Audit disegarkan (Audit 3167)
+
+- `tools/daftar-audit.txt` basi 134 commit (tertinggi 3036, padahal pohon sudah 3128). Dijalankan ulang `tools/daftar-audit.py` apa adanya: kini 2237 nomor, 0 tak terlacak, tertinggi 3166, kepala 05f36669; Audit 3124–3128 + 3132–3166 masuk. Audit 2314 keluar dari daftar karena nomornya memang tak lagi hidup di pohon (bukan kerusakan — generator hanya mencatat nomor yang ada). Gerbang tak terpengaruh (tak ada kode yang membaca berkas ini).
+
 ## [Belum rilis] — Restic: 4 bendera global bernilai kini dikenal (Audit 3166)
 
 - Skip set restic (10) tak memuat `--repository-file`, `--key-hint`, `--compression`, `--retry-lock` (opsi global bernilai restic) — nilainya jadi `ops_re[0]` sehingga `backup` tak terpicu dan perintah penguras lolos. Kini keempatnya ditambah. Skenario baru `sub3166` + probe in-process 11/11 (kontrol `-r`/`--repo` dan `backup` tanpa `--stdin` tetap benar).

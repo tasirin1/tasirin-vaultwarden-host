@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 95013943e54c - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 05f3666936d8 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -1505,7 +1505,6 @@ Audit 2310 | 039bdff406be | - | fix: qsv transpose: -s/--select dan --long ditam
 Audit 2311 | d8ba12cca915 | - | fix: qsv replace: -j/--jobs ditambahkan (Audit 146) | 1
 Audit 2312 | 3ce36de41322 | - | fix: qsv to: 4 opsi bernilai ditambahkan (Audit 146) | 1
 Audit 2313 | 01d875051c08 | - | fix: qsv to: sub ods kini tercakup (Audit 146) | 1
-Audit 2314 | ebea9b561c62 | - | fix: qsv to: stdin hanya untuk '-' eksplisit (Audit 146) | 1
 Audit 2315 | f7275b091e1b | - | fix: qsv prompt: gabungan --fd-output + --output galat (Audit 147) | 1
 Audit 2316 | 93cdbcfd23c5 | - | fix: qsv geocode: bentuk pendek -f ditambahkan (Audit 147) | 1
 Audit 2317 | 8a4d58ae592f | - | fix: qsv apply: sub summarize kini bercabang (Audit 147) | 2
@@ -1881,7 +1880,7 @@ Audit 2763 | 3eca8e657975 | - | fix(gerbang): penerima unshare divalidasi (Audit
 Audit 2764 | 83bb4bcd3477 | - | fix(gerbang): nama securebit dan capability setpriv divalidasi (Audit 2764) | 4
 Audit 2765 | bacb30b06574 | - | fix(gerbang): nilai -1/-2 dan -o join divalidasi (Audit 2765) | 3
 Audit 2766 | c5bc462c06e4 | - | fix(gerbang): tata bahasa pola csplit divalidasi (Audit 2766) | 2
-Audit 2767 | 7cb079f9a1aa | - | fix(gerbang): nilai -n dan --ignore-initial cmp divalidasi (Audit 2767) | 3
+Audit 2767 | 7cb079f9a1aa | - | fix(gerbang): nilai -n dan --ignore-initial cmp divalidasi (Audit 2767) | 5
 Audit 2768 | b310a7187edf | - | fix(gerbang): nilai --width dan --tabsize diff divalidasi (Audit 2768) | 2
 Audit 2769 | 8630d12c495f | - | fix(gerbang): nilai --max-depth dan --threshold du divalidasi (Audit 2769) | 2
 Audit 2770 | a0b6e08e16b4 | - | fix(gerbang): nilai -b dan --record-size tar divalidasi (Audit 2770) | 2
@@ -1900,7 +1899,7 @@ Audit 2782 | 6719de12b0a3 | - | fix(gerbang): pre-walk level tree kini sadar nil
 Audit 2783 | d900bdd61bf6 | - | fix(gerbang): walk lebar diff kini melewati nilai opsi lain (Audit 2783) | 5
 Audit 2784 | e389f9554264 | - | fix(gerbang): huruf b di bundel tar hanya -b bila tak didahului huruf bernilai (Audit 2784) | 2
 Audit 2785 | f522a82fb6fd | - | fix(gerbang): tata bahasa -b/--record-size tar diselaraskan ke biner (Audit 2785) | 6
-Audit 2786 | 632559619409 | - | fix(gerbang): tata bahasa byte cmp diselaraskan ke xstrtoumax basis 0 (Audit 2786) | 4
+Audit 2786 | 632559619409 | - | fix(gerbang): tata bahasa byte cmp diselaraskan ke xstrtoumax basis 0 (Audit 2786) | 5
 Audit 2787 | 85ac95913cad | - | fix(gerbang): pola csplit - offset tanpa tanda sah, pengulangan berurutan ditolak (Audit 2787) | 3
 Audit 2788 | ff1a0e54903e | - | fix(gerbang): anggota kosong daftar sinyal env kini dilewati (Audit 2788) | 5
 Audit 2789 | 5bae0268d5d5 | - | fix(gerbang): desimal-positif tail kini tata bahasa xstrtod penuh (Audit 2789) | 4
@@ -2000,10 +1999,10 @@ Audit 2885 | a7afd683a0e4 | - | fix: bendera panjang diff/diff3 diberi =value ki
 Audit 2886 | 338a98b1b5ef | - | fix: nilai numerik 18 opsi curl kini divalidasi gerbang | 3
 Audit 2887 | 6518f42fe9ac | - | fix: nilai --color dan --horizon-lines diff kini divalidasi gerbang | 3
 Audit 2888 | c3450423fb85 | - | fix(restore): rollback tak lagi menghapus DB live belum disentuh | 3
-Audit 2889 | 2d89d4736e59 | - | fix: pesan disunting menjadi berisi PIN kini ikut dihapus bot | 2
+Audit 2889 | 2d89d4736e59 | - | fix: pesan disunting menjadi berisi PIN kini ikut dihapus bot | 3
 Audit 2890 | 8cb2d87359e2 | - | fix: eviksi antrean hapus tertunda kini asing dulu dan tercatat | 2
 Audit 2891 | 99f70d0234cf | - | fix: stempel jeda /restart dipasang sesudah restart terbukti | 3
-Audit 2892 | 085971368c09 | - | fix: toleransi pasangan stempel throttle alarm diperketat ke 10 dtk | 1
+Audit 2892 | 085971368c09 | - | fix: toleransi pasangan stempel throttle alarm diperketat ke 10 dtk | 3
 Audit 2893 | df25125e5d06 | - | fix: offset poll perintah berat kini awet sebelum tugas diantrekan | 2
 Audit 2894 | c6b753d40179 | - | fix: bendera panjang sdiff diberi =value kini ditolak gerbang | 2
 Audit 2895 | 446501378589 | - | fix: pasangan stempel throttle alarm ditulis atomik satu edit | 3
@@ -2047,7 +2046,7 @@ Audit 2932 | e184303f9ad3 | - | fix: vonis sdiff mensyaratkan tepat 2 operand | 
 Audit 2933 | 7a5d8b41d55b | - | fix: sdiff -o/--output menolak operand stdin | 2
 Audit 2934 | a18f6b0e79fc | - | fix: diff3 -m/--merge menolak '-' sebagai operand pertama | 3
 Audit 2935 | 64cdaa70c883 | - | fix: POLA_IP6 menutup IPv6 terkompresi grup-pertama 1 digit | 3
-Audit 2936 | 46fe5b940edb | - | fix: peringatan kedaluwarsa antrean hapus tak tertelan dedup | 2
+Audit 2936 | 46fe5b940edb | - | fix: peringatan kedaluwarsa antrean hapus tak tertelan dedup | 3
 Audit 2937 | 4ed361b4e5f6 | - | fix: entri hapus terpangkas batas 256 diperingatkan ke chat | 2
 Audit 2938 | d7534acf1feb | - | fix: caption pesan media baru di chat resmi ikut disaring hapus | 2
 Audit 2939 | 6f4f82b4f3da | - | fix: diff --unified/--context dimodelkan berargumen opsional | 4
@@ -2133,5 +2132,112 @@ Audit 3030 | 531bab24033b | - | fix(hook): pre-push ikut memindai ref baru via m
 Audit 3033 | a0a55b6d6f56 | - | fix(update): penanda versi dibersihkan saat binary unduhan dibuang | 1
 Audit 3035 | ce0ec711eeba | - | fix(tls): kunci publik hanya dihapus bila salinan internal terbukti lengkap | 2
 Audit 3036 | 1f35a52ae2f5 | - | fix(backup): retensi bandingkan stempel di nama, bukan awalan nama | 2
+Audit 3039 | de8c45779786 | - | fix(lint): tekan 5 ApplySharedPref dengan alasan + en dash pin_lemah | 3
+Audit 3040 | a007288df184 | - | fix(backup): kegagalan sementara kunci enkripsi dicoba lagi sesudah jeda | 2
+Audit 3041 | 7c67de8d293b | - | fix(autoupdate): soak memakai taksiran jam monotonik berjangkar | 2
+Audit 3042 | 0a28ba5d66bb | - | fix(backup): reset sertifikat ditolak saat restore berjalan | 1
+Audit 3043 | 32e72958d485 | - | fix(backup): retensi pre-restore menghitung set pendamping WAL | 2
+Audit 3044 | 52dc1696f41f | - | fix(backup): potret TLS diambil sebelum penghapusan WAL saat restore | 2
+Audit 3046 | d520d4d174a2 | - | fix(https): teks log gagal trust jujur - koneksi dibatalkan | 1
+Audit 3047 | 0a30a66e63fb | - | fix(tls): PabrikTls12 verifikasi baca-balik soket, gagal = koneksi digagalkan | 2
+Audit 3048 | 4e141c61ec9a | - | fix(updater): lantai versi ditegakkan di updateWebVaultVersi | 1
+Audit 3049 | 0af38027b2d8 | - | fix(gerbang): build-binary.yml masuk peta langkah wajib workflow | 2
+Audit 3050 | c65ab2505d10 | - | fix(ci): AGENTS.md masuk daftar path push cek-wajib | 1
+Audit 3051 | 32aede4325a0 | - | fix(settings): sapu cache mencakup restore-pilih .bin.dec | 1
+Audit 3052 | e396329c78fc | - | fix(server): pemulihan clipboard basi juga dari ServerService.onCreate | 1
+Audit 3054 | 3dac6c3667a1 | - | fix(server): web-vault.bak dipertahankan bila rename pemulihan gagal | 2
+Audit 3055 | dcc512b52bb6 | - | fix(settings): plaintext .dec ikut dihapus saat restore-pemilih ditolak kunci | 1
+Audit 3056 | 2fecda60e0c3 | - | fix(settings): char[] kandidat PIN di-nol-kan di tiga jalur pelepasan | 1
+Audit 3057 | da9ee57dd61b | - | fix(settings): reset binary bedakan tidak ada vs gagal dihapus | 1
+Audit 3058 | 3e70f7077866 | - | fix(updater): lantai versi binary berlaku di jalur Start dan titik simpan pin | 2
+Audit 3059 | 42261e8dda5c | - | fix(https): bangunFactory tak lagi mengembalikan cache TLS basi | 1
+Audit 3060 | 1ea37b9e3088 | - | fix(izin): log start tertahan izin berbunyi ditunda, bukan dibatalkan | 2
+Audit 3061 | c99a1bbaf2ef | - | fix(log): return resolver.update ekspor log diperiksa | 1
+Audit 3062 | 7248fa9e8f22 | - | fix(gerbang): qsv/xsv telanjang tak lagi membuat gerbang crash | 2
+Audit 3063 | e8b918d2322f | - | fix(gerbang): mail/mailx/s-nail telanjang dinilai menguras stdin | 2
+Audit 3064 | 001d6305acce | - | fix(gerbang): kubectl sub-perintah berkas -f - dinilai menguras | 2
+Audit 3065 | 5e5f1557be67 | - | fix(gerbang): 7z x/e/t/l -si -t format streaming dinilai menguras | 2
+Audit 3066 | 211066297035 | - | fix(tes): hidupkan 7 metode tes tanpa @Test + gerbang pencegah | 2
+Audit 3067 | 3e70f7077866 | - | fix(updater): lantai versi binary berlaku di jalur Start dan titik simpan pin | 1
+Audit 3071 | d4067fd43867 | - | fix(webvault): swap update menyisihkan .bak, bukan menghapus di muka | 1
+Audit 3072 | 1d13d49c0584 | - | fix(backup): retensi melindungi berkas yang baru dibuat | 2
+Audit 3073 | a0f3a007e46e | - | fix(bot): 400 pesan-sudah-hilang dianggap tercapai, bukan gagal | 2
+Audit 3074 | 1e5a9199aa58 | - | fix(bot): hapusLogin commit() sinkron + balasan logout jujur | 1
+Audit 3075 | a779f45576ff | - | fix(restore): jalur pemilih potret TLS sebelum hapusWalShm | 2
+Audit 3076 | 05a8ab378bee | - | fix(server): lantai versi ditegakkan di penerimaan cache Start | 3
+Audit 3077 | 6d3caf8b0f73 | - | fix(gerbang): substitusi penguras-lalu-penulis dinilai sampai segmen akhir | 2
+Audit 3078 | ac8b2e7fdc61 | - | fix(gerbang): kubectl label/set/expose/scale/autoscale/wait/debug + bundel -Rf | 2
+Audit 3079 | 06603480f42e | - | fix(gerbang): @Test di komentar blok tak lagi dianggap anotasi | 2
+Audit 3080 | fb99ee879b6a | - | fix(gerbang): cek_anotasi_tes berjalan di semua mode, bukan hanya --semua | 2
+Audit 3081 | 63a14a27be75 | - | fix(gerbang): penanda workflow di komentar sebaris tak dihitung aktif | 2
+Audit 3082 | 7782cb6804a6 | - | fix(gerbang): 7z -tlzma dinilai menguras stdin | 2
+Audit 3083 | a7a24994ad99 | - | fix(gerbang): mailx -f dinilai menguras (koreksi Audit 1975) | 2
+Audit 3086 | 86460f6b6bc7 | - | fix(restore): titik batal sesudah hapusWalShm ikut memulihkan DB lama | 1
+Audit 3087 | 029bc506f1f5 | - | fix(server): pulih .bak di Start cek payload .bak + hasil pulihnya | 1
+Audit 3088 | ad76a8c5e126 | - | fix(gerbang): # sesudah ; & | ( adalah komentar workflow juga | 2
+Audit 3089 | 1515e6de55eb | - | fix(gerbang): penanda wajib harus di posisi perintah run: | 2
+Audit 3090 | 6e013e5df32c | - | fix(gerbang): isi literal string dikosongkan di lookback anotasi | 2
+Audit 3091 | fa686aad0d74 | - | fix(gerbang): kubectl rollout + auth masuk daftar sub berkas | 1
+Audit 3092 | 2b7ec1dd0b25 | - | fix(gerbang): 7z mslz/lzma86/swf/swfc/ppmd masuk tupel aliran | 2
+Audit 3093 | f822a39dc4f8 | - | fix(gerbang): normalisasi generik fd-0 di titik dispatch | 2
+Audit 3096 | 1fe513752c4e | - | fix(gerbang): sambungan signatur hanya baris berurutan asli | 2
+Audit 3097 | f08c420fc121 | - | fix(bot): PIN di tengah pesan ikut terhapus (pindaian token) | 2
+Audit 3098 | 624e4914b671 | - | fix(gerbang): lengkapi opsi bernilai 10 cabang operand | 2
+Audit 3099 | 256c6b58be91 | - | fix(gerbang): regex zip -@ dilebarkan ke digit/huruf besar | 2
+Audit 3100 | 08a83f45c7c5 | - | fix(gerbang): socat lewati nilai -lf/-lp di pindaian alamat | 2
+Audit 3101 | eab620d176fe | - | fix(gerbang): websocat -k bendera boolean, bukan bernilai | 2
+Audit 3102 | 26041ee27ca6 | - | fix(gerbang): crictl kenali bentuk --timeout=<nilai> | 2
+Audit 3103 | e346b9e9b1a0 | - | fix(gerbang): helm --set-file path - membaca stdin | 2
+Audit 3104 | 9b5a35881744 | - | fix(gerbang): qsv to/sqlp masukan kosong = stdin + apply datefmt | 2
+Audit 3105 | 92a44c431c1a | - | fix(gerbang): lengkapi opsi format global mlr | 2
+Audit 3106 | c3a78ecccf33 | - | fix(gerbang): localedef tanpa -i membaca stdin | 2
+Audit 3107 | 98bfac1b1e81 | - | fix(gerbang): apt-key add telanjang membaca stdin | 2
+Audit 3108 | 7042f6cb558c | - | fix(gerbang): gh secret/variable set tanpa --body = stdin | 2
+Audit 3109 | 7912e61ead1b | - | fix(gerbang): npm login/adduser --auth-type=legacy = stdin | 2
+Audit 3110 | b93ae2660b79 | - | fix(gerbang): penilaian shuf sadar nilai -o | 2
+Audit 3111 | e3a7ecd15701 | - | fix(gerbang): pindaian --files0-from sadar nilai -o | 2
+Audit 3112 | 77d6d4e32278 | - | fix(gerbang): penanda langkah wajib dituntut di kepala segmen peluncur | 2
+Audit 3114 | cb0ec1b02ec5 | - | fix(gerbang): hapus pemodelan qsv apply datefmt yang salah | 1
+Audit 3118 | 06c9fb8846bb | - | fix(perf): sapu yatim .salin- dibatasi sekali sejam per folder | 1
+Audit 3124 | b1f945968c70 | - | fix(gerbang): gelung skip gh lompati --repo/-R | 2
+Audit 3125 | b48012a47d1f | - | fix(gerbang): skip set borg dilengkapi 10 ejaan bendera global | 2
+Audit 3126 | dbe61993d210 | - | fix(gerbang): skip set skopeo dilengkapi 7 bendera global | 2
+Audit 3127 | a36c401528aa | - | fix(gerbang): cabang consul punya gelung skip bendera global | 2
+Audit 3128 | 09d80b9d6b95 | - | fix(gerbang): skip set gcloud dilengkapi 3 bendera global | 2
+Audit 3132 | 2a618cfabfad | - | fix(server): lantai web-vault ditegakkan di jalur Start | 2
+Audit 3133 | 6ca3f25e516f | - | fix(server): riwayat restart per jam ditulis commit(), bukan apply() | 1
+Audit 3134 | 635162ec312a | - | fix(server): penanda .bak-terbuka hanya dihapus bila sapuan sukses penuh | 2
+Audit 3135 | deaca4011673 | - | fix(server): cabang darurat ensureBinary menilai SHA segar, bukan binUtuh basi | 1
+Audit 3136 | 5e4c722ce782 | - | fix(backup): empat exit gagal restore kini memulihkan DB lama | 2
+Audit 3137 | cfb0396459c5 | - | fix(backup): peta throttle sapu-salin dibatasi 256 entri | 1
+Audit 3138 | a7c774ad960b | - | fix(backup): hapus cabang mati !terenkripsi di backupNowIsi | 1
+Audit 3139 | a80baafe4dad | - | fix(backup): extractFileIdManual hanya ambil file_id anak langsung document | 2
+Audit 3140 | e950fe7dd2e0 | - | fix(bot): kegagalan jadwal-ulang poll kini tercatat di log | 1
+Audit 3141 | fa9e55a18aae | - | fix(bot): kegagalan answerCallbackQuery kini tercatat di log | 1
+Audit 3142 | 0ce39553b248 | - | fix(bot): ringkasGalatTelegram tak lagi terpotong di kutip escape | 2
+Audit 3143 | e15551a1c22f | - | fix(bot): kerangka tugas hapus disatukan ke satu pekerja | 1
+Audit 3144 | 76c8cf8c91a7 | - | fix(bot): dua tokeniser perintah disatukan ke satu himpunan spasi | 2
+Audit 3145 | 01552ea8c30b | - | fix(pengaturan): tugas hash PIN dibatalkan saat PIN dimatikan | 1
+Audit 3146 | d4e89d835f63 | - | fix(pengaturan): galatFolder kini cek kanonik, bukan hanya leksikal | 2
+Audit 3147 | 31ee8a7265b3 | - | fix(pengaturan): field PIN dibersihkan saat PIN dimatikan | 1
+Audit 3148 | 423203c23dd9 | - | fix(updater): promosi .bak.lama yang gagal kini membatalkan update | 1
+Audit 3149 | bc9e610ddb19 | - | fix(auto-update): hasil web-vault tertunda tak lagi menghapus stempel gagal | 2
+Audit 3150 | 0aeeb04027a1 | - | fix(updater): pin web-vault di bawah lantai ditolak sejak disimpan | 1
+Audit 3151 | 8851ea368107 | - | fix(updater): tmpZip kini dihapus di jalur IOException non-zip saat ekstrak | 1
+Audit 3152 | f44ac033a15c | - | fix(updater): deteksi hijack DNS tak lagi salah tuduh IP publik | 2
+Audit 3153 | 7aae4162cbbc | - | fix(tls): sebab jeda bangun trust kini selalu segar, bukan null/basi | 1
+Audit 3154 | b5a92f6e43d7 | - | fix(share): dataBagi pakai dataDirAman yang sama dengan Start | 1
+Audit 3155 | 4ece95d2e6f6 | - | fix(log): kata galat di dalam span cocok query kini tetap terdeteksi | 2
+Audit 3156 | 091dd1071751 | - | fix(gerbang): pelompati gh kenal semua bendera daun bernilai | 2
+Audit 3157 | 091dd1071751 | - | fix(gerbang): pelompati gh kenal semua bendera daun bernilai | 2
+Audit 3158 | 16a572b0ac6c | - | fix(gerbang): borg --remote-buffer masuk skip set | 2
+Audit 3159 | 089c8745c13b | - | fix(gerbang): skopeo --tls-details masuk skip set | 2
+Audit 3160 | 29ee2392133a | - | fix(gerbang): consul kenali bendera satu-dash | 2
+Audit 3161 | fdfdc58880fb | - | fix(gerbang): gcloud tambah 5 bendera global bernilai | 2
+Audit 3162 | 03f8c0ebe24b | - | fix(gerbang): aws tambah 3 bendera global bernilai | 2
+Audit 3163 | 5a67c5d49978 | - | fix(gerbang): gsutil -u masuk skip set | 2
+Audit 3164 | 59ebfda793c5 | - | fix(gerbang): rclone pakai pelompati generik pra-subcommand | 2
+Audit 3165 | d188c2858ad4 | - | fix(gerbang): websocat tambah 20 opsi bernilai, potong --exec-args | 2
+Audit 3166 | 05f3666936d8 | - | fix(gerbang): restic tambah 4 bendera global bernilai | 2
 
 # Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): -
