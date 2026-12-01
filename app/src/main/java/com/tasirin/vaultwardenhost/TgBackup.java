@@ -3558,7 +3558,22 @@ public final class TgBackup {
         try {
             int doc = body.indexOf("\"document\":{");
             if (doc < 0) {
-                return "";
+                // Audit 3139 (tindak lanjut): tanpa objek document,
+                // cari file_id pertama di seluruh badan seperti
+                // dulu - respons result.file_id (dipakai
+                // fileIdBerikutnya) tak punya document; cabang
+                // ini sempat kembali "" dan mematahkan batch
+                // (CI maraton 27: fileIdBatch_... gagal).
+                int start = body.indexOf("\"file_id\":\"", 0);
+                if (start < 0) {
+                    return "";
+                }
+                start += "\"file_id\":\"".length();
+                int end = body.indexOf('"', start);
+                if (end < 0) {
+                    return "";
+                }
+                return body.substring(start, end);
             }
             // Audit 3139: cari file_id HANYA di dalam objek
             // document dan HANYA anak langsungnya (kedalaman 1).

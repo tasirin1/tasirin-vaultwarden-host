@@ -2467,6 +2467,11 @@ public class TgBackupTest {
         assertEquals("DOC7", TgBackup.extractFileId(
                 "bla \"document\":{\"file_name\":\"a{b}c\","
                 + "\"file_id\":\"DOC7\"} ekor"));
+        // Audit 3139 (tindak lanjut): badan tanpa document
+        // (result.file_id) tetap dicari di seluruh badan -
+        // sempat kembali "" dan mematahkan fileIdBatch.
+        assertEquals("FID1", TgBackup.extractFileId(
+                "bla \"result\":{\"file_id\":\"FID1\"} ekor"));
     }
 
     @Test
