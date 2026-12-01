@@ -146,6 +146,25 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void galatFolderTolakSymlinkKeLuar() throws Exception {
+        // Audit 3146: galatFolder dulu hanya cek leksikal -
+        // symlink di dalam folder aman yang menunjuk ke
+        // /data lolos lalu direset saat Start.
+        java.nio.file.Path dir =
+                java.nio.file.Files.createTempDirectory("vwfolder");
+        java.nio.file.Path tautan = dir.resolve("tautan");
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan,
+                    java.nio.file.Paths.get("/data"));
+            assertEquals("SALAH", SettingsActivity.galatFolder(
+                    tautan.toString(), "SALAH"));
+        } finally {
+            java.nio.file.Files.deleteIfExists(tautan);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+    }
+
+    @Test
     public void buatTokenAcak24Alfanumerik() {
         String t = SettingsActivity.buatTokenAcak(new java.security.SecureRandom());
         assertEquals(24, t.length());

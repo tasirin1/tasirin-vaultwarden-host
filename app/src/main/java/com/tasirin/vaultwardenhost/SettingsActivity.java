@@ -4552,7 +4552,13 @@ public class SettingsActivity extends Activity {
         if (isi.isEmpty()) {
             return null;
         }
-        return ServerService.dataDirAman(isi) ? null : msgSalah;
+        // Audit 3146: dulu hanya cek leksikal - symlink di
+        // dalam folder aman yang menunjuk ke luar (mis.
+        // /data) lolos validasi lalu direset saat Start.
+        // Samakan dengan semua situs lain: leksikal DAN
+        // kanonik.
+        return ServerService.dataDirAman(isi)
+                && ServerService.dataDirKanonisAman(isi) ? null : msgSalah;
     }
 
     // Audit 2785: token admin adalah kunci panel admin - 8

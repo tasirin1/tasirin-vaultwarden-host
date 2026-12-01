@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — galatFolder kini cek kanonik, bukan hanya leksikal (Audit 3146)
+
+- `SettingsActivity.galatFolder` hanya memakai `ServerService.dataDirAman` (leksikal) — symlink di dalam folder yang tampak aman tapi menunjuk ke luar (mis. `/data`) lolos validasi pengaturan, lalu direset begitu saja saat Start. Kini memakai `dataDirAman && dataDirKanonisAman`, sama seperti kelima situs lain di berkas yang sama. Tes `SettingsActivityTest.galatFolderTolakSymlinkKeLuar` mengunci: symlink `/tmp/.../tautan` → `/data` ditolak. Perilaku berubah hanya untuk jalur symlink-ke-luar; jalur normal tak tersentuh.
+
 ## [Belum rilis] — Tugas hash PIN dibatalkan saat PIN dimatikan (Audit 3145)
 
 - `SettingsActivity.matikanPinTerkonfirmasi` menaikkan `epAktifPin` (penjaga jalur aktivasi saja) lalu membersihkan prefs — tapi tak menaikkan `pinSeq` dan tak membatalkan `pinPending`, padahal jalur ganti-PIN (`tulisHashPin`) hanya dijaga `seq != pinSeq`. Skenario: ketik PIN baru (hash PBKDF2 600 ribu iterasi sedang berjalan) lalu matikan PIN dan konfirmasi — hash mendarat sesudah prefs dibersihkan dan menghidupkan kembali hash yang dibuang. Kini matikan PIN membatalkan dulu (`pinSeq++` + `pinPending.cancel(false)`, simetris dengan pelindung aktivasi dan TextWatcher) baru membersihkan prefs, sehingga tugas antre/belum-selesai-hash invalide; runnable tunda yang tertinggal ikut invalide lewat `pinSeq` yang sama. Tanpa tes JVM (butuh `Activity`/pool PIN).
