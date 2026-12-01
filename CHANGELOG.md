@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hapus cabang mati !terenkripsi di backupNowIsi (Audit 3138)
+
+- `TgBackup.backupNowIsi` melempar bila `!terenkripsi` di awal, sehingga `terenkripsi` selalu true sesudahnya — cabang `if (!terenkripsi) { cleanupOldBackups(...); }` tak terjangkau dan dua ternary konstan (`terenkripsi ? getCacheDir() : null`, `terenkripsi ? "" : " (TANPA enkripsi...)"`). Ketiganya disederhanakan/dihapus; perilaku nol berubah (jalur terenkripsi sudah memanggil `cleanupOldBackups(backupDir, enc)`). Overload 1-arg `cleanupOldBackups(File)` SENGAJA dipertahankan — ia seam uji yang dipakai `TgBackupTest` (bukan kode mati).
+
 ## [Belum rilis] — Peta throttle sapu-salin dibatasi 256 entri (Audit 3137)
 
 - Efek samping #3118: `TgBackup.terakhirSapuSalin` (`static`, seumur proses) tak pernah dihapus — folder snapshot unik tiap backup (`vwsnap-` + nanoTime) beserta subfoldernya jadi kunci baru yang tak pernah dipakai ulang (minimal ~4/backup, ratusan/backup dengan banyak lampiran). Kini dibatasi `BATAS_SAPU_SALIN = 256` (~50 KB): helper baru `batasiSapuSalin()` membuang entri terlama bila penuh, dipanggil tiap `put` throttle. Kunci yang terbuang hanya membuat sapuan sekali-jam folder itu jalan sekali lebih awal, bukan salah. Tes `TgBackupTest.batasiSapuSalin_buangTerlamaBilaPenuh` mengunci: 266 entri → 256, yang terbaru bertahan, yang terlama terbuang, pemanggilan kedua idempotent.

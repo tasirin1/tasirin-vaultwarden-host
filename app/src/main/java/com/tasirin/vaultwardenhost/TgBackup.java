@@ -826,7 +826,7 @@ public final class TgBackup {
                 zip = createBackupZip(ctx, dataDir, snapDir, true, configJson(sp),
                         terenkripsi,
 
-                        terenkripsi ? ctx.getCacheDir() : null);
+                        ctx.getCacheDir());
 
                 String galat = verifikasiZip(zip);
                 if (galat != null) {
@@ -845,9 +845,6 @@ public final class TgBackup {
             throw new IOException("Backup gagal dibuat.");
         }
 
-        if (!terenkripsi) {
-            cleanupOldBackups(new File(dataDir, "backups"));
-        }
         File upload = zip;
         if (pass != null && !pass.trim().isEmpty()) {
             File backupDir = new File(dataDir, "backups");
@@ -984,9 +981,10 @@ public final class TgBackup {
                     + " chat gagal); stempel harian tidak dimajukan agar"
                     + " backup berikutnya mengulang.");
         }
-        String peringatan = terenkripsi ? ""
-                : " (TANPA enkripsi: kunci privat tak ikut; isi password backup"
-                        + " agar terenkripsi penuh)";
+        // Audit 3138: terenkripsi selalu true di sini
+        // (dilempar di atas bila false) - peringatan
+        // TANPA-enkripsi tak pernah terisi.
+        String peringatan = "";
 
         String batas = upload.length() > BATAS_UNDUH_TELEGRAM
                 ? " (CATATAN: >20 MB sehingga tak bisa direstore via bot"
