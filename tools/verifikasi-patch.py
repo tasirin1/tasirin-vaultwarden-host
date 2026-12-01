@@ -18487,19 +18487,83 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
         # tanpanya sisa_gh[0] jadi "--repo" dan
         # konteks api/pr/issue/release/secret tak
         # terpicu.
+        # Audit 3156: pelompati bendera daun gh
+        # (struktural). Cobra meneruskan bendera
+        # bernilai APA PUN milik perintah daun bila
+        # mendahului nama subcommand - enumerasi 3
+        # bendera di atas terbukti tak cukup:
+        # --input/-F/--body-file/--title/--org dan
+        # puluhan lainnya ikut menggeser subcommand.
+        # Himpunan di bawah = gabungan bendera
+        # BERNILAI ketujuh daun yang saklar stdinnya
+        # dimodelkan (api, pr create, issue create,
+        # release create, secret set, variable set,
+        # auth login) + global --repo/--hostname;
+        # diverifikasi ke gh 2.102.0 (tiap daun
+        # --help). Bendera BOOL sebelum subcommand
+        # DITOLAK gh asli ("unknown flag",
+        # terverifikasi: --paginate/--silent/-i
+        # sebelum api) sehingga tak dilompati -
+        # gelung berhenti di sana dan perintah itu
+        # lolos (memang tak bisa jalan, jadi tak
+        # bisa menguras). Tiga huruf pendek bentrok
+        # (-p/-f/-e: bernilai di satu daun, bool di
+        # daun lain) diputus token berikut: token
+        # '-' tunggal adalah nilai (tanda stdin),
+        # subcommand/bendera berarti bool, sisanya
+        # nilai.
+        _gh_panjang = frozenset((
+            "app", "assignee", "attach", "base",
+            "blocked-by", "blocking", "body",
+            "body-file", "cache", "discussion-category",
+            "env", "env-file", "field", "git-protocol",
+            "head", "header", "hostname", "input",
+            "jq", "label", "method", "milestone",
+            "notes", "notes-file", "notes-start-tag",
+            "org", "parent", "preview", "project",
+            "raw-field", "recover", "repo", "repos",
+            "reviewer", "scopes", "target", "template",
+            "title", "type", "visibility"))
+        _gh_pendek = frozenset((
+            "F", "H", "R", "T", "X", "a", "b", "h", "l",
+            "m", "n", "o", "q", "r", "s", "t", "v"))
+        _gh_bentrok = frozenset(("p", "f", "e"))
+        _gh_sub = frozenset((
+            "agent", "alias", "api", "attestation", "auth",
+            "browse", "cache", "codespace", "completion",
+            "config", "copilot", "extension", "gist",
+            "gpg-key", "issue", "label", "org", "pool", "pr",
+            "project", "release", "repo", "ruleset", "run",
+            "search", "secret", "ssh-key", "status",
+            "variable", "workflow"))
         k_gh = 0
         while k_gh < len(mentah):
-            if mentah[k_gh] in ("--hostname", "--repo", "-R"):
-                k_gh += 2
-                continue
-            if (mentah[k_gh].startswith("--hostname=")
-                    or mentah[k_gh].startswith("--repo=")):
+            t_gh = mentah[k_gh]
+            if t_gh == "--":
                 k_gh += 1
-                continue
-            if (mentah[k_gh].startswith("-R")
-                    and len(mentah[k_gh]) > 2):
-                k_gh += 1
-                continue
+                break
+            if t_gh.startswith("--"):
+                if t_gh[2:].split("=", 1)[0] in _gh_panjang:
+                    k_gh += 1 if "=" in t_gh else 2
+                    continue
+                break
+            if t_gh.startswith("-") and len(t_gh) > 1:
+                huruf_gh = t_gh[1]
+                if huruf_gh in _gh_pendek:
+                    k_gh += 1 if len(t_gh) > 2 else 2
+                    continue
+                if huruf_gh in _gh_bentrok:
+                    ikut_gh = (
+                        k_gh + 1 < len(mentah)
+                        and mentah[k_gh + 1] not in _gh_sub
+                        and (mentah[k_gh + 1] == "-"
+                             or not mentah[k_gh + 1].startswith("-")))
+                    if len(t_gh) > 2 or not ikut_gh:
+                        k_gh += 1
+                    else:
+                        k_gh += 2
+                    continue
+                break
             break
         # Audit 1424: --with-token hanya dihitung
         # SESUDAH posisi subperintah — kemunculannya
@@ -18519,40 +18583,72 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
             or sisa_gh[:2] in (["pr", "create"],
                                ["issue", "create"],
                                ["release", "create"]))
-        for k2_gh, t2_gh in enumerate(sisa_gh):
-            if not konteks_gh:
-                break
-            if t2_gh in ("--input", "--body-file",
-                         "--notes-file"):
-                if (k2_gh + 1 < len(sisa_gh)
-                        and sisa_gh[k2_gh + 1] == "-"):
+        if konteks_gh:
+            # Audit 3156: saklar bisa mendahului
+            # subcommand (cobra meneruskan bendera
+            # daun) sehingga pindai SELURUH mentah,
+            # bukan hanya sisa_gh - konteks di atas
+            # yang membatasi, bukan posisi.
+            # Audit 3157: --field/-F sama dengan
+            # -F (bentuk spasi, =, merekat); nilainya
+            # berisi '@-' berarti badan dari stdin.
+            # --raw-field TIDAK mendukung '@-' (nilai
+            # literal) sehingga sengaja tak dipindai.
+            for k2_gh, t2_gh in enumerate(mentah):
+                if t2_gh in ("--input", "--body-file",
+                             "--notes-file"):
+                    if (k2_gh + 1 < len(mentah)
+                            and mentah[k2_gh + 1] == "-"):
+                        return True
+                elif t2_gh in ("--input=-", "--body-file=-",
+                               "--notes-file=-"):
                     return True
-            elif t2_gh in ("--input=-", "--body-file=-",
-                           "--notes-file=-"):
-                return True
-            elif (t2_gh == "-F" and k2_gh + 1 < len(sisa_gh)
-                    and "@-" in sisa_gh[k2_gh + 1]):
-                return True
+                elif (t2_gh in ("-F", "--field")
+                        and k2_gh + 1 < len(mentah)
+                        and "@-" in mentah[k2_gh + 1]):
+                    return True
+                elif t2_gh.startswith("--field="):
+                    if "@-" in t2_gh.split("=", 1)[1]:
+                        return True
+                elif (t2_gh.startswith("-F")
+                        and len(t2_gh) > 2
+                        and "@-" in t2_gh):
+                    return True
         # Audit 3108: secret/variable set tanpa
         # --body membaca nilai dari stdin (teks
         # bantuan gh sendiri: 'reads from standard
         # input if not specified'); --file <berkas>
         # mengambil dari berkas, --file - dari stdin.
+        # Audit 3156: pindai SELURUH mentah seperti
+        # konteks api di atas - --body/--file bisa
+        # mendahului subcommand. Bentuk merekat
+        # -b<isi>/-f<berkas> ikut dihitung; -f di sini
+        # adalah --env-file (dotenv), bukan --file
+        # seperti komentar lama - semantik nilainya
+        # sama (nilai '-' = stdin).
         if (len(sisa_gh) >= 3
                 and sisa_gh[0] in ("secret", "variable")
                 and sisa_gh[1] == "set"):
             badan_gh = False
             berkas_gh = None
-            for k3_gh, t3_gh in enumerate(sisa_gh):
+            for k3_gh, t3_gh in enumerate(mentah):
                 if t3_gh in ("--body", "-b"):
                     badan_gh = True
                 elif t3_gh.startswith("--body="):
                     badan_gh = True
-                elif t3_gh in ("--file", "-f"):
-                    if k3_gh + 1 < len(sisa_gh):
-                        berkas_gh = sisa_gh[k3_gh + 1]
+                elif (t3_gh.startswith("-b")
+                        and len(t3_gh) > 2):
+                    badan_gh = True
+                elif t3_gh in ("--file", "--env-file", "-f"):
+                    if k3_gh + 1 < len(mentah):
+                        berkas_gh = mentah[k3_gh + 1]
                 elif t3_gh.startswith("--file="):
                     berkas_gh = t3_gh.split("=", 1)[1]
+                elif t3_gh.startswith("--env-file="):
+                    berkas_gh = t3_gh.split("=", 1)[1]
+                elif (t3_gh.startswith("-f")
+                        and len(t3_gh) > 2):
+                    berkas_gh = t3_gh[2:]
             if badan_gh:
                 return False
             if berkas_gh is not None:

@@ -8305,6 +8305,46 @@ def _bagian_akhir(tmp):
                         '> >(gh --repo owner/repo secret set FOO; cat >> "$GITHUB_OUTPUT")',
                         'gh --repo sebelum sub tetap membaca stdin: gerbang gagal (Audit 3124)', False)
 
+    skenario_substitusi(tmp, 'sub3156',
+                        '> >(gh --input - api repos/x; cat >> "$GITHUB_OUTPUT")',
+                        'gh --input sebelum subcommand api membaca stdin: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156b',
+                        '> >(gh --jq . api repos/x --input -; cat >> "$GITHUB_OUTPUT")',
+                        'gh --jq sebelum subcommand api membaca stdin: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156c',
+                        '> >(gh --title T pr create --body-file -; cat >> "$GITHUB_OUTPUT")',
+                        'gh --title sebelum pr create membaca stdin: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156d',
+                        '> >(gh -f - secret set FOO; cat >> "$GITHUB_OUTPUT")',
+                        'gh -f nilai - sebelum secret set membaca stdin: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156e',
+                        '> >(gh --org O secret set FOO; cat >> "$GITHUB_OUTPUT")',
+                        'gh --org sebelum secret set membaca stdin: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156f',
+                        '> >(gh --field k=@- api repos/x; cat >> "$GITHUB_OUTPUT")',
+                        'gh --field berisi @- membaca stdin: gerbang gagal (Audit 3157)', False)
+
+    skenario_substitusi(tmp, 'sub3156g',
+                        '> >(gh -p release create --notes-file -; cat >> "$GITHUB_OUTPUT")',
+                        'gh -p bool prerelease tak menggeser release create: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156h',
+                        '> >(gh --paginate api --input -; cat >> "$GITHUB_OUTPUT")',
+                        'gh bool sebelum subcommand ditolak gh asli: gerbang lolos (Audit 3156)', True)
+
+    skenario_substitusi(tmp, 'sub3156i',
+                        '> >(gh -p x api repos/x --input -; cat >> "$GITHUB_OUTPUT")',
+                        'gh -p bernilai preview sebelum api membaca stdin: gerbang gagal (Audit 3156)', False)
+
+    skenario_substitusi(tmp, 'sub3156j',
+                        '> >(gh --body-file=- pr create; cat >> "$GITHUB_OUTPUT")',
+                        'gh --body-file bentuk = membaca stdin: gerbang gagal (Audit 3156)', False)
+
     skenario_substitusi(tmp, 'sub3109',
                         '> >(npm login --auth-type=legacy; cat >> "$GITHUB_OUTPUT")',
                         'npm login legacy membaca stdin: gerbang gagal (Audit 3109)', False)
