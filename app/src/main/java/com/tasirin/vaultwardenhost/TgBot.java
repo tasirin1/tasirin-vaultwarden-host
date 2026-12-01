@@ -208,7 +208,19 @@ public final class TgBot {
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
                     SystemClock.elapsedRealtime() + POLL_INTERVAL_MS,
                     pendingIntent(ctx));
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // Audit 3140: catch kosong menelan kegagalan pasang
+            // alarm - rantai poll putus diam-diam. Catat sekali
+            // per jenis galat (pola galatPollTercatat).
+            try {
+                String jenis = e.getClass().getSimpleName();
+                if (!jenis.equals(galatJadwalPollTercatat)) {
+                    galatJadwalPollTercatat = jenis;
+                    ServerService.catatLog("[tg] Gagal menjadwalkan ulang poll ("
+                            + jenis + ").");
+                }
+            } catch (Exception ignored2) {
+            }
         }
     }
 
@@ -456,6 +468,10 @@ public final class TgBot {
     }
 
     private static volatile String galatPollTercatat = "";
+    // Audit 3140: dedup seperti galatPollTercatat - jadwal
+    // ulang jalan tiap alarm poll, galat yang sama tak
+    // boleh membanjiri log.
+    private static volatile String galatJadwalPollTercatat = "";
     // Audit 1010: sentinel negatif sebesar jendela jepit — nilai 0
     // bertabrakan dengan elapsedRealtime pada 10 menit pertama
     // sesudah boot sehingga upaya pulih pertama tertelan.

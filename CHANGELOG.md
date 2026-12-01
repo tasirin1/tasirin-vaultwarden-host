@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kegagalan jadwal-ulang poll kini tercatat di log (Audit 3140)
+
+- `TgBot.jadwalUlangPoll` menelan `Exception` di catch kosong — bila `setAndAllowWhileIdle`/`pendingIntent` gagal, rantai alarm poll putus diam-diam dan bot berhenti menerima perintah tanpa jejak di log. Kini galat dicatat sekali per jenis (`galatJadwalPollTercatat`, pola dedup `galatPollTercatat` yang sama — jadwal ulang jalan tiap alarm, jadi tanpa dedup log dibanjiri). Tanpa tes JVM (butuh `Context`/`AlarmManager`).
+
 ## [Belum rilis] — extractFileIdManual hanya ambil file_id anak langsung document (Audit 3139)
 
 - `TgBackup.extractFileIdManual` mencari `"file_id":"` pertama sesudah `"document":{` tanpa batas — bila document tak punya file_id (atau sesudahnya), `file_id` milik thumb atau objek saudara ikut terambil, lalu backup dikirim by-id ke berkas yang salah (thumb kecil / foto lain). Kini pemindai menghitung kedalaman kurawal sambil menghormati escape string: hanya `file_id` di kedalaman 1 (anak langsung document) yang diambil; tutupnya document mengakhiri pencarian. Tes `TgBackupTest.extractFileId_jalurManualTakAmbilFileIdThumb` mengunci keempat kasus (document+thumb, hanya thumb, saudara sesudah document, kurawal di dalam string). Ini sekaligus menutup #3169 (tes bersarang yang dimintanya).
