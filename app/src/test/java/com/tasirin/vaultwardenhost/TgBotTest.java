@@ -350,24 +350,34 @@ public class TgBotTest {
     @Test
     public void namaPerintah_duaTokeniserSepakatPadaInputSama() {
         // Audit 3144: dulu kedua tokeniser memakai
-        // himpunan spasi berbeda - "/status\u0085arg"
+        // himpunan spasi berbeda - "/status\u2028arg"
         // dibaca "status" oleh satu pihak dan
-        // "status\u0085arg" oleh pihak lain, sehingga
+        // "status\u2028arg" oleh pihak lain, sehingga
         // perbandingan dasar-vs-verifikasi salah vonis.
-        // U+0085 NEL adalah whitespace menurut
-        // Character.isWhitespace.
-        assertEquals("status", TgBot.namaPerintah("/status\u0085arg"));
+        // Koreksi (tindak lanjut): contoh awal memakai
+        // U+0085 NEL - ternyata BUKAN whitespace menurut
+        // Character.isWhitespace (JDK 17), jadi kedua
+        // tokeniser tak pernah berbeda di situ dan tes
+        // awal gagal di CI. Pemisah yang benar-benar
+        // berbeda adalah U+2028 (LINE SEPARATOR).
+        assertEquals("status", TgBot.namaPerintah("/status\u2028arg"));
         assertEquals("status",
-                TgBot.namaPerintahUntukBot("/status\u0085arg", "BotKu"));
-        assertEquals("status", TgBot.namaPerintah("\u0085/status"));
+                TgBot.namaPerintahUntukBot("/status\u2028arg", "BotKu"));
+        assertEquals("status", TgBot.namaPerintah("\u2028/status"));
         assertEquals("status",
-                TgBot.namaPerintahUntukBot("\u0085/status", "BotKu"));
+                TgBot.namaPerintahUntukBot("\u2028/status", "BotKu"));
         assertEquals("status", TgBot.namaPerintah("/status arg"));
         assertEquals("status",
                 TgBot.namaPerintahUntukBot("/status arg", "BotKu"));
         assertEquals("start", TgBot.namaPerintah("/start@BotKu"));
         assertEquals("start",
                 TgBot.namaPerintahUntukBot("/start@BotKu", "BotKu"));
+        // Audit 3144: NEL bukan pemisah bagi keduanya -
+        // keduanya sepakat tokennya utuh.
+        assertEquals("status\u0085arg",
+                TgBot.namaPerintah("/status\u0085arg"));
+        assertEquals("status\u0085arg",
+                TgBot.namaPerintahUntukBot("/status\u0085arg", "BotKu"));
         // Audit 3144: perbedaan yang SENGAJA
         // dipertahankan - sufiks bot lain tetap
         // ditolak verifikasi.

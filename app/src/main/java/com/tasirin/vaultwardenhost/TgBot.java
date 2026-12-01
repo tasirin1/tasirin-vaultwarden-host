@@ -1159,11 +1159,13 @@ public final class TgBot {
     // tokeniser - dulu namaPerintah memakai
     // Character.isWhitespace sementara
     // namaPerintahUntukBot hanya ' ', \t, \n, \r,
-    // sehingga "/status\u0085..." ditokenisasi
+    // sehingga "/status\u2028..." ditokenisasi
     // berbeda oleh keduanya dan perbandingan
     // dasar-vs-verifikasi di handleCommand salah
     // vonis (tolak perintah bot sendiri / terima
-    // perintah bot lain).
+    // perintah bot lain). Koreksi (tindak lanjut):
+    // contoh awal U+0085 NEL ternyata bukan
+    // whitespace menurut Character.isWhitespace.
     static int awalToken(String text) {
         int n = text.length();
         int a = 0;

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes tokeniser pakai U+2028, bukan NEL (Tindak lanjut Audit 3144)
+
+- Tes `namaPerintah_duaTokeniserSepakatPadaInputSama` memakai U+0085 NEL sebagai contoh pemisah yang berbeda — ternyata `Character.isWhitespace('\u0085')` bernilai false di JDK 17, jadi kedua tokeniser tak pernah berbeda di situ dan tes gagal di CI maraton 27 (Assemble APK merah). Perbaikan penyatuan tokeniser tetap benar (divergensi nyata ada pada karakter whitespace lain); tes kini memakai U+2028 (LINE SEPARATOR, whitespace menurut `Character.isWhitespace` tapi tak ada di himpunan eksplisit lama) dan mengunci kesepakatan keduanya bahwa NEL bukan pemisah. Komentar `// Audit 3144:` di `TgBot.java` dibetulkan contohnya.
+
 ## [Belum rilis] — extractFileIdManual kembali cari seluruh badan bila tanpa document (Tindak lanjut Audit 3139)
 
 - Perbaikan #3139 (cari `file_id` hanya anak langsung `document`) membuat cabang tanpa `document` kembali `""` — padahal perilaku lama mencari `file_id` pertama di seluruh badan. Respons `result.file_id` (dipakai `fileIdBerikutnya` untuk akumulasi batch) tak punya `document`, sehingga batch kehilangan konfirmasi dan tes `fileIdBatch_chatTerakhirRaguMemakaiKonfirmasiSebelumnya` gagal di CI maraton 27 (Assemble APK merah). Kini cabang tanpa `document` kembali mencari seluruh badan seperti dulu; pembatasan kedalaman-1 hanya berlaku bila `document` ada (tes thumb/saudara tetap hijau). Tes mengunci langsung: badan tanpa `document` mengembalikan `file_id`-nya.
