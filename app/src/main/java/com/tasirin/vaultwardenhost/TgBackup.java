@@ -836,15 +836,6 @@ public final class TgBackup {
                     zip.delete();
                     throw new IOException("Backup gagal verifikasi: " + galat);
                 }
-
-                String galatIsi = verifikasiIsiDbZip(zip);
-                if (galatIsi != null) {
-                    if (percobaan < 2) {
-                        continue;
-                    }
-                    zip.delete();
-                    throw new IOException("Backup gagal verifikasi isi DB: " + galatIsi);
-                }
                 break;
             }
         } finally {

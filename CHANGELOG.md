@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Zip backup kini diverifikasi sekali saja di backupNowIsi (Audit 3117)
+
+- `TgBackup`: `backupNowIsi` tidak lagi memanggil `verifikasiIsiDbZip` sesudah `verifikasiZip` — satu lintasan `verifikasiZip` sudah membaca habis + CRC tiap entri (termasuk DB), memeriksa magic + kepala 512 byte DB, dan menegakkan batas 200 MB. Pemeriksaan kedua tak menambah apa pun yang terjangkau: total DB selalu ≤ total semua entri dengan batas yang sama, jadi galat "isi DB melebihi batas aman" tak pernah terpicu sesudah lintasan pertama lolos, dan CRC DB sudah dicocokkan di lintasan pertama. `verifikasiIsiDbZip` sendiri tetap ada (dipakai jalur impor SettingsActivity + tesnya).
+
 ## [Belum rilis] — Rapikan indentasi 6 situs catch di TgBackup (Audit 3116)
 
 - `TgBackup`: pola yang sama dengan Audit 3115 — badan `catch` (`ServerService.catatLog`) dan penutup `}` di 6 situs ditulis tak sesuai sarang (4 spasi + kolom 0); kini dirapikan ke kedalaman yang benar. Perilaku tidak berubah, hanya format.
