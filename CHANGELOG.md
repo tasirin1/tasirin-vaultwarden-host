@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skip set gcloud dilengkapi 3 bendera global (Audit 3128)
+
+- Gerbang `verifikasi-patch`: skip set gcloud dilengkapi `--verbosity`, `--impersonate-service-account`, `--configuration` — nilainya dulu terhitung operand sehingga `storage cp` bergeser dan perintah penguras stdin lolos (flip hanya bentuk spasi; bentuk `=` sudah aman). Cabang `-I` memakai himpunan yang sama — di sana `--project`/`--account` bentuk spasi juga ikut flip dan kini tertutup. Skenario `sub3128` mengunci.
+
 ## [Belum rilis] — Cabang consul kini punya gelung skip bendera global (Audit 3127)
 
 - Gerbang `verifikasi-patch`: cabang consul memeriksa `mentah[0]=="kv"` langsung tanpa gelung skip apa pun, sehingga 11 bendera global sebelum subcommand (plus `--token-file`, `--auth`, `--timeout` yang ikut terprobe flip saat memperbaiki) membuat `kv` tak terpicu dan perintah penguras stdin lolos. Gelung baru melompati bendera global bernilai (bentuk spasi dan `=`) serta bool `--tls`/`--stale`, meniru pola gh. Penjaga Audit 1945 dipertahankan (`-` di posisi kunci tetap bukan stdin). Skenario `sub3127` mengunci.

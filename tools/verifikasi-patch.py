@@ -12012,14 +12012,30 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # stdin, -I membaca daftar dari stdin
         # (dokumentasi cloud.google.com).
         if "-I" in mentah:
+            # Audit 3128: cabang -I memakai himpunan
+            # yang sama - bendera global bernilai
+            # sebelum sub ikut menggeser storage/cp
+            # (terprobe flip --project/--account/
+            # --verbosity/--configuration/
+            # --impersonate-service-account).
             sub_gc = _operand_sesudah_opsi(
-                toks, awal, {"--format"})
+                toks, awal, {"--format", "--project", "--account",
+                             "--verbosity",
+                             "--impersonate-service-account",
+                             "--configuration"})
             return len(sub_gc) >= 2 and sub_gc[:2] == ["storage", "cp"]
         # Audit 3098: --format flag global bernilai -
         # nilainya dulu terhitung operand penentu sub.
+        # Audit 3128: tiga bendera global bernilai
+        # lain (--verbosity, --impersonate-service-
+        # account, --configuration) - flip hanya
+        # bentuk spasi (bentuk = sudah aman karena
+        # dilompati sebagai satu token).
         ops_gc = _operand_sesudah_opsi(
             toks, awal, {"--project", "--account",
-                         "--format"})
+                         "--format", "--verbosity",
+                         "--impersonate-service-account",
+                         "--configuration"})
         if "\x00gantung" in ops_gc:
             return False
         if len(ops_gc) < 3 or ops_gc[:2] != ["storage", "cp"]:
