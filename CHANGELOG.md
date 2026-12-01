@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Field PIN dibersihkan saat PIN dimatikan (Audit 3147)
+
+- `SettingsActivity.matikanPinTerkonfirmasi` menghapus hash dan mematikan centang, tapi `pinInput` tertinggal berisi PIN lama — listener baca field itu saat PIN dinyalakan lagi, sehingga PIN yang sudah dibuang bisa aktif kembali tanpa ketik ulang. Kini memanggil `bersihkanPin(pinInput)` (helper yang sama dipakai dua jalur teardown lain). Tanpa tes JVM (butuh `Activity`/`EditText`).
+
 ## [Belum rilis] — galatFolder kini cek kanonik, bukan hanya leksikal (Audit 3146)
 
 - `SettingsActivity.galatFolder` hanya memakai `ServerService.dataDirAman` (leksikal) — symlink di dalam folder yang tampak aman tapi menunjuk ke luar (mis. `/data`) lolos validasi pengaturan, lalu direset begitu saja saat Start. Kini memakai `dataDirAman && dataDirKanonisAman`, sama seperti kelima situs lain di berkas yang sama. Tes `SettingsActivityTest.galatFolderTolakSymlinkKeLuar` mengunci: symlink `/tmp/.../tautan` → `/data` ditolak. Perilaku berubah hanya untuk jalur symlink-ke-luar; jalur normal tak tersentuh.

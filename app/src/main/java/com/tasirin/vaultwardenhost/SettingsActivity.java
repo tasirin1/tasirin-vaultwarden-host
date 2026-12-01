@@ -4843,6 +4843,11 @@ public class SettingsActivity extends Activity {
                     .edit().putBoolean(PinGate.KEY_PIN_ON, false)
                     .remove(PinGate.KEY_PIN_HASH).apply();
         }
+        // Audit 3147: field PIN tertinggal berisi PIN lama
+        // sesudah dimatikan - listener baca field itu
+        // saat PIN dinyalakan lagi dan mengaktifkan
+        // PIN yang sudah dibuang tanpa ketik ulang.
+        bersihkanPin(pinInput);
         pinCentangProgram = true;
         pinEnabledCheck.setChecked(false);
         pinCentangProgram = false;
