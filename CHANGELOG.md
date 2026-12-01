@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — extractFileIdManual hanya ambil file_id anak langsung document (Audit 3139)
+
+- `TgBackup.extractFileIdManual` mencari `"file_id":"` pertama sesudah `"document":{` tanpa batas — bila document tak punya file_id (atau sesudahnya), `file_id` milik thumb atau objek saudara ikut terambil, lalu backup dikirim by-id ke berkas yang salah (thumb kecil / foto lain). Kini pemindai menghitung kedalaman kurawal sambil menghormati escape string: hanya `file_id` di kedalaman 1 (anak langsung document) yang diambil; tutupnya document mengakhiri pencarian. Tes `TgBackupTest.extractFileId_jalurManualTakAmbilFileIdThumb` mengunci keempat kasus (document+thumb, hanya thumb, saudara sesudah document, kurawal di dalam string). Ini sekaligus menutup #3169 (tes bersarang yang dimintanya).
+
 ## [Belum rilis] — Hapus cabang mati !terenkripsi di backupNowIsi (Audit 3138)
 
 - `TgBackup.backupNowIsi` melempar bila `!terenkripsi` di awal, sehingga `terenkripsi` selalu true sesudahnya — cabang `if (!terenkripsi) { cleanupOldBackups(...); }` tak terjangkau dan dua ternary konstan (`terenkripsi ? getCacheDir() : null`, `terenkripsi ? "" : " (TANPA enkripsi...)"`). Ketiganya disederhanakan/dihapus; perilaku nol berubah (jalur terenkripsi sudah memanggil `cleanupOldBackups(backupDir, enc)`). Overload 1-arg `cleanupOldBackups(File)` SENGAJA dipertahankan — ia seam uji yang dipakai `TgBackupTest` (bukan kode mati).

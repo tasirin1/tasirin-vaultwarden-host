@@ -3557,16 +3557,55 @@ public final class TgBackup {
     private static String extractFileIdManual(String body) {
         try {
             int doc = body.indexOf("\"document\":{");
-            int start = body.indexOf("\"file_id\":\"", doc >= 0 ? doc : 0);
-            if (start < 0) {
+            if (doc < 0) {
                 return "";
             }
-            start += "\"file_id\":\"".length();
-            int end = body.indexOf('"', start);
-            if (end < 0) {
-                return "";
+            // Audit 3139: cari file_id HANYA di dalam objek
+            // document dan HANYA anak langsungnya (kedalaman 1).
+            // Tanpa batas, file_id pertama sesudah document -
+            // milik thumb (kedalaman 2) atau objek saudara
+            // sesudah document tertutup - ikut terambil.
+            int i = doc + "\"document\":".length();
+            int kedalaman = 0;
+            boolean diString = false;
+            while (i < body.length()) {
+                char c = body.charAt(i);
+                if (diString) {
+                    if (c == '\\') {
+                        i += 2;
+                        continue;
+                    }
+                    if (c == '"') {
+                        diString = false;
+                    }
+                    i++;
+                    continue;
+                }
+                if (c == '"') {
+                    if (kedalaman == 1
+                            && body.startsWith("\"file_id\":\"", i)) {
+                        int start = i + "\"file_id\":\"".length();
+                        int end = body.indexOf('"', start);
+                        if (end < 0) {
+                            return "";
+                        }
+                        return body.substring(start, end);
+                    }
+                    diString = true;
+                    i++;
+                    continue;
+                }
+                if (c == '{') {
+                    kedalaman++;
+                } else if (c == '}') {
+                    kedalaman--;
+                    if (kedalaman == 0) {
+                        return "";
+                    }
+                }
+                i++;
             }
-            return body.substring(start, end);
+            return "";
         } catch (Exception e) {
             return "";
         }

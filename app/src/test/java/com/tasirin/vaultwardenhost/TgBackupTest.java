@@ -2461,6 +2461,25 @@ public class TgBackupTest {
     }
 
     @Test
+    public void extractFileId_jalurManualTakAmbilFileIdThumb() {
+        // Audit 3139: fallback manual dulu mengambil file_id
+        // pertama sesudah "document" - milik thumb/saudara.
+        // Badan sengaja dibuat tak valid JSON agar jalur
+        // JSONObject gagal dan fallback manual yang jalan.
+        assertEquals("DOC123", TgBackup.extractFileId(
+                "bla \"document\":{\"file_id\":\"DOC123\","
+                + "\"thumb\":{\"file_id\":\"THUMB999\"}} ekor"));
+        assertEquals("", TgBackup.extractFileId(
+                "bla \"document\":{\"thumb\":{\"file_id\":\"THUMB999\"}} ekor"));
+        assertEquals("", TgBackup.extractFileId(
+                "bla \"document\":{\"file_name\":\"b.zip\"},"
+                + "\"photo\":{\"file_id\":\"PHOTO1\"} ekor"));
+        assertEquals("DOC7", TgBackup.extractFileId(
+                "bla \"document\":{\"file_name\":\"a{b}c\","
+                + "\"file_id\":\"DOC7\"} ekor"));
+    }
+
+    @Test
     public void fileIdBatch_chatTerakhirRaguMemakaiKonfirmasiSebelumnya() {
         // Audit 1700: akumulasi per batch mulai dari "" -
         // respons ragu ("") tidak menghapus konfirmasi chat
