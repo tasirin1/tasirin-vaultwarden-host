@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — batasiSapuSalin pakai Collections.sort, bukan List.sort (Tindak lanjut Audit 3137)
+
+- Perbaikan #3137 memakai `entri.sort(...)` — `List.sort` butuh API 24, sementara minSdk 21, sehingga lint CI (`NewApi`) menggagalkan build di head `5e38f6e7` (ketiga tes tindak lanjut sudah lolos di run itu; galat lint ini tadinya tertutup kegagalan tes). Kini memakai `java.util.Collections.sort` (aturan repo #7, pola mapan `ServerService`/`SettingsActivity`). Tanpa perubahan perilaku.
+
 ## [Belum rilis] — Tes symlink galatFolder menunjuk /proc, bukan /data (Tindak lanjut Audit 3146)
 
 - Tes `galatFolderTolakSymlinkKeLuar` memakai symlink ke `/data` — tapi `/data` tak ada di runner CI (Ubuntu), sehingga `File.getCanonicalPath` tak menguraikan symlink (tautan gantung dibiarkan apa adanya) dan `galatFolder` mengembalikan null; tes gagal di CI maraton 27 (Assemble APK merah). Di perangkat Android asli `/data` ada sehingga perbaikan kanonik bekerja — ini artefak lingkungan tes, bukan celah produksi. Tes kini menunjuk ke `/proc` (ada di CI maupun Android, sama-sama masuk daftar tolak `dataDirAman`).

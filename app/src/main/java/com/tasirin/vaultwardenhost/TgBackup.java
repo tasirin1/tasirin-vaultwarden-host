@@ -6224,7 +6224,11 @@ public final class TgBackup {
         }
         java.util.List<java.util.Map.Entry<String, Long>> entri =
                 new java.util.ArrayList<>(terakhirSapuSalin.entrySet());
-        entri.sort((a, b) -> Long.compare(a.getValue(), b.getValue()));
+        // Audit 3137 (tindak lanjut): List.sort butuh API 24 -
+        // minSdk 21, jadi pakai Collections.sort (aturan #7,
+        // pelajaran Maraton-178). Lint CI menolak List.sort.
+        java.util.Collections.sort(entri,
+                (a, b) -> Long.compare(a.getValue(), b.getValue()));
         int buang = entri.size() - BATAS_SAPU_SALIN;
         for (int i = 0; i < buang; i++) {
             terakhirSapuSalin.remove(entri.get(i).getKey());
