@@ -11581,19 +11581,63 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # mode klien sederhana (satu alamat ws:// atau
         # wss:// tanpa mode dengar) juga meneruskan
         # baris stdin ke websocket (README websocat).
+        # Audit 3165: --exec-args menelan SEMUA token
+        # sesudahnya ("Must be the last option"), bukan
+        # satu nilai - potong di sana: alamat SEBELUM
+        # --exec-args tetap terhitung, yang sesudahnya
+        # adalah argumen exec, bukan alamat. Bentuk '='
+        # ikut memotong.
+        mentah_ws = mentah
+        toks_ws = toks
+        for k_ws, t_ws in enumerate(mentah):
+            if (t_ws == "--exec-args"
+                    or t_ws.startswith("--exec-args=")):
+                mentah_ws = mentah[:k_ws]
+                toks_ws = toks[:awal + 1 + k_ws]
+                break
         if any(t_ws == "-" or t_ws.startswith("stdio:")
-               for t_ws in mentah):
+               for t_ws in mentah_ws):
             return True
         if any(t_ws in ("-l", "--listen", "-s", "--server")
-               for t_ws in mentah):
+               for t_ws in mentah_ws):
             return False
         # Audit 3101: -k/--insecure bendera BOOLEAN
         # (dok. websocat) - dulu terdaftar bernilai
         # sehingga alamat ws:// sesudahnya tertelan
         # sebagai nilainya dan mode klien lolos.
+        # Audit 3165: 20 opsi bernilai lagi dari
+        # --help=long resmi 1.13.0/1.14.0 (9 terprobe:
+        # --ping-interval, --ping-timeout,
+        # --max-messages, --max-messages-rev, -B/
+        # --buffer-size, --conn-timeout, --socks5,
+        # --ws-c-uri; 11 terverifikasi dari help yang
+        # sama: --conncap, --max-sent-pings,
+        # --max-ws-frame-length, --max-ws-message-length,
+        # --text-prefix, --binary-prefix, --pkcs12-der,
+        # --websocket-version, --inhibit-pongs,
+        # --lengthprefixed-nbytes, --just-generate-accept
+        # - kesebelasnya bernilai, termasuk
+        # --inhibit-pongs/--just-generate-accept yang
+        # namanya mirip bool). --conn-timeout dari man
+        # page (tak ada di --help=long 1.14.0 -
+        # dimodelkan untuk versi lama, seperti flag
+        # 1.x borg). --exec-args sengaja TAK di set
+        # (lihat potongan di atas).
         ops_ws = _operand_sesudah_opsi(
-            toks, awal, {"-H", "--header", "--origin",
-                         "--protocol"})
+            toks_ws, awal, {"-H", "--header", "--origin",
+                            "--protocol", "--ping-interval",
+                            "--ping-timeout", "--max-messages",
+                            "--max-messages-rev", "-B",
+                            "--buffer-size", "--conn-timeout",
+                            "--socks5", "--ws-c-uri", "--conncap",
+                            "--max-sent-pings",
+                            "--max-ws-frame-length",
+                            "--max-ws-message-length",
+                            "--text-prefix", "--binary-prefix",
+                            "--pkcs12-der", "--websocket-version",
+                            "--inhibit-pongs",
+                            "--lengthprefixed-nbytes",
+                            "--just-generate-accept"})
         if "\x00gantung" in ops_ws:
             return False
         return (len(ops_ws) == 1

@@ -8265,6 +8265,18 @@ def _bagian_akhir(tmp):
                         '> >(websocat -k ws://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
                         'websocat -k boolean, alamat tak tertelan: gerbang gagal (Audit 3101)', False)
 
+    skenario_substitusi(tmp, 'sub3165',
+                        '> >(websocat --ping-interval 30 ws://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
+                        'websocat --ping-interval sebelum alamat tetap membaca stdin: gerbang gagal (Audit 3165)', False)
+
+    skenario_substitusi(tmp, 'sub3165b',
+                        '> >(websocat --inhibit-pongs 2 ws://contoh.invalid; cat >> "$GITHUB_OUTPUT")',
+                        'websocat --inhibit-pongs bernilai sebelum alamat: gerbang gagal (Audit 3165)', False)
+
+    skenario_substitusi(tmp, 'sub3165c',
+                        '> >(websocat ws://contoh.invalid --exec-args foo; cat >> "$GITHUB_OUTPUT")',
+                        'websocat alamat sebelum --exec-args tetap membaca stdin: gerbang gagal (Audit 3165)', False)
+
     skenario_substitusi(tmp, 'sub3102',
                         '> >(crictl exec --timeout=5 -i abc -- sh; cat >> "$GITHUB_OUTPUT")',
                         'crictl --timeout=5 tak menyembunyikan -i: gerbang gagal (Audit 3102)', False)
