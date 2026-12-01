@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hapus dua overload hapusBilaPinBasi tanpa pemanggil (Audit 3120)
+
+- `TgBot`: overload `hapusBilaPinBasi` 3-arg dan 4-arg hanya saling mendelegasikan ke versi 7-arg dan tak punya pemanggil lain — dihapus. Nama metodenya tetap terdefinisi (overload 7-arg), jadi ini bukan penghapusan nama dan tidak masuk `tools/bekas-hapusan.txt` (aturan #15).
+
 ## [Belum rilis] — Jalur basi/mundur kini memakai adaTokenPin secara terbatas (Audit 3119)
 
 - `TgBot`: `pinBasiPerluHapus` tidak lagi menolak mentah teks berawalan "/" — perintah yang memuat token PIN di posisi mana pun ("/restore 123456 YA") kini dihapus, dan balasan ber-PIN di tengah ("123456 ok") dihapus bila ada konteks pending/kedaluwarsa. Pindaian dibatasi supaya tes pengunci lama tetap berlaku: PIN telanjang tanpa konteks ("123456", tanpa pending) tetap TIDAK dihapus. Tes baru `pinBasiPerluHapus_tokenPinDiTengah` mengunci perilaku baru; sembilan asersi tes pengunci lama dipertahankan tanpa perubahan.

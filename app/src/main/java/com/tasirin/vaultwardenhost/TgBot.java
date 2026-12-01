@@ -2680,16 +2680,6 @@ public final class TgBot {
         }
     }
 
-    private static void hapusBilaPinBasi(Context ctx, long idRuang, String teks,
-            int idPesan, long kiniPoll) {
-        hapusBilaPinBasi(ctx, idRuang, teks, "", idPesan, kiniPoll);
-    }
-
-    private static void hapusBilaPinBasi(Context ctx, long idRuang, String teks,
-            String namaBerkas, int idPesan, long kiniPoll) {
-        hapusBilaPinBasi(ctx, idRuang, teks, namaBerkas, "", idPesan, kiniPoll);
-    }
-
     // Audit 2967: jalur basi/mundur ikut
     // menyaring nama berkas dokumen - PIN
     // sebagai nama berkas juga menghapus
