@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — ringkasGalatTelegram tak lagi terpotong di kutip escape (Audit 3142)
+
+- Pemindai deskripsi `TgBot.ringkasGalatTelegram` berhenti di `"` pertama — deskripsi berisi `\"` (mis. `Bad Request: "chat_id" ...`) terpotong di tengah, menyembunyikan keterangan galat yang sebenarnya. Kini loop melewati escape JSON (`\` + karakter berikut) seperti pemindai JSON semestinya. Tes `TgBotTest.ringkasGalatTelegram_deskripsiBerkutipTakTerpotong` mengunci deskripsi berkutip di tengah dan di ujung (cek byte-level: jumlah backslash tiap baris terverifikasi). Ini sekaligus menutup #3171 (tes yang dimintanya).
+
 ## [Belum rilis] — Kegagalan answerCallbackQuery kini tercatat di log (Audit 3141)
 
 - `TgBot.jawabCallback` menelan `Exception` di catch kosong — bila `answerCallbackQuery` gagal (token dicabut, jaringan putus), tombol Telegram terus berputar tanpa jejak di log. Kini galat dicatat sekali per jenis (`galatJawabCallbackTercatat`, pola dedup yang sama seperti #3140 — jawabCallback jalan tiap penekanan tombol). Tanpa tes JVM (butuh `Context`/jaringan).

@@ -4624,8 +4624,15 @@ public final class TgBot {
                 int i = body.indexOf('"', id + 13);
                 if (i >= 0) {
                     int j = i + 1;
+                    // Audit 3142: lewati escape JSON (\" dan
+                    // sejenisnya) - kalau tidak, deskripsi
+                    // berisi kutip terpotong di tengah.
                     while (j < body.length() && body.charAt(j) != '"') {
-                        j++;
+                        if (body.charAt(j) == '\\' && j + 1 < body.length()) {
+                            j += 2;
+                        } else {
+                            j++;
+                        }
                     }
                     desc = body.substring(i + 1, j).trim();
                     if (desc.length() > 160) {

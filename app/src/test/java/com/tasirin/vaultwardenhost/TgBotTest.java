@@ -1009,6 +1009,22 @@ public class TgBotTest {
     }
 
     @Test
+    public void ringkasGalatTelegram_deskripsiBerkutipTakTerpotong() {
+        // Audit 3142: pemindai dulu berhenti di \" pertama -
+        // deskripsi berisi kutip terpotong di tengah.
+        assertEquals("HTTP 400: Bad Request: \\\"chat_id\\\" tidak ditemukan",
+                TgBot.ringkasGalatTelegram(
+                        "{\"error_code\":400,\"description\":\"Bad Request: "
+                                + "\\\"chat_id\\\" tidak ditemukan\"}",
+                        400));
+        assertEquals("HTTP 400: pesan \\\"",
+                TgBot.ringkasGalatTelegram(
+                        "{\"error_code\":400,\"description\":\"pesan "
+                                + "\\\"\"}",
+                        400));
+    }
+
+    @Test
     public void wallBolehMaju_tolakJam1970DanLompatanRaksasa() {
         long sane = 1_700_000_000_000L;
         assertTrue(TgBot.wallBolehMaju(0, sane));
