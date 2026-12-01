@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sebab jeda bangun trust kini selalu segar, bukan null/basi (Audit 3153)
+
+- `HttpsCompat.galatBangunTerakhir` hanya ditulis di catch `socketFactory`, padahal jeda bangun-ulang (`bangunGagalAt`) juga dimulai dari catch `apply` bila `setSSLSocketFactory` sendiri yang gagal — maka pesan "Sebab: ..." pada `JedaBangunTrust` berikutnya bisa `null` (gagal pertama) atau berisi galat lama yang salah. Kini `galatBangunTerakhir` ditulis berpasangan dengan `bangunGagalAt` di kedua catch, dan dibersihkan (`null`) saat bangun sukses — pasangan stempel-sebab selalu konsisten. Tanpa tes JVM (butuh `Context`/`HttpsURLConnection`).
+
 ## [Belum rilis] — Deteksi hijack DNS tak lagi salah tuduh IP publik (Audit 3152)
 
 - `Updater.isDnsHijackKeIpLokal` memakai awalan `"/172.2"` (menuduh 172.2.x publik) dan `"/100."` (menuduh semua 100.x, termasuk 100.200.x publik) sebagai "IP lokal" — pesan galat unduh yang menyebut IP publik itu salah didiagnosis sebagai hijack DNS/portal hotspot. Kini rentang diperiksa lewat oktet kedua numerik (`oktetKeduaDalam`): 172.16/12 → 16–31, CGNAT 100.64/10 → 64–127. Tes `UpdaterTest.isDnsHijackKeIpLokal_tolakFalsePositivePublik` mengunci batas kedua rentang (172.2/172.32/172.200 publik, 172.20/172.31 privat; 100.63/100.128/100.200 publik, 100.127 CGNAT). Ini sekaligus menutup #3172 (tes false-positive yang dimintanya).

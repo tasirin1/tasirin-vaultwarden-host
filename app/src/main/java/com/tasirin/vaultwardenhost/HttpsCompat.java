@@ -250,7 +250,15 @@ public final class HttpsCompat {
                         + " dibatalkan agar tidak memakai trust bawaan"
                         + " Android.", sebab);
             } catch (Exception e) {
+                // Audit 3153: sebab jeda bangun trust dulu
+                // bisa null/basi - galatBangunTerakhir hanya
+                // ditulis di catch socketFactory, bukan di
+                // sini, padahal catch inilah yang memulai
+                // jeda (bangunGagalAt) bila setSSLSocketFactory
+                // sendiri yang gagal. Kini keduanya selalu
+                // ditulis berpasangan.
                 bangunGagalAt = android.os.SystemClock.elapsedRealtime();
+                galatBangunTerakhir = e;
                 catatGagalTrust(e);
                 throw new java.io.IOException("Trust tambahan gagal"
                         + " dibangun - koneksi dibatalkan agar tidak"
@@ -427,6 +435,10 @@ public final class HttpsCompat {
             cached = new PabrikTls12(sc.getSocketFactory());
             cachedPada = android.os.SystemClock.elapsedRealtime();
             bangunGagalAt = 0;
+            // Audit 3153: bangun sukses membersihkan jeda -
+            // sebab kegagalan lama ikut dibersihkan agar tak
+            // terbaca sebagai sebab jeda berikutnya.
+            galatBangunTerakhir = null;
 
             protokolCache = null;
             cipherCache = null;
