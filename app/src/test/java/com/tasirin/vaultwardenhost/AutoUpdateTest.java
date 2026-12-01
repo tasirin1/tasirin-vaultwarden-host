@@ -71,6 +71,23 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void hasilUpdateTertunda_kenaliBentukWebVault() {
+        // Audit 3149: tiga bentuk web-vault yang sama
+        // dengan binary - dulu tak dikenali.
+        assertTrue(AutoUpdate.hasilUpdateTertunda(
+                "Cek web vault tertunda (jaringan GitHub terganggu);"
+                        + " versi terpasang tetap dipakai."));
+        assertTrue(AutoUpdate.hasilUpdateTertunda(
+                "Cek web vault terganggu jaringan; versi terpasang tetap"
+                        + " dipakai (dicek ulang nanti)."));
+        assertTrue(AutoUpdate.hasilUpdateTertunda(
+                "Web vault v1.37.5 belum tersedia; versi terpasang"
+                        + " tetap dipakai (dicek ulang saat aplikasi dibuka lagi)."));
+        assertFalse(AutoUpdate.hasilUpdateTertunda(
+                "Web vault sudah versi terbaru: v1.37.5"));
+    }
+
+    @Test
     public void lewatiBilaBaruGagal() {
         long sekarang = 10_000_000L;
         assertTrue(AutoUpdate.bolehLewatiCobaLagi(sekarang - 1000, sekarang));

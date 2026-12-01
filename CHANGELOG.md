@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hasil web-vault "tertunda" tak lagi menghapus stempel gagal (Audit 3149)
+
+- Cabang web-vault `AutoUpdate` menghapus `KEY_WV_DL_GAGAL_AT` di semua return non-exception — termasuk hasil "tertunda" (jaringan terganggu / build belum tersedia), sehingga backoff coba-lagi hilang dan auto-update mengulang tiap siklus tanpa jeda. Cabang binary sudah benar sejak Audit 2862 (`hasilUpdateTertunda` → stempel gagal dipertahankan). Kini `hasilUpdateTertunda` mengenali tiga bentuk web-vault yang sama ("Cek web vault tertunda", "Cek web vault terganggu", "Web vault v... belum tersedia") dan cabang web-vault meniru binary: tertunda → stempel gagal ditulis ulang (waktu kini), sukses → stempel dihapus. Tes `AutoUpdateTest.hasilUpdateTertunda_kenaliBentukWebVault` mengunci ketiga bentuk + satu bukan-tertunda ("sudah versi terbaru").
+
 ## [Belum rilis] — Promosi .bak.lama yang gagal kini membatalkan update, bukan menghapus cadangan (Audit 3148)
 
 - `Updater` memulihkan `.bak.lama` sisa run sebelumnya ke `.bak` lewat `renameTo` tanpa memeriksa hasilnya, lalu `deleteRecursive(bakLama)` tetap jalan — bila promosi gagal (mis. lintas filesystem), satu-satunya salinan cadangan web-vault lama hilang diam-diam. Kini promosi yang gagal melempar `IOException` fail-closed ("versi lama dipertahankan") sebelum penghapusan apa pun, simetris dengan pola `bakDisisihkan` di langkah berikut. Tanpa tes JVM (butuh `Context`/filesystem perangkat + orkestrasi swap).

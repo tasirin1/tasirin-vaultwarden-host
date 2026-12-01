@@ -134,6 +134,14 @@ public final class AutoUpdate {
         return msg.startsWith("Cek pembaruan tertunda")
                 || msg.startsWith("Cek pembaruan terganggu")
                 || (msg.startsWith("Build Android")
+                        && msg.contains("belum tersedia"))
+                // Audit 3149: tiga bentuk web-vault yang
+                // sama ("Cek web vault ...", "Web vault
+                // v...") - dulu tak dikenali sehingga
+                // stempel gagalnya ikut terhapus.
+                || msg.startsWith("Cek web vault tertunda")
+                || msg.startsWith("Cek web vault terganggu")
+                || (msg.startsWith("Web vault v")
                         && msg.contains("belum tersedia"));
     }
 
@@ -403,12 +411,25 @@ public final class AutoUpdate {
                                 } else if (ServerService.bolehCobaUnduhLagi(gagalWvAt,
                                         System.currentTimeMillis())) {
                                     msgWv = Updater.updateWebVault(ctx);
-                                    if (TgBot.webVaultBerubah(msgWv)) {
-                                        adaTerpasang = true;
-                                    }
-                                    try {
-                                        sp.edit().remove(ServerService.KEY_WV_DL_GAGAL_AT).apply();
-                                    } catch (Exception ignored) {
+                                    if (hasilUpdateTertunda(msgWv)) {
+                                        // Audit 3149: tertunda bukan
+                                        // sukses - stempel gagal tetap
+                                        // berlaku, sama seperti jalur
+                                        // binary (Audit 2862) dan
+                                        // jalur exception.
+                                        try {
+                                            sp.edit().putLong(ServerService.KEY_WV_DL_GAGAL_AT,
+                                                    System.currentTimeMillis()).apply();
+                                        } catch (Exception ignored) {
+                                        }
+                                    } else {
+                                        if (TgBot.webVaultBerubah(msgWv)) {
+                                            adaTerpasang = true;
+                                        }
+                                        try {
+                                            sp.edit().remove(ServerService.KEY_WV_DL_GAGAL_AT).apply();
+                                        } catch (Exception ignored) {
+                                        }
                                     }
                                 }
                             }
