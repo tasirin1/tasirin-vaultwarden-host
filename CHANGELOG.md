@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Promosi .bak.lama yang gagal kini membatalkan update, bukan menghapus cadangan (Audit 3148)
+
+- `Updater` memulihkan `.bak.lama` sisa run sebelumnya ke `.bak` lewat `renameTo` tanpa memeriksa hasilnya, lalu `deleteRecursive(bakLama)` tetap jalan — bila promosi gagal (mis. lintas filesystem), satu-satunya salinan cadangan web-vault lama hilang diam-diam. Kini promosi yang gagal melempar `IOException` fail-closed ("versi lama dipertahankan") sebelum penghapusan apa pun, simetris dengan pola `bakDisisihkan` di langkah berikut. Tanpa tes JVM (butuh `Context`/filesystem perangkat + orkestrasi swap).
+
 ## [Belum rilis] — Field PIN dibersihkan saat PIN dimatikan (Audit 3147)
 
 - `SettingsActivity.matikanPinTerkonfirmasi` menghapus hash dan mematikan centang, tapi `pinInput` tertinggal berisi PIN lama — listener baca field itu saat PIN dinyalakan lagi, sehingga PIN yang sudah dibuang bisa aktif kembali tanpa ketik ulang. Kini memanggil `bersihkanPin(pinInput)` (helper yang sama dipakai dua jalur teardown lain). Tanpa tes JVM (butuh `Activity`/`EditText`).

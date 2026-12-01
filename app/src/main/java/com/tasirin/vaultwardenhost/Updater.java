@@ -2994,7 +2994,20 @@ public final class Updater {
                 // terpasang, dikembalikan di jalur batal.
                 File bakLama = new File(dataFolder, "web-vault.bak.lama");
                 if (bakLama.exists() && !bakDir.exists()) {
-                    bakLama.renameTo(bakDir);
+                    // Audit 3148: hasil renameTo dulu tak
+                    // diperiksa - promosi gagal lalu baris
+                    // berikut menghapus .bak.lama, sehingga
+                    // satu-satunya salinan cadangan lama hilang
+                    // diam-diam. Kini gagal = batal (fail-closed,
+                    // .bak.lama dipertahankan), simetris dengan
+                    // pola bakDisisihkan di bawah.
+                    if (!bakLama.renameTo(bakDir)) {
+                        lepasStagingAktif(newDir);
+                        deleteRecursive(newDir);
+                        throw new IOException("Gagal memulihkan cadangan"
+                                + " web vault lama (.bak.lama) - versi lama"
+                                + " dipertahankan.");
+                    }
                 }
                 deleteRecursive(bakLama);
                 boolean bakDisisihkan = false;
