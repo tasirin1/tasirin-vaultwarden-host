@@ -2724,13 +2724,16 @@ public final class TgBot {
         if (pinTebakan(t) != null) {
             return true;
         }
-        if (t.isEmpty() || t.startsWith("/")) {
+        if (t.isEmpty()) {
             return false;
+        }
+        if (t.startsWith("/")) {
+            return adaTokenPin(t);
         }
         if (!adaPending && !pendingBasi) {
             return false;
         }
-        return pinDariBalasan(t) != null;
+        return pinDariBalasan(t) != null || adaTokenPin(t);
     }
 
     static boolean perluPinTombol(android.content.Context ctx, String data) {

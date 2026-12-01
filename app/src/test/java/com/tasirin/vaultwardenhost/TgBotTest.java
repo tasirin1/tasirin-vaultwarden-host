@@ -646,6 +646,17 @@ public class TgBotTest {
     }
 
     @Test
+    public void pinBasiPerluHapus_tokenPinDiTengah() {
+        assertTrue(TgBot.pinBasiPerluHapus("/restore 123456 YA", false, false));
+        assertTrue(TgBot.pinBasiPerluHapus("/restore 123456 YA", false, true));
+        assertTrue(TgBot.pinBasiPerluHapus("123456 ok", false, true));
+        assertTrue(TgBot.pinBasiPerluHapus("123456 ok", true, false));
+        assertFalse(TgBot.pinBasiPerluHapus("/restore YA", false, false));
+        assertFalse(TgBot.pinBasiPerluHapus("123456 ok", false, false));
+        assertFalse(TgBot.pinBasiPerluHapus("/status 123", false, false));
+    }
+
+    @Test
     public void perintahPerluPin_termasukPembacaSensitif() {
         assertTrue(TgBot.perintahPerluPin("/stop 123456"));
         assertTrue(TgBot.perintahPerluPin("/careset"));

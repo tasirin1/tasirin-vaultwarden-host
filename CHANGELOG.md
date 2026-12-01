@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Jalur basi/mundur kini memakai adaTokenPin secara terbatas (Audit 3119)
+
+- `TgBot`: `pinBasiPerluHapus` tidak lagi menolak mentah teks berawalan "/" — perintah yang memuat token PIN di posisi mana pun ("/restore 123456 YA") kini dihapus, dan balasan ber-PIN di tengah ("123456 ok") dihapus bila ada konteks pending/kedaluwarsa. Pindaian dibatasi supaya tes pengunci lama tetap berlaku: PIN telanjang tanpa konteks ("123456", tanpa pending) tetap TIDAK dihapus. Tes baru `pinBasiPerluHapus_tokenPinDiTengah` mengunci perilaku baru; sembilan asersi tes pengunci lama dipertahankan tanpa perubahan.
+
 ## [Belum rilis] — Sapu yatim .salin- dibatasi sekali sejam per folder (Audit 3118)
 
 - `TgBackup`: `copyFile` dulu menyapu seluruh folder tujuan di tiap salinan — saat snapshot lampiran (500 berkas ke folder yang tumbuh) total stat ≈ N²/2. Sapuan kini dibatasi paling sekali sejam per folder (peta stempel terakhir per jalur absolut); yatim berumur >1 jam tetap tersapu pada salinan pertama sesudah jeda sejam, dan salinan massal dalam satu snapshot hanya menyapu sekali per folder.
