@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hapus dua overload kenyamanan mati di SettingsActivity (Audit 3121)
+
+- `SettingsActivity`: overload `restoreFromZip(File)` 1-arg dan `confirm(String, String, Runnable)` 3-arg hanya mendelegasikan ke versi berargumen lebih lengkap dan tak punya pemanggil (kedelapan situs `confirm` memakai versi 5-arg/4-arg; satu-satunya pemanggil `restoreFromZip` memakai versi 2-arg) — dihapus. Nama keduanya tetap terdefinisi (overload lain + `TgBackup.restoreFromZip`), jadi bukan penghapusan nama dan tidak masuk `tools/bekas-hapusan.txt` (aturan #15).
+
 ## [Belum rilis] — Hapus dua overload hapusBilaPinBasi tanpa pemanggil (Audit 3120)
 
 - `TgBot`: overload `hapusBilaPinBasi` 3-arg dan 4-arg hanya saling mendelegasikan ke versi 7-arg dan tak punya pemanggil lain — dihapus. Nama metodenya tetap terdefinisi (overload 7-arg), jadi ini bukan penghapusan nama dan tidak masuk `tools/bekas-hapusan.txt` (aturan #15).

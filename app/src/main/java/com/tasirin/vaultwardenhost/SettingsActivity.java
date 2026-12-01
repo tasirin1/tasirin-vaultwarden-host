@@ -3090,10 +3090,6 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    private void restoreFromZip(File zip) {
-        restoreFromZip(zip, false);
-    }
-
     // Audit 3017: kunciDipegang=true berarti kunci
     // sudah dipegang pemanggil dan pelepasannya
     // tanggung jawab pemanggil.
@@ -4692,10 +4688,6 @@ public class SettingsActivity extends Activity {
             return ada ? msgAktif + " \u2022 " + barisSert : msgAktif;
         }
         return ada ? barisSert : msgBelumAda;
-    }
-
-    private void confirm(String title, String message, final Runnable action) {
-        confirm(title, message, action, null);
     }
 
     private void confirm(String title, String message, final Runnable action,
