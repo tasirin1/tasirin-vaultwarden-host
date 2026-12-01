@@ -2624,12 +2624,20 @@ public class ServerService extends Service {
         }
 
         File localWv = new File(sesi.dataFolder, "web-vault");
-        if (Updater.wvPayloadAda(localWv)) {
+        if (Updater.wvPayloadSesuaiLantai(localWv)) {
             pb.environment().put("WEB_VAULT_ENABLED", "true");
             String folderWv = localWv.getAbsolutePath();
             pb.environment().put("WEB_VAULT_FOLDER", folderWv);
             appendLog("[app] Web vault (updated): " + folderWv);
         } else {
+            // Audit 3132: payload ada tapi versinya di bawah
+            // lantai aman - jangan sajikan; pengguna
+            // diminta update, bukan disajikan versi lama.
+            if (Updater.wvPayloadAda(localWv)) {
+                appendLog("[app] Web vault terpasang di bawah lantai aman v"
+                        + Updater.VERSI_MINIMUM_BINARY
+                        + " - tidak disajikan; tekan 'Update Web Vault'.");
+            }
             File webVault = extractWebVault();
             if (webVault != null) {
                 pb.environment().put("WEB_VAULT_ENABLED", "true");
@@ -4881,8 +4889,17 @@ public class ServerService extends Service {
     private File extractWebVault() {
 
         File dir = new File(getFilesDir(), "web-vault");
-        if (Updater.wvPayloadAda(dir)) {
+        if (Updater.wvPayloadSesuaiLantai(dir)) {
             return dir;
+        }
+        // Audit 3132: salinan internal di bawah lantai
+        // aman juga tidak disajikan - sama seperti
+        // payload folder data di bangunEnv.
+        if (Updater.wvPayloadAda(dir)) {
+            appendLog("[app] Web vault internal di bawah lantai aman v"
+                    + Updater.VERSI_MINIMUM_BINARY
+                    + " - tidak disajikan; tekan 'Update Web Vault'.");
+            return null;
         }
         appendLog("[app] Web vault belum terpasang - tekan 'Update Web Vault' "
                 + "untuk mengunduh sekali (~35 MB).");

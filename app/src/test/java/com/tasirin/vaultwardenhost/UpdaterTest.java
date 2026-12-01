@@ -207,6 +207,33 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvPayloadSesuaiLantai_tolakDiBawahLantai() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwlantai").toFile();
+        java.io.File idx = new java.io.File(dir, "index.html");
+        java.io.File ver = new java.io.File(dir, "vw-version.json");
+        try {
+            assertFalse(Updater.wvPayloadSesuaiLantai(dir));
+            assertFalse(Updater.wvPayloadSesuaiLantai(null));
+            java.nio.file.Files.write(idx.toPath(),
+                    "<html></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(Updater.wvPayloadSesuaiLantai(dir));
+            java.nio.file.Files.write(ver.toPath(),
+                    "{\"version\": \"1.32.0\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertFalse(Updater.wvPayloadSesuaiLantai(dir));
+            java.nio.file.Files.write(ver.toPath(),
+                    "{\"version\": \"1.33.0\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(Updater.wvPayloadSesuaiLantai(dir));
+            java.nio.file.Files.write(ver.toPath(),
+                    "{\"version\": \"1.37.3\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(Updater.wvPayloadSesuaiLantai(dir));
+        } finally {
+            ver.delete();
+            idx.delete();
+            dir.delete();
+        }
+    }
+
+    @Test
     public void pasangHasilUnduh_verifikasiShaLaluGantiAtomik() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwpasang").toFile();
         java.io.File tmp = new java.io.File(dir, "bin.tmp");

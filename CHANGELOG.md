@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Lantai web-vault ditegakkan di jalur Start (Audit 3132)
+
+- `ServerService.bangunEnv` dulu mengaktifkan web-vault murni dari keberadaan payload (`wvPayloadAda`) — web-vault 1.32.x warisan tetap disajikan tiap Start tanpa teguran, padahal lantai 1.33.0 (Audit 3048) hanya ditegakkan di titik pasang. Kini helper baru `Updater.wvPayloadSesuaiLantai` (simetris `cacheSesuaiPin` jalur binary, Audit 3076) memeriksa versi terdeteksi dari `vw-version.json` sebelum menyajikan: payload di bawah lantai ditolak di kedua cabang (`bangunEnv` + `extractWebVault`), server tetap jalan tanpa web-vault, dan log meminta pengguna menekan 'Update Web Vault'. Versi tak terbaca lolos (hanya versi yang TERBUKTI di bawah lantai ditolak). Tes `UpdaterTest.wvPayloadSesuaiLantai_tolakDiBawahLantai` mengunci: tanpa payload false, 1.32.0 false, 1.33.0/1.37.3 true, tanpa `vw-version.json` true.
+
 ## [Belum rilis] — Skenario sub3104c ikut dibalikkan jadi lolos (Audit 3114)
 
 - Suite `uji-verifikasi`: skenario `sub3104c` (`qsv apply datefmt 'Open Date' -`, Audit 3104) luput dari pembalikan commit #3114 — ia masih berharap gerbang gagal, padahal pemodelan `apply datefmt` sudah dihapus karena subcommand itu tak ada di qsv ≥1.0.0. CI `build-apk 2` di head a4997b49 merah dengan tepat 1 penyimpangan skenario ini. Ekspektasi dibalikkan jadi lolos (premis "hantu" Audit 2195); `sub1290` yang sudah dibalikkan tak disentuh; `qsv datefmt` top-level (Audit 2247) tetap dimodelkan sebagai penguras.

@@ -2556,6 +2556,20 @@ public final class Updater {
         return idx.isFile() && idx.length() > 0;
     }
 
+    // Audit 3132: payload web-vault hanya boleh disajikan
+    // bila versinya tidak di bawah lantai aman - simetris
+    // dengan cacheSesuaiPin jalur binary (Audit 3076).
+    // Versi tak terbaca (null) lolos seperti pola
+    // versiDiBawahLantai - lantai hanya menolak versi
+    // yang TERBUKTI di bawahnya.
+    static boolean wvPayloadSesuaiLantai(File targetDir) {
+        if (!wvPayloadAda(targetDir)) {
+            return false;
+        }
+        String v = readWvVersion(new File(targetDir, "vw-version.json"));
+        return !versiDiBawahLantai(v);
+    }
+
     public static String updateWebVault(Context ctx) throws Exception {
         return updateWebVaultVersi(ctx, versiTargetWebVault(ctx));
     }
