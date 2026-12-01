@@ -348,6 +348,35 @@ public class TgBotTest {
     }
 
     @Test
+    public void namaPerintah_duaTokeniserSepakatPadaInputSama() {
+        // Audit 3144: dulu kedua tokeniser memakai
+        // himpunan spasi berbeda - "/status\u0085arg"
+        // dibaca "status" oleh satu pihak dan
+        // "status\u0085arg" oleh pihak lain, sehingga
+        // perbandingan dasar-vs-verifikasi salah vonis.
+        // U+0085 NEL adalah whitespace menurut
+        // Character.isWhitespace.
+        assertEquals("status", TgBot.namaPerintah("/status\u0085arg"));
+        assertEquals("status",
+                TgBot.namaPerintahUntukBot("/status\u0085arg", "BotKu"));
+        assertEquals("status", TgBot.namaPerintah("\u0085/status"));
+        assertEquals("status",
+                TgBot.namaPerintahUntukBot("\u0085/status", "BotKu"));
+        assertEquals("status", TgBot.namaPerintah("/status arg"));
+        assertEquals("status",
+                TgBot.namaPerintahUntukBot("/status arg", "BotKu"));
+        assertEquals("start", TgBot.namaPerintah("/start@BotKu"));
+        assertEquals("start",
+                TgBot.namaPerintahUntukBot("/start@BotKu", "BotKu"));
+        // Audit 3144: perbedaan yang SENGAJA
+        // dipertahankan - sufiks bot lain tetap
+        // ditolak verifikasi.
+        assertEquals("start", TgBot.namaPerintah("/start@BotLain"));
+        assertEquals("",
+                TgBot.namaPerintahUntukBot("/start@BotLain", "BotKu"));
+    }
+
+    @Test
     public void ambilArgumen_pisahWhitespaceApapun() {
         assertEquals("123456", TgBot.ambilArgumen("/stop 123456"));
         assertEquals("123456", TgBot.ambilArgumen("/stop\t123456"));

@@ -1155,20 +1155,41 @@ public final class TgBot {
         return new String(kecil);
     }
 
+    // Audit 3144: satu himpunan spasi untuk kedua
+    // tokeniser - dulu namaPerintah memakai
+    // Character.isWhitespace sementara
+    // namaPerintahUntukBot hanya ' ', \t, \n, \r,
+    // sehingga "/status\u0085..." ditokenisasi
+    // berbeda oleh keduanya dan perbandingan
+    // dasar-vs-verifikasi di handleCommand salah
+    // vonis (tolak perintah bot sendiri / terima
+    // perintah bot lain).
+    static int awalToken(String text) {
+        int n = text.length();
+        int a = 0;
+        while (a < n && Character.isWhitespace(text.charAt(a))) {
+            a++;
+        }
+        return a;
+    }
+
+    static int akhirToken(String text, int a) {
+        int n = text.length();
+        int b = a;
+        while (b < n && !Character.isWhitespace(text.charAt(b))) {
+            b++;
+        }
+        return b;
+    }
+
     static String namaPerintah(String text) {
         if (text == null) {
             return "";
         }
 
         int n = text.length();
-        int a = 0;
-        while (a < n && Character.isWhitespace(text.charAt(a))) {
-            a++;
-        }
-        int b = a;
-        while (b < n && !Character.isWhitespace(text.charAt(b))) {
-            b++;
-        }
+        int a = awalToken(text);
+        int b = akhirToken(text, a);
         if (a >= n) {
             return "";
         }
@@ -1390,25 +1411,11 @@ public final class TgBot {
         }
 
         int n = text.length();
-        int a = 0;
-        while (a < n) {
-            char c = text.charAt(a);
-            if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
-                break;
-            }
-            a++;
-        }
+        int a = awalToken(text);
         if (a >= n) {
             return "";
         }
-        int b = a;
-        while (b < n) {
-            char c = text.charAt(b);
-            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
-                break;
-            }
-            b++;
-        }
+        int b = akhirToken(text, a);
         int mulai = a;
         if (mulai < b && text.charAt(mulai) == '/') {
             mulai++;

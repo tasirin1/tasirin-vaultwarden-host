@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Dua tokeniser perintah disatukan ke satu himpunan spasi (Audit 3144)
+
+- `TgBot.namaPerintah` memakai `Character.isWhitespace` sementara `namaPerintahUntukBot` hanya mengenal `' '`, `\t`, `\n`, `\r` — input dengan U+0085 (NEL) atau spasi Unicode lain ditokenisasi berbeda oleh keduanya, sehingga perbandingan `dasar`-vs-`verifikasi` di `handleCommand` bisa menolak perintah ke bot sendiri (atau menerima perintah ke bot lain) di grup. Kini keduanya memakai helper bersama `awalToken`/`akhirToken` (`Character.isWhitespace`); perbandingan sufiks `@bot` dan penolakan bot lain dipertahankan persis (hanya tokenisasi yang disatukan). Tes `TgBotTest.namaPerintah_duaTokeniserSepakatPadaInputSama` membandingkan kedua tokeniser pada input yang sama (NEL di tengah/awal, spasi biasa, sufiks bot sendiri/lain). Ini sekaligus menutup #3173 (tes perbandingan yang dimintanya).
+
 ## [Belum rilis] — Kerangka tugas hapus disatukan ke satu pekerja (Audit 3143)
 
 - `TgBot.hapusPesanAsync` dan `hapusPesanAsingAsync` masing-masing menyalin kerangka yang sama 2x (lambda pool + fallback sebaris) — 4 salinan ~15 baris dengan perbedaan hanya pada bendera `asing` dan notifikasi gagalnya. Kini satu pekerja bersama `jalankanHapusTertunda(ctx, idRuang, idPesan, asing)`; kedua metode jadi pembungkus 3 baris (catat persisten → coba pool → fallback sebaris). Perilaku nol berubah: urutan mulai → cek tercatat → hapus → selesaikan/ingatkan → selesai (finally) dipertahankan persis untuk kedua varian, termasuk tak memanggil `selesaiHapusTertunda` bila `mulaiHapusTertunda` menolak. Tanpa tes JVM (butuh `Context`/Telegram).
