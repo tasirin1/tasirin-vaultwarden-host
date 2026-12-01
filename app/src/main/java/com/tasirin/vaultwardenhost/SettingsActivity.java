@@ -4817,6 +4817,20 @@ public class SettingsActivity extends Activity {
     }
 
     private void matikanPinTerkonfirmasi() {
+        // Audit 3145: tugas hash ganti-PIN yang sedang
+        // berjalan (tulisHashPin, dijaga seq != pinSeq)
+        // tak dibatalkan saat PIN dimatikan - hashnya
+        // mendarat sesudah prefs dibersihkan dan
+        // menghidupkan kembali hash yang dibuang.
+        // Batalkan DULU (naikkan pinSeq + cancel
+        // pinPending, simetris dengan pelindung
+        // aktivasi), baru bersihkan prefs - tugas yang
+        // selesai di antara keduanya sudah invalide.
+        pinSeq++;
+        java.util.concurrent.Future<?> basiMatikan = pinPending;
+        if (basiMatikan != null && !basiMatikan.isDone()) {
+            basiMatikan.cancel(false);
+        }
         synchronized (kunciAktifPin) {
             epAktifPin++;
             getSharedPreferences(ServerService.PREFS, MODE_PRIVATE)

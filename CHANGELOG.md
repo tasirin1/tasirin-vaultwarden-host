@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tugas hash PIN dibatalkan saat PIN dimatikan (Audit 3145)
+
+- `SettingsActivity.matikanPinTerkonfirmasi` menaikkan `epAktifPin` (penjaga jalur aktivasi saja) lalu membersihkan prefs — tapi tak menaikkan `pinSeq` dan tak membatalkan `pinPending`, padahal jalur ganti-PIN (`tulisHashPin`) hanya dijaga `seq != pinSeq`. Skenario: ketik PIN baru (hash PBKDF2 600 ribu iterasi sedang berjalan) lalu matikan PIN dan konfirmasi — hash mendarat sesudah prefs dibersihkan dan menghidupkan kembali hash yang dibuang. Kini matikan PIN membatalkan dulu (`pinSeq++` + `pinPending.cancel(false)`, simetris dengan pelindung aktivasi dan TextWatcher) baru membersihkan prefs, sehingga tugas antre/belum-selesai-hash invalide; runnable tunda yang tertinggal ikut invalide lewat `pinSeq` yang sama. Tanpa tes JVM (butuh `Activity`/pool PIN).
+
 ## [Belum rilis] — Dua tokeniser perintah disatukan ke satu himpunan spasi (Audit 3144)
 
 - `TgBot.namaPerintah` memakai `Character.isWhitespace` sementara `namaPerintahUntukBot` hanya mengenal `' '`, `\t`, `\n`, `\r` — input dengan U+0085 (NEL) atau spasi Unicode lain ditokenisasi berbeda oleh keduanya, sehingga perbandingan `dasar`-vs-`verifikasi` di `handleCommand` bisa menolak perintah ke bot sendiri (atau menerima perintah ke bot lain) di grup. Kini keduanya memakai helper bersama `awalToken`/`akhirToken` (`Character.isWhitespace`); perbandingan sufiks `@bot` dan penolakan bot lain dipertahankan persis (hanya tokenisasi yang disatukan). Tes `TgBotTest.namaPerintah_duaTokeniserSepakatPadaInputSama` membandingkan kedua tokeniser pada input yang sama (NEL di tengah/awal, spasi biasa, sufiks bot sendiri/lain). Ini sekaligus menutup #3173 (tes perbandingan yang dimintanya).
