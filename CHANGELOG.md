@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gcloud: 5 bendera global bernilai kini dikenal (Audit 3161)
+
+- Skip set gcloud (6) tak memuat `--billing-project`, `--flags-file`, `--flatten`, `--trace-token`, `--access-token-file` (GCLOUD WIDE FLAGS, bernilai) — nilainya terhitung operand sehingga `storage cp` bergeser dan perintah penguras lolos di kedua cabang (biasa dan `-I`, yang memakai himpunan sama). Kini kelimanya ditambah ke kedua set. Skenario baru `sub3161`/`sub3161b` + probe in-process 12/12 (kontrol bool `--log-http` tetap terdeteksi menguras).
+
 ## [Belum rilis] — Consul: bentuk satu-dash kini dilompati seperti dua-dash (Audit 3160)
 
 - Gelung skip consul hanya mengenal bentuk `--` — consul (mitchellh/cli, paket flag Go) menerima satu-dash juga, sehingga `consul -token tok kv put k -`, `-tls`, `-stale`, `-http-addr ...` dan kawan-kawan lolos gerbang padahal menguras stdin (11 MISS). Kini dasar bendera dinormalisasi `-` → `--` sebelum cocok, simetris dengan penanganan `=` yang sudah ada. Kontrol `--tls=true`/`--stale=true` (pelajaran maraton 26) tetap terdeteksi. Skenario baru `sub3160`/`sub3160b` + probe in-process 21/21.

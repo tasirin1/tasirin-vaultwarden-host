@@ -8620,6 +8620,14 @@ def _bagian_akhir(tmp):
                         '> >(gcloud --verbosity debug storage cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
                         "gcloud --verbosity sebelum sub tetap mengunggah stdin: gerbang gagal (Audit 3128)", False)
 
+    skenario_substitusi(tmp, 'sub3161',
+                        '> >(gcloud --billing-project P storage cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
+                        "gcloud --billing-project sebelum sub tetap mengunggah stdin: gerbang gagal (Audit 3161)", False)
+
+    skenario_substitusi(tmp, 'sub3161b',
+                        '> >(gcloud --flatten k storage cp -I gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
+                        "gcloud --flatten sebelum sub -I tetap membaca stdin: gerbang gagal (Audit 3161)", False)
+
     skenario_substitusi(tmp, 'sub1064',
                         '> >(buildah build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
                         'buildah build --stdin meneruskan stdin: gerbang gagal (Audit 1937)', False)
