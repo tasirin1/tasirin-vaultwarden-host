@@ -4850,7 +4850,16 @@ public class ServerService extends Service {
                                     + " bukan versi pilihan - server TIDAK start.");
                             setStatus("Versi pilihan v" + pinDarurat
                                     + " gagal diunduh; cache beda versi ditolak.");
-                        } else if (!binUtuh) {
+                        } else if (!Updater.binaryUtuhTersidik(sp, out,
+                                // Audit 3135: pin + binary dibaca SEGAR
+                                // dari disk/prefs di sini - binUtuh di
+                                // atas dihitung SEBELUM unduh, jadi vonis
+                                // SHA berkas lama untuk berkas baru yang
+                                // sudah diganti downloadBinary; pin baru
+                                // sendiri sudah dicatat unduhan via
+                                // commit() (Updater:2140).
+                                TgBackup.amanString(sp,
+                                        Updater.KEY_BIN_SHA_PIN, ""))) {
                             appendLog("[app] Versi pilihan gagal diunduh ("
                                     + e.getMessage() + ") dan SHA-256 binary cache"
                                     + " tak cocok dengan pin tercatat"

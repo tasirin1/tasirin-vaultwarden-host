@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cabang darurat ensureBinary menilai SHA segar, bukan binUtuh basi (Audit 3135)
+
+- `binUtuh` dihitung sekali di awal `ensureBinary`, sebelum unduh — cabang darurat di `catch` yang sama memakai `else if (!binUtuh)` untuk binary yang SUDAH diganti `downloadBinary`: vonis SHA berkas lama untuk berkas baru. Unduh berhasil tapi `writeText(verFile)` gagal (disk penuh) → Start gagal sekali dengan log menyesatkan "SHA-256 binary cache tak cocok", padahal binary baru sudah benar (pin SHA baru sudah dicatat unduhan via `commit()`). Kini cabang darurat menghitung ulang keutuhan dari disk saat itu (`binaryUtuhTersidik` dengan pin yang dibaca segar dari prefs). Helper `binaryUtuh`/`binaryUtuhTersidik` sudah teruji (`UpdaterTest.binaryUtuh_pinMenentukan`, `binaryUtuhTersidik_hashPenuhYangMenentukan`); cabang darurat sendiri di metode privat tak teruji JVM.
+
 ## [Belum rilis] — Penanda .bak-terbuka hanya dihapus bila sapuan sukses penuh (Audit 3134)
 
 - `ServerService.pulihkanBakPohon` menghapus penanda `.bak-terbuka` tanpa syarat sesudah sapuan, sementara `pulihkanBakDiFolder` menelan kegagalan per berkas (`catch` kosong, `renameTo` false tanpa cabang `else`) — `.bak` yang gagal dipulihkan jadi yatim permanen karena Start berikut melewati sapuan. Kini sapuan mengembalikan status: `pulihkanBakDiFolder` menghitung kegagalan (rename gagal, hapus gagal, pengecualian) dan mencatat tiap kegagalan di log; penanda hanya dihapus bila sapuan sukses penuh, bila tidak penanda dibiarkan agar Start berikut mencoba lagi. Tes `pulihkanBakTersisa_rsaDanLampiranIkutPulih` kini mengunci penanda terhapus pada sapuan sukses. Jalur gagal rename sendiri tak punya tes deterministik JVM (rename se-direktori hampir tak pernah gagal) — dicatat jujur di sini.
