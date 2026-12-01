@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rapikan indentasi 12 situs catch di ServerService (Audit 3115)
+
+- `ServerService`: badan `catch` (`catatLog`) dan penutup `}` di 12 situs ditulis dengan indentasi yang tak sesuai sarang (4 spasi + kolom 0), sehingga alur error mudah salah dibaca — kini dirapikan ke kedalaman yang benar. Perilaku tidak berubah, hanya format.
+
 ## [Belum rilis] — Hapus pemodelan qsv apply datefmt yang salah untuk qsv ≥1.0.0 (Audit 3114)
 
 - Gerbang `verifikasi-patch`: cabang `apply datefmt` dihapus — subcommand itu tak ada di qsv ≥1.0.0 (hanya qsv lama 0.57.1/0.87.0); perintah gagal di docopt parse tanpa membaca stdin, jadi gerbang tak lagi menggagalkannya. Perintah datefmt yang nyata kini top-level `qsv datefmt` (Audit 2247, sudah dimodelkan). Skenario `sub1290` dikembalikan ke ekspektasi lolos (premis "hantu" Audit 2195 ternyata benar untuk qsv saat ini); `sub1411` (`qsv to`) tidak disentuh (perbaikannya terverifikasi benar).
