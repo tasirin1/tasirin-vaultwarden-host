@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Borg: --remote-buffer kini dikenal sebagai opsi bernilai (Audit 3158)
+
+- Skip set borg tak memuat `--remote-buffer` (alias usang 1.x dari `--upload-buffer`, docs borg 1.4) — `borg --remote-buffer 5 create repo::arc -` lolos gerbang padahal menguras stdin. Kini ditambah (13/13 ejaan opsi umum bernilai). Skenario baru `sub3158` + probe in-process 7/7.
+
 ## [Belum rilis] — Pelompati gh kini kenal semua bendera daun bernilai, bukan hanya 3 (Audit 3156)
 
 - Gelung skip `gh` di gerbang hanya kenal `--hostname`/`--repo`/`-R` — cobra meneruskan bendera bernilai APA PUN milik perintah daun bila mendahului subcommand, sehingga saklar stdin sebelum subcommand (`gh --input - api ...`, `gh --title T pr create --body-file -`, `gh -f - secret set FOO`, ...) tak terdeteksi dan perintah penguras lolos. Kini pelompati union bendera bernilai ketujuh daun yang saklarnya dimodelkan (api, pr/issue/release create, secret/variable set, auth login) + global, diverifikasi ke `gh --help` 2.102.0; saklar dipindai di seluruh baris (bukan hanya sesudah subcommand) dengan konteks tetap dari posisi subcommand (Audit 1949 terjaga). Bendera bool sebelum subcommand sengaja TAK dilompati — gh asli menolaknya ("unknown flag", terverifikasi `--paginate`/`--silent`/`-i`) sehingga perintah itu memang tak bisa jalan/menguras. Tiga huruf pendek bentrok (`-p`/`-f`/`-e`: bernilai di satu daun, bool di daun lain) diputus token berikut. Batas pemodelan: nilai bendera yang harfiah sama dengan nama subcommand (mis. `-e secret` sebagai nama env) tak bisa dibedakan — diterima sebagai heuristik. Skenario baru `sub3156`–`sub3156j` (10, termasuk kontrol bool lolos) + probe in-process 48/48, dan 7 skenario gh lama tetap lolos. Ini sekaligus menutup #3157: `--field`/`-F` (spasi, `=`, merekat) dengan nilai berisi `@-` kini ikut dikenali sebagai badan dari stdin; `--raw-field` sengaja tidak (nilainya literal, tak dukung `@-`).
