@@ -3127,6 +3127,11 @@ public class ServerService extends Service {
         }
     }
 
+    // Audit 3133: commit() disengaja - riwayat ini pagar
+    // crash-loop lintas kematian proses, simetris dengan
+    // catatPanicRuntime; apply() bisa hilang bila proses
+    // mati sebelum writer flush.
+    @SuppressLint("ApplySharedPref")
     private void simpanRiwayatRestartJam() {
         try {
             java.util.List<Long> salinan;
@@ -3136,7 +3141,7 @@ public class ServerService extends Service {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                     .putString(KEY_RESTART_JAM_RIWAYAT,
                             gabungRiwayatRestartJam(salinan))
-                    .apply();
+                    .commit();
         } catch (Exception ignored) {
             catatLog("[app] Gagal menyimpan riwayat restart per jam: " + ignored);
         }

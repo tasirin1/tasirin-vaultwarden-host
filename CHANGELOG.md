@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Riwayat restart per jam ditulis commit(), bukan apply() (Audit 3133)
+
+- `ServerService.simpanRiwayatRestartJam` menulis pagar 10x/jam (Audit 2872) dengan `.apply()` — entri bisa hilang bila proses mati (OOM/force-stop) dalam milidetik sesudah `recordRestart`, melemahkan pagar lintas kematian proses. Kini memakai `commit()` (dengan `@SuppressLint("ApplySharedPref")`), simetris dengan preseden `catatPanicRuntime`/`bersihPanicRuntime` (Audit 3039) di berkas yang sama. Dipanggil dari jalur worker (`recordRestart`), bukan UI thread.
+
 ## [Belum rilis] — Lantai web-vault ditegakkan di jalur Start (Audit 3132)
 
 - `ServerService.bangunEnv` dulu mengaktifkan web-vault murni dari keberadaan payload (`wvPayloadAda`) — web-vault 1.32.x warisan tetap disajikan tiap Start tanpa teguran, padahal lantai 1.33.0 (Audit 3048) hanya ditegakkan di titik pasang. Kini helper baru `Updater.wvPayloadSesuaiLantai` (simetris `cacheSesuaiPin` jalur binary, Audit 3076) memeriksa versi terdeteksi dari `vw-version.json` sebelum menyajikan: payload di bawah lantai ditolak di kedua cabang (`bangunEnv` + `extractWebVault`), server tetap jalan tanpa web-vault, dan log meminta pengguna menekan 'Update Web Vault'. Versi tak terbaca lolos (hanya versi yang TERBUKTI di bawah lantai ditolak). Tes `UpdaterTest.wvPayloadSesuaiLantai_tolakDiBawahLantai` mengunci: tanpa payload false, 1.32.0 false, 1.33.0/1.37.3 true, tanpa `vw-version.json` true.
