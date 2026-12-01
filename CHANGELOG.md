@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Enkripsi rahasia prefs pakai IV dari cipher, bukan dari pemanggil (Audit 3176)
+
+- `RahasiaKripto.enkripsi` membuat IV sendiri lalu memberikannya lewat `GCMParameterSpec` — kunci AndroidKeyStore (enkripsi acak wajib, default) menolak IV pemanggil (`InvalidAlgorithmParameterException: Caller-provided IV not permitted`), sehingga `simpanUntuk` jatuh ke plaintext. Di perangkat pemilik (Android 6.0.1) tercatat 18 kegagalan dalam 45 menit; token admin, token bot Telegram, dan tiga rahasia lain tersimpan tanpa awalan `enc1:`. Kini cipher yang membuat IV-nya (`c.init(ENCRYPT_MODE, kunci)` + `c.getIV()`); format `IV 12 byte || ciphertext+tag` tetap, `dekripsi()` dan tes `RahasiaKriptoTest` tak berubah. Nilai plaintext lama terenkripsi otomatis saat aplikasi dibuka (`healkanStringPrefs` jalan tiap start).
+
 ## [Belum rilis] — batasiSapuSalin pakai Collections.sort, bukan List.sort (Tindak lanjut Audit 3137)
 
 - Perbaikan #3137 memakai `entri.sort(...)` — `List.sort` butuh API 24, sementara minSdk 21, sehingga lint CI (`NewApi`) menggagalkan build di head `5e38f6e7` (ketiga tes tindak lanjut sudah lolos di run itu; galat lint ini tadinya tertutup kegagalan tes). Kini memakai `java.util.Collections.sort` (aturan repo #7, pola mapan `ServerService`/`SettingsActivity`). Tanpa perubahan perilaku.

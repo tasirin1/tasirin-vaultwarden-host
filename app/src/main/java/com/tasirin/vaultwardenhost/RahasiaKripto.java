@@ -1,7 +1,5 @@
 package com.tasirin.vaultwardenhost;
 
-import java.security.SecureRandom;
-
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
@@ -19,10 +17,14 @@ final class RahasiaKripto {
     }
 
     static byte[] enkripsi(SecretKey kunci, byte[] nilai) throws Exception {
-        byte[] iv = new byte[PANJANG_IV];
-        new SecureRandom().nextBytes(iv);
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-        c.init(Cipher.ENCRYPT_MODE, kunci, new GCMParameterSpec(128, iv));
+        // Audit 3176: jangan beri IV sendiri - kunci
+        // AndroidKeyStore (enkripsi acak wajib) menolak IV
+        // pemanggil ("Caller-provided IV not permitted")
+        // sehingga simpanUntuk jatuh ke plaintext. Biarkan
+        // cipher yang membuat IV-nya, lalu baca getIV().
+        c.init(Cipher.ENCRYPT_MODE, kunci);
+        byte[] iv = c.getIV();
         byte[] ct = c.doFinal(nilai);
         byte[] hasil = new byte[iv.length + ct.length];
         System.arraycopy(iv, 0, hasil, 0, iv.length);
