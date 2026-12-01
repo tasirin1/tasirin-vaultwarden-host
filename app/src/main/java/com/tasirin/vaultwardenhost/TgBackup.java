@@ -6120,6 +6120,9 @@ public final class TgBackup {
         new File(dataFolder, "db.sqlite3-shm").delete();
     }
 
+    static final java.util.Map<String, Long> terakhirSapuSalin =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     static void copyFile(File src, File dst) throws Exception {
         // Audit 2810: salin kini atomik - tulis ke berkas
         // sementara di folder yang sama, sinkron, periksa
@@ -6133,9 +6136,20 @@ public final class TgBackup {
         File induk = dst.getParentFile();
         // Audit 2820: sapu yatim .salin- lama di
         // folder tujuan sebelum menyalin lagi.
+        // Audit 3118: sapu paling sekali sejam per
+        // folder - salinan massal (snapshot lampiran)
+        // dulu menyapu folder yang sama di tiap
+        // berkas (O(N^2) stat); yatim berumur >1 jam
+        // tetap tersapu pada salinan pertama sesudah
+        // jeda sejam.
         if (induk != null) {
-            bersihkanSisaSalin(induk,
-                    System.currentTimeMillis());
+            long kini = System.currentTimeMillis();
+            String kunci = induk.getAbsolutePath();
+            Long lalu = terakhirSapuSalin.get(kunci);
+            if (lalu == null || kini - lalu > 3600_000L) {
+                terakhirSapuSalin.put(kunci, kini);
+                bersihkanSisaSalin(induk, kini);
+            }
         }
         String namaTmp = dst.getName() + ".salin-"
                 + Long.toHexString(System.nanoTime());

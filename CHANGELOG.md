@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sapu yatim .salin- dibatasi sekali sejam per folder (Audit 3118)
+
+- `TgBackup`: `copyFile` dulu menyapu seluruh folder tujuan di tiap salinan — saat snapshot lampiran (500 berkas ke folder yang tumbuh) total stat ≈ N²/2. Sapuan kini dibatasi paling sekali sejam per folder (peta stempel terakhir per jalur absolut); yatim berumur >1 jam tetap tersapu pada salinan pertama sesudah jeda sejam, dan salinan massal dalam satu snapshot hanya menyapu sekali per folder.
+
 ## [Belum rilis] — Zip backup kini diverifikasi sekali saja di backupNowIsi (Audit 3117)
 
 - `TgBackup`: `backupNowIsi` tidak lagi memanggil `verifikasiIsiDbZip` sesudah `verifikasiZip` — satu lintasan `verifikasiZip` sudah membaca habis + CRC tiap entri (termasuk DB), memeriksa magic + kepala 512 byte DB, dan menegakkan batas 200 MB. Pemeriksaan kedua tak menambah apa pun yang terjangkau: total DB selalu ≤ total semua entri dengan batas yang sama, jadi galat "isi DB melebihi batas aman" tak pernah terpicu sesudah lintasan pertama lolos, dan CRC DB sudah dicocokkan di lintasan pertama. `verifikasiIsiDbZip` sendiri tetap ada (dipakai jalur impor SettingsActivity + tesnya).
