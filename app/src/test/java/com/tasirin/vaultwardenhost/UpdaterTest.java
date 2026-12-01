@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.nio.charset.StandardCharsets;
 
@@ -451,6 +452,21 @@ public class UpdaterTest {
         java.nio.file.Files.write(tmp.toPath(), "baru".getBytes("UTF-8"));
         ServerService.gantiAtomik(tmp, out);
         assertEquals("baru", new String(java.nio.file.Files.readAllBytes(out.toPath()), "UTF-8"));
+    }
+
+    @Test
+    public void gantiAtomik_pulihkanLamaBilaGagal_tmpTakAda() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwatom").toFile();
+        java.io.File out = new java.io.File(dir, "bin");
+        java.io.File tmp = new java.io.File(dir, "bin.tmp");
+        java.nio.file.Files.write(out.toPath(), "lama".getBytes("UTF-8"));
+        try {
+            ServerService.gantiAtomik(tmp, out);
+            fail("tmp tak ada harus melempar IOException");
+        } catch (java.io.IOException diharapkan) {
+        }
+        assertEquals("lama", new String(java.nio.file.Files.readAllBytes(out.toPath()), "UTF-8"));
+        assertFalse(new java.io.File(dir, "bin.bak").exists());
     }
 
     @Test

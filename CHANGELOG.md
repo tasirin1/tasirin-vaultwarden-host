@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes gantiAtomik kini menguji jalur gagal (Audit 3129)
+
+- Tes `UpdaterTest.gantiAtomik_pulihkanLamaBilaGagal` hanya menguji jalur sukses — namanya berbohong soal cakupan. Ditambah kasus gagal `gantiAtomik_pulihkanLamaBilaGagal_tmpTakAda`: `tmp` tak ada → wrapper `gantiAtomik` melempar `IOException`, `out` tetap berisi "lama", dan `.bak` tak tertinggal (rollback `finally` di `gantiAtomikInti`). Perilaku produksi tak berubah.
+
 ## [Belum rilis] — Skip set gcloud dilengkapi 3 bendera global (Audit 3128)
 
 - Gerbang `verifikasi-patch`: skip set gcloud dilengkapi `--verbosity`, `--impersonate-service-account`, `--configuration` — nilainya dulu terhitung operand sehingga `storage cp` bergeser dan perintah penguras stdin lolos (flip hanya bentuk spasi; bentuk `=` sudah aman). Cabang `-I` memakai himpunan yang sama — di sana `--project`/`--account` bentuk spasi juga ikut flip dan kini tertutup. Skenario `sub3128` mengunci.
