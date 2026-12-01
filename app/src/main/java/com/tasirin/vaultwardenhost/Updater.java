@@ -168,6 +168,13 @@ public final class Updater {
     }
 
     public static boolean simpanKuncianWebVault(Context ctx, String versi) {
+        // Audit 3150: pin di bawah lantai ditolak sejak
+        // disimpan, seperti simpanKuncianBinary (Audit 3058)
+        // - dulu pin web-vault basi lolos dan hanya ditolak
+        // saat dipasang.
+        if (pinBinaryDitolak(normalisasiPinVersi(versi))) {
+            return false;
+        }
         return simpanKuncian(ctx, ServerService.KEY_WV_PILIH, versi);
     }
 

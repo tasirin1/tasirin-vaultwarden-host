@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pin web-vault di bawah lantai ditolak sejak disimpan (Audit 3150)
+
+- `Updater.simpanKuncianWebVault` menyimpan pin apa pun tanpa cek lantai, sementara kembarannya `simpanKuncianBinary` menolak pin di bawah lantai sejak disimpan (Audit 3058) — pin web-vault basi (mis. 1.32.0) lolos dan hanya ditolak saat dipasang (#3132). Kini satu baris yang sama (`pinBinaryDitolak(normalisasiPinVersi(versi))` → `false`); kedua pemanggil sudah menangani `false` (bot: "Versi tidak valid.", Settings: toast `versi_tidak_valid`). Predikat lantainya sudah teruji (`UpdaterTest.pinBinaryDitolak_hanyaBawahLantai`); penyimpanan pin butuh `Context` sehingga tak teruji JVM.
+
 ## [Belum rilis] — Hasil web-vault "tertunda" tak lagi menghapus stempel gagal (Audit 3149)
 
 - Cabang web-vault `AutoUpdate` menghapus `KEY_WV_DL_GAGAL_AT` di semua return non-exception — termasuk hasil "tertunda" (jaringan terganggu / build belum tersedia), sehingga backoff coba-lagi hilang dan auto-update mengulang tiap siklus tanpa jeda. Cabang binary sudah benar sejak Audit 2862 (`hasilUpdateTertunda` → stempel gagal dipertahankan). Kini `hasilUpdateTertunda` mengenali tiga bentuk web-vault yang sama ("Cek web vault tertunda", "Cek web vault terganggu", "Web vault v... belum tersedia") dan cabang web-vault meniru binary: tertunda → stempel gagal ditulis ulang (waktu kini), sukses → stempel dihapus. Tes `AutoUpdateTest.hasilUpdateTertunda_kenaliBentukWebVault` mengunci ketiga bentuk + satu bukan-tertunda ("sudah versi terbaru").
