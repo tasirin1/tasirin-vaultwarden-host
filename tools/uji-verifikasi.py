@@ -8345,6 +8345,10 @@ def _bagian_akhir(tmp):
                         '> >(borg --remote-path /usr/bin/borg create repo::arc -; cat >> "$GITHUB_OUTPUT")',
                         'borg --remote-path menggeser create: gerbang gagal (Audit 3098)', False)
 
+    skenario_substitusi(tmp, 'sub3125',
+                        '> >(borg --umask 077 create repo::arsip -; cat >> "$GITHUB_OUTPUT")',
+                        'borg --umask sebelum sub tetap membaca stdin: gerbang gagal (Audit 3125)', False)
+
     skenario_substitusi(tmp, 'sub3098c',
                         '> >(pandoc --filter ./f; cat >> "$GITHUB_OUTPUT")',
                         'pandoc --filter menelan operand: gerbang gagal (Audit 3098)', False)

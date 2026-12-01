@@ -12258,8 +12258,24 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 3098: --remote-path/--lock-wait opsi
         # umum bernilai - nilainya dulu terhitung
         # operand sehingga 'create' bergeser.
+        # Audit 3125: sepuluh ejaan opsi umum
+        # bernilai lain (--umask, --rsh,
+        # --debug-profile, --remote-ratelimit,
+        # --upload-ratelimit, --upload-buffer,
+        # --debug-topic, --socket, --repo, -r) -
+        # cakupan versi: --repo/-r opsi common
+        # borg 2.x; --rsh/--remote-ratelimit/
+        # --upload-ratelimit/--upload-buffer/
+        # --debug-profile bentuk 1.x/2.0b14 yang
+        # dihapus borg 2.0 final; gerbang
+        # memodelkan sintaks 1.x (repo::arsip
+        # posisional).
         ops_bg = _operand_sesudah_opsi(
-            toks, awal, {"--remote-path", "--lock-wait"})
+            toks, awal, {"--remote-path", "--lock-wait",
+                         "--umask", "--rsh", "--debug-profile",
+                         "--remote-ratelimit", "--upload-ratelimit",
+                         "--upload-buffer", "--debug-topic",
+                         "--socket", "--repo", "-r"})
         if "\x00gantung" in ops_bg:
             return False
         if not ops_bg or ops_bg[0] != "create":
