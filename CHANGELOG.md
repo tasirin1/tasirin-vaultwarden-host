@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes symlink galatFolder menunjuk /proc, bukan /data (Tindak lanjut Audit 3146)
+
+- Tes `galatFolderTolakSymlinkKeLuar` memakai symlink ke `/data` — tapi `/data` tak ada di runner CI (Ubuntu), sehingga `File.getCanonicalPath` tak menguraikan symlink (tautan gantung dibiarkan apa adanya) dan `galatFolder` mengembalikan null; tes gagal di CI maraton 27 (Assemble APK merah). Di perangkat Android asli `/data` ada sehingga perbaikan kanonik bekerja — ini artefak lingkungan tes, bukan celah produksi. Tes kini menunjuk ke `/proc` (ada di CI maupun Android, sama-sama masuk daftar tolak `dataDirAman`).
+
 ## [Belum rilis] — Tes tokeniser pakai U+2028, bukan NEL (Tindak lanjut Audit 3144)
 
 - Tes `namaPerintah_duaTokeniserSepakatPadaInputSama` memakai U+0085 NEL sebagai contoh pemisah yang berbeda — ternyata `Character.isWhitespace('\u0085')` bernilai false di JDK 17, jadi kedua tokeniser tak pernah berbeda di situ dan tes gagal di CI maraton 27 (Assemble APK merah). Perbaikan penyatuan tokeniser tetap benar (divergensi nyata ada pada karakter whitespace lain); tes kini memakai U+2028 (LINE SEPARATOR, whitespace menurut `Character.isWhitespace` tapi tak ada di himpunan eksplisit lama) dan mengunci kesepakatan keduanya bahwa NEL bukan pemisah. Komentar `// Audit 3144:` di `TgBot.java` dibetulkan contohnya.

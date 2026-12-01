@@ -150,12 +150,17 @@ public class SettingsActivityTest {
         // Audit 3146: galatFolder dulu hanya cek leksikal -
         // symlink di dalam folder aman yang menunjuk ke
         // /data lolos lalu direset saat Start.
+        // Koreksi (tindak lanjut): target /data tak ada di
+        // runner CI (Ubuntu), jadi getCanonicalPath tak
+        // menguraikan symlink dan tes gagal di CI. /proc
+        // ada di CI maupun Android, dan sama-sama masuk
+        // daftar tolak dataDirAman.
         java.nio.file.Path dir =
                 java.nio.file.Files.createTempDirectory("vwfolder");
         java.nio.file.Path tautan = dir.resolve("tautan");
         try {
             java.nio.file.Files.createSymbolicLink(tautan,
-                    java.nio.file.Paths.get("/data"));
+                    java.nio.file.Paths.get("/proc"));
             assertEquals("SALAH", SettingsActivity.galatFolder(
                     tautan.toString(), "SALAH"));
         } finally {
