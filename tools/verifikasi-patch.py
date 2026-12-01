@@ -12421,11 +12421,17 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # sengaja tak dinilai.
         # Audit 1959: opsi global restic bernilai
         # (-r/--repo dll) dilompati.
+        # Audit 3166: --repository-file, --key-hint,
+        # --compression, --retry-lock opsi global
+        # bernilai restic - nilainya dulu jadi
+        # ops_re[0], bukan 'backup'.
         ops_re = _operand_sesudah_opsi(
             toks, awal, {"-r", "--repo", "--repo-file",
                          "--password-file", "--cache-dir",
                          "-o", "--option", "--tls-client-cert",
-                         "--password-command", "--cacert"})
+                         "--password-command", "--cacert",
+                         "--repository-file", "--key-hint",
+                         "--compression", "--retry-lock"})
         if "\x00gantung" in ops_re:
             return False
         if not ops_re or ops_re[0] != "backup":

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restic: 4 bendera global bernilai kini dikenal (Audit 3166)
+
+- Skip set restic (10) tak memuat `--repository-file`, `--key-hint`, `--compression`, `--retry-lock` (opsi global bernilai restic) — nilainya jadi `ops_re[0]` sehingga `backup` tak terpicu dan perintah penguras lolos. Kini keempatnya ditambah. Skenario baru `sub3166` + probe in-process 11/11 (kontrol `-r`/`--repo` dan `backup` tanpa `--stdin` tetap benar).
+
 ## [Belum rilis] — Websocat: 20 opsi bernilai kini dikenal + --exec-args dipotong (Audit 3165)
 
 - Set websocat (4) tak memuat 20 opsi bernilai dari `--help=long` resmi 1.13.0/1.14.0 — nilainya terhitung operand kedua sehingga syarat klien sederhana (`len==1`) gagal dan perintah penguras lolos. Kini ditambah: 9 terprobe (`--ping-interval`, `--ping-timeout`, `--max-messages`, `--max-messages-rev`, `-B`/`--buffer-size`, `--conn-timeout`, `--socks5`, `--ws-c-uri`) + 11 terverifikasi dari help yang sama (`--conncap`, `--max-sent-pings`, `--max-ws-frame-length`, `--max-ws-message-length`, `--text-prefix`, `--binary-prefix`, `--pkcs12-der`, `--websocket-version`, `--inhibit-pongs`, `--lengthprefixed-nbytes`, `--just-generate-accept` — kesebelasnya bernilai, termasuk `--inhibit-pongs`/`--just-generate-accept` yang namanya mirip bool). `--conn-timeout` dari man page (tak ada di `--help=long` 1.14.0 — dimodelkan untuk versi lama, seperti flag 1.x borg). `--exec-args` sengaja TAK masuk set: ia menelan SEMUA token sesudahnya, jadi cabang kini memotong operand di sana — alamat sebelum `--exec-args` tetap terhitung, yang sesudahnya adalah argumen exec. Skenario baru `sub3165`/`sub3165b`/`sub3165c` + probe in-process 32/32.

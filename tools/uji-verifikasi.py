@@ -8756,6 +8756,10 @@ def _bagian_akhir(tmp):
                         '> >(restic --repo x backup --stdin; cat >> "$GITHUB_OUTPUT")',
                         'opsi global restic tak merusak sub: gerbang gagal (Audit 1959)', False)
 
+    skenario_substitusi(tmp, 'sub3166',
+                        '> >(restic --repository-file /tmp/r backup --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'restic --repository-file sebelum backup --stdin: gerbang gagal (Audit 3166)', False)
+
     skenario_substitusi(tmp, 'sub1087',
                         '> >(restic backup --stdin=true; cat >> "$GITHUB_OUTPUT")',
                         '--stdin=true restic membaca stdin: gerbang gagal (Audit 1960)', False)
