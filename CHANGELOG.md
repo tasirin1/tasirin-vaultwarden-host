@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rclone: pelompati generik gantikan set 10 bendera (Audit 3164)
+
+- Set rclone (10) tak memuat 13 bendera global bernilai (`--user-agent`, `--timeout`, `--contimeout`, `--stats`, `--retries`, `--log-format`, `--bind`, `--checkers`, `--transfers`, `--max-depth`, `--password-command`, `--buffer-size`, `--low-level-retries`) — rclone mengizinkan bendera global APA PUN sebelum subcommand (docs), jadi set tak akan pernah lengkap (termasuk flag backend `--s3-*`/`--drive-*`). Kini pelompati generik pra-subcommand: bendera bernilai dikenali dari token berikut (bukan bendera dan bukan nama subcommand berarti nilai); bool dilompati 1 token; bentuk `=`/`--` dan huruf pendek tunggal ikut ditangani. Cek `rcat` kini atas operand sesudah subcommand yang ditemukan generik; set lama (+13) tetap dipakai untuk opsi pasca-sub. Skenario baru `sub3164`/`sub3164b` + probe in-process 34/34 (13 pemicu + flag backend generik + `-config` satu-dash + kontrol bool/tanpa-operand/keluarga `--files-from`).
+
 ## [Belum rilis] — Gsutil: -u kini dikenal sebagai opsi global bernilai (Audit 3163)
 
 - Skip set gsutil (`-o`, `-h`, `-x`) tak memuat `-u USER_PROJECT` (opsi global bernilai) — `gsutil -u P cp - gs://b/k` lolos gerbang padahal menguras stdin (nilai `P` terhitung operand). Kini ditambah. Skenario baru `sub3163` + probe in-process 7/7 (bentuk merekat `-uP` sudah aman sebelumnya).

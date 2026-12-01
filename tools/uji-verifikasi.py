@@ -8381,6 +8381,14 @@ def _bagian_akhir(tmp):
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)
 
+    skenario_substitusi(tmp, 'sub3164',
+                        '> >(rclone --timeout 30s rcat remote:path; cat >> "$GITHUB_OUTPUT")',
+                        'rclone --timeout sebelum sub tetap menyalin stdin: gerbang gagal (Audit 3164)', False)
+
+    skenario_substitusi(tmp, 'sub3164b',
+                        '> >(rclone --no-check-certificate rcat remote:path; cat >> "$GITHUB_OUTPUT")',
+                        'rclone bool sebelum sub tak menggeser rcat: gerbang gagal (Audit 3164)', False)
+
     skenario_substitusi(tmp, 'sub3098b',
                         '> >(borg --remote-path /usr/bin/borg create repo::arc -; cat >> "$GITHUB_OUTPUT")',
                         'borg --remote-path menggeser create: gerbang gagal (Audit 3098)', False)

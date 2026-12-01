@@ -12281,18 +12281,83 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # membaca daftar dari stdin (docs rclone.org).
         # Audit 1958: opsi global rclone bernilai
         # dilompati agar posisi sub-perintah utuh.
-        ops_rx = _operand_sesudah_opsi(
-            toks, awal, {"--config", "--cache-dir",
-                         "--log-file", "--files-from",
-                         "--files-from-raw", "--filter-from",
-                         "--temp-dir", "--metadata",
-                         "--log-level", "--bwlimit"})
-        if "\x00gantung" in ops_rx:
-            return False
-        # Audit 1957: rcat menuntut tepat satu
-        # berkas jauh - tanpa itu galat argumen.
-        if ops_rx and ops_rx[0] == "rcat":
-            return len(ops_rx) >= 2
+        # Audit 3164: pelompati generik pra-subcommand.
+        # rclone mengizinkan bendera global APA PUN
+        # sebelum subcommand (docs rclone.org) - set
+        # 10 bendera terbukti tak cukup (13 MISS:
+        # --user-agent, --timeout, --contimeout,
+        # --stats, --retries, --log-format, --bind,
+        # --checkers, --transfers, --max-depth,
+        # --password-command, --buffer-size,
+        # --low-level-retries). Bendera bernilai
+        # dikenali dari token berikut: bukan bendera
+        # dan bukan nama subcommand berarti nilai
+        # (lompati 2); bila berikut adalah subcommand,
+        # bendera, atau tak ada, bendera bool
+        # (lompati 1). Bentuk '=' dan '--' dilompati
+        # sebagai satu token; huruf pendek tunggal
+        # dianggap bool (rclone tak punya opsi global
+        # pendek bernilai).
+        _rx_sub = frozenset((
+            "about", "authorize", "backend", "bisync",
+            "cachestats", "cat", "check", "cleanup",
+            "completion", "config", "copy", "copyto",
+            "copyurl", "cryptcheck", "cryptdecode",
+            "dedupe", "delete", "deletefile", "gendocs",
+            "hashsum", "link", "listremotes", "ls", "lsd",
+            "lsf", "lsjson", "lsl", "md5sum", "mkdir",
+            "mount", "move", "moveto", "ncdu", "obscure",
+            "purge", "rc", "rcat", "rmdir", "rmdirs",
+            "serve", "settier", "sha1sum", "size", "sync",
+            "test", "touch", "tree", "version", "help"))
+        k_rx = 0
+        while k_rx < len(mentah):
+            t_rx = mentah[k_rx]
+            if t_rx == "--":
+                k_rx += 1
+                break
+            if t_rx.startswith("--"):
+                if "=" in t_rx:
+                    k_rx += 1
+                    continue
+                ikut_rx = (k_rx + 1 < len(mentah)
+                           and mentah[k_rx + 1] not in _rx_sub
+                           and not mentah[k_rx + 1].startswith("-"))
+                k_rx += 2 if ikut_rx else 1
+                continue
+            if (t_rx.startswith("-") and len(t_rx) > 2
+                    and "=" not in t_rx):
+                ikut_rx = (k_rx + 1 < len(mentah)
+                           and mentah[k_rx + 1] not in _rx_sub
+                           and not mentah[k_rx + 1].startswith("-"))
+                k_rx += 2 if ikut_rx else 1
+                continue
+            if t_rx.startswith("-") and len(t_rx) > 1:
+                k_rx += 1
+                continue
+            break
+        if k_rx < len(mentah) and mentah[k_rx] == "rcat":
+            # Audit 1957: rcat menuntut tepat satu
+            # berkas jauh - tanpa itu galat argumen.
+            # Opsi bernilai pasca-sub tetap dilompati
+            # set yang ada (+ 13 Audit 3164 agar nilai
+            # pasca-sub tak terhitung operand).
+            sesudah_rx = _operand_sesudah_opsi(
+                toks, awal + 1 + k_rx,
+                {"--config", "--cache-dir",
+                 "--log-file", "--files-from",
+                 "--files-from-raw", "--filter-from",
+                 "--temp-dir", "--metadata",
+                 "--log-level", "--bwlimit",
+                 "--user-agent", "--timeout", "--contimeout",
+                 "--stats", "--retries", "--log-format",
+                 "--bind", "--checkers", "--transfers",
+                 "--max-depth", "--password-command",
+                 "--buffer-size", "--low-level-retries"})
+            if "\x00gantung" in sesudah_rx:
+                return False
+            if sesudah_rx:
+                return True
         for k_rx, t_rx in enumerate(mentah):
             if t_rx in ("--files-from=-",
                         "--files-from-raw=-",
