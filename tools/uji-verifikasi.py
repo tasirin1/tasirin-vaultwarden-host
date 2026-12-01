@@ -8528,6 +8528,10 @@ def _bagian_akhir(tmp):
                         '> >(consul kv put kunci -; cat >> "$GITHUB_OUTPUT")',
                         "consul kv put '-' membaca nilai dari stdin: gerbang gagal (Audit 1928)", False)
 
+    skenario_substitusi(tmp, 'sub3127',
+                        '> >(consul --http-addr http://127.0.0.1:8500 kv put kunci -; cat >> "$GITHUB_OUTPUT")',
+                        "consul --http-addr sebelum sub tetap membaca stdin: gerbang gagal (Audit 3127)", False)
+
     skenario_substitusi(tmp, 'sub1056',
                         '> >(vault kv put jalur -; cat >> "$GITHUB_OUTPUT")',
                         "vault kv put '-' membaca nilai dari stdin: gerbang gagal (Audit 1929)", False)

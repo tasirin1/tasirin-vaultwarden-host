@@ -11866,9 +11866,37 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # posisi NILAI (operand terakhir) - di posisi
         # kunci ia nama kunci harfiah dengan data
         # tersedia.
-        if len(mentah) >= 2 and mentah[0] == "kv" \
-                and mentah[1] in ("put", "import"):
-            sisa_cs = mentah[2:]
+        # Audit 3127: cabang ini dulu memeriksa
+        # mentah[0]=="kv" langsung tanpa gelung
+        # skip sama sekali - bendera global consul
+        # (mitchellh/cli topFlags) sebelum subcommand
+        # membuat kv tak terpicu. Gelung melompati
+        # bendera global bernilai (--http-addr,
+        # --token, --datacenter, --ca-file,
+        # --ca-path, --client-cert, --client-key,
+        # --tls-server-name, --namespace,
+        # plus --token-file, --auth, --timeout yang
+        # ikut terprobe flip saat memperbaiki) dan
+        # bendera bool (--tls, --stale); bentuk '='
+        # dilompati sebagai satu token.
+        k_cs = 0
+        while k_cs < len(mentah):
+            t_cs = mentah[k_cs]
+            dasar_cs = t_cs.split("=", 1)[0]
+            if dasar_cs in ("--http-addr", "--token", "--datacenter",
+                            "--ca-file", "--ca-path", "--client-cert",
+                            "--client-key", "--tls-server-name",
+                            "--namespace", "--token-file", "--auth",
+                            "--timeout"):
+                k_cs += 1 if "=" in t_cs else 2
+                continue
+            if dasar_cs in ("--tls", "--stale"):
+                k_cs += 1
+                continue
+            break
+        if len(mentah) - k_cs >= 2 and mentah[k_cs] == "kv" \
+                and mentah[k_cs + 1] in ("put", "import"):
+            sisa_cs = mentah[k_cs + 2:]
             return bool(sisa_cs) and sisa_cs[-1] == "-"
         return False
     if perintah == "vault":

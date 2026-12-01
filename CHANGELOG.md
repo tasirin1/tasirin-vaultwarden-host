@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cabang consul kini punya gelung skip bendera global (Audit 3127)
+
+- Gerbang `verifikasi-patch`: cabang consul memeriksa `mentah[0]=="kv"` langsung tanpa gelung skip apa pun, sehingga 11 bendera global sebelum subcommand (plus `--token-file`, `--auth`, `--timeout` yang ikut terprobe flip saat memperbaiki) membuat `kv` tak terpicu dan perintah penguras stdin lolos. Gelung baru melompati bendera global bernilai (bentuk spasi dan `=`) serta bool `--tls`/`--stale`, meniru pola gh. Penjaga Audit 1945 dipertahankan (`-` di posisi kunci tetap bukan stdin). Skenario `sub3127` mengunci.
+
 ## [Belum rilis] — Skip set skopeo dilengkapi 7 bendera global (Audit 3126)
 
 - Gerbang `verifikasi-patch`: skip set skopeo dilengkapi `--override-arch`, `--override-variant`, `--command-timeout`, `--tmpdir`, `--policy`, `--registries.d`, `--user-agent-prefix` — nilainya dulu terhitung operand sehingga `copy` dan sumber `docker-archive:/dev/stdin` bergeser dan perintah penguras stdin lolos. Ketujuhnya opsi global sah (man skopeo: diletakkan sebelum nama subcommand). Skenario `sub3126` mengunci.
