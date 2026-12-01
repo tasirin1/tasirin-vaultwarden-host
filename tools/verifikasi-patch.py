@@ -11879,10 +11879,18 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # ikut terprobe flip saat memperbaiki) dan
         # bendera bool (--tls, --stale); bentuk '='
         # dilompati sebagai satu token.
+        # Audit 3160: consul (mitchellh/cli, paket
+        # flag Go) menerima bentuk SATU-dash juga
+        # (-http-addr, -token, -tls, ...) - normalisasi
+        # '-' -> '--' sebelum cocok, simetris dengan
+        # penanganan '=' yang sudah ada.
         k_cs = 0
         while k_cs < len(mentah):
             t_cs = mentah[k_cs]
             dasar_cs = t_cs.split("=", 1)[0]
+            if (dasar_cs.startswith("-")
+                    and not dasar_cs.startswith("--")):
+                dasar_cs = "-" + dasar_cs
             if dasar_cs in ("--http-addr", "--token", "--datacenter",
                             "--ca-file", "--ca-path", "--client-cert",
                             "--client-key", "--tls-server-name",

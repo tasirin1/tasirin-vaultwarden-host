@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Consul: bentuk satu-dash kini dilompati seperti dua-dash (Audit 3160)
+
+- Gelung skip consul hanya mengenal bentuk `--` — consul (mitchellh/cli, paket flag Go) menerima satu-dash juga, sehingga `consul -token tok kv put k -`, `-tls`, `-stale`, `-http-addr ...` dan kawan-kawan lolos gerbang padahal menguras stdin (11 MISS). Kini dasar bendera dinormalisasi `-` → `--` sebelum cocok, simetris dengan penanganan `=` yang sudah ada. Kontrol `--tls=true`/`--stale=true` (pelajaran maraton 26) tetap terdeteksi. Skenario baru `sub3160`/`sub3160b` + probe in-process 21/21.
+
 ## [Belum rilis] — Skopeo: --tls-details kini dikenal sebagai opsi global bernilai (Audit 3159)
 
 - Skip set skopeo tak memuat `--tls-details` (bendera global bernilai, man page) — `skopeo --tls-details /tmp/x copy docker-archive:/dev/stdin docker://x` lolos gerbang padahal menguras stdin. Kini ditambah. Skenario baru `sub3159` + probe in-process 6/6. (`--format` tetap di set walau bukan global skopeo — over-inklusi fail-safe, bukan temuan.)

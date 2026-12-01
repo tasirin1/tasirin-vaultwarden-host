@@ -8576,6 +8576,14 @@ def _bagian_akhir(tmp):
                         '> >(consul --http-addr http://127.0.0.1:8500 kv put kunci -; cat >> "$GITHUB_OUTPUT")',
                         "consul --http-addr sebelum sub tetap membaca stdin: gerbang gagal (Audit 3127)", False)
 
+    skenario_substitusi(tmp, 'sub3160',
+                        '> >(consul -token tok kv put kunci -; cat >> "$GITHUB_OUTPUT")',
+                        "consul -token satu-dash sebelum sub tetap membaca stdin: gerbang gagal (Audit 3160)", False)
+
+    skenario_substitusi(tmp, 'sub3160b',
+                        '> >(consul -tls kv put kunci -; cat >> "$GITHUB_OUTPUT")',
+                        "consul -tls bool satu-dash sebelum sub tetap membaca stdin: gerbang gagal (Audit 3160)", False)
+
     skenario_substitusi(tmp, 'sub1056',
                         '> >(vault kv put jalur -; cat >> "$GITHUB_OUTPUT")',
                         "vault kv put '-' membaca nilai dari stdin: gerbang gagal (Audit 1929)", False)
