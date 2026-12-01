@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rapikan indentasi situs catch di PinGate (Audit 3123)
+
+- `PinGate`: pola yang sama dengan Audit 3115/3116 — badan `catch` (`ServerService.catatLog`) dan penutup `}` di `kuatkanHashDini` ditulis tak sesuai sarang (4 spasi + kolom 0); kini dirapikan ke kedalaman yang benar. Perilaku tidak berubah, hanya format.
+
 ## [Belum rilis] — Hapus cabang retry mati nyalakan() + betulkan log TLS (Audit 3122)
 
 - `HttpsCompat`: dua cabang retry di `nyalakan()` (protokol + cipher) tak pernah terjangkau — `protokolUntuk`/`cipherUntuk` menjamin keluaran himpunan bagian daftar dukungan, jadi syarat `cadangan.length < ...` tak pernah benar; keduanya dihapus. Teks log "Gagal set protokol TLS - memakai bawaan soket" dibetulkan menjadi "koneksi digagalkan" — sejak Audit 3047 kegagalan set selalu menggagalkan koneksi (cek `keadaanSoketSesuai` di bawahnya), tak pernah lanjut dengan bawaan soket. Perilaku koneksi tidak berubah (tetap fail-closed).
