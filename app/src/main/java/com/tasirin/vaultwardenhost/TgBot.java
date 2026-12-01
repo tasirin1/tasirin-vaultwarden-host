@@ -2036,70 +2036,45 @@ public final class TgBot {
         // proses mati sebelum tugas jalan tak lagi
         // menghilangkan penghapusan ini selamanya.
         catatHapusTertunda(ctx, idRuang, idPesan, false);
-        if (!cobaJalankanBg(() -> {
-            if (!mulaiHapusTertunda(idRuang, idPesan, false)) {
+        if (!cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, false))) {
+            jalankanHapusTertunda(ctx, idRuang, idPesan, false);
+        }
+    }
+
+    // Audit 3143: kerangka tugas hapus dulu disalin 4x
+    // (lambda pool + fallback sebaris, di dua varian) -
+    // kini satu pekerja bersama; pool penuh tetap jatuh
+    // ke cara lama sebaris lewat pemanggil di atas.
+    private static void jalankanHapusTertunda(Context ctx, long idRuang,
+            int idPesan, boolean asing) {
+        if (!mulaiHapusTertunda(idRuang, idPesan, asing)) {
+            return;
+        }
+        try {
+            if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, asing)) {
                 return;
             }
-            try {
-                if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, false)) { return; }
-                boolean terhapus = hapusPesanPerintah(ctx, idRuang, idPesan);
-                if (terhapus) {
-                    selesaikanHapusTertundaUntuk(ctx,
-                            idRuang, idPesan, false);
+            boolean terhapus = hapusPesanPerintah(ctx, idRuang, idPesan);
+            if (terhapus) {
+                selesaikanHapusTertundaUntuk(ctx, idRuang, idPesan, asing);
+            }
+            if (asing) {
+                if (!terhapus) {
+                    peringatkanPinChatAsing(ctx, idRuang);
                 }
+            } else {
                 peringatkanBilaTakBisaHapus(ctx, terhapus, idRuang);
-            } finally {
-                selesaiHapusTertunda(idRuang, idPesan, false);
             }
-        })) {
-            if (!mulaiHapusTertunda(idRuang, idPesan, false)) {
-                return;
-            }
-            try {
-                if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, false)) { return; }
-                boolean terhapus = hapusPesanPerintah(ctx, idRuang, idPesan);
-                if (terhapus) {
-                    selesaikanHapusTertundaUntuk(ctx,
-                            idRuang, idPesan, false);
-                }
-                peringatkanBilaTakBisaHapus(ctx, terhapus, idRuang);
-            } finally {
-                selesaiHapusTertunda(idRuang, idPesan, false);
-            }
+        } finally {
+            selesaiHapusTertunda(idRuang, idPesan, asing);
         }
     }
 
     private static void hapusPesanAsingAsync(Context ctx, long idRuang, int idPesan) {
         // Audit 2830: catat persisten SEBELUM antre.
         catatHapusTertunda(ctx, idRuang, idPesan, true);
-        if (!cobaJalankanBg(() -> {
-            if (mulaiHapusTertunda(idRuang, idPesan, true)) {
-                try {
-                    if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, true)) { return; }
-                    if (!hapusPesanPerintah(ctx, idRuang, idPesan)) {
-                        peringatkanPinChatAsing(ctx, idRuang);
-                    } else {
-                        selesaikanHapusTertundaUntuk(ctx,
-                                idRuang, idPesan, true);
-                    }
-                } finally {
-                    selesaiHapusTertunda(idRuang, idPesan, true);
-                }
-            }
-        })) {
-            if (mulaiHapusTertunda(idRuang, idPesan, true)) {
-                try {
-                    if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, true)) { return; }
-                    if (!hapusPesanPerintah(ctx, idRuang, idPesan)) {
-                        peringatkanPinChatAsing(ctx, idRuang);
-                    } else {
-                        selesaikanHapusTertundaUntuk(ctx,
-                                idRuang, idPesan, true);
-                    }
-                } finally {
-                    selesaiHapusTertunda(idRuang, idPesan, true);
-                }
-            }
+        if (!cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, true))) {
+            jalankanHapusTertunda(ctx, idRuang, idPesan, true);
         }
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kerangka tugas hapus disatukan ke satu pekerja (Audit 3143)
+
+- `TgBot.hapusPesanAsync` dan `hapusPesanAsingAsync` masing-masing menyalin kerangka yang sama 2x (lambda pool + fallback sebaris) — 4 salinan ~15 baris dengan perbedaan hanya pada bendera `asing` dan notifikasi gagalnya. Kini satu pekerja bersama `jalankanHapusTertunda(ctx, idRuang, idPesan, asing)`; kedua metode jadi pembungkus 3 baris (catat persisten → coba pool → fallback sebaris). Perilaku nol berubah: urutan mulai → cek tercatat → hapus → selesaikan/ingatkan → selesai (finally) dipertahankan persis untuk kedua varian, termasuk tak memanggil `selesaiHapusTertunda` bila `mulaiHapusTertunda` menolak. Tanpa tes JVM (butuh `Context`/Telegram).
+
 ## [Belum rilis] — ringkasGalatTelegram tak lagi terpotong di kutip escape (Audit 3142)
 
 - Pemindai deskripsi `TgBot.ringkasGalatTelegram` berhenti di `"` pertama — deskripsi berisi `\"` (mis. `Bad Request: "chat_id" ...`) terpotong di tengah, menyembunyikan keterangan galat yang sebenarnya. Kini loop melewati escape JSON (`\` + karakter berikut) seperti pemindai JSON semestinya. Tes `TgBotTest.ringkasGalatTelegram_deskripsiBerkutipTakTerpotong` mengunci deskripsi berkutip di tengah dan di ujung (cek byte-level: jumlah backslash tiap baris terverifikasi). Ini sekaligus menutup #3171 (tes yang dimintanya).
