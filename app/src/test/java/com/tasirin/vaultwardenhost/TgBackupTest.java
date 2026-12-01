@@ -2776,6 +2776,30 @@ public class TgBackupTest {
     }
 
     @Test
+    public void batasiSapuSalin_buangTerlamaBilaPenuh() {
+        java.util.Map<String, Long> cadangan =
+                new java.util.HashMap<>(TgBackup.terakhirSapuSalin);
+        try {
+            TgBackup.terakhirSapuSalin.clear();
+            long kini = System.currentTimeMillis();
+            for (int i = 0; i < TgBackup.BATAS_SAPU_SALIN + 10; i++) {
+                TgBackup.terakhirSapuSalin.put("/snap-" + i, kini - i);
+            }
+            TgBackup.batasiSapuSalin();
+            assertEquals(TgBackup.BATAS_SAPU_SALIN,
+                    TgBackup.terakhirSapuSalin.size());
+            assertTrue(TgBackup.terakhirSapuSalin.containsKey("/snap-0"));
+            assertFalse(TgBackup.terakhirSapuSalin.containsKey("/snap-265"));
+            TgBackup.batasiSapuSalin();
+            assertEquals(TgBackup.BATAS_SAPU_SALIN,
+                    TgBackup.terakhirSapuSalin.size());
+        } finally {
+            TgBackup.terakhirSapuSalin.clear();
+            TgBackup.terakhirSapuSalin.putAll(cadangan);
+        }
+    }
+
+    @Test
     public void potretKembalikanTls_bulatkembali() throws Exception {
         java.io.File tls = java.nio.file.Files.createTempDirectory("vwtls").toFile();
         tulisTeks(new java.io.File(tls, "ca.pem"), "CA-LAMA");

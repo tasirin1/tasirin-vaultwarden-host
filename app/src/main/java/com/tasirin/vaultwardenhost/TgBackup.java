@@ -6151,8 +6151,31 @@ public final class TgBackup {
         new File(dataFolder, "db.sqlite3-shm").delete();
     }
 
+    // Audit 3137: peta throttle ini static seumur proses dan
+    // kunci snapshot sekali-pakai (vwsnap-...) tak pernah
+    // dipakai ulang - tanpa batas ia tumbuh tanpa henti
+    // (ratusan kunci/backup dengan banyak lampiran).
+    // Batasi ke 256 entri (~50 KB); saat penuh, entri
+    // terlama dibuang - kunci yang terbuang hanya
+    // membuat sapuan sekali-jam folder itu jalan sekali
+    // lebih awal, bukan salah.
+    static final int BATAS_SAPU_SALIN = 256;
+
     static final java.util.Map<String, Long> terakhirSapuSalin =
             new java.util.concurrent.ConcurrentHashMap<>();
+
+    static void batasiSapuSalin() {
+        if (terakhirSapuSalin.size() <= BATAS_SAPU_SALIN) {
+            return;
+        }
+        java.util.List<java.util.Map.Entry<String, Long>> entri =
+                new java.util.ArrayList<>(terakhirSapuSalin.entrySet());
+        entri.sort((a, b) -> Long.compare(a.getValue(), b.getValue()));
+        int buang = entri.size() - BATAS_SAPU_SALIN;
+        for (int i = 0; i < buang; i++) {
+            terakhirSapuSalin.remove(entri.get(i).getKey());
+        }
+    }
 
     static void copyFile(File src, File dst) throws Exception {
         // Audit 2810: salin kini atomik - tulis ke berkas
@@ -6179,6 +6202,7 @@ public final class TgBackup {
             Long lalu = terakhirSapuSalin.get(kunci);
             if (lalu == null || kini - lalu > 3600_000L) {
                 terakhirSapuSalin.put(kunci, kini);
+                batasiSapuSalin();
                 bersihkanSisaSalin(induk, kini);
             }
         }
