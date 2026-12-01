@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes ganti-paket memakai predikat gerbang yang benar (Audit 3130)
+
+- Tes `BootReceiverTest.gantiPaket_tetapJalanWalauThrottleBootBaruSaja` memakai predikat yang salah: `AlarmReceiver.bolehAlarmJalan` adalah throttle alarm, bukan throttle boot — asersinya (salin-tempel dari `AlarmReceiverTest.spamDalamJedaDitolak`) membuktikan throttle alarm aktif, bukan bahwa ganti-paket lolos throttle boot. Asersi pertama diganti dengan `BootReceiver.throttleBootMenahan(...)` (persis tes saudara `throttleBootMenahan_duplikatBootSamaDitahan`): throttle boot terbukti aktif menahan boot duplikat, namun `perluThrottleBoot(AKSI_GANTI_PAKET)` tetap false sehingga ganti-paket tetap jalan. Perilaku produksi tak berubah.
+
 ## [Belum rilis] — Tes gantiAtomik kini menguji jalur gagal (Audit 3129)
 
 - Tes `UpdaterTest.gantiAtomik_pulihkanLamaBilaGagal` hanya menguji jalur sukses — namanya berbohong soal cakupan. Ditambah kasus gagal `gantiAtomik_pulihkanLamaBilaGagal_tmpTakAda`: `tmp` tak ada → wrapper `gantiAtomik` melempar `IOException`, `out` tetap berisi "lama", dan `.bak` tak tertinggal (rollback `finally` di `gantiAtomikInti`). Perilaku produksi tak berubah.

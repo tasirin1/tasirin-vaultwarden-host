@@ -80,11 +80,8 @@ public class BootReceiverTest {
 
     @Test
     public void gantiPaket_tetapJalanWalauThrottleBootBaruSaja() {
-
-        long terakhirBoot = 60_000;
-        long kini = 61_000;
-        assertFalse(AlarmReceiver.bolehAlarmJalan(
-                kini, terakhirBoot, BootReceiver.THROTTLE_BOOT_MS));
+        assertTrue(BootReceiver.throttleBootMenahan(
+                70_000, 45_000, 1_025_000, 1_000_000, BootReceiver.THROTTLE_BOOT_MS, 0, 0));
         assertFalse(BootReceiver.perluThrottleBoot(BootReceiver.AKSI_GANTI_PAKET));
     }
 }
