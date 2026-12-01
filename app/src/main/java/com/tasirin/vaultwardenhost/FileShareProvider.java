@@ -494,9 +494,13 @@ public class FileShareProvider extends ContentProvider {
                 dataDir = ServerService.dataDirBawaanSegar();
             }
             String kanonData = new File(dataDir).getCanonicalPath();
-            if (kanonData == null || kanonData.trim().isEmpty() || kanonData.equals("/")
-                    || (!kanonData.startsWith("/data/") && !kanonData.startsWith("/storage/")
-                    && !kanonData.startsWith("/sdcard/"))) {
+            // Audit 3154: daftar putih awalan di sini dulu
+            // ketinggalan - /mnt/expand/ ditolak padahal
+            // dataDirAman menerimanya, jadi berbagi dari data
+            // dir di /mnt/ gagal. Kini satu pintu: pakai
+            // ServerService.dataDirAman yang sama dengan
+            // Start, bukan daftar paralel yang bisa basi.
+            if (!ServerService.dataDirAman(kanonData)) {
                 try {
                     android.util.Log.w("FileShare",
                             "[share] data_dir tak valid, pakai internal: " + dataDir);

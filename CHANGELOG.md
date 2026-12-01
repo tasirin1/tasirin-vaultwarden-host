@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — dataBagi pakai dataDirAman yang sama dengan Start (Audit 3154)
+
+- `FileShareProvider.dataBagi` memakai daftar putih awalan sendiri (`/data/`, `/storage/`, `/sdcard/`) — `/mnt/` tak ada, padahal `dataDirAman` menerima `/mnt/expand/<uuid>` (StoragePermTest) sehingga data dir di sana aktif di Start tapi ditolak berbagi (jatuh ke internal). Kini satu pintu: `ServerService.dataDirAman(kanonData)` yang sama dengan Start — daftar paralel yang bisa basi hilang; efek samping yang benar: akar telanjang (`/sdcard`, `/storage/emulated/0`) dan `/data/` milik aplikasi lain yang dulu lolos awalan kini konsisten ditolak seperti di Start. Tanpa tes JVM (`dataBagi` butuh `Context`/`SharedPreferences`; `dataDirAman` sendiri sudah teruji termasuk `/mnt/expand/`).
+
 ## [Belum rilis] — Sebab jeda bangun trust kini selalu segar, bukan null/basi (Audit 3153)
 
 - `HttpsCompat.galatBangunTerakhir` hanya ditulis di catch `socketFactory`, padahal jeda bangun-ulang (`bangunGagalAt`) juga dimulai dari catch `apply` bila `setSSLSocketFactory` sendiri yang gagal — maka pesan "Sebab: ..." pada `JedaBangunTrust` berikutnya bisa `null` (gagal pertama) atau berisi galat lama yang salah. Kini `galatBangunTerakhir` ditulis berpasangan dengan `bangunGagalAt` di kedua catch, dan dibersihkan (`null`) saat bangun sukses — pasangan stempel-sebab selalu konsisten. Tanpa tes JVM (butuh `Context`/`HttpsURLConnection`).
