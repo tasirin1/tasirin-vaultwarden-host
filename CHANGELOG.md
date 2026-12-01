@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skenario sub3104c ikut dibalikkan jadi lolos (Audit 3114)
+
+- Suite `uji-verifikasi`: skenario `sub3104c` (`qsv apply datefmt 'Open Date' -`, Audit 3104) luput dari pembalikan commit #3114 — ia masih berharap gerbang gagal, padahal pemodelan `apply datefmt` sudah dihapus karena subcommand itu tak ada di qsv ≥1.0.0. CI `build-apk 2` di head a4997b49 merah dengan tepat 1 penyimpangan skenario ini. Ekspektasi dibalikkan jadi lolos (premis "hantu" Audit 2195); `sub1290` yang sudah dibalikkan tak disentuh; `qsv datefmt` top-level (Audit 2247) tetap dimodelkan sebagai penguras.
+
 ## [Belum rilis] — Tes ganti-paket memakai predikat gerbang yang benar (Audit 3130)
 
 - Tes `BootReceiverTest.gantiPaket_tetapJalanWalauThrottleBootBaruSaja` memakai predikat yang salah: `AlarmReceiver.bolehAlarmJalan` adalah throttle alarm, bukan throttle boot — asersinya (salin-tempel dari `AlarmReceiverTest.spamDalamJedaDitolak`) membuktikan throttle alarm aktif, bukan bahwa ganti-paket lolos throttle boot. Asersi pertama diganti dengan `BootReceiver.throttleBootMenahan(...)` (persis tes saudara `throttleBootMenahan_duplikatBootSamaDitahan`): throttle boot terbukti aktif menahan boot duplikat, namun `perluThrottleBoot(AKSI_GANTI_PAKET)` tetap false sehingga ganti-paket tetap jalan. Perilaku produksi tak berubah.

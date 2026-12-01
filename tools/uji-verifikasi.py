@@ -8283,7 +8283,7 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub3104c',
                         "> >(qsv apply datefmt 'Open Date' -; cat >> \"$GITHUB_OUTPUT\")",
-                        'qsv apply datefmt dimodelkan: gerbang gagal (Audit 3104)', False)
+                        'qsv apply datefmt hantu: gerbang lolos (Audit 2195)', True)
 
     skenario_substitusi(tmp, 'sub3105',
                         '> >(mlr --oformat json cat; cat >> "$GITHUB_OUTPUT")',
