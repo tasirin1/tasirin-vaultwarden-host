@@ -3334,6 +3334,80 @@ public class TgBackupTest {
     }
 
     @Test
+    public void pulihkanDbLama_salinanHilangBiarkanDbLiveApaAdanya() throws Exception {
+        // Audit 3170: cabang preBackup sempat dicoba
+        // tetapi berkasnya tiada (salinan gagal di tengah
+        // dan dibersihkan copyFile, Audit 578) - DB live
+        // dipertahankan APA ADANYA, termasuk bila
+        // dbAdaSebelum false: ini BUKAN pemasangan segar,
+        // jadi DB tak boleh dihapus seperti cabang
+        // preBackup null. Hanya staging yang disapu.
+        File dir = java.nio.file.Files.createTempDirectory("vwpulih3170").toFile();
+        File db = new File(dir, "db.sqlite3");
+        File wal = new File(dir, "db.sqlite3-wal");
+        File shm = new File(dir, "db.sqlite3-shm");
+        File staging = new File(dir, TgBackup.namaStagingRestore("db.sqlite3"));
+        File hilang = new File(dir, "db-backup-pre.sqlite3");
+        java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
+        java.nio.file.Files.write(db.toPath(), "DB-LAMA".getBytes(utf8));
+        java.nio.file.Files.write(wal.toPath(), "wal".getBytes(utf8));
+        java.nio.file.Files.write(shm.toPath(), "shm".getBytes(utf8));
+        assertTrue(staging.createNewFile());
+        assertFalse(hilang.exists());
+
+        TgBackup.pulihkanDbLama(dir, db, hilang, true);
+        assertEquals("DB-LAMA", new String(java.nio.file.Files.readAllBytes(db.toPath()), utf8));
+        assertTrue(wal.exists());
+        assertTrue(shm.exists());
+        assertFalse(staging.exists());
+
+        assertTrue(staging.createNewFile());
+        TgBackup.pulihkanDbLama(dir, db, hilang, false);
+        assertEquals("DB-LAMA", new String(java.nio.file.Files.readAllBytes(db.toPath()), utf8));
+        assertTrue(wal.exists());
+        assertTrue(shm.exists());
+        assertFalse(staging.exists());
+
+        // Audit 3170: cabang preBackup null +
+        // dbAdaSebelum false sebaliknya MENGHAPUS DB
+        // beserta WAL/SHM-nya (pemasangan segar parsial).
+        TgBackup.pulihkanDbLama(dir, db, null, false);
+        assertFalse(db.exists());
+        assertFalse(wal.exists());
+        assertFalse(shm.exists());
+    }
+
+    @Test
+    public void pulihkanDbLamaAman_gagalPulihTakMenutupiGalatAsal() throws Exception {
+        // Audit 3170: pembungkus exit gagal #3136 -
+        // kegagalan pemulihan menempel sebagai suppressed
+        // pada galat asal, bukan menutupinya; bila asal
+        // null ia diam. Orkestrasi keempat exit gagal
+        // restoreFromZipIsi sendiri tak terkunci di sini:
+        // ia butuh Context (TgBackup.java:4663) sehingga
+        // pengunciannya butuh seam/Robolectric -
+        // keputusan #3067 yang masih menunggu pemilik.
+        File dir = java.nio.file.Files.createTempDirectory("vwpulihaman3170").toFile();
+        File db = new File(dir, "db.sqlite3");
+        File salinan = new File(dir, "db-backup-pre.sqlite3");
+        java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
+        java.nio.file.Files.write(db.toPath(), "DB-BARU".getBytes(utf8));
+        java.nio.file.Files.write(salinan.toPath(), "DB-LAMA".getBytes(utf8));
+        java.io.IOException asal = new java.io.IOException("galat asal");
+        TgBackup.pulihkanDbLamaAman(dir, db, salinan, true, asal);
+        assertEquals(1, asal.getSuppressed().length);
+        assertEquals("DB-BARU", new String(java.nio.file.Files.readAllBytes(db.toPath()), utf8));
+
+        TgBackup.pulihkanDbLamaAman(dir, db, salinan, true, null);
+        assertEquals("DB-BARU", new String(java.nio.file.Files.readAllBytes(db.toPath()), utf8));
+
+        java.io.IOException asalSukses = new java.io.IOException("galat asal");
+        TgBackup.pulihkanDbLamaAman(dir, db, null, true, asalSukses);
+        assertEquals(0, asalSukses.getSuppressed().length);
+        assertTrue(db.exists());
+    }
+
+    @Test
     public void rahasiaAlarm_pakaiSesiProsesBilaTersimpanGagal() {
 
         String sesi = "0123456789abcdef0123456789abcdef";

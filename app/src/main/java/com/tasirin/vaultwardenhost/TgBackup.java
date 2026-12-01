@@ -5520,7 +5520,9 @@ public final class TgBackup {
     // Audit 3136: pulihkan DB lama di exit gagal restore
     // sesudah WAL live dihapus - kegagalan pemulihan
     // tak boleh menutupi galat asal (suppressed).
-    private static void pulihkanDbLamaAman(File dataFolder, File dbFile,
+    // Audit 3170: sengaja paket (bukan privat) agar
+    // perilaku suppressed-nya terkunci tes JVM.
+    static void pulihkanDbLamaAman(File dataFolder, File dbFile,
             File preBackup, boolean dbAdaSebelum, Throwable asal) {
         try {
             pulihkanDbLama(dataFolder, dbFile, preBackup, dbAdaSebelum);
