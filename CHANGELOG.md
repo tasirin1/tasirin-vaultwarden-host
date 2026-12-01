@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gelung skip gh kini melompati --repo/-R (Audit 3124)
+
+- Gerbang `verifikasi-patch`: gelung lompati bendera global gh hanya mengenal `--hostname`, sehingga `--repo`/`-R` sebelum subcommand membuat `sisa_gh[0]` jadi `"--repo"` dan konteks `secret`/`variable`/`api` tak terpicu — perintah penguras stdin lolos. Gelung kini melompati `--repo`/`-R` (bentuk spasi, `=`, dan merekat `-Rowner/repo`) meniru `--hostname`. Skenario `sub3124` mengunci.
+
 ## [Belum rilis] — Rapikan indentasi situs catch di PinGate (Audit 3123)
 
 - `PinGate`: pola yang sama dengan Audit 3115/3116 — badan `catch` (`ServerService.catatLog`) dan penutup `}` di `kuatkanHashDini` ditulis tak sesuai sarang (4 spasi + kolom 0); kini dirapikan ke kedalaman yang benar. Perilaku tidak berubah, hanya format.

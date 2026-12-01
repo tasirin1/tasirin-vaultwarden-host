@@ -18412,12 +18412,22 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
         # Audit 1395: bendera global gh (--hostname bernilai)
         # lazim mendahului subperintah — lompati dulu sebelum
         # memeriksa 'auth login'.
+        # Audit 3124: --repo/-R (bentuk spasi, =,
+        # merekat) juga bendera global bernilai -
+        # tanpanya sisa_gh[0] jadi "--repo" dan
+        # konteks api/pr/issue/release/secret tak
+        # terpicu.
         k_gh = 0
         while k_gh < len(mentah):
-            if mentah[k_gh] == "--hostname":
+            if mentah[k_gh] in ("--hostname", "--repo", "-R"):
                 k_gh += 2
                 continue
-            if mentah[k_gh].startswith("--hostname="):
+            if (mentah[k_gh].startswith("--hostname=")
+                    or mentah[k_gh].startswith("--repo=")):
+                k_gh += 1
+                continue
+            if (mentah[k_gh].startswith("-R")
+                    and len(mentah[k_gh]) > 2):
                 k_gh += 1
                 continue
             break

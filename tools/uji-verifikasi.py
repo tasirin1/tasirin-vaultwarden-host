@@ -8301,6 +8301,10 @@ def _bagian_akhir(tmp):
                         '> >(gh secret set FOO; cat >> "$GITHUB_OUTPUT")',
                         'gh secret set tanpa --body membaca stdin: gerbang gagal (Audit 3108)', False)
 
+    skenario_substitusi(tmp, 'sub3124',
+                        '> >(gh --repo owner/repo secret set FOO; cat >> "$GITHUB_OUTPUT")',
+                        'gh --repo sebelum sub tetap membaca stdin: gerbang gagal (Audit 3124)', False)
+
     skenario_substitusi(tmp, 'sub3109',
                         '> >(npm login --auth-type=legacy; cat >> "$GITHUB_OUTPUT")',
                         'npm login legacy membaca stdin: gerbang gagal (Audit 3109)', False)
