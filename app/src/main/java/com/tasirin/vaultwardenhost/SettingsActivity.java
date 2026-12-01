@@ -2812,6 +2812,12 @@ public class SettingsActivity extends Activity {
                 TgBackup.hapusStagingLampiran(new File(dataDir),
                         lampTerStaging);
                 TgBackup.kembalikanTls(new File(dataDir, "tls"), tlsAsal);
+                // Audit 3136: blok ini memakai return sehingga
+                // catch luar (yang memanggil pulihkanDbLama)
+                // tak jalan - pulihkan di sini langsung,
+                // simetris dengan blok !restored di atas.
+                TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
+                        dbAdaSebelum);
                 toast(getString(R.string.restore_backup_rusak, galatDb));
                 appendUiLog("[app] Restore gagal: " + galatDb + ", DB lama dipertahankan.");
                 TgBackup.tandaiRestoreSelesai(SettingsActivity.this);

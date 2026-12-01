@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Empat exit gagal restore kini memulihkan DB lama (Audit 3136)
+
+- Residu #3086: keempat exit gagal `TgBackup.restoreFromZipIsi` sesudah `hapusWalShm` (catch ekstrak, `!adaDb`, catch `pasangDbRestoreAtomik`, `galatDb`) hanya membersihkan staging + `kembalikanTls` lalu melempar — tak satu pun memanggil `pulihkanDbLama`, padahal WAL live sudah terhapus dan pesan ke pengguna berkata "database lama dipertahankan". Kini keempat exit memanggil helper baru `pulihkanDbLamaAman` (kegagalan pemulihan ditempel sebagai suppressed, tak menutupi galat asal); `dbAdaSebelum` dicatat di awal `restoreFromZipIsi` seperti jalur picker. Jalur picker juga diperbaiki: blok `galatDb` memakai `return` sehingga catch luar yang memanggil `pulihkanDbLama` tak jalan — kini memulihkan langsung di blok itu, simetris dengan blok `!restored`. Orkestrasi restore butuh `Context` sehingga tak teruji JVM — pengunciannya adalah #3170 (butuh keputusan #3067 soal seam/Robolectric); pekerja `pulihkanDbLama`/`pasangDbRestoreAtomik` jalur tolak sudah teruji.
+
 ## [Belum rilis] — Cabang darurat ensureBinary menilai SHA segar, bukan binUtuh basi (Audit 3135)
 
 - `binUtuh` dihitung sekali di awal `ensureBinary`, sebelum unduh — cabang darurat di `catch` yang sama memakai `else if (!binUtuh)` untuk binary yang SUDAH diganti `downloadBinary`: vonis SHA berkas lama untuk berkas baru. Unduh berhasil tapi `writeText(verFile)` gagal (disk penuh) → Start gagal sekali dengan log menyesatkan "SHA-256 binary cache tak cocok", padahal binary baru sudah benar (pin SHA baru sudah dicatat unduhan via `commit()`). Kini cabang darurat menghitung ulang keutuhan dari disk saat itu (`binaryUtuhTersidik` dengan pin yang dibaca segar dari prefs). Helper `binaryUtuh`/`binaryUtuhTersidik` sudah teruji (`UpdaterTest.binaryUtuh_pinMenentukan`, `binaryUtuhTersidik_hashPenuhYangMenentukan`); cabang darurat sendiri di metode privat tak teruji JVM.

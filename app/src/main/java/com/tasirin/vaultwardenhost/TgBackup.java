@@ -4685,6 +4685,11 @@ public final class TgBackup {
             dataFolder.mkdirs();
         }
         File dbFile = new File(dataFolder, "db.sqlite3");
+        // Audit 3136: catat keberadaan DB sebelum restore -
+        // exit gagal sesudah hapusWalShm memulihkan DB
+        // lama lewat pulihkanDbLama, yang butuh tahu
+        // apakah DB memang ada sebelum restore.
+        boolean dbAdaSebelum = dbFile.exists();
 
         long isiZip = pindai.ukuran;
         if (isiZip == -2) {
@@ -4898,6 +4903,8 @@ public final class TgBackup {
                 eEkstrak.addSuppressed(eBersih);
             }
             kembalikanTls(new File(dataFolder, "tls"), tlsAsal);
+            pulihkanDbLamaAman(dataFolder, dbFile, preBackup,
+                    dbAdaSebelum, eEkstrak);
             throw eEkstrak;
         } finally {
             try {
@@ -4913,7 +4920,11 @@ public final class TgBackup {
             hapusStagingTls(dataFolder);
             hapusStagingLampiran(dataFolder, lampTerStaging);
             kembalikanTls(new File(dataFolder, "tls"), tlsAsal);
-            throw new IOException("Backup tidak berisi db.sqlite3.");
+            java.io.IOException tanpaDb =
+                    new java.io.IOException("Backup tidak berisi db.sqlite3.");
+            pulihkanDbLamaAman(dataFolder, dbFile, preBackup,
+                    dbAdaSebelum, tanpaDb);
+            throw tanpaDb;
         }
 
         tandaiRestoreMulai(ctx);
@@ -4930,6 +4941,8 @@ public final class TgBackup {
             // "proses mati di tengah restore" dan memicu peringatan
             // palsu di boot berikutnya.
             tandaiRestoreSelesai(ctx);
+            pulihkanDbLamaAman(dataFolder, dbFile, preBackup,
+                    dbAdaSebelum, ePasang);
             throw ePasang;
         }
         if (galatDb != null) {
@@ -4938,8 +4951,12 @@ public final class TgBackup {
             hapusStagingLampiran(dataFolder, lampTerStaging);
             kembalikanTls(new File(dataFolder, "tls"), tlsAsal);
             tandaiRestoreSelesai(ctx);
-            throw new IOException("Backup rusak (" + galatDb + ")"
+            java.io.IOException dbRusak = new java.io.IOException(
+                    "Backup rusak (" + galatDb + ")"
                     + " - database lama dipertahankan.");
+            pulihkanDbLamaAman(dataFolder, dbFile, preBackup,
+                    dbAdaSebelum, dbRusak);
+            throw dbRusak;
         }
 
         String peringatanTls = "";
@@ -5460,6 +5477,20 @@ public final class TgBackup {
         try (FileOutputStream fos = new FileOutputStream(f, true)) {
             fos.getFD().sync();
         } catch (Exception ignored) {
+        }
+    }
+
+    // Audit 3136: pulihkan DB lama di exit gagal restore
+    // sesudah WAL live dihapus - kegagalan pemulihan
+    // tak boleh menutupi galat asal (suppressed).
+    private static void pulihkanDbLamaAman(File dataFolder, File dbFile,
+            File preBackup, boolean dbAdaSebelum, Throwable asal) {
+        try {
+            pulihkanDbLama(dataFolder, dbFile, preBackup, dbAdaSebelum);
+        } catch (Exception ePulih) {
+            if (asal != null) {
+                asal.addSuppressed(ePulih);
+            }
         }
     }
 
