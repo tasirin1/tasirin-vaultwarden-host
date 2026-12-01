@@ -963,6 +963,41 @@ public class UpdaterTest {
         assertTrue(!Updater.isDnsHijackKeIpLokal(null));
     }
 
+    @Test
+    public void isDnsHijackKeIpLokal_tolakFalsePositivePublik() {
+        // Audit 3152: "/172.2" dan "/100." dulu terlalu
+        // lebar - 172.2.x dan 100.200.x itu publik.
+        // Batas rentang: 172.16-172.31 privat, 172.32
+        // publik; CGNAT 100.64-100.127, sisanya publik.
+        assertTrue(!Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/172.2.3.4 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(!Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/172.200.1.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(!Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/172.32.1.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/172.31.255.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/172.20.1.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(!Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/100.200.1.2 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(!Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/100.63.1.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(!Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/100.128.1.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+        assertTrue(Updater.isDnsHijackKeIpLokal(
+                "failed to connect to github.com/100.127.255.1 (port 443)".toLowerCase(
+                        java.util.Locale.US)));
+    }
+
     private static java.net.HttpURLConnection koneksiPalsu(final String contentRange)
             throws Exception {
         return new java.net.HttpURLConnection(

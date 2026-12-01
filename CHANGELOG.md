@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Deteksi hijack DNS tak lagi salah tuduh IP publik (Audit 3152)
+
+- `Updater.isDnsHijackKeIpLokal` memakai awalan `"/172.2"` (menuduh 172.2.x publik) dan `"/100."` (menuduh semua 100.x, termasuk 100.200.x publik) sebagai "IP lokal" — pesan galat unduh yang menyebut IP publik itu salah didiagnosis sebagai hijack DNS/portal hotspot. Kini rentang diperiksa lewat oktet kedua numerik (`oktetKeduaDalam`): 172.16/12 → 16–31, CGNAT 100.64/10 → 64–127. Tes `UpdaterTest.isDnsHijackKeIpLokal_tolakFalsePositivePublik` mengunci batas kedua rentang (172.2/172.32/172.200 publik, 172.20/172.31 privat; 100.63/100.128/100.200 publik, 100.127 CGNAT). Ini sekaligus menutup #3172 (tes false-positive yang dimintanya).
+
 ## [Belum rilis] — tmpZip kini dihapus di jalur IOException non-zip saat ekstrak (Audit 3151)
 
 - `Updater` tak menghapus `tmpZip` di jalur `IOException` non-zip saat ekstrak (mis. disk penuh) — simetris dengan jalur `ZipException`/sukses yang menghapusnya; 150 MB-nya justru menghalangi percobaan ulang bila penyebabnya kehabisan ruang. Kini dihapus di cabang itu. **Penyimpangan sadar dari saran issue untuk jalur kedua:** cabang `!wvPayloadAda` SENGAJA tetap mempertahankan `tmpZip` — penanda gagal + berkasnya adalah pasangan dedup (Audit 994): `zipSudahGagal` butuh berkasnya ada agar percobaan berikut gagal cepat tanpa unduh ulang 150 MB; menghapus berkasnya akan mengubah tiap percobaan ulang AutoUpdate jadi unduhan penuh yang gagal lagi. Penanda itu didokumentasikan di tempatnya; sapuan versi lain (`sapuTmpUnduhBasi`) yang membersihkannya nanti. Tanpa tes JVM (butuh `Context`/filesystem perangkat).

@@ -881,12 +881,43 @@ public final class Updater {
         }
         return pesanRendah.contains("/192.168.") || pesanRendah.contains("/10.")
                 || pesanRendah.contains("/127.") || pesanRendah.contains("/0.0.0.0")
-                || pesanRendah.contains("/100.") || pesanRendah.contains("fe80")
+                || pesanRendah.contains("fe80")
                 || pesanRendah.contains("fd00") || pesanRendah.contains("::1")
-                || pesanRendah.contains("/172.16.") || pesanRendah.contains("/172.17.")
-                || pesanRendah.contains("/172.18.") || pesanRendah.contains("/172.19.")
-                || pesanRendah.contains("/172.2") || pesanRendah.contains("/172.30.")
-                || pesanRendah.contains("/172.31.");
+                // Audit 3152: "/172.2" dan "/100." dulu terlalu
+                // lebar - 172.2.x dan 100.200.x itu publik.
+                // 172.16/12 = oktet kedua 16-31, CGNAT
+                // 100.64/10 = oktet kedua 64-127.
+                || oktetKeduaDalam(pesanRendah, "/172.", 16, 31)
+                || oktetKeduaDalam(pesanRendah, "/100.", 64, 127);
+    }
+
+    // Audit 3152: rentang /12 dan /10 tak bisa diungkap
+    // awalan substring - periksa oktet kedua numerik.
+    static boolean oktetKeduaDalam(String pesan, String awalan,
+            int rendah, int tinggi) {
+        int cari = 0;
+        while (true) {
+            int i = pesan.indexOf(awalan, cari);
+            if (i < 0) {
+                return false;
+            }
+            int awal = i + awalan.length();
+            int akhir = awal;
+            while (akhir < pesan.length() && pesan.charAt(akhir) >= '0'
+                    && pesan.charAt(akhir) <= '9') {
+                akhir++;
+            }
+            if (akhir > awal) {
+                try {
+                    int oktet = Integer.parseInt(pesan.substring(awal, akhir));
+                    if (oktet >= rendah && oktet <= tinggi) {
+                        return true;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            cari = akhir > awal ? akhir : awal;
+        }
     }
 
     static boolean perluResetResume(int kodeHttp, long lanjutDari) {
