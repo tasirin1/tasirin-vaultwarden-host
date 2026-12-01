@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kata galat di dalam span cocok query kini tetap terdeteksi (Audit 3155)
+
+- `LogActivity.highlightLog` melompat `j += qlen` pada tiap cocok query tanpa memeriksa `awalGalatAt` di dalam span — kata galat yang mulai di dalam span (mis. cari "ER" di baris "ERROR") tak terdeteksi dan pemindai ekor (mulai dari `j` akhir) juga tak menjangkaunya, sehingga baris galat tak diwarnai merah saat dicari. Kini tiap span cocok diperiksa lewat helper statis baru `galatDalamSpan` sebelum lompatan. Tes `LogActivityTest.galatDalamSpan_kataGalatMulaiDiDalamSpanCocok` mengunci skenario pemicu + batas span. Ini sekaligus menutup #3168 sebagian: predikat pindai kini teruji; metode `highlightLog`/`highlightLambat` sendiri tetap tak teruji JVM karena memakai `SpannableStringBuilder`/warna Android (butuh Robolectric — keputusan #3067).
+
 ## [Belum rilis] — dataBagi pakai dataDirAman yang sama dengan Start (Audit 3154)
 
 - `FileShareProvider.dataBagi` memakai daftar putih awalan sendiri (`/data/`, `/storage/`, `/sdcard/`) — `/mnt/` tak ada, padahal `dataDirAman` menerima `/mnt/expand/<uuid>` (StoragePermTest) sehingga data dir di sana aktif di Start tapi ditolak berbagi (jatuh ke internal). Kini satu pintu: `ServerService.dataDirAman(kanonData)` yang sama dengan Start — daftar paralel yang bisa basi hilang; efek samping yang benar: akar telanjang (`/sdcard`, `/storage/emulated/0`) dan `/data/` milik aplikasi lain yang dulu lolos awalan kini konsisten ditolak seperti di Start. Tanpa tes JVM (`dataBagi` butuh `Context`/`SharedPreferences`; `dataDirAman` sendiri sudah teruji termasuk `/mnt/expand/`).

@@ -350,6 +350,15 @@ public class LogActivity extends Activity {
                         sb.setSpan(new BackgroundColorSpan(warnaSorotCari),
                                 j, j + qlen,
                                 SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        // Audit 3155: lompatan j += qlen dulu
+                        // melewati cek awalGalatAt di dalam span
+                        // cocok - kata galat yang mulai di dalam
+                        // span (mis. cari "ER" di baris "ERROR")
+                        // tak terdeteksi dan pemindai ekor mulai
+                        // dari j akhir juga tak menjangkaunya.
+                        if (!galat && galatDalamSpan(text, j, j + qlen, lineEnd)) {
+                            galat = true;
+                        }
                         j += qlen;
                         continue;
                     }
@@ -379,6 +388,19 @@ public class LogActivity extends Activity {
             lineStart = lineEnd + 1;
         }
         return sb != null ? sb : text;
+    }
+
+    // Audit 3155: kata galat yang mulai di dalam span
+    // cocok query - dipakai pemindai cepat highlightLog
+    // agar lompatan span tak menyembunyikannya.
+    // Visibilitas paket agar teruji (pola Audit 2939).
+    static boolean galatDalamSpan(String text, int s, int e, int batas) {
+        for (int k = s; k < e; k++) {
+            if (awalGalatAt(text, k, batas)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Audit 2939: visibilitas paket agar teruji -

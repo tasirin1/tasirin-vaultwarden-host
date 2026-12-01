@@ -392,6 +392,20 @@ public class LogActivityTest {
     }
 
     @Test
+    public void galatDalamSpan_kataGalatMulaiDiDalamSpanCocok() {
+        // Audit 3155: skenario pemicu - cari "ER" di baris
+        // "ERROR": lompatan span dulu melewati cek kata
+        // galat yang mulai di dalam span, baris tak
+        // diwarnai galat walau mengandung ERROR.
+        String baris = "ERROR koneksi putus";
+        assertTrue(LogActivity.galatDalamSpan(baris, 0, 2, baris.length()));
+        assertTrue(LogActivity.galatDalamSpan(baris, 0, 5, baris.length()));
+        assertFalse(LogActivity.galatDalamSpan("server jalan normal", 0, 6, 19));
+        assertFalse(LogActivity.galatDalamSpan("abERROR cd", 0, 2, 9));
+        assertTrue(LogActivity.galatDalamSpan("abERROR cd", 2, 4, 9));
+    }
+
+    @Test
     public void sisaClip_hitungElapsedMurni() {
         assertEquals(5000, LogActivity.sisaClipMs(35000, 30000));
         assertEquals(0, LogActivity.sisaClipMs(30000, 30000));
