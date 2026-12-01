@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skip set skopeo dilengkapi 7 bendera global (Audit 3126)
+
+- Gerbang `verifikasi-patch`: skip set skopeo dilengkapi `--override-arch`, `--override-variant`, `--command-timeout`, `--tmpdir`, `--policy`, `--registries.d`, `--user-agent-prefix` — nilainya dulu terhitung operand sehingga `copy` dan sumber `docker-archive:/dev/stdin` bergeser dan perintah penguras stdin lolos. Ketujuhnya opsi global sah (man skopeo: diletakkan sebelum nama subcommand). Skenario `sub3126` mengunci.
+
 ## [Belum rilis] — Skip set borg dilengkapi 10 ejaan bendera global (Audit 3125)
 
 - Gerbang `verifikasi-patch`: skip set borg dilengkapi `--umask`, `--rsh`, `--debug-profile`, `--remote-ratelimit`, `--upload-ratelimit`, `--upload-buffer`, `--debug-topic`, `--socket`, `--repo`, `-r` — nilainya dulu terhitung operand sehingga `create` bergeser dan perintah penguras stdin lolos. Cakupan versi: `--repo`/`-r` opsi common borg 2.x; `--rsh`/`--remote-ratelimit`/`--upload-ratelimit`/`--upload-buffer`/`--debug-profile` bentuk 1.x/2.0b14 yang dihapus borg 2.0 final; gerbang memodelkan sintaks 1.x. Skenario `sub3125` mengunci.

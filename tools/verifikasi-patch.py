@@ -12134,8 +12134,18 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 3098: --override-os opsi global dan
         # --format opsi sub copy bernilai - keduanya
         # dulu menggeser posisi operand sumber.
+        # Audit 3126: tujuh bendera global bernilai
+        # lain (--override-arch, --override-variant,
+        # --command-timeout, --tmpdir, --policy,
+        # --registries.d, --user-agent-prefix) -
+        # ketujuhnya opsi global sah (man skopeo:
+        # "placed before the subcommand name").
         ops_sk = _operand_sesudah_opsi(
-            toks, awal, {"--override-os", "--format"})
+            toks, awal, {"--override-os", "--format",
+                         "--override-arch", "--override-variant",
+                         "--command-timeout", "--tmpdir",
+                         "--policy", "--registries.d",
+                         "--user-agent-prefix"})
         if "\x00gantung" in ops_sk:
             return False
         return (len(ops_sk) >= 2 and ops_sk[0] == "copy"
