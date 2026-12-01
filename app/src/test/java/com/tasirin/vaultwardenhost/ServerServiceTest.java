@@ -1670,6 +1670,15 @@ public class ServerServiceTest {
         assertEquals("utuh", new String(java.nio.file.Files
                 .readAllBytes(utuh.toPath()), "UTF-8"));
         assertFalse(bakSisa.exists());
+        // Audit 3134: sapuan sukses penuh -> penanda
+        // dihapus; bila ada yang gagal, penanda harus
+        // tetap hidup agar Start berikut mencoba lagi.
+        assertFalse(new java.io.File(
+                new java.io.File(dir, "attachments"),
+                ".bak-terbuka").exists());
+        assertFalse(new java.io.File(
+                new java.io.File(dir, "sends"),
+                ".bak-terbuka").exists());
         // Pekerja pohonnya langsung juga (nama teruji).
         java.nio.file.Files.write(lampBak.toPath(),
                 "isi2".getBytes("UTF-8"));
@@ -1682,6 +1691,11 @@ public class ServerServiceTest {
         assertEquals("isi2", new String(java.nio.file.Files
                 .readAllBytes(new java.io.File(lampDir,
                         "f.bin").toPath()), "UTF-8"));
+        // Audit 3134: sapuan langsung yang sukses juga
+        // menghapus penandanya.
+        assertFalse(new java.io.File(
+                new java.io.File(dir, "attachments"),
+                ".bak-terbuka").exists());
     }
 
     @Test

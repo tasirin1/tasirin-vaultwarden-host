@@ -969,41 +969,54 @@ public class ServerService extends Service {
         } catch (Exception e) {
             return;
         }
-        pulihkanBakPohon(akar, basis, new java.util.HashSet<String>());
-        try {
-            penanda.delete();
-        } catch (Exception ignored) {
+        // Audit 3134: penanda hanya dihapus bila sapuan
+        // sukses penuh - bila ada .bak yang gagal
+        // dipulihkan, penanda dibiarkan agar Start berikut
+        // mencoba lagi; .bak yatim permanen tertutup.
+        boolean sukses = pulihkanBakPohon(akar, basis,
+                new java.util.HashSet<String>());
+        if (sukses) {
+            try {
+                penanda.delete();
+            } catch (Exception ignored) {
+            }
+        } else {
+            catatLog("[app] Sapuan .bak belum tuntas - penanda"
+                    + " dibiarkan agar Start berikut mencoba lagi.");
         }
     }
 
-    static void pulihkanBakPohon(File dir, String basis,
+    static boolean pulihkanBakPohon(File dir, String basis,
                                  java.util.Set<String> sudah) {
         if (dir == null || basis == null || sudah == null) {
-            return;
+            return true;
         }
         String kanon;
         try {
             kanon = dir.getCanonicalPath();
         } catch (Exception e) {
-            return;
+            return true;
         }
         if (!kanon.equals(basis)
                 && !kanon.startsWith(basis + File.separator)) {
-            return;
+            return true;
         }
         if (!sudah.add(kanon)) {
-            return;
+            return true;
         }
-        pulihkanBakDiFolder(dir, namaAsal -> true);
+        boolean sukses = pulihkanBakDiFolder(dir, namaAsal -> true) == 0;
         File[] isi = dir.listFiles();
         if (isi == null) {
-            return;
+            return false;
         }
         for (File a : isi) {
             if (a.isDirectory()) {
-                pulihkanBakPohon(a, basis, sudah);
+                if (!pulihkanBakPohon(a, basis, sudah)) {
+                    sukses = false;
+                }
             }
         }
+        return sukses;
     }
 
     static boolean bakNamaSah(String namaAsal, String[] namaSah) {
@@ -1026,16 +1039,17 @@ public class ServerService extends Service {
         pulihkanBakDiFolder(folder, namaAsal -> bakNamaSah(namaAsal, namaSah));
     }
 
-    private static void pulihkanBakDiFolder(File folder, PenilaiNamaBak penilai) {
+    private static int pulihkanBakDiFolder(File folder, PenilaiNamaBak penilai) {
         File[] isi;
         try {
             isi = folder.listFiles();
         } catch (Exception e) {
-            return;
+            return 1;
         }
         if (isi == null) {
-            return;
+            return 1;
         }
+        int gagal = 0;
         for (File bak : isi) {
             try {
                 String nama = bak.getName();
@@ -1050,14 +1064,27 @@ public class ServerService extends Service {
                 if (asal.exists()) {
                     if (bak.delete()) {
                         catatLog("[app] Berkas .bak sisa swap dihapus: " + nama);
+                    } else {
+                        // Audit 3134: hapus gagal dicatat dan
+                        // dihitung - penanda sapuan dibiarkan.
+                        catatLog("[app] Berkas .bak gagal dihapus: " + nama);
+                        gagal++;
                     }
                 } else if (bak.renameTo(asal)) {
                     catatLog("[app] Berkas .bak dipulihkan (swap terpotong): "
                             + asal.getName());
+                } else {
+                    // Audit 3134: rename gagal dicatat dan
+                    // dihitung - dulu tak ada cabang else di sini.
+                    catatLog("[app] Berkas .bak gagal dipulihkan: " + nama);
+                    gagal++;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                catatLog("[app] Berkas .bak gagal diproses: " + bak.getName());
+                gagal++;
             }
         }
+        return gagal;
     }
 
     private static boolean alive(Process p) {

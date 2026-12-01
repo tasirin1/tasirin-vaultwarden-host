@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penanda .bak-terbuka hanya dihapus bila sapuan sukses penuh (Audit 3134)
+
+- `ServerService.pulihkanBakPohon` menghapus penanda `.bak-terbuka` tanpa syarat sesudah sapuan, sementara `pulihkanBakDiFolder` menelan kegagalan per berkas (`catch` kosong, `renameTo` false tanpa cabang `else`) — `.bak` yang gagal dipulihkan jadi yatim permanen karena Start berikut melewati sapuan. Kini sapuan mengembalikan status: `pulihkanBakDiFolder` menghitung kegagalan (rename gagal, hapus gagal, pengecualian) dan mencatat tiap kegagalan di log; penanda hanya dihapus bila sapuan sukses penuh, bila tidak penanda dibiarkan agar Start berikut mencoba lagi. Tes `pulihkanBakTersisa_rsaDanLampiranIkutPulih` kini mengunci penanda terhapus pada sapuan sukses. Jalur gagal rename sendiri tak punya tes deterministik JVM (rename se-direktori hampir tak pernah gagal) — dicatat jujur di sini.
+
 ## [Belum rilis] — Riwayat restart per jam ditulis commit(), bukan apply() (Audit 3133)
 
 - `ServerService.simpanRiwayatRestartJam` menulis pagar 10x/jam (Audit 2872) dengan `.apply()` — entri bisa hilang bila proses mati (OOM/force-stop) dalam milidetik sesudah `recordRestart`, melemahkan pagar lintas kematian proses. Kini memakai `commit()` (dengan `@SuppressLint("ApplySharedPref")`), simetris dengan preseden `catatPanicRuntime`/`bersihPanicRuntime` (Audit 3039) di berkas yang sama. Dipanggil dari jalur worker (`recordRestart`), bukan UI thread.
