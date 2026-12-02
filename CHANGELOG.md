@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — CI ulang: Assemble APK gagal 429 Maven Central (Audit 3259)
+
+- Assemble APK head `49751c36` gagal dalam 21 detik, sebelum tes mana pun jalan (`:app:generateDebugUnitTestLintModel`): Maven Central mengembalikan 429 (Too Many Requests) saat mengunduh `org.json:json:20260814` — dependensi tes baru Audit 3259. Versi itu terverifikasi ada di Central (rilis resmi 14 Agu 2026, tautan jar di README JSON-java) — jadi ini throttling sesaat pada IP runner, bukan versi salah atau kegagalan kode. API re-run job ditolak token (403, tanpa `actions:write`), jadi CI dipicu ulang lewat commit ini; tak ada perubahan kode. Bila 429 berulang, tindak lanjutnya adalah menghilangkan dependensi itu dari tes (pola String yang sudah ada di repo).
+
 ## [Belum rilis] — Tindak lanjut #3256: vektor token Slack memicu gitleaks (Audit 3256)
 
 - CI merah head `3203528e`: gitleaks (rule slack-legacy-workspace-token) menemukan literal token Slack hasil belah di `tools/uji-cek-cepat.py:86` (commit `2979012b`). Belahan itu hanya mengalahkan cek-cepat lokal: aturan gitleaks hanya butuh delapan aksara alfanumerik sesudah awalan, jadi potongan 9 digit tetap cocok. Ketiga vektor kini dibangun lewat `"-".join([...])` dari potongan telanjang — tak ada lagi awalan token yang berdampingan dengan digit di sumber — dan token hasil join terverifikasi identik dengan sebelumnya. Subjek 5 commit tindak lanjut lama (`Tindak lanjut #N:`, ditolak gerbang Audit 2922 di job yang sama) sengaja dibiarkan: gerbang hanya memeriksa subjek dalam rentang push, dan push ini hanya memuat commit ini (subjek `fix(uji-cepat):` lolos). Verifikasi: cek-cepat lokal 0; driver Slack 3 token tertangkap + 2 kontrol lolos; gerbang lokal LOLOS + range gate `3203528e..tip`; uji regex gitleaks (legacy + user) 0 cocok pada berkas baru.
