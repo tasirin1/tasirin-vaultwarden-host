@@ -2047,6 +2047,12 @@ public class ServerService extends Service {
             boolean kunci = false;
 
             boolean tunda = false;
+            // Audit 3178: jatah tunda habis (kunci data / jam)
+            // bukan kegagalan start - akhirnya finally tak
+            // boleh masuk mesin crash-restart (recordRestart
+            // + scheduleRestart) yang menggerus pagar 10x/jam
+            // dan mengulang siklus 5 menit padahal nol crash.
+            boolean tundaHabis = false;
             idEpisodaProses = -1;
             try {
                 kunci = KUNCI_DATA.tryLock();
@@ -2064,6 +2070,10 @@ public class ServerService extends Service {
                         posUtama(startTunda, 5000);
                     } else {
                         startTertundaData.set(0);
+                        // Audit 3178: jatah habis - pengguna
+                        // diminta tekan Start lagi, bukan mesin
+                        // crash-restart yang menjadwalkan ulang.
+                        tundaHabis = true;
                         setStatus("Restore/reset masih berjalan - tekan Start setelah selesai.");
                         appendLog("[app] Start tertunda dihentikan setelah "
                                 + BATAS_START_TERTUNDA_DATA + " percobaan;"
@@ -2086,6 +2096,10 @@ public class ServerService extends Service {
                         setStatus("Jam STB belum benar - Start dicoba lagi otomatis.");
                     } else {
                         startTertundaJam.set(0);
+                        // Audit 3178: bentuk yang sama seperti
+                        // cabang data - jatah habis bukan
+                        // kegagalan start.
+                        tundaHabis = true;
                         // Audit 2972: kehabisan jatah dulu
                         // sunyi total - kini berjejak seperti
                         // cabang data di atasnya.
@@ -2104,7 +2118,7 @@ public class ServerService extends Service {
                     startTertundaJam.set(0);
                 }
 
-                if (startGagalPermanen(running,
+                if (!tundaHabis && startGagalPermanen(running,
                         process != null && alive(process), tunda,
                         idAwal == startIdTerakhir, idEpisodaProses >= 0)) {
                     // Audit 2971: kegagalan start dulu langsung

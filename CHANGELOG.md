@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Start tertunda habis tak lagi masuk mesin crash-restart (Audit 3178)
+
+- Bila kunci data gagal dipegang 60 kali (atau jam STB tak kunjung benar sesudah jatahnya), cabang kehabisan-jatah mencatat "tekan Start lagi" dan `return` dengan `tunda = false` — blok `finally` lalu menilai `startGagalPermanen` = true persis seperti start yang crash: tiap siklus 5 menit memakan 1 dari 10 slot pagar restart per jam dan menjadwalkan start otomatis yang mengulang siklus itu, sampai pagar trip sesudah ±50 menit restore dan episode diakhiri "Restart berulang (10x dalam 1 jam)" padahal nol crash terjadi. Kini kedua cabang menandai `tundaHabis = true` dan `finally` melewati mesin crash-restart (`recordRestart` + `scheduleRestart` + kabar Telegram "Start server gagal") bila penanda itu menyala — pengguna menekan Start manual sesudah restore/jam selesai, sesuai pesan yang ditampilkan. Predikat `startGagalPermanen` sendiri tak berubah (tesnya tetap hijau).
+
 ## [Belum rilis] — pulihkanBakPohon lapor gagal bila sub-pohon tak disapu (Audit 3177)
 
 - Residu #3134: jalan keluar awal `pulihkanBakPohon` (kanon gagal, kanon di luar basis) mengembalikan `true` (= sapuan sukses) padahal sub-pohon itu tak pernah disapu — pemanggil lalu menghapus penanda `.bak-terbuka` dan pohon itu takkan pernah disapu lagi, `.bak` yatim permanen. Kini keduanya mengembalikan `false` sehingga penanda dibiarkan agar Start berikut mencoba lagi (log "Sapuan .bak belum tuntas" yang sudah ada). Jalan keluar "sudah dikunjungi" tetap `true` (sub-pohon itu sudah disapu di putaran yang sama) dan jalan keluar null tetap `true` (tak terjangkau pemanggil).
