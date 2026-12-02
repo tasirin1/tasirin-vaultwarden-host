@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: --arg-from-file NAME - bentuk = bocor jadi fileish (Tindak lanjut #3237 R2)
+
+- Cabang `bernilai2` di `_nix_klasik_stdin` bentuk `=` kini menelan nilai KEDUA juga (dulu hanya tokennya sendiri, sehingga `-` sesudah `--arg-from-file=x`/`--arg=x` bocor jadi operand fileish — FP): `--arg-from-file=x -`, `--arg=x -` kini lolos di `nix-build`/`nix-instantiate`/`nix-shell`/`nix-env`, dan fileish sesudah nilai (`--arg-from-file=x foo.nix -`) tetap menguras. **Terbukti dari sumber (bukan dugaan):** `--arg-from-file NAME -` memang BUKAN stdin — `getAutoArgs` (`src/libcmd/common-eval-args.cc`, Nix hulu, Lix fork yang sama) menyelesaikan `AutoArgFile` lewat `readFile(path)` — `open()` nama berkas literal — sementara stdin hanya lewat `AutoArgStdin` (`readFile(STDIN_FILENO)`); `readFile(Path)` (libutil) tak mengenal konvensi `-`. 10 skenario pengunci di `tools/uji-verifikasi.py` (`sub3237zg`–`sub3237zp`, lolos repro jalur workflow); probe in-process 9 perintah: 9 benar.
+
 ## [Belum rilis] — Gerbang: nix-shell --command/--run tak dinilai (Tindak lanjut #3237 R1)
 
 - Parameter baru `nilai_perintah` di `_nix_klasik_stdin` (dipakai cabang `nix-shell` untuk `--command`/`--run`): nilai perintah itu DINILAI rekursif seperti string `-c` shell (`pecah_segmen_shell` + `_menguras_stdin` per segmen) — `nix-shell --command cat`, `--run cat`, `--command=cat`, `--command "cat | head"`, `--command "echo hi; cat"`, dan `-p hello --command cat` kini divonis menguras (dulu False); `--command "echo hi"` tetap tak menguras dan `--command` menggantung tetap lolos (galat tanpa jalan). 8 skenario pengunci di `tools/uji-verifikasi.py` (`sub3237y`–`sub3237zf`, lolos repro jalur workflow); probe in-process 7 perintah: 7 benar.

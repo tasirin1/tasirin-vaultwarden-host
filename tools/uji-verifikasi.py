@@ -10032,6 +10032,46 @@ def _bagian_akhir(tmp):
                         '> >(nix-shell --command; cat >> "$GITHUB_OUTPUT")',
                         'nix-shell --command menggantung: galat tanpa jalan: gerbang lolos (Audit 3237 R1)', True)
 
+    skenario_substitusi(tmp, 'sub3237zg',
+                        '> >(nix-build --arg-from-file x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg-from-file x -: - adalah nama berkas literal (bukan stdin): gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zh',
+                        '> >(nix-build --arg-from-file=x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg-from-file=x -: bentuk = menelan nilai kedua juga: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zi',
+                        '> >(nix-instantiate --arg-from-file x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-instantiate --arg-from-file x -: - adalah nama berkas literal: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zj',
+                        '> >(nix-instantiate --arg-from-file=x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-instantiate --arg-from-file=x -: bentuk = menelan nilai kedua juga: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zk',
+                        '> >(nix-shell --arg-from-file x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --arg-from-file x -: - adalah nama berkas literal: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zl',
+                        '> >(nix-shell --arg-from-file=x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --arg-from-file=x -: bentuk = menelan nilai kedua juga: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zm',
+                        '> >(nix-env --arg-from-file x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env --arg-from-file x -: - adalah nama berkas literal: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zn',
+                        '> >(nix-env --arg-from-file=x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env --arg-from-file=x -: bentuk = menelan nilai kedua juga: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zo',
+                        '> >(nix-build --arg=x -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg=x -: mekanisme sama untuk --arg bentuk =: gerbang lolos (Audit 3237 R2)', True)
+
+    skenario_substitusi(tmp, 'sub3237zp',
+                        '> >(nix-build --arg-from-file=x foo.nix -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg-from-file=x foo.nix -: fileish sesudah nilai tetap menguras: gerbang gagal (Audit 3237 R2)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

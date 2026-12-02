@@ -13260,8 +13260,28 @@ def _nix_klasik_stdin(mentah, bernilai, bernilai2,
                     i_nx += 2
                 continue
             if dasar_nx in bernilai2:
+                # Audit 3237 R2: opsi 2-nilai (--arg/
+                # --argstr/--arg-from-file/--option) -
+                # bentuk '=' hanya memberi nilai PERTAMA;
+                # token berikut adalah nilai KEDUA dan
+                # wajib ditelan juga. Dulu bentuk '='
+                # hanya melompati tokennya sendiri
+                # sehingga '-' sesudahnya bocor jadi
+                # operand fileish (FP). --arg-from-file
+                # NAME - SENDIRI tetap bukan stdin:
+                # getAutoArgs (src/libcmd/common-eval-
+                # args.cc, Nix hulu - Lix fork yang
+                # sama) menyelesaikan AutoArgFile lewat
+                # readFile(path) - open() nama berkas
+                # literal - sementara stdin hanya lewat
+                # AutoArgStdin yang memakai
+                # readFile(STDIN_FILENO); readFile(Path)
+                # (libutil) tak mengenal konvensi '-'.
                 if "=" in t_nx:
-                    i_nx += 1
+                    if i_nx + 1 >= n_nx:
+                        i_nx += 1
+                    else:
+                        i_nx += 2
                 else:
                     if i_nx + 2 >= n_nx:
                         return False
