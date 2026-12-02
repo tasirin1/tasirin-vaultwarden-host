@@ -8760,6 +8760,30 @@ def _bagian_akhir(tmp):
                         '> >(buildah build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
                         'buildah build --stdin meneruskan stdin: gerbang gagal (Audit 1937)', False)
 
+    skenario_substitusi(tmp, 'sub3201',
+                        '> >(buildah --hooks-dir /etc/x build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
+                        'buildah --hooks-dir sebelum sub tetap meneruskan stdin: gerbang gagal (Audit 3201)', False)
+
+    skenario_substitusi(tmp, 'sub3201b',
+                        '> >(buildah --cpu-profile /tmp/cpu.out build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
+                        'buildah --cpu-profile sebelum sub tetap meneruskan stdin: gerbang gagal (Audit 3201)', False)
+
+    skenario_substitusi(tmp, 'sub3201c',
+                        '> >(buildah --userns-gid-map-group 0:1:1 build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
+                        'buildah --userns-gid-map-group sebelum sub tetap meneruskan stdin: gerbang gagal (Audit 3201)', False)
+
+    skenario_substitusi(tmp, 'sub3201d',
+                        '> >(buildah --cpu-profile --stdin build ctx; cat >> "$GITHUB_OUTPUT")',
+                        '--stdin sebagai nilai --cpu-profile buildah: gerbang lolos (Audit 3201)', True)
+
+    skenario_substitusi(tmp, 'sub3201e',
+                        '> >(buildah --memory-profile /tmp/m.out build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
+                        'buildah --memory-profile sebelum sub tetap meneruskan stdin: gerbang gagal (Audit 3201)', False)
+
+    skenario_substitusi(tmp, 'sub3201f',
+                        '> >(buildah --cpu-profile /tmp/cpu.out build ctx; cat >> "$GITHUB_OUTPUT")',
+                        'buildah --cpu-profile tanpa --stdin: gerbang lolos (Audit 3201)', True)
+
     skenario_substitusi(tmp, 'sub1065',
                         '> >(skopeo copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
                         'skopeo copy dari /dev/stdin membaca aliran: gerbang gagal (Audit 1938)', False)

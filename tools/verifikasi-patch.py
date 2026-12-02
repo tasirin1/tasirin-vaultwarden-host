@@ -12301,6 +12301,20 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # operand penentu sub.
         # Audit 2076: lima opsi global bernilai
         # lagi (buildah(1)) ikut dilengkapi.
+        # Audit 3201: --cpu-profile opsi global
+        # bernilai (main.go, tersembunyi) plus
+        # keluarga global tersembunyi lain yang
+        # luput (--memory-profile,
+        # --default-mounts-file,
+        # --experimental-timeout); --hooks-dir /
+        # --userns-gid-map-group /
+        # --userns-uid-map-user di upstream adalah
+        # opsi sub build (buildah-build.1.md),
+        # bukan persistent global - tapi dimodelkan
+        # sebagai bernilai pra-subcommand secara
+        # defensif mengikuti pemicu issue (arah
+        # gagal-tertutup; perintah yang tak valid
+        # lebih aman digagalkan).
         ops_ba = _operand_sesudah_opsi(
             toks, awal, {"--root", "--runroot",
                          "--storage-driver",
@@ -12311,7 +12325,13 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
                          "--imagestore", "--log-level",
                          "--registries-conf-dir",
                          "--short-name-alias-conf",
-                         "--storage-opt"})
+                         "--storage-opt",
+                         "--cpu-profile", "--memory-profile",
+                         "--default-mounts-file",
+                         "--experimental-timeout",
+                         "--hooks-dir",
+                         "--userns-gid-map-group",
+                         "--userns-uid-map-user"})
         global_ba = {"--root", "--runroot",
                      "--storage-driver",
                      "--registries-conf",
@@ -12321,7 +12341,13 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
                      "--cgroup-manager",
                      "--imagestore", "--log-level",
                      "--short-name-alias-conf",
-                     "--storage-opt"}
+                     "--storage-opt",
+                     "--cpu-profile", "--memory-profile",
+                     "--default-mounts-file",
+                     "--experimental-timeout",
+                     "--hooks-dir",
+                     "--userns-gid-map-group",
+                     "--userns-uid-map-user"}
         if "\x00gantung" in ops_ba:
             return False
         # Audit 2010: '-f -' pada bud/build berarti
