@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.json.JSONObject;
 import org.junit.Test;
 
 public class TgBotTest {
@@ -559,6 +560,40 @@ public class TgBotTest {
         assertFalse(TgBot.pesanPerluHapus("halo", "", "laporan.pdf"));
         assertFalse(TgBot.pesanPerluHapus("halo", "biasa saja", "modul.pdf"));
         assertFalse(TgBot.pesanPerluHapus("", "", ""));
+        // Audit 3259: nama berkas media berisi PIN juga memicu hapus -
+        // predikatnya sama seperti dokumen (bukan ekstensinya).
+        assertTrue(TgBot.pesanPerluHapus("", "", "123456.mp4"));
+        assertTrue(TgBot.pesanPerluHapus("", "", "123456.mp3"));
+        assertTrue(TgBot.pesanPerluHapus("", "", "123456.gif"));
+        assertFalse(TgBot.pesanPerluHapus("", "", "tamasya.gif"));
+    }
+
+    @Test
+    public void namaBerkasDokumen_bacaVideoAudioAnimation() throws Exception {
+        // Audit 3259: perbaikan C2 (Audit 3185) - video/audio/
+        // animation juga punya file_name - tak pernah dikunci tes
+        // karena JSONObject tak bisa dibangun di unit test sebelum
+        // dependensi tes org.json ditambahkan (android.jar stub
+        // melempar Stub!). Kini dibaca lewat JSONObject sungguhan.
+        assertEquals("123456.mp4", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"video\":{\"file_name\":\"123456.mp4\"}}")));
+        assertEquals("123456.mp3", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"audio\":{\"file_name\":\"123456.mp3\"}}")));
+        assertEquals("123456.gif", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"animation\":{\"file_name\":\"123456.gif\"}}")));
+        assertEquals("123456.pdf", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"document\":{\"file_name\":\"123456.pdf\"}}")));
+        // Audit 3259: document didahulukan bila ada; kosong jatuh ke video.
+        assertEquals("dok.pdf", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"document\":{\"file_name\":\"dok.pdf\"},"
+                        + "\"video\":{\"file_name\":\"123456.mp4\"}}")));
+        assertEquals("123456.mp4", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"document\":{\"file_name\":\"\"},"
+                        + "\"video\":{\"file_name\":\"123456.mp4\"}}")));
+        assertEquals("", TgBot.namaBerkasDokumen(
+                new JSONObject("{\"document\":{}}")));
+        assertEquals("", TgBot.namaBerkasDokumen(new JSONObject("{}")));
+        assertEquals("", TgBot.namaBerkasDokumen(null));
     }
 
     @Test
