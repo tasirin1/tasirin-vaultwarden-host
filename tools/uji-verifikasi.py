@@ -7937,6 +7937,26 @@ def _bagian_akhir(tmp):
                         '> >(mlr --tz UTC cat; cat >> "$GITHUB_OUTPUT")',
                         'nilai --tz mlr ditelan: gerbang gagal (Audit 1849)', False)
 
+    skenario_substitusi(tmp, 'sub3229',
+                        '> >(mlr --prepipe cat cat; cat >> "$GITHUB_OUTPUT")',
+                        "nilai --prepipe mlr ditelan: gerbang gagal (Audit 3229)", False)
+
+    skenario_substitusi(tmp, 'sub3229b',
+                        '> >(mlr --prepipe gunzip cat; cat >> "$GITHUB_OUTPUT")',
+                        "nilai --prepipe mlr gunzip ditelan: gerbang gagal (Audit 3229)", False)
+
+    skenario_substitusi(tmp, 'sub3229c',
+                        '> >(mlr --prepipe cat cut -f a; cat >> "$GITHUB_OUTPUT")',
+                        "nilai --prepipe mlr, kata kerja cut: gerbang gagal (Audit 3229)", False)
+
+    skenario_substitusi(tmp, 'sub3229d',
+                        '> >(mlr --prepipe cat data.csv; cat >> "$GITHUB_OUTPUT")',
+                        'mlr --prepipe cat membaca berkas: gerbang lolos (Audit 3229)', True)
+
+    skenario_substitusi(tmp, 'sub3229e',
+                        '> >(mlr --prepipe cat; cat >> "$GITHUB_OUTPUT")',
+                        'mlr --prepipe cat tanpa berkas: gerbang gagal (Audit 3229)', False)
+
     skenario_substitusi(tmp, 'sub967',
                         '> >(mlr --load skrip.mlr put \'$x=1\'; cat >> "$GITHUB_OUTPUT")',
                         '--load mlr berkas skrip DSL dan operand put ekspresi - tanpa berkas masukan membaca stdin: gerbang gagal (Audit 1849)', False)

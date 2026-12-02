@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: mlr — --prepipe bernilai hilang (Audit 3229)
+
+- `--prepipe` (perintah prapemroses masukan) masuk himpunan opsi global bernilai cabang `mlr` — nilainya kini ditelan, bukan terhitung kata kerja: `mlr --prepipe cat cat` kini divonis menguras (dulu False; "cat" kedua yang dulu terhitung berkas kini benar jadi kata kerja). Bentuk `--prepipe=...` sudah benar lewat lewati-token-berdash. 5 skenario pengunci di `tools/uji-verifikasi.py` (`sub3229`–`sub3229e`, lolos repro jalur workflow); probe in-process 12 perintah: 12 benar.
+
 ## [Belum rilis] — Gerbang: xsv/qsv cat — campuran berkas dan `-` divonis tak menguras (Audit 3228)
 
 - Blok `cat` xsv (`rows`/`columns`) dan qsv (`rows`/`rowskey`/`columns`) kini memakai `"-" in ops` bukan `all(o == "-" ...)` — masukan cat VARIADIK (`arg_input: Vec<String>` + `many_configs`, `cat.rs` xsv): satu `-` di antara berkas sudah berarti stdin dibaca, jadi `xsv cat rows file.csv -` (dan `qsv cat rows file.csv -`) kini divonis menguras (dulu False). Blok `count` xsv sengaja tak disentuh — masukan tunggal `[<input>]`, `all()` di sana benar (dua operand = galat docopt). **Penyimpangan:** pemicu pertama issue, `xsv cat file.csv -` (tanpa `rows`/`columns`), SENGAJA tetap False — tak cocok pola USAGE docopt (`xsv cat rows|columns [<input>...]`, `cat.rs` L37–39), perintah itu galat dan tak menyentuh stdin. 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3228`–`sub3228f`, lolos repro jalur workflow); probe in-process 17 perintah: 17 benar.

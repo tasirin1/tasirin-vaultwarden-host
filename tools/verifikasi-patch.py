@@ -18898,6 +18898,11 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                     # bernilai (dok. Miller) - dulu
                     # hilang sehingga nilainya terhitung
                     # kata kerja dan 'cat' jadi berkas.
+                    # Audit 3229: --prepipe bernilai
+                    # (perintah prapemroses masukan) -
+                    # nilainya (mis. 'cat') dulu
+                    # terhitung kata kerja sehingga
+                    # kata kerja sesudahnya jadi berkas.
                     i_m += 2 if t_m in (
                         "--ofmt", "--ofmte", "--ofmtf",
                         "--ofmtg", "--seed", "--tz", "--load",
@@ -18907,7 +18912,7 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
                         "--ofs", "--ps", "--ips", "--ops",
                         "--ifs-regex", "--ips-regex",
                         "--oformat", "--iformat", "-o",
-                        "--io", "-i") else 1
+                        "--io", "-i", "--prepipe") else 1
                     continue
                 if "." in t_m or "/" in t_m:
                     return False
