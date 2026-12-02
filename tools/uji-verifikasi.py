@@ -10298,11 +10298,11 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub3242h',
                         '> >(gpg --batch -ze -r tidakada123; cat >> "$GITHUB_OUTPUT")',
-                        'gpg -ze -r tidakada123: -z menelan e, tanpa modus: gerbang lolos (Audit 3242)', True)
+                        'gpg -ze -r tidakada123: -z menelan e, tanpa modus = mode tebak membaca stdin: gerbang gagal (Audit 3286; dulu lolos per Audit 3242)', False)
 
     skenario_substitusi(tmp, 'sub3242i',
                         '> >(gpg --batch -re -r tidakada123; cat >> "$GITHUB_OUTPUT")',
-                        'gpg -re -r tidakada123: -r menelan e, tanpa modus: gerbang lolos (Audit 3242)', True)
+                        'gpg -re -r tidakada123: -r menelan e, tanpa modus = mode tebak membaca stdin: gerbang gagal (Audit 3286; dulu lolos per Audit 3242)', False)
 
     skenario_substitusi(tmp, 'sub3242j',
                         '> >(gpg --batch -se file.txt; cat >> "$GITHUB_OUTPUT")',
