@@ -11612,6 +11612,75 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
     if perintah == "patch":
         # Audit 1071: patch membaca patch dari stdin; operand
         # kedua (berkas patch) yang menekannya.
+        # Audit 3289: nilai -p/--strip/-F/--fuzz (bilangan
+        # bulat >= 0, tolak overflow) divalidasi SEBELUM
+        # pemindai -i - biner GNU patch 2.7.6 mati rc=2
+        # sebelum membaca apa pun (termasuk dengan -i -):
+        # "strip count abc is not a number", "-1 is
+        # negative", overflow 23 digit "is negative".
+        # Pola -j make (Audit 2773) dan du (Audit 2769):
+        # digit saja, maks 18 digit (penjaga overflow).
+        # Pindaian sadar nilai: nilai opsi bernilai lain
+        # dilewati supaya "-p" sebagai nilai (mis. -B -p)
+        # tak dikira opsi; "--" mengakhiri pindaian.
+        bernilai_pp = {"-i", "--input", "-d", "--directory",
+                       "-o", "--output", "-r", "--reject-file",
+                       "-p", "--strip", "-F", "--fuzz",
+                       "-B", "--prefix", "-Y", "--quoting-style",
+                       "--suffix", "--basename-prefix",
+                       "-D", "--ifdef", "-V", "--version-control",
+                       "--reject-format", "-g", "--get", "-z",
+                       "--read-only"}
+        angka_pp = {"-p", "--strip", "-F", "--fuzz"}
+        k_pp = 0
+        while k_pp < len(mentah):
+            t_pp = mentah[k_pp]
+            if t_pp == "--":
+                break
+            if t_pp.startswith("--"):
+                dasar_pp = t_pp.split("=", 1)[0]
+                if dasar_pp in angka_pp:
+                    if "=" in t_pp:
+                        v_pp = t_pp.split("=", 1)[1]
+                        if not (v_pp.isdigit()
+                                and len(v_pp) <= 18):
+                            return False
+                    elif k_pp + 1 < len(mentah):
+                        v_pp = mentah[k_pp + 1]
+                        if not (v_pp.isdigit()
+                                and len(v_pp) <= 18):
+                            return False
+                        k_pp += 1
+                elif dasar_pp in bernilai_pp:
+                    if "=" not in t_pp:
+                        k_pp += 1
+                k_pp += 1
+                continue
+            if t_pp.startswith("-") and len(t_pp) > 1:
+                j_pp = 1
+                while j_pp < len(t_pp):
+                    h_pp = t_pp[j_pp]
+                    if h_pp in "pF":
+                        if j_pp + 1 < len(t_pp):
+                            v_pp = t_pp[j_pp + 1:]
+                            if not (v_pp.isdigit()
+                                    and len(v_pp) <= 18):
+                                return False
+                        elif k_pp + 1 < len(mentah):
+                            v_pp = mentah[k_pp + 1]
+                            if not (v_pp.isdigit()
+                                    and len(v_pp) <= 18):
+                                return False
+                            k_pp += 1
+                        break
+                    if h_pp in "diorBYzDVg":
+                        if j_pp == len(t_pp) - 1:
+                            k_pp += 1
+                        break
+                    j_pp += 1
+                k_pp += 1
+                continue
+            k_pp += 1
         # Audit 1093: -i/--input memasok berkas patch itu sendiri
         # (kecuali nilainya '-' = stdin).
         for k_p, t_p in enumerate(mentah):

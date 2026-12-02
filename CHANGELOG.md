@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — patch -p/-F kini divalidasi numerik (Audit 3289)
+
+- `-p`/`--strip`/`-F`/`--fuzz` hanya terdaftar sebagai opsi bernilai tanpa validasi — `patch -p abc -` dinilai menguras (FP), padahal GNU patch 2.7.6 mati rc=2 sebelum membaca apa pun (`strip count abc is not a number`; `-1`/`fuzz` sama; overflow 23 digit `is negative`). Kini nilainya divalidasi SEBELUM pemindai `-i` (biner memvalidasi dulu, termasuk dengan `-i -`): digit saja, maks 18 digit (penjaga overflow, pola `-j` make Audit 2773 dan `du` Audit 2769) — bentuk terpisah, `=nilai`, merekat (`-p1`), dan bundel (`-lp1`). Pindaian sadar nilai (nilai opsi bernilai lain dilewati; `--` mengakhiri). Verifikasi: 11 probe biner + 35 kasus gerbang 35/35; korpus patch 20/20. Skenario pengunci di Audit 3302.
+
 ## [Belum rilis] — Bendera bool dengan =nilai kini ditolak (Audit 3288)
 
 - Penjaga cat/datefmt (dan penolak generik Audit 3287) hanya memeriksa nama dasar opsi, tanpa menolak `=nilai` pada bendera bool — padahal docopt menggalatnya (`Flag '--pad' cannot have an argument`, parse.rs:930-938), sehingga `qsv cat rows --pad=x -` dinilai menguras (FP). Kini `_semua_opsi_dikenal` menolak bool dengan `=` di semua 87 subcommand qsv/xsv, di satu tempat; penjaga cat/datefmt/xsv-cat tak disentuh karena tak terjangkau lagi untuk kasus ini (penolak berjalan lebih dulu). Hanya opsi bernilai yang boleh `=`. Verifikasi: 8 kasus issue + kontrol + tepi 26/26; model korpus 242 skenario 0 flip. Skenario pengunci di Audit 3301.
