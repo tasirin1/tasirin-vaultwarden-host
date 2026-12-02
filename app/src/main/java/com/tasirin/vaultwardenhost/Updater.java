@@ -2818,8 +2818,14 @@ public final class Updater {
                     return "Cek web vault terganggu jaringan; versi terpasang tetap"
                             + " dipakai (dicek ulang nanti).";
                 }
-                return "Web vault v" + latest + " belum tersedia; versi terpasang"
-                        + " tetap dipakai (dicek ulang saat aplikasi dibuka lagi).";
+                // Audit 3281: pin prerelease (mis. 1.37.3-beta)
+                // Audit 3281: tak pernah terbit di rilis repo ini
+                // Audit 3281: (stabil saja) - tanpa saran, pesan
+                // Audit 3281: "belum tersedia" ini berulang tiap
+                // Audit 3281: cek berkala tanpa jalan keluar.
+                return "Web vault v" + latest + " belum tersedia"
+                        + saranStabilPrerelease(latest)
+                        + "; versi terpasang tetap dipakai (dicek ulang saat aplikasi dibuka lagi).";
             }
             shaSiap = probe;
             sp.edit().remove(KEY_WV_FALLBACK_FOR).remove(KEY_CEK_GANGGUAN_AT).apply();
@@ -2885,7 +2891,18 @@ public final class Updater {
                                     : RELEASE_URL + "v" + latest + "/web-vault.zip.sha256",
                             shaSiap));
         } catch (IOException e) {
-            throw new IOException(pesanGalatUnduh("Unduh web-vault", e));
+            String pesan = pesanGalatUnduh("Unduh web-vault", e);
+            // Audit 3281: saran versi stabil hanya bila pesannya
+            // Audit 3281: memang "belum tersedia" (404) - pesan
+            // Audit 3281: lain (jaringan/rate-limit/disk) tak
+            // Audit 3281: disentuh. Sisip sesudah frasa itu supaya
+            // Audit 3281: kalimat tetap wajar; untuk versi stabil
+            // Audit 3281: sarannya kosong sehingga pesan tak berubah.
+            if (pesan.contains("belum tersedia")) {
+                pesan = pesan.replace("belum tersedia",
+                        "belum tersedia" + saranStabilPrerelease(latest));
+            }
+            throw new IOException(pesan);
         }
 
         boolean wvFallback = wvLewatTerbaru[0];

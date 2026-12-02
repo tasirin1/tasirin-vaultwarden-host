@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pesan gagal web-vault kini menyarankan versi stabil (Audit 3281)
+
+- Pin prerelease (`1.37.3-beta`) lolos `POLA_PIN_VERSI` dan penolakan pin (perbandingan versi buta-sufiks), lalu auto-update 404 tiap 6 jam tanpa jalan keluar — rilis repo ini stabil saja, prerelease tak pernah terbit. Kini kedua pesan gagal web-vault menyertakan `saranStabilPrerelease(pin)` ("...belum tersedia; rilis repo ini stabil - coba v1.37.3..."), seperti jalur binary (:2109): return probe "belum tersedia" dan catch unduh (hanya bila pesannya memang "belum tersedia", jadi galat jaringan/rate-limit/disk tak disentuh). Untuk versi stabil sarannya kosong sehingga pesan tak berubah. Opsi tolak-di-simpan tak dipilih: jalur binary tetap menghormati pin prerelease eksplisit, jadi web-vault mengikuti pola yang sama (beri tahu, bukan melarang).
+
 ## [Belum rilis] — "Terbaru" tak lagi downgrade web-vault (Audit 3280)
 
 - `updateWebVaultVersi` selalu meneruskan `eksplisit=true`, juga saat `versi == null` ("Terbaru") — sehingga penjaga Audit 3190 (terpasang >= latest -> "sudah terbaru" tanpa unduh) dilewati dan web-vault terpasang yang lebih baru di-downgrade ke latest dengan unduh ~150 MB. Kini `eksplisit = versi != null`. Kedua pemanggil yang mengirim null tercakup: dialog versi Settings ("Terbaru") dan `/webvault` tanpa argumen (`normalisasiPinVersi("")` = null). Downgrade eksplisit tetap diizinkan; jalur pin tak berubah.
