@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skenario gensuite blok nc: -d detach + ncat --exec connect (Audit 3303)
+
+- Tak ada skenario `nc -d` (grep = 0) dan `--exec` yang ada hanya mode listen (`sub3247c-e`) — perbaikan Audit 3290 (`-d` OpenBSD = detach, stdin dilepas) dan 3291 (`--exec`/`--sh-exec`/`-e`/`--lua-exec` mode connect, stdin perintah = soket) tak terkunci. Kini 6 skenario baru `sub3303`–`sub3303f` (cermin `sub3247c-e`, arah Audit 931, semua True): `nc -d 127.0.0.1 8080`, `nc -vd host 8080`, `ncat --exec cat host 8080`, `ncat --sh-exec cat host 8080`, `ncat -e cat host 8080`, `ncat --lua-exec foo host 8080`. Kontrol `nc host 8080` → False sudah ada (`sub3247o`, Audit 3247) — tak diduplikasi. Verifikasi: repro jalur suntikan workflow — 6/6 LOLOS; probe biner nc OpenBSD 1.226 + Ncat Reference Guide 7.94 + model 20/20 dan 24/24 sebelumnya. Skenario jalan di CI.
+
 ## [Belum rilis] — Skenario gensuite patch -p/-F numerik (Audit 3302)
 
 - Tak ada skenario `patch -p abc -` / `-F xyz` / `--strip=abc` (grep `-p abc` hanya mengenai alat lain) — perbaikan Audit 3289 (validasi numerik `-p`/`--strip`/`-F`/`--fuzz`) tak terkunci. Kini 5 skenario baru `sub3302`–`sub3302e` (cermin pola `-p abc` alat lain, arah Audit 931): `patch -p abc -`, `patch -F xyz -`, `patch --strip=abc -`, `patch -p -1 -` → gerbang lolos (True); kontrol `patch -p 1 -` → gerbang gagal (False, tetap menguras). Verifikasi: repro jalur suntikan workflow — 5/5 LOLOS, termasuk kontrol False (mekanisme membedakan arah); probe biner GNU patch 2.7.6 + model 35/35 sebelumnya. Skenario jalan di CI.

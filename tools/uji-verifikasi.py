@@ -10584,6 +10584,30 @@ def _bagian_akhir(tmp):
                         '> >(nc -o staple.der -l -p 8080; cat >> "$GITHUB_OUTPUT")',
                         'nc -o staple.der -l -p 8080: bentuk pendek output/staple: gerbang lolos (Audit 3247)', True)
 
+    skenario_substitusi(tmp, 'sub3303',
+                        '> >(nc -d 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -d 127.0.0.1 8080: detach OpenBSD, stdin dilepas: gerbang lolos (Audit 3290)', True)
+
+    skenario_substitusi(tmp, 'sub3303b',
+                        '> >(nc -vd host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -vd host 8080: bundel detach: gerbang lolos (Audit 3290)', True)
+
+    skenario_substitusi(tmp, 'sub3303c',
+                        '> >(ncat --exec cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --exec cat mode connect: stdin perintah = soket: gerbang lolos (Audit 3291)', True)
+
+    skenario_substitusi(tmp, 'sub3303d',
+                        '> >(ncat --sh-exec cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --sh-exec cat mode connect: stdin perintah = soket: gerbang lolos (Audit 3291)', True)
+
+    skenario_substitusi(tmp, 'sub3303e',
+                        '> >(ncat -e cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat -e cat mode connect: stdin perintah = soket: gerbang lolos (Audit 3291)', True)
+
+    skenario_substitusi(tmp, 'sub3303f',
+                        '> >(ncat --lua-exec foo host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --lua-exec foo mode connect: stdin skrip = soket: gerbang lolos (Audit 3291)', True)
+
     skenario_substitusi(tmp, 'sub3248',
                         '> >(nft; cat >> "$GITHUB_OUTPUT")',
                         'nft telanjang: tanpa -f/-i/perintah membaca stdin: gerbang gagal (Audit 3248)', False)
