@@ -404,6 +404,20 @@ public class TgBotTest {
     }
 
     @Test
+    public void pangkasSpasi_kupasSpasiEksotisDiAwal() {
+        // Audit 3273: trim() membiarkan spasi eksotis di awal pesan -
+        // gerbang handleCommand menolak, tokeniser mengenalinya.
+        assertEquals("/status", TgBot.pangkasSpasi("\u2003/status"));
+        assertEquals("/status", TgBot.pangkasSpasi("\u2028/status"));
+        assertEquals("/status", TgBot.pangkasSpasi("\u00A0/status"));
+        assertEquals("/status", TgBot.pangkasSpasi("\u2007/status  "));
+        assertEquals("/status", TgBot.pangkasSpasi("  /status  "));
+        assertEquals("", TgBot.pangkasSpasi("\u2003\u00A0"));
+        assertEquals("", TgBot.pangkasSpasi(null));
+        assertEquals("/stop 123456", TgBot.pangkasSpasi("/stop 123456"));
+    }
+
+    @Test
     public void ambilArgumen_pisahWhitespaceApapun() {
         assertEquals("123456", TgBot.ambilArgumen("/stop 123456"));
         assertEquals("123456", TgBot.ambilArgumen("/stop\t123456"));

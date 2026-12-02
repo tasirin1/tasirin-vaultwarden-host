@@ -832,7 +832,7 @@ public final class TgBot {
                                     }
                                     continue;
                                 }
-                                String text = msg.optString("text", "").trim();
+                                String text = pangkasSpasi(msg.optString("text", ""));
 
                                 AksiPending pending = AksiPending.TIDAK_ADA;
                                 if (!text.isEmpty() && !text.startsWith("/")) {
@@ -1163,6 +1163,25 @@ public final class TgBot {
     // utuh dan ambilArgumen mengembalikan "" (bukan "123456").
     static boolean spasiPemisah(char c) {
         return Character.isWhitespace(c) || c == '\u00A0' || c == '\u2007' || c == '\u202F';
+    }
+
+    // Audit 3273: trim() hanya membuang <= U+0020, jadi spasi
+    // eksotis di awal pesan (U+2003/U+2028/U+00A0) bertahan -
+    // gerbang handleCommand menolaknya sementara tokeniser
+    // (awalToken/namaPerintah) mengenalinya, jadi perintah
+    // diabaikan diam-diam padahal offset sudah di-commit dini.
+    // Pangkas dengan himpunan spasiPemisah yang sama supaya gerbang
+    // dan tokeniser sepakat.
+    static String pangkasSpasi(String text) {
+        if (text == null) {
+            return "";
+        }
+        int a = awalToken(text);
+        int b = text.length();
+        while (b > a && spasiPemisah(text.charAt(b - 1))) {
+            b--;
+        }
+        return text.substring(a, b);
     }
 
     // Audit 3144: satu himpunan spasi untuk kedua

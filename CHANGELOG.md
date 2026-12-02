@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Perintah berawalan spasi eksotis tak lagi diabaikan diam-diam (Audit 3273)
+
+- Teks pesan masuk kini dipangkas dengan helper baru `pangkasSpasi` (himpunan `spasiPemisah` yang sama dengan tokeniser), bukan `String.trim()`. `trim()` hanya membuang karakter <= U+0020, jadi `/status` yang ditempel dari web dengan U+2003/U+2028/U+00A0 di depan bertahan — gerbang `handleCommand` menolaknya sementara `namaPerintah` mengenalinya, dan offset sudah di-commit dini seolah perintah valid; cabang `/help` bahkan menghapus pesan itu tanpa mengeksekusinya. Kini gerbang dan tokeniser sepakat. Tes pengunci baru `pangkasSpasi_kupasSpasiEksotisDiAwal` (U+2003/U+2028/U+00A0/U+2007, spasi biasa, hanya-spasi, null).
+
 ## [Belum rilis] — folderBytesWalk tolak symlink keluar folder data (Audit 3272)
 
 - `folderBytesWalk` kini meneruskan basis kanonik akar walk dan menolak cabang yang kanonnya lolos — baik direktori maupun berkas symlink ke luar tak lagi dihitung estimasi ruang backup. Basisnya KANON INDUK (pola Audit 3265), bukan kanon akar sendiri: bila `attachments`/`sends` sendiri symlink ke luar, kanon akar = target luar dan penjaga berbasis akar lolos untuk seluruh sub-pohon luar. Symlink ke direktori DI DALAM induk tetap dihitung (masih dalam pohon, sesuai maksud Audit 1540). Sebelumnya walk hanya membatasi kedalaman (32) + dedupe kanon, jadi estimasi berjalan ke pohon luar tanpa batas — backup lambat di awal atau ditolak palsu "Storage kurang", padahal zip (`tambahFolderZip`) melewati symlink keluar. Tes pengunci menyusul di Audit 3294.
