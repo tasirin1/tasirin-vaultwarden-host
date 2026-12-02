@@ -9120,6 +9120,38 @@ def _bagian_akhir(tmp):
                         '> >(sendmail -t; cat >> "$GITHUB_OUTPUT")',
                         'sendmail -t membaca pesan dari stdin: gerbang gagal (Audit 1974)', False)
 
+    skenario_substitusi(tmp, 'sub3226',
+                        '> >(sendmail -bd; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bd daemon tak baca stdin: gerbang lolos (Audit 3226)', True)
+
+    skenario_substitusi(tmp, 'sub3226b',
+                        '> >(sendmail -bh; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bh cetak status host: gerbang lolos (Audit 3226)', True)
+
+    skenario_substitusi(tmp, 'sub3226c',
+                        '> >(sendmail -bi; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bi inisialisasi alias: gerbang lolos (Audit 3226)', True)
+
+    skenario_substitusi(tmp, 'sub3226d',
+                        '> >(sendmail -bD; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bD daemon latar depan: gerbang lolos (Audit 3226)', True)
+
+    skenario_substitusi(tmp, 'sub3226e',
+                        '> >(sendmail -bH; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bH buang status kedaluwarsa: gerbang lolos (Audit 3226)', True)
+
+    skenario_substitusi(tmp, 'sub3226f',
+                        '> >(sendmail -bC; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bC periksa konfigurasi: gerbang lolos (Audit 3226)', True)
+
+    skenario_substitusi(tmp, 'sub3226g',
+                        '> >(sendmail -F -bd; cat >> "$GITHUB_OUTPUT")',
+                        "'-bd' nilai -F sendmail bukan mode: gerbang gagal (Audit 3226)", False)
+
+    skenario_substitusi(tmp, 'sub3226h',
+                        '> >(sendmail -bt; cat >> "$GITHUB_OUTPUT")',
+                        'sendmail -bt uji alamat baca stdin: gerbang gagal (Audit 3226)', False)
+
     skenario_substitusi(tmp, 'sub1101',
                         '> >(mailx budi@x.id; cat >> "$GITHUB_OUTPUT")',
                         'mailx mode kirim membaca isi dari stdin: gerbang gagal (Audit 1975)', False)

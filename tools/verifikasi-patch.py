@@ -12997,6 +12997,14 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 1984: pemeriksaan mode sadar posisi
         # - nilai opsi bernilai (-F/-f/-o/dll) yang
         # kebetulan berbunyi mode bukan mode.
+        # Audit 3226: mode -bd/-bD (daemon, latar
+        # depan/latar belakang), -bh (cetak status
+        # host), -bH (buang status kedaluwarsa),
+        # -bi (inisialisasi alias), -bC (periksa
+        # berkas konfigurasi) tak membaca stdin
+        # (sendmail(8)) - melengkapi -bp/-bP/-bv
+        # yang sudah ada; -bm/-ba/-bs/-bt tetap
+        # menguras (kirim/uji alamat via stdin).
         i_sm = 0
         while i_sm < len(mentah):
             t_sm = mentah[i_sm]
@@ -13004,7 +13012,9 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
                         "-R", "-h"):
                 i_sm += 2
                 continue
-            if t_sm in ("-bp", "-V", "-bv", "-bP"):
+            if t_sm in ("-bp", "-V", "-bv", "-bP",
+                        "-bd", "-bD", "-bh", "-bH",
+                        "-bi", "-bC"):
                 return False
             i_sm += 1
         return True
