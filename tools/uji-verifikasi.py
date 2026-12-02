@@ -9332,6 +9332,34 @@ def _bagian_akhir(tmp):
                         '> >(R -e x -f -; cat >> "$GITHUB_OUTPUT")',
                         'R -e lalu -f -: -f - tetap membaca: gerbang gagal (Audit 3224)', False)
 
+    skenario_substitusi(tmp, 'sub3236',
+                        '> >(Rscript -; cat >> "$GITHUB_OUTPUT")',
+                        'Rscript - berkas stdin: gerbang gagal (Audit 3236)', False)
+
+    skenario_substitusi(tmp, 'sub3236b',
+                        '> >(Rscript --vanilla -; cat >> "$GITHUB_OUTPUT")',
+                        'Rscript --vanilla - berkas stdin: gerbang gagal (Audit 3236)', False)
+
+    skenario_substitusi(tmp, 'sub3236c',
+                        '> >(Rscript -e 1+1; cat >> "$GITHUB_OUTPUT")',
+                        'Rscript -e ekspresi: gerbang lolos (Audit 3236)', True)
+
+    skenario_substitusi(tmp, 'sub3236d',
+                        '> >(Rscript /tmp/x.R; cat >> "$GITHUB_OUTPUT")',
+                        'Rscript berkas: gerbang lolos (Audit 3236)', True)
+
+    skenario_substitusi(tmp, 'sub3236e',
+                        '> >(Rscript; cat >> "$GITHUB_OUTPUT")',
+                        'Rscript telanjang: usage, galat tanpa berkas: gerbang lolos (Audit 3236)', True)
+
+    skenario_substitusi(tmp, 'sub3236f',
+                        '> >(Rscript -f -; cat >> "$GITHUB_OUTPUT")',
+                        "Rscript -f bukan opsi, '-f' nama berkas: gerbang lolos (Audit 3236)", True)
+
+    skenario_substitusi(tmp, 'sub3236g',
+                        '> >(Rscript --default-packages=utils -; cat >> "$GITHUB_OUTPUT")',
+                        'Rscript --default-packages= - stdin: gerbang gagal (Audit 3236)', False)
+
     skenario_substitusi(tmp, 'sub1103',
                         '> >(gnuplot --persist; cat >> "$GITHUB_OUTPUT")',
                         '--persist bendera polos: gnuplot telanjang membaca stdin (Audit 1977)', False)

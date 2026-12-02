@@ -13141,6 +13141,29 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         if ada_tekan_r:
             return False
         return True
+    if perintah == "Rscript":
+        # Audit 3236: Rscript TAK sama dengan R -
+        # depan Rscript (Rscript.c, svn R trunk):
+        # hanya '-e' persis dan opsi '--*' yang
+        # dikenali; token pertama bukan '--*' adalah
+        # FILE ('-' = stdin, ?Rscript); tanpa file
+        # dan tanpa -e -> 'file name is missing'
+        # (atau usage bila tanpa argumen sama sekali)
+        # lalu exit(1) - BUKAN stdin. '-f' dan
+        # '--file=' BUKAN opsi Rscript ('-f' adalah
+        # nama file; '--file=' diteruskan ke R tapi
+        # file posisional tetap dituntut).
+        # Sesudah -e, sisanya argumen ekspresi.
+        i_rs = 0
+        while i_rs < len(mentah):
+            t_rs = mentah[i_rs]
+            if t_rs == "-e":
+                return False
+            if t_rs.startswith("--"):
+                i_rs += 1
+                continue
+            return t_rs in ("-", "/dev/stdin")
+        return False
     if perintah in ("kafka-console-producer",
                     "kafka-console-producer.sh"):
         # Audit 1985: producer membaca baris pesan
@@ -23319,7 +23342,7 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                         "7za", "7zr", "7zz", "uuencode",
                         "uudecode", "sponge", "ts", "vipe", "pee",
                         "aria2c", "choose", "cpan", "dasel", "derdump", "envsubst", "mlr", "sd", "recode", "ssh",
-                        "docker", "grpcurl", "kubectl", "mariadb", "mosquitto_pub", "podman", "mysql", "psql", "redis-cli", "rsh", "R", "aws", "az", "borg", "buildah", "csvstat", "csvgrep", "csvstack", "csvformat", "csvjoin", "csvsql", "csvsort", "csvcut", "csvlook", "csvpy", "csvjson", "csvclean", "clickhouse", "clickhouse-client", "clickhouse-local", "consul", "convert", "crictl", "cqlsh", "cypher-shell", "duckdb", "entr", "exiftool", "etcdctl", "factor", "glab", "gcloud", "gnuplot", "gst-launch-1.0", "gsutil", "groff", "guix", "helm", "identify", "ipfs", "irb", "in2csv", "kak", "kafka-console-producer", "kafka-console-producer.sh", "litecli", "magick", "mail", "mailx", "micro", "mycli", "minikube", "mpv", "nano", "nats", "nerdctl", "nix", "oc", "pandoc", "parallel", "pg_restore", "rclone", "pv", "racket", "restic", "rev", "rlogin", "qsv", "sbcl", "s-nail", "sendmail", "skopeo", "sql2csv", "snowsql", "sox", "play", "tesseract", "terraform", "tsv-append", "tsv-join", "tsv-uniq", "tsv-summarize", "tsv-filter", "tsv-select", "tsv-sample", "tsv-pretty", "tsv-split", "csv2tsv", "number-lines", "keep-header", "units", "usql", "vagrant", "vault", "websocat", "xonsh", "xsv", "write",
+                        "docker", "grpcurl", "kubectl", "mariadb", "mosquitto_pub", "podman", "mysql", "psql", "redis-cli", "rsh", "R", "Rscript", "aws", "az", "borg", "buildah", "csvstat", "csvgrep", "csvstack", "csvformat", "csvjoin", "csvsql", "csvsort", "csvcut", "csvlook", "csvpy", "csvjson", "csvclean", "clickhouse", "clickhouse-client", "clickhouse-local", "consul", "convert", "crictl", "cqlsh", "cypher-shell", "duckdb", "entr", "exiftool", "etcdctl", "factor", "glab", "gcloud", "gnuplot", "gst-launch-1.0", "gsutil", "groff", "guix", "helm", "identify", "ipfs", "irb", "in2csv", "kak", "kafka-console-producer", "kafka-console-producer.sh", "litecli", "magick", "mail", "mailx", "micro", "mycli", "minikube", "mpv", "nano", "nats", "nerdctl", "nix", "oc", "pandoc", "parallel", "pg_restore", "rclone", "pv", "racket", "restic", "rev", "rlogin", "qsv", "sbcl", "s-nail", "sendmail", "skopeo", "sql2csv", "snowsql", "sox", "play", "tesseract", "terraform", "tsv-append", "tsv-join", "tsv-uniq", "tsv-summarize", "tsv-filter", "tsv-select", "tsv-sample", "tsv-pretty", "tsv-split", "csv2tsv", "number-lines", "keep-header", "units", "usql", "vagrant", "vault", "websocat", "xonsh", "xsv", "write",
                         # Audit 1249/1250/1252/1258/1259:
                         # penilai khusus putaran-8.
                         "sdiff", "socat1", "gmake", "pdfinfo",
