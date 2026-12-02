@@ -1609,6 +1609,17 @@ public class TgBackupTest {
                 "tetapi sinkron sertifikat ke salinan internal gagal - salinan"));
         assertFalse(TgBackup.pesanRestoreAdaPeringatanTls("Restore selesai."));
         assertFalse(TgBackup.pesanRestoreAdaPeringatanTls(null));
+        // Audit 3297: predikat SENGAJA tetap tiga bentuk - opsi
+        // penanda (bentuk keempat untuk pesan pembatalan potret
+        // TLS) TIDAK dipilih; Audit 3269 memilih opsi lempar:
+        // potretTls-null kini melempar IOException di
+        // restoreFromZipIsi, jadi pesan pembatalan tak pernah
+        // mengalir lewat predikat sebagai hasil normal. Asersi
+        // false di bawah mengunci keputusan itu (bentuk keempat
+        // dilarang diam-diam). Kunci JVM untuk lemparan itu
+        // butuh Context - terikat #3067.
+        assertFalse(TgBackup.pesanRestoreAdaPeringatanTls(
+                "Restore dibatalkan: berkas TLS lama gagal dibaca untuk potret pengaman."));
     }
 
     @Test

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Predikat TLS restore SENGAJA tetap tiga bentuk (Audit 3297)
+
+- Premis berubah: Audit 3269 memilih opsi LEMPAR (bukan penanda) — `potretTls`-null kini melempar `IOException` di `restoreFromZipIsi`, jadi pesan pembatalan (`"Restore dibatalkan: berkas TLS lama gagal dibaca untuk potret pengaman."`) tak pernah mengalir lewat `pesanRestoreAdaPeringatanTls` sebagai hasil normal. Bentuk keempat TIDAK ditambahkan; sebaliknya `pesanRestoreAdaPeringatanTls_kenaliTigaBentuk` ditambah asersi `false` untuk pesan pembatalan + komentar keputusan — mengunci bahwa predikat tetap tiga bentuk dan bentuk keempat dilarang diam-diam. Kunci JVM untuk lemparan itu butuh `Context` — terikat #3067 (menunggu keputusan pemilik).
+
 ## [Belum rilis] — Tes pengunci samarkanLog: tg_last_file + DOMAIN JSON (Audit 3296)
 
 - `LogActivityTest` tak punya satu pun tes `tg_last_file` (grep = 0) dan `DOMAIN` hanya bentuk `kunci=nilai` — perbaikan Audit 3284 (tambah kunci ke pola JSON) tak terkunci, kelas yang sama persis dengan #3263 (`alarm_secret` JSON). Kini `samaranJsonTanpaEquals_tetapJalan` ditambah 4 kasus (cermin tes `alarm_secret`): `tg_last_file` JSON kutip ganda + kutip tunggal, `DOMAIN` JSON kutip ganda, dan `tg_last_file=...` (bentuk `kunci=nilai`) — tiap kasus mengunci nilai hilang + bentuk tersamar (`"kunci": "***"` / `kunci=***`). Verifikasi: simulasi regex Java (transliterasi terverifikasi lewat kontrol `alarm_secret` yang lolos di CI) — 5/5 cocok, termasuk gerbang `topengKunci` yang dibuka BIT_TG (awalan `tg_`) dan BIT_DOMAIN per komentar Audit 3284. Tes Java jalan di CI (aturan repo: tanpa build lokal).
