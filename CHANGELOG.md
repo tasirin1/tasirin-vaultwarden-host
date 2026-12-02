@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Format chat ID divalidasi sebelum zip dibuat (Audit 3183)
+
+- `backupNowIsi` baru memanggil `semuaChatAman(chat)` sesudah `createBackupZip`, verifikasi zip, `encryptFile`, dan verifikasi round-trip dekripsi — backup gagal di ujung sesudah kerja menit-menit di STB lambat, dan berkas `.enc` yang sudah jadi tetap tersimpan di `backups/` memakan satu slot retensi `KEEP_BACKUPS = 10`. Kini format chat ID diperiksa di detik pertama (tepat sesudah cek kosong token/chat); pemeriksaan akhir yang lama dihapus karena `chat` dibaca sekali dan tak pernah berubah di dalam metode. Predikat `semuaChatAman` sendiri tak berubah (tesnya tetap hijau). Jalur `kirimCa` tak disentuh — pemeriksaannya di sana sudah berada tepat sebelum kirim, tanpa kerja mahal sebelumnya.
+
 ## [Belum rilis] — Rahasia non-String disembuhkan langsung terenkripsi (Audit 3182)
 
 - Residu #3176: `healkanStringPrefs` punya dua gelung yang tidak sepakat — gelung pertama menulis kunci `KUNCI_STRING` yang nilainya bukan String balik sebagai plaintext (`String.valueOf(v)`), sementara gelung kedua membaca snapshot lama sehingga nilai non-String dilewati dan baru terenkripsi di start berikutnya. `KUNCI_STRING` memuat 4 dari 5 rahasia (`KEY_ADMIN_TOKEN`, `KEY_DATABASE_URL`, `KEY_TG_TOKEN`, `KEY_TG_PASS`). Kini gelung pertama menulis lewat `simpanUntuk` (tak berubah untuk kunci bukan-rahasia — `simpanUntuk` mengembalikan nilai apa adanya bila kunci bukan rahasia atau enkripsi tak tersedia), dan cabang `ClassCastException` di `amanString` memakai pola yang sama. Tak ada tes pengunci yang mungkin di JVM: `simpanUntuk` pass-through plaintext di JVM (tanpa AndroidKeyStore) sehingga tes tak bisa membedakan terenkripsi vs plaintext — perilaku ini didokumentasikan di issue.

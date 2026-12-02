@@ -737,6 +737,14 @@ public final class TgBackup {
         if (token.isEmpty() || chat.isEmpty()) {
             throw new IOException("Bot token / chat ID belum diisi.");
         }
+        // Audit 3183: format chat ID divalidasi di sini, sebelum
+        // snapshot/zip/enkripsi yang mahal - dulu baru diperiksa
+        // sesudah .enc jadi (dan .enc itu memakan satu slot
+        // retensi KEEP_BACKUPS walau backup lalu gagal).
+        if (!semuaChatAman(chat)) {
+            throw new IOException("Chat ID Telegram tidak valid"
+                    + " - periksa pengaturan bot.");
+        }
         long kini = System.currentTimeMillis();
         if (!jamStbWajar(kini)) {
             throw new IOException(pesanJamStbSalah(kini));
@@ -876,10 +884,6 @@ public final class TgBackup {
             upload = enc;
 
             cleanupOldBackups(backupDir, enc);
-        }
-        if (!semuaChatAman(chat)) {
-            throw new IOException("Chat ID Telegram tidak valid"
-                    + " - periksa pengaturan bot.");
         }
         java.util.List<String> tujuan = daftarChatTujuan(chat);
 
