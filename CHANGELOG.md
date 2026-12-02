@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pulihkanBakPohon lapor gagal bila sub-pohon tak disapu (Audit 3177)
+
+- Residu #3134: jalan keluar awal `pulihkanBakPohon` (kanon gagal, kanon di luar basis) mengembalikan `true` (= sapuan sukses) padahal sub-pohon itu tak pernah disapu — pemanggil lalu menghapus penanda `.bak-terbuka` dan pohon itu takkan pernah disapu lagi, `.bak` yatim permanen. Kini keduanya mengembalikan `false` sehingga penanda dibiarkan agar Start berikut mencoba lagi (log "Sapuan .bak belum tuntas" yang sudah ada). Jalan keluar "sudah dikunjungi" tetap `true` (sub-pohon itu sudah disapu di putaran yang sama) dan jalan keluar null tetap `true` (tak terjangkau pemanggil).
+
 ## [Belum rilis] — Enkripsi rahasia prefs pakai IV dari cipher, bukan dari pemanggil (Audit 3176)
 
 - `RahasiaKripto.enkripsi` membuat IV sendiri lalu memberikannya lewat `GCMParameterSpec` — kunci AndroidKeyStore (enkripsi acak wajib, default) menolak IV pemanggil (`InvalidAlgorithmParameterException: Caller-provided IV not permitted`), sehingga `simpanUntuk` jatuh ke plaintext. Di perangkat pemilik (Android 6.0.1) tercatat 18 kegagalan dalam 45 menit; token admin, token bot Telegram, dan tiga rahasia lain tersimpan tanpa awalan `enc1:`. Kini cipher yang membuat IV-nya (`c.init(ENCRYPT_MODE, kunci)` + `c.getIV()`); format `IV 12 byte || ciphertext+tag` tetap, `dekripsi()` dan tes `RahasiaKriptoTest` tak berubah. Nilai plaintext lama terenkripsi otomatis saat aplikasi dibuka (`healkanStringPrefs` jalan tiap start).

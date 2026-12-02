@@ -995,11 +995,16 @@ public class ServerService extends Service {
         try {
             kanon = dir.getCanonicalPath();
         } catch (Exception e) {
-            return true;
+            // Audit 3177: kanon gagal = sapuan tak tuntas,
+            // bukan sukses - penanda dibiarkan agar Start
+            // berikut mencoba lagi.
+            return false;
         }
         if (!kanon.equals(basis)
                 && !kanon.startsWith(basis + File.separator)) {
-            return true;
+            // Audit 3177: kanon di luar basis (symlink keluar)
+            // = sub-pohon tak disapu, bukan sukses.
+            return false;
         }
         if (!sudah.add(kanon)) {
             return true;
