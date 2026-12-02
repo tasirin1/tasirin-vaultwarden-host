@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Backstop nilai rahasia kini mengikuti perubahan prefs (Audit 3285)
+
+- Backstop berbasis nilai (Audit 2783) dulu hanya diisi sekali di dua `onCreate` (LogActivity, ServerService) — rahasia yang diganti sesudahnya (ganti PIN, ganti token admin, upgrade hash PIN sesudah login bot) muncul telanjang di log sampai `onCreate` berikutnya; `ServerService.restart()` pun tak melewati `onCreate`. Kini `LogActivity` memasang `OnSharedPreferenceChangeListener` sekali (field statis — prefs hanya memegang pendengar secara lemah) yang mendaftarkan ulang nilai segar tiap ada dari keenam kunci rahasia yang berubah (`kunci == null` = `clear()` ikut didaftarkan ulang). Satu tempat, semua penulis tercakup — tanpa enumerasi titik tulis yang bisa ketinggalan. Opsi baca-malas tiap `samarkanLog` tak dipilih: pendengar tanpa biaya per baris log.
+
 ## [Belum rilis] — tg_last_file + DOMAIN kini disamarkan di log JSON (Audit 3284)
 
 - `tg_last_file` (file_id backup Telegram terakhir — kredensial bearer: siapa pun yang memegangnya bisa mengunduh backup) dan `DOMAIN` lolos dari `samarkanLog` dalam bentuk JSON (`"tg_last_file": "..."`, `"DOMAIN": "..."`, kedua macam kutip), padahal bentuk `kunci=nilai`-nya sudah ditutup (`POLA_KREDENSIAL_NILAI` / `POLA_DOMAIN`). Kini kedua kunci masuk `POLA_TOKEN_JSON` + `POLA_TOKEN_JSON_SQ`, `BIT_DOMAIN` ikut membuka gerbang pola JSON (preseden Audit 3191: teks yang hanya berisi DOMAIN dulu hanya menyalakan `BIT_DOMAIN` sehingga pola JSON tak dicoba), dan nilai `tg_last_file` didaftarkan ke backstop berbasis nilai (Audit 2783) supaya kemunculan telanjangnya ikut tersamar. `bin_sha` sengaja TIDAK ditambahkan (checksum SHA-256 publik, bukan rahasia). Verifikasi terpisah: grep memastikan tak ada literal `"tg_last_file"`/`"DOMAIN"`/`"bin_sha"`/`"tg_login_hash"` yang kini ditulis ke log.

@@ -838,6 +838,31 @@ public class LogActivity extends Activity {
     // di semua jalur samarkanLog/butuhSamaran yang sudah ada.
     private static volatile String[] nilaiRahasiaAktif = new String[0];
 
+    // Audit 3285: pendengar perubahan prefs - backstop berbasis
+    // nilai (Audit 2783) dulu hanya diisi sekali di dua onCreate,
+    // jadi rahasia yang diganti sesudahnya (ganti PIN, ganti token
+    // admin, upgrade hash PIN sesudah login bot) muncul telanjang
+    // di log sampai onCreate berikutnya - termasuk restart service
+    // yang tak melewati onCreate. Pendengar ini mendaftarkan ulang
+    // nilai segar tiap ada kunci rahasia yang berubah: satu tempat,
+    // semua penulis tercakup. Disimpan di field statis supaya tak
+    // dikumpulkan GC (SharedPreferences hanya memegang pendengar
+    // secara lemah) dan hanya bereaksi pada keenam kunci rahasia.
+    private static volatile android.content.SharedPreferences prefsRahasia;
+    private static final android.content.SharedPreferences
+            .OnSharedPreferenceChangeListener pendengarRahasia =
+            (sp, kunci) -> {
+                if (kunci == null
+                        || ServerService.KEY_ADMIN_TOKEN.equals(kunci)
+                        || TgBackup.KEY_TG_TOKEN.equals(kunci)
+                        || TgBackup.KEY_TG_PASS.equals(kunci)
+                        || PinGate.KEY_PIN_HASH.equals(kunci)
+                        || TgBackup.KEY_ALARM_SECRET.equals(kunci)
+                        || TgBackup.KEY_TG_LAST_FILE.equals(kunci)) {
+                    catatNilaiRahasiaDariPrefs(sp);
+                }
+            };
+
     static void catatNilaiRahasia(String... nilai) {
         java.util.ArrayList<String> bersih = new java.util.ArrayList<>();
         if (nilai != null) {
@@ -853,6 +878,13 @@ public class LogActivity extends Activity {
     static void catatNilaiRahasiaDariPrefs(android.content.SharedPreferences sp) {
         if (sp == null) {
             return;
+        }
+        // Audit 3285: simpan prefs + pasang pendengar sekali -
+        // pendengar mendaftarkan ulang nilai segar tiap kunci
+        // rahasia berubah (lihat pendengarRahasia di atas).
+        if (prefsRahasia != sp) {
+            prefsRahasia = sp;
+            sp.registerOnSharedPreferenceChangeListener(pendengarRahasia);
         }
         // Audit 3191: nilai rahasia alarm ikut didaftarkan
         // ke backstop berbasis nilai (Audit 2783) - dulu
