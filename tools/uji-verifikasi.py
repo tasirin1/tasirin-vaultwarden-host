@@ -9836,6 +9836,34 @@ def _bagian_akhir(tmp):
                         '> >(xonsh -st readline; cat >> "$GITHUB_OUTPUT")',
                         '-st xonsh bernilai: gerbang gagal (Audit 2083)', False)
 
+    skenario_substitusi(tmp, 'sub3223',
+                        '> >(xonsh --config /tmp/rc; cat >> "$GITHUB_OUTPUT")',
+                        '--config xonsh bernilai: nilai bukan skrip: gerbang gagal (Audit 3223)', False)
+
+    skenario_substitusi(tmp, 'sub3223b',
+                        '> >(xonsh --config-path /tmp/rc; cat >> "$GITHUB_OUTPUT")',
+                        '--config-path xonsh bernilai: nilai bukan skrip: gerbang gagal (Audit 3223)', False)
+
+    skenario_substitusi(tmp, 'sub3223c',
+                        '> >(xonsh --config; cat >> "$GITHUB_OUTPUT")',
+                        '--config xonsh menggantung: argparse butuh nilai: gerbang lolos (Audit 3223)', True)
+
+    skenario_substitusi(tmp, 'sub3223d',
+                        '> >(xonsh --config /tmp/rc skrip.xsh; cat >> "$GITHUB_OUTPUT")',
+                        '--config xonsh lalu skrip: skrip menekan stdin: gerbang lolos (Audit 3223)', True)
+
+    skenario_substitusi(tmp, 'sub3223e',
+                        '> >(xonsh --rc /tmp/rc; cat >> "$GITHUB_OUTPUT")',
+                        '--rc xonsh tanpa skrip tetap baca stdin: gerbang gagal (Audit 3223)', False)
+
+    skenario_substitusi(tmp, 'sub3223f',
+                        '> >(xonsh --config-path; cat >> "$GITHUB_OUTPUT")',
+                        '--config-path xonsh menggantung: argparse butuh nilai: gerbang lolos (Audit 3223)', True)
+
+    skenario_substitusi(tmp, 'sub3223g',
+                        '> >(xonsh --config=/tmp/rc; cat >> "$GITHUB_OUTPUT")',
+                        '--config= xonsh bernilai: nilai bukan skrip: gerbang gagal (Audit 3223)', False)
+
     skenario_substitusi(tmp, 'sub1190',
                         '> >(parallel --semaphore echo; cat >> "$GITHUB_OUTPUT")',
                         '--semaphore parallel dari argv: gerbang lolos (Audit 2085)', True)

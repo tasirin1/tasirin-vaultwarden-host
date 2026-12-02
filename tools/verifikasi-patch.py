@@ -14061,6 +14061,24 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                     return False
                 k_xn += 2
                 continue
+            # Audit 3223: --config/--config-path
+            # bernilai (xonsh(1) lama; --config
+            # singkatan argparse dari --config-path
+            # yang didepresiasi di 0.5.5, disembunyikan
+            # dari bantuan di 0.9.23, lalu dihapus
+            # total di 0.11.0 - tapi xonsh 0.9.22
+            # di Ubuntu 22.04 LTS masih menerimanya
+            # dan nilainya dilewatkan, bukan skrip).
+            # Arah gagal-tertutup seperti --log-format
+            # borg Audit 3199 dan -config micro Audit
+            # 3203 yang juga sudah dihapus di hulu
+            # tapi tetap dimodelkan; bentuk menggantung
+            # -> False (argparse butuh nilai).
+            if t_xn in ("--config", "--config-path"):
+                if k_xn + 1 >= len(mentah):
+                    return False
+                k_xn += 2
+                continue
             if t_xn == "--rc":
                 if k_xn + 1 >= len(mentah):
                     return False
