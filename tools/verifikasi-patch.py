@@ -14195,9 +14195,65 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # Audit 2088: tanpa argumen non-opsi ia
         # membaca pasangan HAVE/WANT dari stdin
         # (GNU Units Manual).
+        # Audit 3216: opsi bernilai lengkap units(1)
+        # (GNU Units 2.22, Debian bookworm):
+        # -d/--digits, -o/--output-format,
+        # -f/--file, -L/--log, -H/--history,
+        # -u/--units, -l/--locale; -H/--history
+        # pemicu FN issue (--history /tmp/h dulu
+        # False, benar True).
+        # Opsi keluar (cetak lalu exit, tak baca
+        # stdin): -c/--check, --check-verbose /
+        # --verbose-check, -I/--info, -U/--unitsfile
+        # - pemicu FP issue (--check dulu True,
+        # benar False).
+        # -h/-V pendek SENGAJA di luar - keluarga
+        # informasional global, issue #3249.
+        bernilai_un = {"-d", "--digits", "-o",
+                       "--output-format", "-f",
+                       "--file", "-L", "--log", "-H",
+                       "--history", "-u", "--units",
+                       "-l", "--locale"}
+        keluar_un = {"-c", "--check",
+                     "--check-verbose",
+                     "--verbose-check", "-I", "--info",
+                     "-U", "--unitsfile"}
+        # Audit 3216: pindai keluar dengan sadar
+        # nilai - token sesudah opsi bernilai adalah
+        # NILAI (mis. --history -c = nama berkas,
+        # bukan --check, vonis tetap True); huruf
+        # bernilai di bundel menelan sisa bundel
+        # sebagai nilainya (mis. -Hd = history "d").
+        i_un = 0
+        while i_un < len(mentah):
+            t_un = mentah[i_un]
+            dasar_un = t_un.split("=", 1)[0]
+            if dasar_un in keluar_un:
+                return False
+            if dasar_un in bernilai_un:
+                if "=" not in t_un:
+                    i_un += 2
+                else:
+                    i_un += 1
+                continue
+            if (t_un.startswith("-")
+                    and not t_un.startswith("--")
+                    and len(t_un) > 2
+                    and "=" not in t_un):
+                for huruf_un in t_un[1:]:
+                    if huruf_un in ("d", "o", "L",
+                                    "f", "u", "l",
+                                    "H"):
+                        break
+                    if ("-" + huruf_un) in keluar_un:
+                        return False
+                i_un += 1
+                continue
+            i_un += 1
         ops_un = _operand_sesudah_opsi(
-            toks, awal, {"-f", "--file", "-o",
-                         "--output-format"})
+            toks, awal, bernilai_un,
+            bundel_bernilai=frozenset(
+                ("d", "o", "L", "f", "u", "l", "H")))
         if "\x00gantung" in ops_un:
             return False
         return not ops_un

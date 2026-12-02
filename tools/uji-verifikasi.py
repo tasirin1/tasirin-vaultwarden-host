@@ -9872,6 +9872,46 @@ def _bagian_akhir(tmp):
                         '> >(units; cat >> "$GITHUB_OUTPUT")',
                         'units membaca pasangan dari stdin: gerbang gagal (Audit 2088)', False)
 
+    skenario_substitusi(tmp, 'sub3216',
+                        '> >(units --history /tmp/h; cat >> "$GITHUB_OUTPUT")',
+                        'units --history bernilai: stdin: gerbang gagal (Audit 3216)', False)
+
+    skenario_substitusi(tmp, 'sub3216b',
+                        '> >(units --check; cat >> "$GITHUB_OUTPUT")',
+                        'units --check keluar sesudah periksa: gerbang lolos (Audit 3216)', True)
+
+    skenario_substitusi(tmp, 'sub3216c',
+                        '> >(units --check-verbose; cat >> "$GITHUB_OUTPUT")',
+                        'units --check-verbose keluar sesudah periksa: gerbang lolos (Audit 3216)', True)
+
+    skenario_substitusi(tmp, 'sub3216d',
+                        '> >(units -H /tmp/h -d 12 -L /tmp/l -u si -l en_GB; cat >> "$GITHUB_OUTPUT")',
+                        'units -H/-d/-L/-u/-l bernilai: stdin: gerbang gagal (Audit 3216)', False)
+
+    skenario_substitusi(tmp, 'sub3216e',
+                        '> >(units -ed 12; cat >> "$GITHUB_OUTPUT")',
+                        'units bundel -ed 12: stdin: gerbang gagal (Audit 3216)', False)
+
+    skenario_substitusi(tmp, 'sub3216f',
+                        '> >(units -ec; cat >> "$GITHUB_OUTPUT")',
+                        'units bundel -ec (-c keluar): gerbang lolos (Audit 3216)', True)
+
+    skenario_substitusi(tmp, 'sub3216g',
+                        '> >(units --history -c; cat >> "$GITHUB_OUTPUT")',
+                        'units --history -c (-c nilai history, bukan check): stdin: gerbang gagal (Audit 3216)', False)
+
+    skenario_substitusi(tmp, 'sub3216h',
+                        '> >(units -I; cat >> "$GITHUB_OUTPUT")',
+                        'units -I/--info keluar: gerbang lolos (Audit 3216)', True)
+
+    skenario_substitusi(tmp, 'sub3216i',
+                        '> >(units -U; cat >> "$GITHUB_OUTPUT")',
+                        'units -U/--unitsfile keluar: gerbang lolos (Audit 3216)', True)
+
+    skenario_substitusi(tmp, 'sub3216j',
+                        '> >(units meter foot; cat >> "$GITHUB_OUTPUT")',
+                        'units meter foot konversi langsung: gerbang lolos (Audit 3216)', True)
+
     skenario_substitusi(tmp, 'sub1196',
                         '> >(mawk -; cat >> "$GITHUB_OUTPUT")',
                         "'-' mawk teks program: gerbang lolos (Audit 2090)", True)
