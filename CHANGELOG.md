@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Teks tunggu web-vault pindah ke slotnya sendiri (Audit 3283)
+
+- Saat kunci update web-vault sibuk, teks tunggu ditulis ke `statusMesin` (slot binary) — menimpa status unduhan binary yang sedang berjalan, sementara slot web-vault tetap kosong; dan teksnya tak pernah dibersihkan (lempar timeout 75 menit maupun celah kunci seperti Audit 1573). Kini teks ditulis ke `statusWebVault`, dibersihkan bila masih persis teks kami sesudah timeout maupun sesudah kunci didapat — cermin `kunciPasangGlobal` jalur binary. Banner `downloadStatus()` kini menampilkan keduanya dengan benar.
+
 ## [Belum rilis] — webVaultFromVersion kini mencoba folder kedua (Audit 3282)
 
 - Bila folder data `web-vault` punya payload tapi `vw-version.json`-nya tak terbaca, `break` lama langsung jatuh ke penanda prefs `KEY_WV_FROM` yang bisa basi — padahal salinan internal `filesDir/web-vault` bisa punya versi yang sah. Kini `continue`: folder kedua dicoba dulu; penanda prefs baru dipakai bila kedua folder gagal dibaca. /status, peringatan beda versi, dan penawaran update tak lagi menampilkan versi basi dalam kasus ini.

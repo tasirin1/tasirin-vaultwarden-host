@@ -2668,7 +2668,12 @@ public final class Updater {
         // batas: pemanggil kedua menggantung tanpa teks
         // tunggu sampai unduh pertama selesai.
         if (!KUNCI_UPDATE_WV.tryLock()) {
-            statusMesin = ctx.getString(R.string.dl_status_waiting);
+            // Audit 3283: teks tunggu web-vault ke slot web-vault,
+            // bukan statusMesin (Audit 1474 memisah slot per jenis)
+            // - dulu teks ini menimpa status binary yang sedang
+            // berjalan dan slot web-vault tetap kosong.
+            String teksTunggu = ctx.getString(R.string.dl_status_waiting);
+            statusWebVault = teksTunggu;
             boolean terkunci;
             try {
                 terkunci = KUNCI_UPDATE_WV.tryLock(75,
@@ -2678,9 +2683,26 @@ public final class Updater {
                 terkunci = false;
             }
             if (!terkunci) {
+                // Audit 3283: cermin kunciPasangGlobal (Audit 1573)
+                // - bersihkan bila isinya masih persis teks kami,
+                // supaya teks tunggu tak basi permanen sesudah
+                // lempar timeout 75 menit.
+                if (teksTunggu != null
+                        && teksTunggu.equals(statusWebVault)) {
+                    statusWebVault = "";
+                }
                 throw new java.io.IOException("Update web-vault lain tak"
                         + " kunjung selesai (lebih dari 75 menit)"
                         + " - update dibatalkan.");
+            }
+            // Audit 3283: cermin Audit 1573 - pemegang sebelumnya
+            // membersihkan status (selesaiUnduhan) SEBELUM melepas
+            // kunci, jadi bila set kami mendarat di celah itu tak
+            // ada lagi yang membersihkannya. Hapus bila isinya
+            // masih persis teks kami.
+            if (teksTunggu != null
+                    && teksTunggu.equals(statusWebVault)) {
+                statusWebVault = "";
             }
         }
         try {
