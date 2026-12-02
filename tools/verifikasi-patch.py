@@ -8583,6 +8583,32 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
              "--ungroup", "--add-desig-revoker",
              "--force-ownertrust", "--gpg-agent-info",
              "--debug-allow-large-chunks"}
+        # Audit 3286: perintah gpg yang terprobe tak membaca stdin
+        # (gpg 2.4.4, stdin ditahan terbuka: langsung keluar, bukan
+        # menggantung) - meta, daftar kunci, dan manajemen kunci
+        # interaktif (butuh TTY/kunci). GUGURKAN bila ikut terhitung
+        # menguras: --edit-key/--gen-key, --list-keys,
+        # --export-ownertrust (dan saudaranya yang terprobe sama).
+        # Yang menguras dan SENGAJA tak ada di sini: --show-keys,
+        # --show-session-key, --store, --import-ownertrust.
+        BUKAN_STDIN_GPG = frozenset({
+            "--version", "--help", "--warranty", "--dump-options",
+            "--list-config", "--show-config",
+            "--list-keys", "-k", "--list-public-keys",
+            "--list-secret-keys", "-K", "--list-sigs",
+            "--list-signatures", "--check-sigs",
+            "--check-signatures", "--list-ownertrust",
+            "--export-ownertrust", "--export",
+            "--export-secret-keys", "--export-ssh-key",
+            "--fingerprint",
+            "--edit-key", "--gen-key", "--quick-gen-key",
+            "--quick-set-ownertrust", "--delete-keys",
+            "--delete-secret-keys", "--delete-key", "--sign-key",
+            "--lsign-key", "--nrsign-key", "--recv-keys",
+            "--send-keys", "--search-keys", "--fetch-keys",
+            "--update-trustdb", "--check-trustdb", "--fix-trustdb",
+            "--change-passphrase", "--card-status", "--card-edit",
+            "--tofu-policy", "--quick-add-key", "--gen-revoke"})
         ops = _operand_sesudah_opsi(
             toks, awal, bernilai_gpg,
             # Audit 3242: huruf bernilai di dalam bundel
@@ -8604,7 +8630,34 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
         # menelan nilai untuk pemindaian ini saja
         # (opcode perintah; nilainya tetap terhitung
         # operand di ops).
+        # Audit 3286: token yang dikenali gpg sebagai opsi (bukan
+        # nilai) - dipakai mendeteksi opsi bernilai yang menelan
+        # token modus (Audit 1591): --options --clearsign galat
+        # (terprobe biner), sementara --options --foo ditelan
+        # sebagai nama berkas lalu gpg tetap membaca stdin.
+        dikenali_gpg = {
+            "-c", "--symmetric", "-e", "--encrypt",
+            "-s", "--sign", "-d", "--decrypt",
+            "--clearsign", "--detach-sign", "-b",
+            "--import", "--dearmor", "--enarmor",
+            "--list-packets", "--verify", "--print-md",
+            "--batch", "--yes", "--no", "--quiet",
+            "--verbose", "-v", "--no-verbose",
+            "--dry-run", "--no-tty", "--tofu-policy"}
+        dikenali_gpg |= BUKAN_STDIN_GPG
+        dikenali_gpg |= bernilai_gpg
+        huruf_dikenali_gpg = set("cesdbkKoruzNvq")
+
+        def _token_dikenali_gpg(t_kn):
+            if t_kn in dikenali_gpg:
+                return True
+            return t_kn.startswith("-") \
+                and not t_kn.startswith("--") \
+                and len(t_kn) > 1 \
+                and t_kn[1] in huruf_dikenali_gpg
+
         modus = []
+        menelan_modus = False
         k_md = 0
         while k_md < len(mentah):
             t_md = mentah[k_md]
@@ -8613,7 +8666,33 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
                     or t_md == "--tofu-policy") \
                     and "=" not in t_md \
                     and k_md + 1 < len(mentah):
+                # Audit 3286: opsi bernilai yang menelan token
+                # modus - --options menolak token yang dikenali
+                # (--clearsign/--list-keys terprobe galat),
+                # --passphrase-file/--command-file menolak
+                # token dash apa pun (berkasnya wajib ada);
+                # opsi lain (--comment/--passphrase/--homedir/
+                # --keyring/...) menelan apa pun lalu gpg tetap
+                # membaca stdin (terprobe biner).
+                nilai_md = mentah[k_md + 1]
+                if t_md == "--options" \
+                        and (nilai_md == "-"
+                             or _token_dikenali_gpg(nilai_md)):
+                    menelan_modus = True
+                elif t_md in ("--passphrase-file", "--command-file") \
+                        and nilai_md.startswith("-"):
+                    menelan_modus = True
                 k_md += 1
+            elif "=" in t_md:
+                # Audit 3286: bentuk --opsi=nilai - hanya
+                # --options terprobe menolak nilai dash yang
+                # dikenali (--options=--clearsign galat) dan
+                # nilai "-" sendirian (--options=- galat).
+                nama_md, _, nilai_md = t_md.partition("=")
+                if nama_md == "--options" \
+                        and (nilai_md == "-"
+                             or _token_dikenali_gpg(nilai_md)):
+                    menelan_modus = True
             k_md += 1
         if any(t in ("--import", "--dearmor", "--enarmor",
                      "--list-packets", "--verify")
@@ -8662,7 +8741,29 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
             # bendera global; terprobe biner nyata) - sejajar
             # keluarga verify Audit 1150.
             return "-" in ops and (kripto or bendera_saja)
-        return kripto
+        if kripto:
+            return True
+        # Audit 3286: guess-mode - tanpa modus yang dikenali dan
+        # tanpa operand berkas, gpg menebak operasi dari isi stdin
+        # (membaca stdin; terprobe biner gpg 2.4.4: gpg telanjang,
+        # --batch, --store, --import-ownertrust, --show-session-key,
+        # --show-keys). Terkecuali: opsi bernilai yang menelan
+        # token modus (Audit 1591, galat sebelum baca stdin),
+        # perintah yang terprobe tak membaca stdin (BUKAN_STDIN_GPG
+        # di atas), dan bundel pendek berisi -k/-K (daftar kunci).
+        if menelan_modus:
+            return False
+        if any(t in BUKAN_STDIN_GPG for t in modus):
+            return False
+        for t_bd in modus:
+            if t_bd.startswith("-") and not t_bd.startswith("--") \
+                    and len(t_bd) > 2:
+                for huruf_bd in t_bd[1:]:
+                    if huruf_bd in ("o", "r", "u", "z", "N"):
+                        break
+                    if huruf_bd in ("k", "K"):
+                        return False
+        return True
     # Audit 1428: gpgsm — --decrypt/--verify tanpa
     # operand berkas membaca pesan CMS dari stdin
     # (--sign/--encrypt terbukti gagal lebih dulu).
