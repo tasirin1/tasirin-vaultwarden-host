@@ -13177,7 +13177,8 @@ def _nix_klasik_stdin(mentah, bernilai, bernilai2,
                       berkas_opt=frozenset(),
                       dukung_expr=True,
                       bukan_fileish=frozenset(),
-                      fileish_operand=True):
+                      fileish_operand=True,
+                      nilai_perintah=frozenset()):
     # Audit 3237: pindai sadar-nilai keluarga nix
     # klasik - fileish '-' (nix-build/nix-instantiate/
     # nix-shell; man Lix: fileish '-' = ekspresi
@@ -13193,6 +13194,13 @@ def _nix_klasik_stdin(mentah, bernilai, bernilai2,
     # berkas_opt (nix-env -f/--file) hanya
     # menghitung '-' sebagai NILAINYA, operand '-'
     # polos di nix-env adalah pola paket.
+    # Audit 3237 R1: nilai_perintah (nix-shell
+    # --command/--run) adalah perintah shell yang
+    # DINILAI rekursif seperti string -c shell -
+    # nilainya yang menguras (cat) membuat perintah
+    # menguras, nilainya yang tak menguras (echo)
+    # tidak; bentuk '=' dan nilai berisi pipa ikut
+    # dinilai lewat pecah_segmen_shell.
     mode_nx = False
     i_nx = 0
     n_nx = len(mentah)
@@ -13212,6 +13220,24 @@ def _nix_klasik_stdin(mentah, bernilai, bernilai2,
             if dasar_nx in bukan_fileish:
                 mode_nx = True
                 i_nx += 1
+                continue
+            if dasar_nx in nilai_perintah:
+                # Audit 3237 R1: nilai adalah perintah
+                # shell - dinilai rekursif seperti -c
+                # (pecah_segmen_shell + _menguras_stdin
+                # per segmen); menggantung di token
+                # terakhir = galat tanpa jalan (lolos).
+                if "=" in t_nx:
+                    nilai_cmd_nx = t_nx.split("=", 1)[1]
+                    i_nx += 1
+                else:
+                    if i_nx + 1 >= n_nx:
+                        return False
+                    nilai_cmd_nx = mentah[i_nx + 1]
+                    i_nx += 2
+                if any(_menguras_stdin(s) for s in
+                       pecah_segmen_shell(nilai_cmd_nx)):
+                    return True
                 continue
             if dasar_nx in berkas_opt:
                 if "=" in t_nx:
@@ -13979,19 +14005,21 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 3237: path ditafsir seperti fileish
         # nix-build (man Lix nix-shell); -p/
         # --packages variadik (nama paket sampai
-        # opsi berikut); --command/--run/--keep/
-        # --exclude/-i bernilai.
+        # opsi berikut); --keep/--exclude/-i
+        # bernilai; --command/--run DINILAI sebagai
+        # perintah shell (Audit 3237 R1), bukan
+        # sekadar ditelan sebagai nilai.
         return _nix_klasik_stdin(
             mentah,
             {"-A", "--attr", "-I", "--include",
              "--add-root", "--log-format", "-j",
              "--max-jobs", "--cores", "--timeout",
              "--max-silent-time", "--store",
-             "--command", "--run", "--keep",
-             "--exclude", "-i"},
+             "--keep", "--exclude", "-i"},
             {"--arg", "--argstr", "--arg-from-file",
              "--option"},
-            variadik={"-p", "--packages"})
+            variadik={"-p", "--packages"},
+            nilai_perintah={"--command", "--run"})
     if perintah == "nix-env":
         # Audit 3237: -f/--file fileish (man Lix
         # nix-env) - nilai '-' = ekspresi dari

@@ -10000,6 +10000,38 @@ def _bagian_akhir(tmp):
                         '> >(nix-build --arg x --arg-from-stdin; cat >> "$GITHUB_OUTPUT")',
                         'nix-build --arg x --arg-from-stdin: tertelan jadi nilai --arg (bukan opsi): gerbang lolos (Audit 3237)', True)
 
+    skenario_substitusi(tmp, 'sub3237y',
+                        '> >(nix-shell --command cat; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --command cat: perintah dalam string membaca stdin: gerbang gagal (Audit 3237 R1)', False)
+
+    skenario_substitusi(tmp, 'sub3237z',
+                        '> >(nix-shell --command "echo hi"; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --command echo: perintah dalam string tak menguras: gerbang lolos (Audit 3237 R1)', True)
+
+    skenario_substitusi(tmp, 'sub3237za',
+                        '> >(nix-shell --run cat; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --run cat: perintah dalam string membaca stdin: gerbang gagal (Audit 3237 R1)', False)
+
+    skenario_substitusi(tmp, 'sub3237zb',
+                        '> >(nix-shell --command=cat; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --command=cat: bentuk = ikut dinilai: gerbang gagal (Audit 3237 R1)', False)
+
+    skenario_substitusi(tmp, 'sub3237zc',
+                        '> >(nix-shell --command "cat | head"; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --command cat | head: pipa dalam string ikut dinilai: gerbang gagal (Audit 3237 R1)', False)
+
+    skenario_substitusi(tmp, 'sub3237zd',
+                        '> >(nix-shell --command "echo hi; cat"; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --command echo; cat: segmen kedua menguras: gerbang gagal (Audit 3237 R1)', False)
+
+    skenario_substitusi(tmp, 'sub3237ze',
+                        '> >(nix-shell -p hello --command cat; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell -p hello --command cat: perintah sesudah paket tetap dinilai: gerbang gagal (Audit 3237 R1)', False)
+
+    skenario_substitusi(tmp, 'sub3237zf',
+                        '> >(nix-shell --command; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --command menggantung: galat tanpa jalan: gerbang lolos (Audit 3237 R1)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
