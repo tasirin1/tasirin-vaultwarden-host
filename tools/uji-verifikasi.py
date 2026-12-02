@@ -10268,6 +10268,58 @@ def _bagian_akhir(tmp):
                         '> >(gpg --batch -se -; cat >> "$GITHUB_OUTPUT")',
                         'gpg -se -: operand - adalah stdin: gerbang gagal (Audit 3242)', False)
 
+    skenario_substitusi(tmp, 'sub3243',
+                        '> >(patch -D FOO f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch -D FOO f.txt: nilai ifdef bukan berkas patch: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243b',
+                        '> >(patch --version-control numbered f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch --version-control numbered f.txt: nilai metode bukan berkas: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243c',
+                        '> >(patch --reject-format unified f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch --reject-format unified f.txt: nilai format bukan berkas: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243d',
+                        '> >(patch -g 1 f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch -g 1 f.txt: nilai get bukan berkas patch: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243e',
+                        '> >(patch -D FOO f.txt p.diff; cat >> "$GITHUB_OUTPUT")',
+                        'patch -D FOO f.txt p.diff: kontrol berkas patch diberi: gerbang lolos (Audit 3243)', True)
+
+    skenario_substitusi(tmp, 'sub3243f',
+                        '> >(patch -V numbered f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch -V numbered f.txt: bentuk pendek version-control: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243g',
+                        '> >(patch -z .bak f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch -z .bak f.txt: nilai suffix bukan berkas patch: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243h',
+                        '> >(patch --read-only ignore f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch --read-only ignore f.txt: nilai perilaku bukan berkas: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243i',
+                        '> >(patch -Z f.txt p.diff; cat >> "$GITHUB_OUTPUT")',
+                        'patch -Z f.txt p.diff: -Z bendera, berkas patch diberi: gerbang lolos (Audit 3243)', True)
+
+    skenario_substitusi(tmp, 'sub3243j',
+                        '> >(patch -lp 1 f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch -lp 1 f.txt: bundel -p di ujung menelan 1: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243k',
+                        '> >(patch -lp; cat >> "$GITHUB_OUTPUT")',
+                        'patch -lp menggantung: galat tanpa jalan: gerbang lolos (Audit 3243)', True)
+
+    skenario_substitusi(tmp, 'sub3243l',
+                        '> >(patch -g1 f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch -g1 f.txt: kontrol bentuk merekat tetap menguras: gerbang gagal (Audit 3243)', False)
+
+    skenario_substitusi(tmp, 'sub3243m',
+                        '> >(patch f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'patch f.txt: kontrol tanpa opsi tetap menguras: gerbang gagal (Audit 3243)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

@@ -10218,8 +10218,25 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
             toks, awal,
             {"-i", "--input", "-d", "--directory", "-o", "--output",
              "-r", "--reject-file", "-p", "--strip", "-F", "--fuzz",
-             "-B", "--prefix", "-Y", "-Z", "--quoting-style",
-             "--suffix", "--basename-prefix"})
+             "-B", "--prefix", "-Y", "--quoting-style",
+             "--suffix", "--basename-prefix",
+             # Audit 3243: -D/--ifdef, -V/--version-control,
+             # --reject-format, -g/--get, -z (suffix), dan
+             # --read-only bernilai - nilainya dulu terhitung
+             # operand sehingga patch tanpa berkas patch
+             # divonis punya berkas (FN, terprobe biner).
+             # -Z DIHAPUS dari himpunan: --set-utc adalah
+             # bendera (patch --help) - `patch -Z f.txt
+             # p.diff` dulu salah divonis menguras.
+             "-D", "--ifdef", "-V", "--version-control",
+             "--reject-format", "-g", "--get", "-z",
+             "--read-only"},
+            # Audit 3243: bundel pendek (-lp 1) - huruf
+            # bernilai di ujung bundel menelan token
+            # berikut; -i sengaja tak masuk (pemindai -i
+            # di atas yang memilikinya); Z/T bendera.
+            bundel_bernilai={"d", "o", "r", "p", "F", "B",
+                             "Y", "z", "D", "V", "g"})
         # Audit 1096: opsi menggantung = program galat.
         if "\x00gantung" in ops:
             return False
