@@ -2621,10 +2621,21 @@ public final class Updater {
     }
 
     public static String updateWebVault(Context ctx) throws Exception {
-        return updateWebVaultVersi(ctx, versiTargetWebVault(ctx));
+        return updateWebVaultVersiIsi(ctx, versiTargetWebVault(ctx), false);
     }
 
     public static String updateWebVaultVersi(Context ctx, String versi) throws Exception {
+        return updateWebVaultVersiIsi(ctx, versi, true);
+    }
+
+    // Audit 3190: varian eksplisit (versi dipilih pengguna/bot)
+    // selalu pasang versi diminta termasuk downgrade - seperti
+    // tryUpdateVersi jalur binary (paksa). Jalur non-eksplisit
+    // (updateWebVault, target = pin/latest) meneruskan bendera
+    // ke updateWebVaultInner agar penjaga "terpasang >= target"
+    // bisa membedakan keduanya.
+    private static String updateWebVaultVersiIsi(Context ctx, String versi,
+            boolean eksplisit) throws Exception {
         // Audit 3048: lantai versi #2788 berlaku juga
         // untuk web-vault - separuh janji lantai yang
         // hilang di Settings: jalur binary menolak versi
@@ -2661,7 +2672,7 @@ public final class Updater {
         try {
             mulaiUnduhan("web vault");
             try {
-                return updateWebVaultInner(ctx, versi);
+                return updateWebVaultInner(ctx, versi, eksplisit);
             } finally {
                 selesaiUnduhan("web vault");
             }
@@ -2711,7 +2722,8 @@ public final class Updater {
     // commit(), bukan apply(), agar catatan versi tak
     // pernah tertinggal dari isi folder web-vault.
     @android.annotation.SuppressLint("ApplySharedPref")
-    private static String updateWebVaultInner(Context ctx, String diminta) throws Exception {
+    private static String updateWebVaultInner(Context ctx, String diminta,
+            boolean eksplisit) throws Exception {
         SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE);
         String dataDir = TgBackup.amanString(sp, ServerService.KEY_DATA_DIR, ServerService.dataDirBawaanSegar());
 
@@ -2757,6 +2769,20 @@ public final class Updater {
         if (wvExists && latest != null && !installed.isEmpty()
                 && versiSamaPersis(installed, latest)) {
             return "Web vault sudah versi terbaru: v" + latest;
+        }
+        // Audit 3190: jalur non-eksplisit tanpa pin (target =
+        // latest) tak boleh downgrade - terpasang lebih baru
+        // dari latest berarti pin baru saja dilepas (atau
+        // latest mundur); seperti jalur binary (tryUpdateVersi)
+        // jawab "sudah terbaru" tanpa unduh ~150 MB. Pin yang
+        // masih terpasang tetap dipasang walau lebih lama
+        // (paksa, seperti binary), dan jalur eksplisit tetap
+        // boleh downgrade - varian eksplisit selalu pasang
+        // versi diminta termasuk downgrade.
+        if (wvExists && latest != null && !installed.isEmpty()
+                && !eksplisit && !adaKuncianWebVault(ctx)
+                && versiMelebihiAtauPersis(installed, latest)) {
+            return "Web vault sudah versi terbaru: v" + installed;
         }
         if (wvExists && latest == null && !installed.isEmpty()) {
             return "Web vault v" + installed
