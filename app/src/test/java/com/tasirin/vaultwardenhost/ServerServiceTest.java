@@ -1724,6 +1724,52 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void pulihkanBakTersisa_symlinkKeluarPenandaTetapHidup()
+            throws Exception {
+        // Audit 3261: jalan keluar awal pulihkanBakPohon (kanon di luar
+        // basis karena symlink keluar) kini mengembalikan false (Audit
+        // 3177) sehingga penanda dibiarkan - dulu true, penanda terhapus
+        // padahal sub-pohon tak disapu dan .bak yatim permanen.
+        // Audit 3261: koreksi pemicu issue - yang memicu jalan keluar
+        // itu BUKAN attachments sendiri sebagai symlink (basis = kanon
+        // target, jadi cek lolos dan sapuan tetap jalan ke luar),
+        // melainkan SUBDIREKTORI di dalam attachments yang symlink ke
+        // luar. Terbukti probe filesystem (sim-3261.py): skenario A
+        // pra/pasca-fix sama (penanda hilang, .bak dipulihkan),
+        // skenario B pra-fix penanda hilang + .bak tetap, pasca-fix
+        // penanda hidup + .bak tetap.
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("vwbaksym").toFile();
+        java.io.File luar = java.nio.file.Files
+                .createTempDirectory("vwbaksymluar").toFile();
+        java.io.File att = new java.io.File(dir, "attachments");
+        assertTrue(att.mkdirs());
+        java.io.File sub = new java.io.File(att, "sub");
+        boolean tautDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(sub.toPath(),
+                    luar.toPath());
+            tautDibuat = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            tautDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini",
+                tautDibuat);
+        java.io.File bakLuar = new java.io.File(luar, "f.bin.bak");
+        java.nio.file.Files.write(bakLuar.toPath(), "isi".getBytes("UTF-8"));
+        java.io.File penanda = new java.io.File(att, ".bak-terbuka");
+        java.nio.file.Files.write(penanda.toPath(), new byte[0]);
+        ServerService.pulihkanBakTersisa(dir);
+        // Audit 3261: penanda harus tetap hidup dan .bak di luar tak tersapu.
+        assertTrue(penanda.exists());
+        assertTrue(bakLuar.exists());
+        assertFalse(new java.io.File(luar, "f.bin").exists());
+        // Audit 3261: pekerja rekursifnya langsung - sub-pohon di luar basis = false.
+        assertFalse(ServerService.pulihkanBakPohon(sub,
+                att.getCanonicalPath(), new java.util.HashSet<String>()));
+    }
+
+    @Test
     public void pingMilikEpisodeSama_tolakProsesAtauEpisodeBeda() {
         Process a = new ProsesPalsu();
         Process b = new ProsesPalsu();
