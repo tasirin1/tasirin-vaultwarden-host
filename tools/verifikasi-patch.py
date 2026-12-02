@@ -11758,15 +11758,28 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         bernilai_rc = {"-h", "-p", "-a", "-u", "--user",
                        "--pass", "-n", "--db", "-s",
                        "--cacert", "--cert", "--key",
-                       "--tls-cacertdir"}
+                       "--tls-cacertdir", "--cacertdir",
+                       "--tls-ciphers", "--sni",
+                       "--tls-ciphersuites"}
         # Audit 1993: mode khusus redis-cli
         # (--bigkeys/--scan/--latency/dll) berjalan
         # sendiri di main() dan tak membaca stdin;
         # pemeriksaan di posisi opsi (nilai opsi
         # bernilai sudah dilompati gelung).
+        # Audit 3194: --rdb (tulis dump ke berkas),
+        # keluarga --latency-* (ukur latensi) dan
+        # --cluster (manajer klaster) juga mode yang
+        # tak membaca stdin - dulu nilainya dihitung
+        # kata perintah (kasus --rdb) atau modusnya
+        # lolos sebagai kata nol (kasus --latency-*
+        # telanjang dan --cluster telanjang) sehingga
+        # vonis terbalik jadi menguras.
         modus_rc = {"--bigkeys", "--scan", "--latency",
-                    "--stat", "--memkeys", "--hotkeys",
-                    "--replica"}
+                    "--latency-history", "--latency-dist",
+                    "--latency-graph", "--latency-reset",
+                    "--latency-doctor", "--stat", "--memkeys",
+                    "--hotkeys", "--replica", "--rdb",
+                    "--cluster"}
         i_rc = 0
         kata_rc = 0
         while i_rc < len(mentah):

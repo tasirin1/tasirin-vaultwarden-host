@@ -8924,6 +8924,38 @@ def _bagian_akhir(tmp):
                         '> >(redis-cli --bigkeys; cat >> "$GITHUB_OUTPUT")',
                         'mode khusus redis-cli tak membaca stdin: gerbang lolos (Audit 1993)', True)
 
+    skenario_substitusi(tmp, 'sub3194',
+                        '> >(redis-cli --cacertdir /etc/ssl/certs; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli --cacertdir bernilai, tanpa perintah: gerbang gagal (Audit 3194)', False)
+
+    skenario_substitusi(tmp, 'sub3194b',
+                        '> >(redis-cli --tls-ciphers HIGH; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli --tls-ciphers bernilai, tanpa perintah: gerbang gagal (Audit 3194)', False)
+
+    skenario_substitusi(tmp, 'sub3194c',
+                        '> >(redis-cli --sni example.com; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli --sni bernilai, tanpa perintah: gerbang gagal (Audit 3194)', False)
+
+    skenario_substitusi(tmp, 'sub3194d',
+                        '> >(redis-cli --tls-ciphersuites TLS_AES_128_GCM_SHA256; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli --tls-ciphersuites bernilai, tanpa perintah: gerbang gagal (Audit 3194)', False)
+
+    skenario_substitusi(tmp, 'sub3194e',
+                        '> >(redis-cli --latency-history; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli mode --latency-history tak membaca stdin: gerbang lolos (Audit 3194)', True)
+
+    skenario_substitusi(tmp, 'sub3194f',
+                        '> >(redis-cli --cluster; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli mode --cluster telanjang tak membaca stdin: gerbang lolos (Audit 3194)', True)
+
+    skenario_substitusi(tmp, 'sub3194g',
+                        '> >(redis-cli --rdb /tmp/dump.rdb; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli mode --rdb menulis berkas, tak membaca stdin: gerbang lolos (Audit 3194)', True)
+
+    skenario_substitusi(tmp, 'sub3194h',
+                        '> >(redis-cli --cacertdir /etc/ssl/certs PING; cat >> "$GITHUB_OUTPUT")',
+                        'redis-cli --cacertdir lalu perintah PING: gerbang lolos (Audit 3194)', True)
+
     skenario_substitusi(tmp, 'sub1120',
                         '> >(duckdb -s select; cat >> "$GITHUB_OUTPUT")',
                         '-s duckdb penjalan perintah: gerbang lolos (Audit 1994)', True)
