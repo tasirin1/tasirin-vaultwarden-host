@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — ncat --exec sekeluarga mode connect kini tak menguras (Audit 3291)
+
+- `--exec`/`--sh-exec`/`--lua-exec`/`-e` ncat mode connect dinilai menguras (FP) — padahal stdin perintah yang dieksekusi adalah soket (Ncat Reference Guide 7.94: `--exec` "All input from the remote client will be sent to the application"; `--lua-exec` "Both the script's standard input and the standard output are redirected to the connection data streams"), sejajar `--recv-only` (Audit 1910). Kini keempatnya (plus bentuk `=nilai`, merekat `-ecat`, bundel `-le`) mengembalikan tak-menguras, ncat-only. Koreksi pemetaan issue: `-e` = `--exec`, `-c` = `--sh-exec` (man: "-c, --sh-exec ... Same as -e, except ... via /bin/sh") — issue menulis "--sh-exec sama seperti -e", keliru; `-c` ikut dimodelkan. Verifikasi: kutipan man Ncat 7.94 dibaca langsung (manpages.ubuntu.com); 24 kasus gerbang 24/24; korpus nc/ncat 26/26. Sisi biner "perlu diuji": ncat TIDAK terpasang di VM — premis dari dokumen resmi, belum terprobe biner. Residu dicatat di pesan commit: `nc --exec` (OpenBSD) masih True — di sana itu galat opsi tak dikenal, kelas terpisah di luar temuan ini. Skenario pengunci di Audit 3303.
+
 ## [Belum rilis] — nc -d OpenBSD kini dimodelkan sebagai detach (Audit 3290)
 
 - Blok nc hanya memodelkan `--delay` panjang ncat; `-d` pendek OpenBSD (detach: stdin dilepas) tak dikenali — `nc -d 127.0.0.1 8080` dinilai menguras (FP). Kini `-d` (sendiri atau di bundel `-vd`) pada `nc`/`netcat`/`nc.openbsd` mengembalikan tak-menguras. `ncat` dikecualikan (`-d` = `--delay` bernilai, tetap menguras — arti berbeda, bukan temuan ini) dan `--delay` panjang tak disentuh. Verifikasi: probe biner nc OpenBSD 1.226 di VM — listener terima KOSONG dengan `-d`, HELLO tanpa; 20 kasus gerbang 20/20; korpus nc/ncat 26/26. Skenario pengunci di Audit 3303.

@@ -11496,6 +11496,33 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # stdin tak diteruskan (Ncat Reference Guide).
         if perintah == "ncat" and "--recv-only" in mentah:
             return False
+        # Audit 3291: --exec/--sh-exec/--lua-exec ncat
+        # mode connect tak menguras - stdin perintah yang
+        # dieksekusi adalah SOKET, bukan stdin ncat
+        # (Ncat Reference Guide 7.94: --exec "All input
+        # from the remote client will be sent to the
+        # application"; --lua-exec "Both the script's
+        # standard input and the standard output are
+        # redirected to the connection data streams").
+        # Koreksi pemetaan issue: -e = --exec, -c =
+        # --sh-exec (man: "-c, --sh-exec ... Same as -e,
+        # except ... via /bin/sh") - issue menulis
+        # "--sh-exec sama seperti -e", keliru; -c ikut
+        # dimodelkan. Mode listen sudah False (tanpa
+        # operand). ncat-only, sejajar --recv-only -
+        # OpenBSD nc tak punya opsi ini (di sana galat
+        # opsi tak dikenal - kelas terpisah, di luar
+        # temuan ini). ncat tak terpasang di VM, jadi
+        # sisi biner "perlu diuji" belum terprobe -
+        # premis dari dokumen resmi di atas.
+        if perintah == "ncat" and any(
+                t in ("--exec", "--sh-exec", "--lua-exec")
+                or t.startswith((
+                    "--exec=", "--sh-exec=", "--lua-exec="))
+                or re.fullmatch(r"-[a-zA-Z]*[ce][a-zA-Z]*",
+                                t)
+                for t in mentah):
+            return False
         # Audit 3290: -d pendek OpenBSD nc = detach (stdin
         # dilepas, tak pernah dibaca) - bentuk `-d` sendiri
         # atau di bundel (`-vd`). BUKAN -d ncat: di ncat,
