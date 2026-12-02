@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — jawabCallback jatuh sebaris bila pool latar penuh (Audit 3186)
+
+- `jawabCallback` mengantre `answerCallbackQuery` lewat `cobaJalankanBg` tanpa fallback — bila pool ditolak (`RejectedExecutionException`), nilai kembaliannya diabaikan: tak ada log, tak ada balasan, tombol bot terus berputar sampai timeout Telegram (~15 detik). Kini isi jawaban diekstrak ke `jawabCallbackIsi` dan pemanggil jatuh sebaris bila antrean ditolak — pola yang sama seperti `hapusPesanAsync` (Audit 3143). Tak ada dampak keamanan: tombol sudah dijawab-sebelum-diproses di `tanganiCallback`, ini murni soal jawaban toast-nya. `jawabCallback` privat dan tak punya tes langsung; perilaku jaringan di JVM tak bisa dikunci (butuh `Context` + HTTP).
+
 ## [Belum rilis] — Nama berkas video/audio/animasi berisi PIN ikut disaring hapus (Audit 3185)
 
 - `namaBerkasDokumen` hanya membaca `document.file_name` — padahal menurut Bot API Telegram, objek `video`, `audio`, dan `animation` juga punya field `file_name`. Keenam jalur saringan (`pesanPerluHapus`) hanya menerima nama berkas dari fungsi ini, jadi video bernama `123456.mp4` (PIN = `123456`, caption kosong) tidak terhapus dan PIN menetap di riwayat chat sebagai nama berkas. Kini fungsi memeriksa keempat objek media itu berurutan (`document`, `video`, `audio`, `animation`) dan mengembalikan `file_name` tak-kosong pertama — `document` tetap didahulukan sehingga perilaku lama untuk dokumen tak berubah. Celah yang sama persis dengan yang ditutup Audit 2967 untuk `document.file_name`, hanya medianya yang belum ikut. Tes pengunci media non-dokumen menyusul di #3259.

@@ -3240,49 +3240,55 @@ public final class TgBot {
             return;
         }
         final Context app = ctx.getApplicationContext();
-        cobaJalankanBg(() -> {
-            HttpURLConnection c = null;
-            try {
-                SharedPreferences sp = app.getSharedPreferences(ServerService.PREFS,
-                        Context.MODE_PRIVATE);
-                String token = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""));
-                if (token.isEmpty()) {
-                    return;
-                }
-                String isi = "callback_query_id="
-                        + URLEncoder.encode(callbackId, "UTF-8");
-                if (teks != null && !teks.isEmpty()) {
-                    isi += "&text=" + URLEncoder.encode(teks, "UTF-8")
-                            + "&show_alert=true";
-                }
-                byte[] body = isi.getBytes(StandardCharsets.UTF_8);
-                c = TgBackup.bukaPostTelegram(app,
-                        TG_API + token + "/answerCallbackQuery", body,
-                        "application/x-www-form-urlencoded", 15000, 30000);
-                try (OutputStream os = c.getOutputStream()) {
-                    os.write(body);
-                }
-                TgBackup.tolakRedirectTelegram(c);
-                c.getResponseCode();
-            } catch (Exception e) {
-                // Audit 3141: catch kosong menelan kegagalan
-                // answerCallbackQuery - tombol terus berputar
-                // tanpa jejak. Catat sekali per jenis galat.
-                try {
-                    String jenis = e.getClass().getSimpleName();
-                    if (!jenis.equals(galatJawabCallbackTercatat)) {
-                        galatJawabCallbackTercatat = jenis;
-                        ServerService.catatLog("[tg] Gagal menjawab callback ("
-                                + jenis + ").");
-                    }
-                } catch (Exception ignored2) {
-                }
-            } finally {
-                if (c != null) {
-                    c.disconnect();
-                }
+        // Audit 3186: pool penuh tak lagi menelan jawaban -
+        // jatuh ke sebaris seperti hapusPesanAsync (Audit 3143).
+        if (!cobaJalankanBg(() -> jawabCallbackIsi(app, callbackId, teks))) {
+            jawabCallbackIsi(app, callbackId, teks);
+        }
+    }
+
+    private static void jawabCallbackIsi(Context app, String callbackId, String teks) {
+        HttpURLConnection c = null;
+        try {
+            SharedPreferences sp = app.getSharedPreferences(ServerService.PREFS,
+                    Context.MODE_PRIVATE);
+            String token = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""));
+            if (token.isEmpty()) {
+                return;
             }
-        });
+            String isi = "callback_query_id="
+                    + URLEncoder.encode(callbackId, "UTF-8");
+            if (teks != null && !teks.isEmpty()) {
+                isi += "&text=" + URLEncoder.encode(teks, "UTF-8")
+                        + "&show_alert=true";
+            }
+            byte[] body = isi.getBytes(StandardCharsets.UTF_8);
+            c = TgBackup.bukaPostTelegram(app,
+                    TG_API + token + "/answerCallbackQuery", body,
+                    "application/x-www-form-urlencoded", 15000, 30000);
+            try (OutputStream os = c.getOutputStream()) {
+                os.write(body);
+            }
+            TgBackup.tolakRedirectTelegram(c);
+            c.getResponseCode();
+        } catch (Exception e) {
+            // Audit 3141: catch kosong menelan kegagalan
+            // answerCallbackQuery - tombol terus berputar
+            // tanpa jejak. Catat sekali per jenis galat.
+            try {
+                String jenis = e.getClass().getSimpleName();
+                if (!jenis.equals(galatJawabCallbackTercatat)) {
+                    galatJawabCallbackTercatat = jenis;
+                    ServerService.catatLog("[tg] Gagal menjawab callback ("
+                            + jenis + ").");
+                }
+            } catch (Exception ignored2) {
+            }
+        } finally {
+            if (c != null) {
+                c.disconnect();
+            }
+        }
     }
 
     private static void balas(Context ctx, long idRuang, String text) {
