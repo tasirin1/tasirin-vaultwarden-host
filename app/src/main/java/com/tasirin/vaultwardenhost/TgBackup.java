@@ -5881,7 +5881,11 @@ public final class TgBackup {
             }
             try {
                 if (sembuh != null) {
-                    sp.edit().putString(kunci, sembuh).apply();
+                    // Audit 3182: rahasia non-String yang
+                    // disembuhkan wajib tersimpan terenkripsi
+                    // (pola yang sama seperti gelung pertama
+                    // healkanStringPrefs).
+                    sp.edit().putString(kunci, simpanUntuk(kunci, sembuh)).apply();
                     return sembuh;
                 }
                 sp.edit().remove(kunci).apply();
@@ -6043,7 +6047,12 @@ public final class TgBackup {
                 }
                 if (KUNCI_STRING.contains(k)) {
                     if (!(v instanceof String)) {
-                        ed.putString(k, String.valueOf(v));
+                        // Audit 3182: rahasia non-String wajib
+                        // terenkripsi dalam putaran yang sama -
+                        // dulu ditulis balik plaintext dan gelung
+                        // kedua (membaca snapshot lama) melewatinya,
+                        // baru terenkripsi di start berikut.
+                        ed.putString(k, simpanUntuk(k, String.valueOf(v)));
                         ubah = true;
                     }
                 } else if (KUNCI_BOOLEAN.contains(k)) {
