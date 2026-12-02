@@ -11823,6 +11823,24 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                 ada_stdin_pq = True
             elif t_pq in ("-c", "--command"):
                 ada_tekan_pq = True
+            elif t_pq.startswith("--command="):
+                ada_tekan_pq = True
+            elif t_pq.startswith("--file="):
+                if t_pq.split("=", 1)[1] == "-":
+                    ada_stdin_pq = True
+                else:
+                    ada_tekan_pq = True
+            elif (t_pq.startswith("-c")
+                    and len(t_pq) > 2
+                    and not t_pq.startswith("--")):
+                ada_tekan_pq = True
+            elif (t_pq.startswith("-f")
+                    and len(t_pq) > 2
+                    and not t_pq.startswith("--")):
+                if t_pq[2:] == "-":
+                    ada_stdin_pq = True
+                else:
+                    ada_tekan_pq = True
             elif t_pq in ("-l", "--list", "-V", "--version"):
                 return False
         if ada_stdin_pq:
@@ -13010,14 +13028,47 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 1976: -f '-' berarti stdin; tanpa
         # -f/-e R membaca dari stdin saat terpipa
         # (manual resmi R, Lampiran B.1).
+        # Audit 3224: -e/-f dan --expr/--file
+        # menerima bentuk '=' dan merekat (R(1):
+        # '-f FILE, --file=FILE', '-e EXPR'); -e
+        # dan -f diproses BERURUTAN (dok resmi) -
+        # vonis ditentukan himpunan aksinya seperti
+        # psql Audit 1913: '-f -' di mana pun
+        # berarti stdin tetap dibaca, bukan penentu
+        # pertama ('R -e x -f -' dulu False, benar
+        # True).
+        ada_stdin_r = False
+        ada_tekan_r = False
         for k_r, t_r in enumerate(mentah):
-            if t_r in ("-e", "--expr"):
-                return False
-            if t_r in ("-f", "--file"):
-                return (k_r + 1 < len(mentah)
-                        and mentah[k_r + 1] == "-")
-            if t_r == "--file=-":
-                return True
+            if (t_r in ("-e", "--expr")
+                    or t_r.startswith("--expr=")
+                    or (t_r.startswith("-e")
+                        and len(t_r) > 2
+                        and not t_r.startswith("--"))):
+                ada_tekan_r = True
+            elif t_r in ("-f", "--file"):
+                if k_r + 1 >= len(mentah):
+                    return False
+                if mentah[k_r + 1] == "-":
+                    ada_stdin_r = True
+                else:
+                    ada_tekan_r = True
+            elif t_r.startswith("--file="):
+                if t_r.split("=", 1)[1] == "-":
+                    ada_stdin_r = True
+                else:
+                    ada_tekan_r = True
+            elif (t_r.startswith("-f")
+                    and len(t_r) > 2
+                    and not t_r.startswith("--")):
+                if t_r[2:] == "-":
+                    ada_stdin_r = True
+                else:
+                    ada_tekan_r = True
+        if ada_stdin_r:
+            return True
+        if ada_tekan_r:
+            return False
         return True
     if perintah in ("kafka-console-producer",
                     "kafka-console-producer.sh"):
@@ -13190,7 +13241,17 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # --help/--version - kelas yang sama
         # dengan Audit 3249, perlu penjaga
         # informasional per-perintah di sana.
-        if "-f" in mentah or "--file" in mentah:
+        # Audit 3224: -f/--file menerima bentuk
+        # '=' dan merekat (-ffile.cypher); nilai
+        # '-' tetap menekan seperti '-f -' pisah
+        # (cabang ini tak mengklaim '-f -'
+        # sebagai stdin).
+        if ("-f" in mentah or "--file" in mentah
+                or any(t_cs.startswith("--file=")
+                       or (t_cs.startswith("-f")
+                           and len(t_cs) > 2
+                           and not t_cs.startswith("--"))
+                       for t_cs in mentah)):
             return False
         ops_cs = _operand_sesudah_opsi(
             toks, awal, {"-a", "--address", "-u",
@@ -13208,8 +13269,17 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 1990: polos tanpa --execute/--file
         # masuk mode interaktif yang membaca stdin
         # saat terpipa (dokumentasi DataStax/Scylla).
+        # Audit 3224: -e/-f dan --execute/--file
+        # menerima bentuk '=' (optparse) dan
+        # merekat (-eSELECT, -ffile.cql).
         if any(t_cq in ("-e", "--execute", "-f",
-                        "--file") for t_cq in mentah):
+                        "--file")
+               or t_cq.startswith(("--execute=",
+                                   "--file="))
+               or (t_cq.startswith(("-e", "-f"))
+                   and len(t_cq) > 2
+                   and not t_cq.startswith("--"))
+               for t_cq in mentah):
             return False
         return True
     if perintah in ("clickhouse", "clickhouse-local"):
@@ -13225,8 +13295,17 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 1992: polos terpipa berjalan batch
         # lewat stdin (dokumentasi Snowflake); -q
         # dan -f menekan (-f - tak diklaim).
+        # Audit 3224: -q/-f dan --query/--filename/
+        # --file menerima bentuk '=' (argparse)
+        # dan merekat (-qSELECT, -ffile.sql).
         if any(t_sq in ("-q", "--query", "-f",
                         "--filename", "--file")
+               or t_sq.startswith(("--query=",
+                                   "--filename=",
+                                   "--file="))
+               or (t_sq.startswith(("-q", "-f"))
+                   and len(t_sq) > 2
+                   and not t_sq.startswith("--"))
                for t_sq in mentah):
             return False
         return True
@@ -13646,19 +13725,79 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # litecli membaca seluruh stdin lalu
         # menjalankannya sebagai kueri (sumber
         # resmi main.py); -e menekan.
-        return "-e" not in mentah and "--execute" not in mentah
+        # Audit 3224: -e/--execute menerima
+        # bentuk '=' dan merekat (-eSELECT).
+        return ("-e" not in mentah
+                and "--execute" not in mentah
+                and not any(t_lc.startswith("--execute=")
+                            or (t_lc.startswith("-e")
+                                and len(t_lc) > 2
+                                and not t_lc.startswith("--"))
+                            for t_lc in mentah))
     if perintah == "mycli":
         # Audit 2054: mycli masuk modus batch
         # dari stdin bila stdin bukan TTY
         # (sumber resmi cli_runner.py);
         # -e/--execute menekan.
-        return "-e" not in mentah and "--execute" not in mentah
+        # Audit 3224: -e/--execute menerima
+        # bentuk '=' dan merekat (-eSELECT).
+        return ("-e" not in mentah
+                and "--execute" not in mentah
+                and not any(t_mc.startswith("--execute=")
+                            or (t_mc.startswith("-e")
+                                and len(t_mc) > 2
+                                and not t_mc.startswith("--"))
+                            for t_mc in mentah))
     if perintah == "usql":
         # Audit 2055: masukan usql bisa berasal
         # dari pipa dan dikirim di EOF seperti
         # psql (sumber resmi handler.go);
         # -c/--command menekan.
-        return "-c" not in mentah and "--command" not in mentah
+        # Audit 3224: -f/--file ADA (README
+        # xo/usql: 'execute commands from file
+        # and exit') tapi belum dimodelkan sama
+        # sekali - dilengkapi semua bentuknya;
+        # -c/--command dan -f/--file menerima
+        # bentuk '=' (pflag) dan merekat
+        # (-cSELECT, -fscript.sql); '-f -'
+        # bernilai True arah gagal-tertutup
+        # (vonis lama dipertahankan) - dan vonis
+        # ditentukan himpunan aksinya seperti
+        # psql Audit 1913 ('-f -' di mana pun
+        # berarti stdin tetap dibaca).
+        ada_stdin_uq = False
+        ada_tekan_uq = False
+        for k_uq, t_uq in enumerate(mentah):
+            if (t_uq in ("-c", "--command")
+                    or t_uq.startswith("--command=")
+                    or (t_uq.startswith("-c")
+                        and len(t_uq) > 2
+                        and not t_uq.startswith("--"))):
+                ada_tekan_uq = True
+            elif t_uq in ("-f", "--file"):
+                if k_uq + 1 >= len(mentah):
+                    return False
+                if mentah[k_uq + 1] == "-":
+                    ada_stdin_uq = True
+                else:
+                    ada_tekan_uq = True
+            elif t_uq.startswith("--file="):
+                if t_uq.split("=", 1)[1] == "-":
+                    ada_stdin_uq = True
+                else:
+                    ada_tekan_uq = True
+            elif (t_uq.startswith("-f")
+                    and len(t_uq) > 2
+                    and not t_uq.startswith("--")):
+                if t_uq[2:] == "-":
+                    ada_stdin_uq = True
+                else:
+                    ada_tekan_uq = True
+        if ada_stdin_uq:
+            return True
+        if ada_tekan_uq:
+            return False
+        return True
     if perintah == "helm":
         # Audit 2056: values '-' pada -f/--values
         # dibaca dari stdin (sumber resmi helm:
@@ -13700,24 +13839,59 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 2064: --quit juga menekan REPL
         # (sbcl(1): keluar sesudah pemrosesan
         # opsi toplevel).
+        # Audit 3224: --script menerima bentuk
+        # '=' (--script=/tmp/x.lisp).
         return ("--script" not in mentah
                 and "--non-interactive" not in mentah
-                and "--quit" not in mentah)
+                and "--quit" not in mentah
+                and not any(t_sb.startswith("--script=")
+                            for t_sb in mentah))
     if perintah == "racket":
         # Audit 2058: polos menambahkan REPL
         # secara efektif dan '-f -' membaca
         # ekspresi dari stdin (Racket
         # Reference); -e/operand berkas menekan.
-        if any(t_rk in ("-e", "--eval", "-t",
-                        "--require", "-u",
-                        "--require-script")
-               for t_rk in mentah):
-            return False
+        # Audit 3224: -e/-f dan --eval/--load
+        # menerima bentuk '=' dan merekat
+        # (-ffile.rkt, -e(+ 1 2)); -e/-f
+        # diproses BERURUTAN - vonis ditentukan
+        # himpunan aksinya seperti psql Audit
+        # 1913 ('-f -' di mana pun berarti stdin
+        # tetap dibaca, bukan penentu pertama).
+        ada_stdin_rk = False
+        ada_tekan_rk = False
         for k_rk, t_rk in enumerate(mentah):
-            if (t_rk in ("-f", "--load")
-                    and k_rk + 1 < len(mentah)
-                    and mentah[k_rk + 1] == "-"):
-                return True
+            if (t_rk in ("-e", "--eval", "-t",
+                         "--require", "-u",
+                         "--require-script")
+                    or t_rk.startswith("--eval=")
+                    or (t_rk.startswith("-e")
+                        and len(t_rk) > 2
+                        and not t_rk.startswith("--"))):
+                ada_tekan_rk = True
+            elif t_rk in ("-f", "--load"):
+                if k_rk + 1 >= len(mentah):
+                    return False
+                if mentah[k_rk + 1] == "-":
+                    ada_stdin_rk = True
+                else:
+                    ada_tekan_rk = True
+            elif t_rk.startswith("--load="):
+                if t_rk.split("=", 1)[1] == "-":
+                    ada_stdin_rk = True
+                else:
+                    ada_tekan_rk = True
+            elif (t_rk.startswith("-f")
+                    and len(t_rk) > 2
+                    and not t_rk.startswith("--")):
+                if t_rk[2:] == "-":
+                    ada_stdin_rk = True
+                else:
+                    ada_tekan_rk = True
+        if ada_stdin_rk:
+            return True
+        if ada_tekan_rk:
+            return False
         ops_rk = _operand_sesudah_opsi(
             toks, awal, {"-f", "--load", "-l",
                          "--lib", "-p", "--package"})
@@ -14036,7 +14210,18 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # Audit 2072: masukan terpipa masuk mode
         # script-from-stdin (dok resmi xon.sh);
         # -c dan operand skrip menekan.
-        if "-c" in mentah or "--command" in mentah:
+        # Audit 3224: -c/--command menerima
+        # bentuk '=' dan merekat (-cprint(1));
+        # penjaga '-c' di sini sengaja tak
+        # memakai awalan polos: '--config' juga
+        # berawalan '-c' tapi bernilai (Audit
+        # 3223) dan tetap membaca stdin.
+        if ("-c" in mentah or "--command" in mentah
+                or any(t_cx.startswith("--command=")
+                       or (t_cx.startswith("-c")
+                           and len(t_cx) > 2
+                           and not t_cx.startswith("--"))
+                       for t_cx in mentah)):
             return False
         # Audit 2082: --rc bernilai JAMAK - semua
         # token non-opsi sesudahnya berkas rc

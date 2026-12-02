@@ -8588,6 +8588,22 @@ def _bagian_akhir(tmp):
                         '> >(psql -c x -f -; cat >> "$GITHUB_OUTPUT")',
                         'psql memproses -c/-f berurutan: -f - tetap membaca: gerbang gagal (Audit 1913)', False)
 
+    skenario_substitusi(tmp, 'sub3224',
+                        '> >(psql --command="SELECT 1"; cat >> "$GITHUB_OUTPUT")',
+                        'psql --command= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224b',
+                        '> >(psql --file=script.sql; cat >> "$GITHUB_OUTPUT")',
+                        'psql --file= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224c',
+                        '> >(psql -cSELECT 1; cat >> "$GITHUB_OUTPUT")',
+                        'psql -c merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224d',
+                        '> >(psql --file=-; cat >> "$GITHUB_OUTPUT")',
+                        'psql --file=- membaca stdin: gerbang gagal (Audit 3224)', False)
+
     skenario_substitusi(tmp, 'sub1043',
                         '> >(mysql --execute=select; cat >> "$GITHUB_OUTPUT")',
                         '--execute= mysql menjalankan lalu keluar: gerbang lolos (Audit 1914)', True)
@@ -9112,6 +9128,26 @@ def _bagian_akhir(tmp):
                         '> >(R --slave; cat >> "$GITHUB_OUTPUT")',
                         'R --slave membaca dari stdin: gerbang gagal (Audit 1976)', False)
 
+    skenario_substitusi(tmp, 'sub3224e',
+                        '> >(R --expr=1+1; cat >> "$GITHUB_OUTPUT")',
+                        'R --expr= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224f',
+                        '> >(R -e1+1; cat >> "$GITHUB_OUTPUT")',
+                        'R -e merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224g',
+                        '> >(R --file=script.R; cat >> "$GITHUB_OUTPUT")',
+                        'R --file= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224h',
+                        '> >(R -ffile.R; cat >> "$GITHUB_OUTPUT")',
+                        'R -f merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224i',
+                        '> >(R -e x -f -; cat >> "$GITHUB_OUTPUT")',
+                        'R -e lalu -f -: -f - tetap membaca: gerbang gagal (Audit 3224)', False)
+
     skenario_substitusi(tmp, 'sub1103',
                         '> >(gnuplot --persist; cat >> "$GITHUB_OUTPUT")',
                         '--persist bendera polos: gnuplot telanjang membaca stdin (Audit 1977)', False)
@@ -9280,6 +9316,14 @@ def _bagian_akhir(tmp):
                         '> >(cypher-shell -d mydb -f skrip.cypher; cat >> "$GITHUB_OUTPUT")',
                         'cypher-shell -d dengan berkas: gerbang lolos (Audit 3207)', True)
 
+    skenario_substitusi(tmp, 'sub3224x',
+                        '> >(cypher-shell --file=script.cypher; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --file= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224y',
+                        '> >(cypher-shell -ffile.cypher; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell -f merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
     skenario_substitusi(tmp, 'sub1116',
                         '> >(cqlsh; cat >> "$GITHUB_OUTPUT")',
                         'cqlsh polos membaca stdin: gerbang gagal (Audit 1990)', False)
@@ -9291,6 +9335,30 @@ def _bagian_akhir(tmp):
     skenario_substitusi(tmp, 'sub1118',
                         '> >(snowsql; cat >> "$GITHUB_OUTPUT")',
                         'snowsql polos membaca stdin: gerbang gagal (Audit 1992)', False)
+
+    skenario_substitusi(tmp, 'sub3224j',
+                        '> >(cqlsh --execute="SELECT * FROM t"; cat >> "$GITHUB_OUTPUT")',
+                        'cqlsh --execute= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224k',
+                        '> >(cqlsh --file=script.cql; cat >> "$GITHUB_OUTPUT")',
+                        'cqlsh --file= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224l',
+                        '> >(cqlsh -eSELECT; cat >> "$GITHUB_OUTPUT")',
+                        'cqlsh -e merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224m',
+                        '> >(snowsql --query="SELECT 1"; cat >> "$GITHUB_OUTPUT")',
+                        'snowsql --query= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224n',
+                        '> >(snowsql -qSELECT; cat >> "$GITHUB_OUTPUT")',
+                        'snowsql -q merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224o',
+                        '> >(snowsql --filename=script.sql; cat >> "$GITHUB_OUTPUT")',
+                        'snowsql --filename= menekan stdin: gerbang lolos (Audit 3224)', True)
 
     skenario_substitusi(tmp, 'sub1119',
                         '> >(redis-cli --bigkeys; cat >> "$GITHUB_OUTPUT")',
@@ -9676,6 +9744,38 @@ def _bagian_akhir(tmp):
                         '> >(usql; cat >> "$GITHUB_OUTPUT")',
                         'usql membaca masukan dari pipa: gerbang gagal (Audit 2055)', False)
 
+    skenario_substitusi(tmp, 'sub3224p',
+                        '> >(litecli --execute="SELECT 1"; cat >> "$GITHUB_OUTPUT")',
+                        'litecli --execute= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224q',
+                        '> >(litecli -eSELECT; cat >> "$GITHUB_OUTPUT")',
+                        'litecli -e merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224r',
+                        '> >(mycli --execute="SELECT 1"; cat >> "$GITHUB_OUTPUT")',
+                        'mycli --execute= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224s',
+                        '> >(usql --command="SELECT 1"; cat >> "$GITHUB_OUTPUT")',
+                        'usql --command= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224t',
+                        '> >(usql -f script.sql; cat >> "$GITHUB_OUTPUT")',
+                        'usql -f berkas menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224u',
+                        '> >(usql --file=script.sql; cat >> "$GITHUB_OUTPUT")',
+                        'usql --file= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224v',
+                        '> >(usql -f -; cat >> "$GITHUB_OUTPUT")',
+                        'usql -f - membaca stdin: gerbang gagal (Audit 3224)', False)
+
+    skenario_substitusi(tmp, 'sub3224w',
+                        '> >(usql -c x -f -; cat >> "$GITHUB_OUTPUT")',
+                        'usql -c lalu -f -: -f - tetap membaca: gerbang gagal (Audit 3224)', False)
+
     skenario_substitusi(tmp, 'sub1166',
                         '> >(helm install x repo/c -f -; cat >> "$GITHUB_OUTPUT")',
                         "helm values '-' dari stdin: gerbang gagal (Audit 2056)", False)
@@ -9712,6 +9812,26 @@ def _bagian_akhir(tmp):
                         '> >(racket; cat >> "$GITHUB_OUTPUT")',
                         'racket polos masuk REPL: gerbang gagal (Audit 2058)', False)
 
+    skenario_substitusi(tmp, 'sub3224z',
+                        '> >(racket -ffile.rkt; cat >> "$GITHUB_OUTPUT")',
+                        'racket -f merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224za',
+                        '> >(racket --load=file.rkt; cat >> "$GITHUB_OUTPUT")',
+                        'racket --load= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224zb',
+                        '> >(racket -e(+ 1 2); cat >> "$GITHUB_OUTPUT")',
+                        'racket -e merekat menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224zc',
+                        '> >(racket --load=-; cat >> "$GITHUB_OUTPUT")',
+                        'racket --load=- membaca stdin: gerbang gagal (Audit 3224)', False)
+
+    skenario_substitusi(tmp, 'sub3224zd',
+                        '> >(racket -e x -f -; cat >> "$GITHUB_OUTPUT")',
+                        'racket -e lalu -f -: -f - tetap membaca: gerbang gagal (Audit 3224)', False)
+
     skenario_substitusi(tmp, 'sub1169',
                         '> >(docker -c ctx load; cat >> "$GITHUB_OUTPUT")',
                         'alias -c docker bernilai: gerbang gagal (Audit 2059)', False)
@@ -9735,6 +9855,10 @@ def _bagian_akhir(tmp):
     skenario_substitusi(tmp, 'sub1174',
                         '> >(sbcl --quit; cat >> "$GITHUB_OUTPUT")',
                         '--quit sbcl menekan REPL: gerbang lolos (Audit 2064)', True)
+
+    skenario_substitusi(tmp, 'sub3224ze',
+                        '> >(sbcl --script=/tmp/x.lisp; cat >> "$GITHUB_OUTPUT")',
+                        'sbcl --script= menekan REPL: gerbang lolos (Audit 3224)', True)
 
     skenario_substitusi(tmp, 'sub1175',
                         '> >(parallel echo; cat >> "$GITHUB_OUTPUT")',
@@ -9863,6 +9987,14 @@ def _bagian_akhir(tmp):
     skenario_substitusi(tmp, 'sub3223g',
                         '> >(xonsh --config=/tmp/rc; cat >> "$GITHUB_OUTPUT")',
                         '--config= xonsh bernilai: nilai bukan skrip: gerbang gagal (Audit 3223)', False)
+
+    skenario_substitusi(tmp, 'sub3224zf',
+                        '> >(xonsh --command="print(1)"; cat >> "$GITHUB_OUTPUT")',
+                        'xonsh --command= menekan stdin: gerbang lolos (Audit 3224)', True)
+
+    skenario_substitusi(tmp, 'sub3224zg',
+                        '> >(xonsh -cprint(1); cat >> "$GITHUB_OUTPUT")',
+                        'xonsh -c merekat menekan stdin: gerbang lolos (Audit 3224)', True)
 
     skenario_substitusi(tmp, 'sub1190',
                         '> >(parallel --semaphore echo; cat >> "$GITHUB_OUTPUT")',
