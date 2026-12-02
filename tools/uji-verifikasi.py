@@ -10124,6 +10124,38 @@ def _bagian_akhir(tmp):
                         '> >(nix-env -f- -i hello; cat >> "$GITHUB_OUTPUT")',
                         'nix-env -f- -i hello: bentuk merekat dalam perintah nyata: gerbang gagal (Audit 3237 R4)', False)
 
+    skenario_substitusi(tmp, 'sub3240',
+                        '> >(git apply -p 1; cat >> "$GITHUB_OUTPUT")',
+                        'git apply -p 1: nilai strip bukan berkas patch, patch dari stdin: gerbang gagal (Audit 3240)', False)
+
+    skenario_substitusi(tmp, 'sub3240b',
+                        '> >(git apply --strip 1; cat >> "$GITHUB_OUTPUT")',
+                        'git apply --strip 1: sama bentuk panjang: gerbang gagal (Audit 3240)', False)
+
+    skenario_substitusi(tmp, 'sub3240c',
+                        '> >(git apply -p1; cat >> "$GITHUB_OUTPUT")',
+                        'git apply -p1: kontrol bentuk merekat tetap menguras: gerbang gagal (Audit 3240)', False)
+
+    skenario_substitusi(tmp, 'sub3240d',
+                        '> >(git apply --strip=1; cat >> "$GITHUB_OUTPUT")',
+                        'git apply --strip=1: kontrol bentuk = tetap menguras: gerbang gagal (Audit 3240)', False)
+
+    skenario_substitusi(tmp, 'sub3240e',
+                        '> >(git apply file.patch; cat >> "$GITHUB_OUTPUT")',
+                        'git apply file.patch: kontrol berkas patch nyata: gerbang lolos (Audit 3240)', True)
+
+    skenario_substitusi(tmp, 'sub3240f',
+                        '> >(git apply -vp 1; cat >> "$GITHUB_OUTPUT")',
+                        'git apply -vp 1: bundel -p di ujung menelan 1: gerbang gagal (Audit 3240)', False)
+
+    skenario_substitusi(tmp, 'sub3240g',
+                        '> >(git apply -C dir -p 1; cat >> "$GITHUB_OUTPUT")',
+                        'git apply -C dir -p 1: dua opsi bernilai lalu tanpa berkas: gerbang gagal (Audit 3240)', False)
+
+    skenario_substitusi(tmp, 'sub3240h',
+                        '> >(git apply -p; cat >> "$GITHUB_OUTPUT")',
+                        'git apply -p menggantung: galat tanpa jalan: gerbang lolos (Audit 3240)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

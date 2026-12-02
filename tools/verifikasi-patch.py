@@ -6800,10 +6800,18 @@ def _menguras_khusus_w2(perintah, toks, awal, _ada_informatif):
         if sub == "apply":
             # Audit 1262: nilai opsi bernilai (mis.
             # --build-fake-ancestor) bukan berkas patch.
+            # Audit 3240: -p/--strip bernilai (jumlah
+            # strip) - nilainya dulu terhitung operand
+            # sehingga `git apply -p 1` tanpa berkas
+            # divonis punya berkas patch (FN); bundel
+            # (-vp 1) ikut diurai lewat bundel_bernilai
+            # seperti Audit 2960.
             ops_ap = _operand_sesudah_opsi(
                 toks, awal + 1,
                 {"--build-fake-ancestor", "--directory",
-                 "--exclude", "--include", "-C", "--whitespace"})
+                 "--exclude", "--include", "-C", "--whitespace",
+                 "-p", "--strip"},
+                bundel_bernilai={"p", "C"})
             if "\x00gantung" in ops_ap:
                 return False
             return not ops_ap or "-" in ops_ap

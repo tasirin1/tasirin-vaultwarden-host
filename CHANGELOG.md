@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: git apply -p / --strip bernilai hilang (Audit 3240)
+
+- `-p`/`--strip` masuk himpunan bernilai cabang `git apply` (+ `bundel_bernilai={"p", "C"}` cermin Audit 2960): `git apply -p 1`, `--strip 1`, `-vp 1`, `-C dir -p 1` kini divonis menguras (dulu False — nilai `1` terhitung operand berkas patch); kontrol `git apply -p1`, `--strip=1` tetap menguras, `file.patch` tetap lolos, `-p` menggantung tetap lolos (galat). 8 skenario pengunci di `tools/uji-verifikasi.py` (`sub3240`–`sub3240h`, lolos repro jalur workflow); probe in-process 8 perintah: 8 benar.
+
 ## [Belum rilis] — Dokumen: AGENTS.md tertulis 24 kelas test, nyatanya 25 (Audit 3239)
 
 - Dua tempat di `AGENTS.md` (struktur repo + "Yang sering membingungkan AI") menulis "24 kelas test" — yang benar 25 (`ls app/src/test/... | wc -l` = 25); `RahasiaKriptoTest` tak ada di daftar nama mana pun. Keduanya diperbaiki: "25 kelas test" + `RahasiaKripto` masuk daftar.
