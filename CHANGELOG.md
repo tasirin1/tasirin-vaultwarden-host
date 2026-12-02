@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tombol Segarkan tak lagi diam di konfigurasi grup+privat (Audit 3276)
+
+- Penjaga `segar:` (`grupSegar && !pinAktifSegar` -> diam tanpa pesan) dihapus — keputusan pemilik, pembacaan A. Dengan PIN nonaktif, ketik `/status` dari privat yang sama tetap jalan bebas (`perluPinTombol` false), jadi penjaga ini tak memberi keamanan — hanya membuat tombol 🔄 Segarkan terasa rusak di konfigurasi campuran (chat resmi grup + tekan dari privat + PIN nonaktif). Kasus PIN aktif tetap ditangani `segarWajibPrompt` (minta login PIN bila grup + belum login). Tabel kebenaran 8 kombinasi terverifikasi: hanya 2 kasus PIN-nonaktif+grup yang berubah (diam -> segarkan); semua kasus PIN-aktif tak berubah.
+
 ## [Belum rilis] — Pemindai teks pesan perluas ke 6 objek Bot API (Audit 3275)
 
 - `teksPoll` kini juga memindai `venue` (title/address), `game` (title/description), `invoice` (title/description), `contact` (first_name/last_name), `giveaway` (prize_description), dan `checklist` (title + tasks[].text) lewat pemindai generik baru `teksObjekLain` berbasis daftar field — PIN di salah satu objek itu dulu lolos dari penghapus dan menetap di riwayat chat. Pemindai berbasis daftar supaya tipe Bot API berikutnya tinggal tambah baris, bukan celah baru (kelas #2967/#2976/#3185). Dilipat ke `teksPoll` supaya keenam situs hapus ikut tercakup tanpa ubah pemanggil; return-awal saat poll null dihapus karena pesan venue/game/dll. justru tak punya poll. Tes pengunci per tipe menyusul di Audit 3295.

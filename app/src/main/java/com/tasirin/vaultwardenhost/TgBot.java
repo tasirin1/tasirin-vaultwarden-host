@@ -1608,9 +1608,16 @@ public final class TgBot {
                     hapusPending(ctx, idRuang);
                     boolean grupSegar = chatResmiAdalahGrup(ctx);
                     boolean pinAktifSegar = pinPerangkatAktif(ctx);
-                    if (grupSegar && !pinAktifSegar) {
-                        return;
-                    }
+                    // Audit 3276: penjaga lama (grupSegar &&
+                    // !pinAktifSegar -> diam) DIHAPUS - keputusan
+                    // pemilik, pembacaan A: penjaga terlalu luas.
+                    // Dengan PIN nonaktif, ketik /status dari privat
+                    // yang sama tetap jalan bebas (perluPinTombol
+                    // false), jadi penjaga ini tak memberi keamanan
+                    // - hanya membuat tombol terasa rusak. Kasus PIN
+                    // aktif tetap ditangani segarWajibPrompt di
+                    // bawah (minta login PIN bila grup + belum
+                    // login).
                     if (segarWajibPrompt(perluPinTombol(ctx, cmdSegar),
                             grupSegar, pinAktifSegar, sudahLogin(ctx, idRuang))) {
                         mulaiAksiPin(ctx, idRuang, 0, cmdSegar);
