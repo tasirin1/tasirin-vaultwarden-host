@@ -74,6 +74,17 @@ on:
       # mengedit AGENTS.md, karena tak ada
       # workflow yang terpicu oleh berkas itu.
       - 'AGENTS.md'
+      # Audit 3257: tools/daftar-audit.py +
+      # tools/daftar-audit.txt ditambahkan -
+      # push yang hanya menyentuh keduanya tak
+      # memicu workflow apa pun (akar #3238:
+      # daftar-audit.txt basi tanpa gerbang
+      # menangkap); keduanya bukan dokumen,
+      # jadi bukan pengecualian .md yang
+      # disengaja. Daftar case saring-push di
+      # bawah wajib ikut ditambah (sinkron).
+      - 'tools/daftar-audit.py'
+      - 'tools/daftar-audit.txt'
 
 permissions:
   contents: read
@@ -116,7 +127,7 @@ jobs:
             if [ -n "$BERKAS" ]; then
               while IFS= read -r b; do
                 case "$b" in
-                  .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md) ;;
+                  .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md|tools/daftar-audit.py|tools/daftar-audit.txt) ;;
                   *) LANJUT=false ;;
                 esac
               done <<EOF
