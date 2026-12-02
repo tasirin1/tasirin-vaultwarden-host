@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — "Terbaru" tak lagi downgrade web-vault (Audit 3280)
+
+- `updateWebVaultVersi` selalu meneruskan `eksplisit=true`, juga saat `versi == null` ("Terbaru") — sehingga penjaga Audit 3190 (terpasang >= latest -> "sudah terbaru" tanpa unduh) dilewati dan web-vault terpasang yang lebih baru di-downgrade ke latest dengan unduh ~150 MB. Kini `eksplisit = versi != null`. Kedua pemanggil yang mengirim null tercakup: dialog versi Settings ("Terbaru") dan `/webvault` tanpa argumen (`normalisasiPinVersi("")` = null). Downgrade eksplisit tetap diizinkan; jalur pin tak berubah.
+
 ## [Belum rilis] — Tombol Start mati selama cek port berjalan (Audit 3279)
 
 - Ketuk Start dua kali: ketuk pertama menulis prefs + memulai cek port di latar; ketuk kedua menulis prefs baru lalu `return` diam (`startTertundaPort`), sementara cek pertama yang lolos menjalankan server dengan nilai kedua yang belum divalidasi (port sibuk/root). Kini tombol Start dinonaktifkan selama cek berjalan — penjaga di `perbaruiEnabledStartStop()` sendiri supaya `validasiInline`/`refreshLoop` tak menyalakannya lagi di tengah cek — dan dipulihkan di ketiga jalan keluar cek (selesai, galat, pool ditolak). Rotasi aman: instance baru memulai ulang `saveAndStart()` dari `onResume`. Residu (jendela sama, lebih sempit, gagalnya kentara): `onPause` masih bisa menulis prefs di tengah cek, dan jalur unduh web-vault memulai server sesudah unduh panjang — keduanya dicatat, bukan diperluas diam-diam.

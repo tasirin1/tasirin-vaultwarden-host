@@ -2625,7 +2625,13 @@ public final class Updater {
     }
 
     public static String updateWebVaultVersi(Context ctx, String versi) throws Exception {
-        return updateWebVaultVersiIsi(ctx, versi, true);
+        // Audit 3280: versi == null berarti "Terbaru", bukan versi
+        // yang diminta - jangan tandai eksplisit, supaya penjaga
+        // Audit 3190 (terpasang >= latest -> "sudah terbaru" tanpa
+        // unduh ~150 MB) tetap berlaku. Kedua pemanggil bisa
+        // mengirim null: dialog versi Settings ("Terbaru") dan
+        // /webvault tanpa argumen (normalisasiPinVersi("") = null).
+        return updateWebVaultVersiIsi(ctx, versi, versi != null);
     }
 
     // Audit 3190: varian eksplisit (versi dipilih pengguna/bot)
