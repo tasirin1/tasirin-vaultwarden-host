@@ -9200,6 +9200,46 @@ def _bagian_akhir(tmp):
                         '> >(nats pub subjek; cat >> "$GITHUB_OUTPUT")',
                         'nats pub subjek saja membaca body dari stdin: gerbang gagal (Audit 1988)', False)
 
+    skenario_substitusi(tmp, 'sub3206',
+                        '> >(nats --token xyz pub subj; cat >> "$GITHUB_OUTPUT")',
+                        'nats --token sebelum pub membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206b',
+                        '> >(nats pub subj --sleep 1s; cat >> "$GITHUB_OUTPUT")',
+                        'nats pub --sleep tanpa body membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206c',
+                        '> >(nats --socks-proxy socks5://127.0.0.1:1080 pub subj; cat >> "$GITHUB_OUTPUT")',
+                        'nats --socks-proxy sebelum pub membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206d',
+                        '> >(nats req subj --replies 3; cat >> "$GITHUB_OUTPUT")',
+                        'nats req --replies tanpa body membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206e',
+                        '> >(nats pub subj --reply foo; cat >> "$GITHUB_OUTPUT")',
+                        'nats pub --reply tanpa body membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206f',
+                        '> >(nats --tlscert /tmp/c.pem pub subj; cat >> "$GITHUB_OUTPUT")',
+                        'nats --tlscert sebelum pub membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206g',
+                        '> >(nats req subj --translate cat; cat >> "$GITHUB_OUTPUT")',
+                        'nats req --translate tanpa body membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206h',
+                        '> >(nats --token=xyz pub subj; cat >> "$GITHUB_OUTPUT")',
+                        'nats --token bentuk = sebelum pub membaca stdin: gerbang gagal (Audit 3206)', False)
+
+    skenario_substitusi(tmp, 'sub3206i',
+                        '> >(nats pub subj --sleep 1s body; cat >> "$GITHUB_OUTPUT")',
+                        'nats pub --sleep dengan body: gerbang lolos (Audit 3206)', True)
+
+    skenario_substitusi(tmp, 'sub3206j',
+                        '> >(nats --token xyz pub subj body; cat >> "$GITHUB_OUTPUT")',
+                        'nats --token pub dengan body: gerbang lolos (Audit 3206)', True)
+
     skenario_substitusi(tmp, 'sub1115',
                         '> >(cypher-shell; cat >> "$GITHUB_OUTPUT")',
                         'cypher-shell polos membaca stdin: gerbang gagal (Audit 1989)', False)

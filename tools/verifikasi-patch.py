@@ -13113,12 +13113,49 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 1988: pub/request dengan subjek saja
         # membaca body pesan dari stdin (README
         # resmi natscli).
+        # Audit 3206: enumerasi lengkap opsi
+        # bernilai dari nats-io/natscli cabang
+        # main (nats/main.go global, cli/
+        # pub_command.go, cli/req_command.go):
+        # global --token, --connection-name,
+        # --jwt, --seed, --tlscert, --tlskey,
+        # --tlsca, --socks-proxy, --js-api-prefix,
+        # --js-event-prefix, --js-domain, --domain
+        # (alias tersembunyi --js-domain),
+        # --inbox-prefix, --colors; pub --reply,
+        # --jitter, --schedule-after, --schedule-
+        # at, --schedule-cron, --schedule-dest,
+        # --schedule-every, --schedule-source,
+        # --schedule-ttl, --send-on, --sleep; req
+        # --replies, --reply-timeout, --translate.
+        # Bool sengaja tak masuk (--tlsfirst,
+        # --trace, --no-context, pub --atomic/
+        # --force-stdin/--jetstream/-J/--quiet/-q/
+        # --templates, req -w/--wait/-r/--raw/
+        # --wait-for-empty/--force-stdin/
+        # --templates). Catatan: --cert/--key/--ca
+        # yang sudah ada BUKAN nama bendera nats
+        # (yang asli --tlscert/--tlskey/--tlsca) -
+        # dibiarkan defensif, arah gagal-tertutup.
         ops_nt = _operand_sesudah_opsi(
             toks, awal, {"--server", "-s", "--user",
                          "--password", "--creds",
                          "--nkey", "--cert", "--key",
                          "--ca", "--context", "--timeout",
-                         "--count", "--header", "-H"})
+                         "--count", "--header", "-H",
+                         "--token", "--connection-name",
+                         "--jwt", "--seed", "--tlscert",
+                         "--tlskey", "--tlsca",
+                         "--socks-proxy", "--js-api-prefix",
+                         "--js-event-prefix", "--js-domain",
+                         "--domain", "--inbox-prefix",
+                         "--colors", "--reply", "--jitter",
+                         "--schedule-after", "--schedule-at",
+                         "--schedule-cron", "--schedule-dest",
+                         "--schedule-every",
+                         "--schedule-source", "--schedule-ttl",
+                         "--send-on", "--sleep", "--replies",
+                         "--reply-timeout", "--translate"})
         if "\x00gantung" in ops_nt:
             return False
         return (len(ops_nt) == 2
