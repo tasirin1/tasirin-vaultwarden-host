@@ -11112,6 +11112,34 @@ def _bagian_akhir(tmp):
                         '> >(in2csv --datetime-format "%Y" -f bogus; cat >> "$GITHUB_OUTPUT")',
                         'in2csv --datetime-format "%Y" -f bogus: format tak dikenal ditolak argparse: gerbang lolos (Audit 3253)', True)
 
+    skenario_substitusi(tmp, 'sub3254',
+                        '> >(nix repl -f-; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f-: -f merekat nilai - = ekspresi dari stdin: gerbang gagal (Audit 3254)', False)
+
+    skenario_substitusi(tmp, 'sub3254b',
+                        '> >(nix repl -f=-; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f=-: parser Nix memecah jadi -f + =- (args.cc:615-643), berkas =- bukan stdin: gerbang lolos (Audit 3254)', True)
+
+    skenario_substitusi(tmp, 'sub3254c',
+                        '> >(nix repl --file=-; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl --file=-: nilai - = ekspresi dari stdin: gerbang gagal (Audit 3254)', False)
+
+    skenario_substitusi(tmp, 'sub3254d',
+                        '> >(nix repl -f -; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f -: nilai - = ekspresi dari stdin: gerbang gagal (Audit 3254)', False)
+
+    skenario_substitusi(tmp, 'sub3254e',
+                        '> >(nix repl; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl polos: tertahan (tanpa -f tak ada ekspresi stdin): gerbang lolos (Audit 3254)', True)
+
+    skenario_substitusi(tmp, 'sub3254f',
+                        '> >(nix repl -f file.nix; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f file.nix: berkas dibaca, stdin tak dibaca: gerbang lolos (Audit 3254)', True)
+
+    skenario_substitusi(tmp, 'sub3254g',
+                        '> >(nix repl -f=- -; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f=- -: berkas =- (galat, tak ada) sebelum membaca -: gerbang lolos (Audit 3254)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

@@ -14410,8 +14410,14 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
             # '-' menempel pada -f) - sama dengan
             # '-f -' pisah (man nix3-repl: file '-'
             # = ekspresi dibaca dari stdin).
-            # -f=- SENGAJA di luar - issue #3254
-            # terpisah.
+            # Audit 3254: -f=- SENGAJA di luar -
+            # BUKAN stdin: parser Nix (args.cc
+            # :615-643, Lix mewarisi parser yang
+            # sama) memecah opsi gabungan - '-f=-'
+            # jadi '-f' + '=-' ('=' bukan alpha,
+            # sisa token jadi nilai), jadi
+            # berkasnya '=-', bukan '-'. Gerbang
+            # False untuk -f=- sudah benar.
             if t_nx == "-f-":
                 return True
         return False
