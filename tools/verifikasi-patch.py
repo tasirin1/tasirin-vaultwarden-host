@@ -1462,6 +1462,950 @@ _PENDAHULU_QSV_PER_SUB = {
     'writestat': frozenset({'--delimiter', '--dictionary', '--format',
         '--output', '--table-name', '-d', '-o',}),
 }
+
+
+# Audit 3287: peta opsi dikenal per subperintah qsv - penolak
+# opsi tak dikenal generik di awal blok w12. Tiap entri:
+# (bernilai, dikenal) - bernilai = opsi yang memakan nilai
+# (nilai sesudahnya dilewati, sadar "=" dan bundel pendek),
+# dikenal = semua opsi sah subperintah itu (bernilai + bool).
+# Sumber: himpunan bernilai + peta alias _ada_duplikat tiap
+# cabang (diaudit dari USAGE qsv 1.0.0) digabung USAGE master
+# hulu (jqnatividad/qsv) - superset: opsi pasca-1.0.0 ikut
+# dikenal (arah FP saja: gerbang memblokir, tak pernah
+# meloloskan perintah yang menguras). Tiga selisih bernilai
+# diputus dari USAGE + struct Args hulu: exclude --memcheck
+# dan extdedup --no-output adalah bool (bukan bernilai
+# seperti di cabang); -d milik `to` tetap bernilai (ambigu
+# hulu: -d = --drop bool sekaligus --delimiter bernilai;
+# ikut cabang). Tiga cabang penolak-eksak TIDAK masuk peta
+# (clipboard, prompt, diff) - penolak melewatinya.
+_OPSI_DIKENAL_QSV = {
+    "apply": (
+        frozenset({
+            "--addl-props", "--api-key", "--base-url", "--batch",
+            "--cache-dir", "--comparand", "--delimiter", "--formatstr",
+            "--jobs", "--max-tokens", "--model", "--new-column",
+            "--on-error", "--output", "--prompt", "--prompt-file",
+            "--rate-limit", "--rename", "--replacement", "--timeout",
+            "--user-agent", "-C", "-R", "-b", "-c", "-d", "-f", "-j", "-k",
+            "-m", "-o", "-r", "-t", "-u",
+        }),
+        frozenset({
+            "--addl-props", "--api-key", "--base-url", "--batch",
+            "--cache-dir", "--comparand", "--delimiter", "--formatstr",
+            "--fresh", "--help", "--jobs", "--max-tokens", "--model",
+            "--new-column", "--no-cache", "--no-headers", "--on-error",
+            "--output", "--progressbar", "--prompt", "--prompt-file",
+            "--rate-limit", "--rename", "--replacement", "--stats",
+            "--timeout", "--user-agent", "-C", "-R", "-b", "-c", "-d", "-f",
+            "-h", "-j", "-k", "-m", "-n", "-o", "-p", "-r", "-t", "-u",
+        })
+    ),
+    "behead": (
+        frozenset({
+            "--output", "-o",
+        }),
+        frozenset({
+            "--flexible", "--help", "--output", "-f", "-h", "-o",
+        })
+    ),
+    "blake3": (
+        frozenset({
+            "--derive-key", "--jobs", "--length", "--output", "-j", "-l",
+            "-o",
+        }),
+        frozenset({
+            "--check", "--derive-key", "--help", "--jobs", "--keyed",
+            "--length", "--no-mmap", "--no-names", "--output", "--quiet",
+            "--raw", "--tag", "-c", "-h", "-j", "-l", "-o", "-q",
+        })
+    ),
+    "cat": (
+        frozenset({
+            "--delimiter", "--group", "--group-name", "--output", "-N", "-d",
+            "-g", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--flexible", "--group", "--group-name", "--help",
+            "--no-headers", "--output", "--pad", "-N", "-d", "-g", "-h",
+            "-n", "-o", "-p",
+        })
+    ),
+    "color": (
+        frozenset({
+            "--delimiter", "--output", "--title", "-d", "-o", "-t",
+        }),
+        frozenset({
+            "--color", "--delimiter", "--help", "--memcheck", "--output",
+            "--row-numbers", "--title", "-C", "-d", "-h", "-n", "-o", "-t",
+        })
+    ),
+    "count": (
+        frozenset({
+            "--delimiter", "-d",
+        }),
+        frozenset({
+            "--delimiter", "--flexible", "--help", "--human-readable",
+            "--json", "--no-headers", "--no-polars", "--width",
+            "--width-no-delims", "-H", "-d", "-f", "-h", "-n",
+        })
+    ),
+    "datefmt": (
+        frozenset({
+            "--batch", "--default-tz", "--delimiter", "--formatstr",
+            "--input-tz", "--jobs", "--new-column", "--output",
+            "--output-tz", "--rename", "--ts-resolution", "-R", "-b", "-c",
+            "-d", "-j", "-o", "-r",
+        }),
+        frozenset({
+            "--batch", "--default-tz", "--delimiter", "--formatstr",
+            "--help", "--input-tz", "--jobs", "--keep-zero-time",
+            "--new-column", "--no-headers", "--output", "--output-tz",
+            "--prefer-dmy", "--progressbar", "--rename", "--ts-resolution",
+            "--utc", "--zulu", "-R", "-b", "-c", "-d", "-h", "-j", "-n",
+            "-o", "-p", "-r",
+        })
+    ),
+    "dedup": (
+        frozenset({
+            "--delimiter", "--dupes-output", "--jobs", "--output",
+            "--select", "-D", "-d", "-j", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--dupes-output", "--help", "--human-readable",
+            "--ignore-case", "--jobs", "--memcheck", "--no-headers",
+            "--numeric", "--output", "--quiet", "--select", "--sorted", "-D",
+            "-H", "-N", "-d", "-h", "-i", "-j", "-n", "-o", "-q", "-s",
+        })
+    ),
+    "denull": (
+        frozenset({
+            "--add-vocab", "--delimiter", "--max-distinct", "--output",
+            "--select", "--vocab", "-d", "-o", "-s",
+        }),
+        frozenset({
+            "--add-vocab", "--all-columns", "--apply", "--delimiter",
+            "--help", "--json", "--max-distinct", "--no-headers", "--output",
+            "--select", "--vocab", "-d", "-h", "-n", "-o", "-s",
+        })
+    ),
+    "describegpt": (
+        frozenset({
+            "--addl-cols-list", "--addl-props", "--api-key", "--base-url",
+            "--cache-dir", "--ckan-api", "--ckan-token", "--context-file",
+            "--disk-cache-dir", "--ds-license", "--ds-source",
+            "--ds-updated", "--enum-threshold", "--export-prompt",
+            "--format", "--freq-options", "--language",
+            "--markdown-template", "--max-tokens", "--model",
+            "--num-examples", "--num-tags", "--okf-type", "--output",
+            "--prompt", "--prompt-file", "--sample-size",
+            "--score-max-retries", "--score-threshold", "--session",
+            "--session-len", "--sql-results", "--stats-options",
+            "--tag-vocab", "--timeout", "--tour-audience", "--truncate-str",
+            "--user-agent", "-k", "-m", "-o", "-p", "-t", "-u",
+        }),
+        frozenset({
+            "--addl-cols", "--addl-cols-list", "--addl-props", "--all",
+            "--allow-extra-cols", "--api-key", "--base-url", "--cache-dir",
+            "--ckan-api", "--ckan-token", "--context-file", "--description",
+            "--dictionary", "--disk-cache-dir", "--ds-license",
+            "--ds-source", "--ds-updated", "--enum-threshold",
+            "--export-prompt", "--fewshot-examples", "--flush-cache",
+            "--forget", "--format", "--freq-options", "--fresh", "--help",
+            "--infer-content-type", "--infer-null-values", "--language",
+            "--markdown-template", "--max-tokens", "--model", "--no-cache",
+            "--no-score-sql", "--num-examples", "--num-tags", "--okf-type",
+            "--output", "--prepare-context", "--process-response",
+            "--prompt", "--prompt-file", "--quiet", "--redis-cache",
+            "--sample-size", "--score-max-retries", "--score-threshold",
+            "--session", "--session-len", "--sql-results", "--stats-options",
+            "--strict-dates", "--tag-vocab", "--tags", "--timeout",
+            "--tour-audience", "--truncate-str", "--two-pass",
+            "--user-agent", "-A", "-h", "-k", "-m", "-o", "-p", "-q", "-t",
+            "-u",
+        })
+    ),
+    "edit": (
+        frozenset({
+            "--output", "-o",
+        }),
+        frozenset({
+            "--help", "--in-place", "--no-headers", "--output", "-h", "-i",
+            "-n", "-o",
+        })
+    ),
+    "enum": (
+        frozenset({
+            "--constant", "--copy", "--delimiter", "--hash", "--increment",
+            "--new-column", "--output", "--start", "-c", "-d", "-o",
+        }),
+        frozenset({
+            "--constant", "--copy", "--delimiter", "--hash", "--help",
+            "--increment", "--new-column", "--no-headers", "--output",
+            "--start", "-c", "-d", "-h", "-n", "-o",
+        })
+    ),
+    "excel": (
+        frozenset({
+            "--cell", "--date-format", "--delimiter", "--error-format",
+            "--header-row", "--jobs", "--metadata", "--output", "--range",
+            "--sheet", "--table", "-d", "-j", "-o", "-s",
+        }),
+        frozenset({
+            "--cell", "--date-format", "--delimiter", "--error-format",
+            "--fill-merged", "--flexible", "--header-row", "--help",
+            "--jobs", "--keep-zero-time", "--metadata", "--output",
+            "--quiet", "--range", "--sheet", "--table", "--trim", "-d", "-h",
+            "-j", "-o", "-q", "-s",
+        })
+    ),
+    "exclude": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--ignore-case", "--invert",
+            "--memcheck", "--no-headers", "--output", "-d", "-h", "-i", "-n",
+            "-o", "-v",
+        })
+    ),
+    "explode": (
+        frozenset({
+            "--delimiter", "--output", "--rename", "-d", "-o", "-r",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "--rename",
+            "-d", "-h", "-n", "-o", "-r",
+        })
+    ),
+    "extdedup": (
+        frozenset({
+            "--delimiter", "--dupes-output", "--memory-limit", "--select",
+            "--temp-dir", "-D", "-d", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--dupes-output", "--help", "--human-readable",
+            "--memory-limit", "--no-headers", "--no-output", "--quiet",
+            "--select", "--temp-dir", "-D", "-H", "-d", "-h", "-n", "-q",
+            "-s",
+        })
+    ),
+    "extsort": (
+        frozenset({
+            "--delimiter", "--jobs", "--memory-limit", "--select",
+            "--tmp-dir", "-d", "-j", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--jobs", "--memory-limit",
+            "--no-headers", "--reverse", "--select", "--tmp-dir", "-R", "-d",
+            "-h", "-j", "-n", "-s",
+        })
+    ),
+    "fetch": (
+        frozenset({
+            "--default-encoding", "--delimiter", "--disk-cache-dir",
+            "--http-header", "--jaq", "--jaqfile", "--max-errors",
+            "--max-retries", "--mem-cache-size", "--new-column", "--output",
+            "--rate-limit", "--report", "--timeout", "--url-template",
+            "--user-agent", "-H", "-c", "-d", "-o",
+        }),
+        frozenset({
+            "--cache-error", "--cookies", "--default-encoding",
+            "--delimiter", "--disk-cache", "--disk-cache-dir",
+            "--flush-cache", "--help", "--http-header", "--jaq", "--jaqfile",
+            "--max-errors", "--max-retries", "--mem-cache-size",
+            "--new-column", "--no-cache", "--no-headers", "--output",
+            "--pretty", "--progressbar", "--rate-limit", "--redis-cache",
+            "--report", "--store-error", "--timeout", "--url-template",
+            "--user-agent", "-H", "-c", "-d", "-h", "-n", "-o", "-p",
+        })
+    ),
+    "fetchpost": (
+        frozenset({
+            "--content-type", "--default-encoding", "--delimiter",
+            "--disk-cache-dir", "--globals-json", "--http-header", "--jaq",
+            "--jaqfile", "--max-errors", "--max-retries", "--mem-cache-size",
+            "--new-column", "--output", "--payload-tpl", "--rate-limit",
+            "--report", "--timeout", "--user-agent", "-H", "-c", "-d", "-j",
+            "-o", "-t",
+        }),
+        frozenset({
+            "--cache-error", "--compress", "--content-type", "--cookies",
+            "--default-encoding", "--delimiter", "--disk-cache",
+            "--disk-cache-dir", "--flush-cache", "--globals-json", "--help",
+            "--http-header", "--jaq", "--jaqfile", "--max-errors",
+            "--max-retries", "--mem-cache-size", "--new-column",
+            "--no-cache", "--no-headers", "--output", "--payload-tpl",
+            "--pretty", "--progressbar", "--rate-limit", "--redis-cache",
+            "--report", "--store-error", "--timeout", "--user-agent", "-H",
+            "-c", "-d", "-h", "-j", "-n", "-o", "-p", "-t",
+        })
+    ),
+    "fill": (
+        frozenset({
+            "--default", "--delimiter", "--groupby", "--output", "-d", "-g",
+            "-o", "-v",
+        }),
+        frozenset({
+            "--backfill", "--default", "--delimiter", "--first", "--groupby",
+            "--help", "--no-headers", "--output", "-b", "-d", "-f", "-g",
+            "-h", "-n", "-o", "-v",
+        })
+    ),
+    "fixedwidth": (
+        frozenset({
+            "--output", "--positions", "--widths", "-o",
+        }),
+        frozenset({
+            "--help", "--output", "--positions", "--widths", "-h", "-o",
+        })
+    ),
+    "fixlengths": (
+        frozenset({
+            "--delimiter", "--escape", "--insert", "--length", "--output",
+            "--quote", "-d", "-i", "-l", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--escape", "--help", "--insert", "--length",
+            "--output", "--quiet", "--quote", "--remove-empty", "-d", "-h",
+            "-i", "-l", "-o", "-q", "-r",
+        })
+    ),
+    "flatten": (
+        frozenset({
+            "--condense", "--delimiter", "--field-separator", "--separator",
+            "-c", "-d", "-f", "-s",
+        }),
+        frozenset({
+            "--condense", "--delimiter", "--field-separator", "--help",
+            "--no-headers", "--separator", "-c", "-d", "-f", "-h", "-n",
+            "-s",
+        })
+    ),
+    "fmt": (
+        frozenset({
+            "--delimiter", "--escape", "--out-delimiter", "--output",
+            "--quote", "-d", "-o", "-t",
+        }),
+        frozenset({
+            "--ascii", "--crlf", "--delimiter", "--escape", "--help",
+            "--no-final-newline", "--out-delimiter", "--output", "--quote",
+            "--quote-always", "--quote-never", "-d", "-h", "-o", "-t",
+        })
+    ),
+    "foreach": (
+        frozenset({
+            "--delimiter", "--dry-run", "--new-column", "-c", "-d",
+        }),
+        frozenset({
+            "--delimiter", "--dry-run", "--help", "--new-column",
+            "--no-headers", "--progressbar", "--unify", "-c", "-d", "-h",
+            "-n", "-p", "-u",
+        })
+    ),
+    "frequency": (
+        frozenset({
+            "--all-unique-text", "--delimiter", "--high-card-pct",
+            "--high-card-threshold", "--jobs", "--limit", "--lmt-threshold",
+            "--no-float", "--null-text", "--other-text", "--output",
+            "--pct-dec-places", "--rank-strategy", "--select",
+            "--sketch-map-size", "--sketch-method", "--stats-filter",
+            "--unq-limit", "--weight", "-d", "-j", "-l", "-o", "-r", "-s",
+            "-u",
+        }),
+        frozenset({
+            "--all-unique-text", "--asc", "--delimiter", "--flexible",
+            "--force", "--frequency-jsonl", "--help", "--high-card-pct",
+            "--high-card-threshold", "--ignore-case", "--jobs", "--json",
+            "--limit", "--lmt-threshold", "--memcheck", "--no-float",
+            "--no-headers", "--no-nulls", "--no-other", "--no-stats",
+            "--no-trim", "--null-sorted", "--null-text", "--other-sorted",
+            "--other-text", "--output", "--pct-dec-places", "--pct-nulls",
+            "--pretty-json", "--rank-strategy", "--select",
+            "--sketch-map-size", "--sketch-method", "--stats-filter",
+            "--toon", "--unq-limit", "--vis-whitespace", "--weight", "-a",
+            "-d", "-h", "-i", "-j", "-l", "-n", "-o", "-r", "-s", "-u",
+        })
+    ),
+    "geocode": (
+        frozenset({
+            "--admin1", "--api-key", "--batch", "--benchmark", "--cache-dir",
+            "--cache-ttl", "--census-mode", "--cities-url", "--country",
+            "--delimiter", "--endpoint", "--formatstr", "--invalid-result",
+            "--jobs", "--k_weight", "--language", "--languages",
+            "--min-score", "--new-column", "--older-than", "--output",
+            "--params", "--rate-limit", "--rename", "--timeout", "--vintage",
+            "-b", "-c", "-d", "-f", "-j", "-k", "-l", "-o", "-r",
+        }),
+        frozenset({
+            "--admin1", "--api-key", "--batch", "--benchmark", "--cache-dir",
+            "--cache-ttl", "--census-mode", "--cities-url", "--country",
+            "--delimiter", "--endpoint", "--force", "--formatstr", "--help",
+            "--invalid-result", "--jobs", "--k_weight", "--language",
+            "--languages", "--min-score", "--new-column", "--no-annotations",
+            "--no-cache", "--older-than", "--output", "--params",
+            "--progressbar", "--rate-limit", "--rename", "--reverse",
+            "--timeout", "--vintage", "-b", "-c", "-d", "-f", "-h", "-j",
+            "-k", "-l", "-o", "-p", "-r",
+        })
+    ),
+    "geoconvert": (
+        frozenset({
+            "--delimiter", "--geometry", "--latitude", "--longitude",
+            "--max-length", "--output", "-d", "-g", "-l", "-o", "-x", "-y",
+        }),
+        frozenset({
+            "--delimiter", "--geometry", "--help", "--latitude",
+            "--longitude", "--max-length", "--output", "-d", "-g", "-h",
+            "-l", "-o", "-x", "-y",
+        })
+    ),
+    "headers": (
+        frozenset({
+            "--delimiter", "-d",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--just-count", "--just-names",
+            "--trim", "--union", "-J", "-d", "-h", "-j",
+        })
+    ),
+    "implode": (
+        frozenset({
+            "--delimiter", "--keys", "--output", "--rename", "--value", "-d",
+            "-k", "-o", "-r", "-v",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--keys", "--no-headers", "--output",
+            "--rename", "--skip-empty", "--sorted", "--value", "-d", "-h",
+            "-k", "-n", "-o", "-r", "-v",
+        })
+    ),
+    "input": (
+        frozenset({
+            "--comment", "--delimiter", "--encoding-errors", "--escape",
+            "--output", "--quote", "--quote-style", "--skip-lastlines",
+            "--skip-lines", "-d", "-o",
+        }),
+        frozenset({
+            "--auto-skip", "--comment", "--delimiter", "--encoding-errors",
+            "--escape", "--help", "--no-quoting", "--output", "--quote",
+            "--quote-style", "--skip-lastlines", "--skip-lines",
+            "--trim-fields", "--trim-headers", "-d", "-h", "-o",
+        })
+    ),
+    "join": (
+        frozenset({
+            "--delimiter", "--keys-output", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--cross", "--delimiter", "--full", "--help", "--ignore-case",
+            "--ignore-leading-zeros", "--keys-output", "--left",
+            "--left-anti", "--left-semi", "--no-headers", "--nulls",
+            "--output", "--right", "--right-anti", "--right-semi", "-d",
+            "-h", "-i", "-n", "-o", "-z",
+        })
+    ),
+    "json": (
+        frozenset({
+            "--jaq", "--output", "--select", "-o", "-s",
+        }),
+        frozenset({
+            "--help", "--jaq", "--output", "--select", "-h", "-o", "-s",
+        })
+    ),
+    "jsonl": (
+        frozenset({
+            "--batch", "--delimiter", "--jobs", "--output", "-b", "-d", "-j",
+            "-o",
+        }),
+        frozenset({
+            "--batch", "--delimiter", "--help", "--ignore-errors", "--jobs",
+            "--output", "-b", "-d", "-h", "-j", "-o",
+        })
+    ),
+    "lens": (
+        frozenset({
+            "--columns", "--delimiter", "--echo-column", "--filter",
+            "--find", "--freeze-columns", "--prompt", "--wrap-mode", "-P",
+            "-W", "-d", "-f",
+        }),
+        frozenset({
+            "--auto-reload", "--columns", "--debug", "--delimiter",
+            "--echo-column", "--filter", "--find", "--freeze-columns",
+            "--help", "--ignore-case", "--monochrome", "--no-headers",
+            "--prompt", "--streaming-stdin", "--tab-separated",
+            "--wrap-mode", "-A", "-P", "-S", "-W", "-d", "-f", "-h", "-i",
+            "-m", "-t",
+        })
+    ),
+    "luau": (
+        frozenset({
+            "--begin", "--cache-dir", "--ckan-api", "--ckan-token",
+            "--delimiter", "--end", "--max-errors", "--output", "--timeout",
+            "-B", "-E", "-d", "-o",
+        }),
+        frozenset({
+            "--begin", "--cache-dir", "--ckan-api", "--ckan-token",
+            "--colindex", "--delimiter", "--end", "--help", "--max-errors",
+            "--no-globals", "--no-headers", "--output", "--progressbar",
+            "--remap", "--timeout", "-B", "-E", "-d", "-g", "-h", "-n", "-o",
+            "-p", "-r",
+        })
+    ),
+    "moarstats": (
+        frozenset({
+            "--bivariate-batch", "--bivariate-stats",
+            "--cardinality-threshold", "--epsilon", "--jobs",
+            "--join-inputs", "--join-keys", "--join-type", "--output",
+            "--pct-thresholds", "--round", "--stats-options",
+            "--xsd-gdate-scan", "-C", "-J", "-K", "-S", "-T", "-e", "-j",
+            "-o",
+        }),
+        frozenset({
+            "--advanced", "--bivariate", "--bivariate-batch",
+            "--bivariate-stats", "--cardinality-threshold", "--epsilon",
+            "--force", "--help", "--jobs", "--join-inputs", "--join-keys",
+            "--join-type", "--output", "--pct-thresholds", "--progressbar",
+            "--round", "--stats-options", "--use-percentiles",
+            "--xsd-gdate-scan", "-B", "-C", "-J", "-K", "-S", "-T", "-e",
+            "-h", "-j", "-o", "-p",
+        })
+    ),
+    "partition": (
+        frozenset({
+            "--delimiter", "--filename", "--limit", "--prefix-length", "-d",
+            "-p",
+        }),
+        frozenset({
+            "--delimiter", "--drop", "--filename", "--help", "--limit",
+            "--no-headers", "--prefix-length", "-d", "-h", "-n", "-p",
+        })
+    ),
+    "pragmastat": (
+        frozenset({
+            "--compare1", "--compare2", "--delimiter", "--jobs", "--misrate",
+            "--output", "--round", "--seed", "--select", "--stats-options",
+            "--subsample", "-d", "-j", "-m", "-o", "-s",
+        }),
+        frozenset({
+            "--compare1", "--compare2", "--delimiter", "--force", "--help",
+            "--jobs", "--memcheck", "--misrate", "--no-bounds",
+            "--no-headers", "--output", "--round", "--seed", "--select",
+            "--standalone", "--stats-options", "--subsample", "--twosample",
+            "-d", "-h", "-j", "-m", "-n", "-o", "-s", "-t",
+        })
+    ),
+    "profile": (
+        frozenset({
+            "--dcat-discovery-timeout", "--delimiter", "--describegpt",
+            "--initial-context", "--jobs", "--locate", "--output",
+            "--profile", "--spec", "--tag-vocab", "-d", "-j", "-o",
+        }),
+        frozenset({
+            "--allow-external-validator", "--catalog",
+            "--croissant-frequency", "--dcat-discovery-timeout",
+            "--dcat-legacy-license", "--delimiter", "--describegpt",
+            "--force", "--help", "--infer", "--initial-context", "--jobs",
+            "--locate", "--memcheck", "--no-ckan", "--no-dcat-discovery",
+            "--no-headers", "--no-projection", "--output", "--profile",
+            "--spec", "--strict", "--tag-vocab", "--validate", "-d", "-h",
+            "-j", "-n", "-o",
+        })
+    ),
+    "pseudo": (
+        frozenset({
+            "--delimiter", "--formatstr", "--increment", "--output",
+            "--start", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--formatstr", "--help", "--increment",
+            "--no-headers", "--output", "--start", "-d", "-h", "-n", "-o",
+        })
+    ),
+    "py": (
+        frozenset({
+            "--batch", "--delimiter", "--helper", "--output", "-b", "-d",
+            "-f", "-o",
+        }),
+        frozenset({
+            "--batch", "--delimiter", "--help", "--helper", "--no-headers",
+            "--output", "--progressbar", "-b", "-d", "-f", "-h", "-n", "-o",
+            "-p",
+        })
+    ),
+    "rename": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output",
+            "--pairwise", "-d", "-h", "-n", "-o",
+        })
+    ),
+    "replace": (
+        frozenset({
+            "--delimiter", "--dfa-size-limit", "--jobs", "--output",
+            "--select", "--size-limit", "-d", "-j", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--dfa-size-limit", "--exact", "--help",
+            "--ignore-case", "--jobs", "--literal", "--no-headers",
+            "--not-one", "--output", "--progressbar", "--quiet", "--select",
+            "--size-limit", "--unicode", "-d", "-h", "-i", "-j", "-n", "-o",
+            "-p", "-q", "-s", "-u",
+        })
+    ),
+    "reverse": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--memcheck", "--no-headers",
+            "--output", "-d", "-h", "-n", "-o",
+        })
+    ),
+    "safenames": (
+        frozenset({
+            "--delimiter", "--mode", "--output", "--prefix", "--reserved",
+            "-d", "-o",
+        }),
+        frozenset({
+            "--collapse", "--delimiter", "--help", "--mode", "--output",
+            "--prefix", "--reserved", "--unicode", "-d", "-h", "-o",
+        })
+    ),
+    "sample": (
+        frozenset({
+            "--cluster", "--delimiter", "--max-size", "--output", "--rng",
+            "--seed", "--sketch-in", "--sketch-out", "--stratified",
+            "--systematic", "--timeout", "--timeseries", "--ts-adaptive",
+            "--ts-aggregate", "--ts-input-tz", "--ts-interval", "--ts-start",
+            "--user-agent", "--varopt", "--weighted", "-d", "-o",
+        }),
+        frozenset({
+            "--bernoulli", "--cluster", "--delimiter", "--force", "--help",
+            "--max-size", "--mergeable-reservoir", "--no-headers",
+            "--output", "--rng", "--seed", "--sketch-in", "--sketch-out",
+            "--stratified", "--systematic", "--timeout", "--timeseries",
+            "--ts-adaptive", "--ts-aggregate", "--ts-input-tz",
+            "--ts-interval", "--ts-prefer-dmy", "--ts-start", "--user-agent",
+            "--varopt", "--weighted", "-d", "-h", "-n", "-o",
+        })
+    ),
+    "schema": (
+        frozenset({
+            "--dates-whitelist", "--delimiter", "--enum-threshold", "--jobs",
+            "--output", "--pattern-columns", "-d", "-j", "-o",
+        }),
+        frozenset({
+            "--dates-whitelist", "--delimiter", "--enum-threshold",
+            "--force", "--help", "--ignore-case", "--jobs", "--memcheck",
+            "--no-headers", "--output", "--pattern-columns", "--polars",
+            "--prefer-dmy", "--stdout", "--strict-dates", "--strict-formats",
+            "-d", "-h", "-i", "-j", "-n", "-o",
+        })
+    ),
+    "scoresql": (
+        frozenset({
+            "--delimiter", "--infer-len", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--duckdb", "--help", "--ignore-errors",
+            "--infer-len", "--json", "--output", "--quiet",
+            "--truncate-ragged-lines", "--try-parsedates", "-d", "-h", "-o",
+            "-q",
+        })
+    ),
+    "search": (
+        frozenset({
+            "--delimiter", "--dfa-size-limit", "--flag", "--jobs",
+            "--output", "--preview-match", "--select", "--size-limit", "-d",
+            "-f", "-j", "-o", "-s",
+        }),
+        frozenset({
+            "--count", "--delimiter", "--dfa-size-limit", "--exact",
+            "--flag", "--help", "--ignore-case", "--invert-match", "--jobs",
+            "--json", "--literal", "--no-headers", "--not-one", "--output",
+            "--preview-match", "--progressbar", "--quick", "--quiet",
+            "--select", "--size-limit", "--unicode", "-Q", "-c", "-d", "-f",
+            "-h", "-i", "-j", "-n", "-o", "-p", "-q", "-s", "-u", "-v",
+        })
+    ),
+    "searchset": (
+        frozenset({
+            "--delimiter", "--dfa-size-limit", "--flag", "--jobs",
+            "--output", "--select", "--size-limit", "--unmatched-output",
+            "-d", "-f", "-o", "-s",
+        }),
+        frozenset({
+            "--count", "--delimiter", "--dfa-size-limit", "--exact",
+            "--flag", "--flag-matches-only", "--help", "--ignore-case",
+            "--invert-match", "--jobs", "--json", "--literal",
+            "--no-headers", "--not-one", "--output", "--progressbar",
+            "--quick", "--quiet", "--select", "--size-limit", "--unicode",
+            "--unmatched-output", "-Q", "-c", "-d", "-f", "-h", "-i", "-j",
+            "-n", "-o", "-p", "-q", "-s", "-u", "-v",
+        })
+    ),
+    "select": (
+        frozenset({
+            "--delimiter", "--output", "--seed", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "--random",
+            "--seed", "--sort", "-R", "-S", "-d", "-h", "-n", "-o",
+        })
+    ),
+    "slice": (
+        frozenset({
+            "--delimiter", "--end", "--index", "--len", "--output",
+            "--start", "-d", "-e", "-i", "-l", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--end", "--help", "--index", "--invert",
+            "--json", "--len", "--no-headers", "--output", "--start", "-d",
+            "-e", "-h", "-i", "-l", "-n", "-o", "-s",
+        })
+    ),
+    "snappy": (
+        frozenset({
+            "--jobs", "--output", "--timeout", "--user-agent", "-j", "-o",
+        }),
+        frozenset({
+            "--help", "--jobs", "--output", "--progressbar", "--quiet",
+            "--timeout", "--user-agent", "-h", "-j", "-o", "-p", "-q",
+        })
+    ),
+    "sniff": (
+        frozenset({
+            "--delimiter", "--quote", "--sample", "--save-urlsample",
+            "--timeout", "--user-agent", "-d",
+        }),
+        frozenset({
+            "--delimiter", "--harvest-mode", "--help", "--json",
+            "--just-mime", "--no-infer", "--prefer-dmy", "--pretty-json",
+            "--progressbar", "--quick", "--quote", "--sample",
+            "--save-urlsample", "--stats-types", "--timeout", "--user-agent",
+            "-Q", "-d", "-h", "-p",
+        })
+    ),
+    "sort": (
+        frozenset({
+            "--delimiter", "--jobs", "--output", "--rng", "--seed",
+            "--select", "-d", "-j", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--faster", "--help", "--ignore-case", "--jobs",
+            "--memcheck", "--natural", "--no-headers", "--numeric",
+            "--output", "--random", "--reverse", "--rng", "--seed",
+            "--select", "--unique", "-N", "-R", "-d", "-h", "-i", "-j", "-n",
+            "-o", "-s", "-u",
+        })
+    ),
+    "sortcheck": (
+        frozenset({
+            "--delimiter", "--select", "-d", "-s",
+        }),
+        frozenset({
+            "--all", "--delimiter", "--help", "--ignore-case", "--json",
+            "--natural", "--no-headers", "--numeric", "--pretty-json",
+            "--progressbar", "--select", "-N", "-d", "-h", "-i", "-n", "-p",
+            "-s",
+        })
+    ),
+    "split": (
+        frozenset({
+            "--chunks", "--delimiter", "--filename", "--filter", "--jobs",
+            "--kb-size", "--pad", "--size", "-c", "-d", "-j", "-k", "-s",
+        }),
+        frozenset({
+            "--chunks", "--delimiter", "--filename", "--filter",
+            "--filter-cleanup", "--filter-ignore-errors", "--help", "--jobs",
+            "--kb-size", "--no-headers", "--pad", "--quiet", "--size", "-c",
+            "-d", "-h", "-j", "-k", "-n", "-q", "-s",
+        })
+    ),
+    "sqlp": (
+        frozenset({
+            "--compress-level", "--compression", "--date-format",
+            "--datetime-format", "--delimiter", "--float-precision",
+            "--format", "--infer-len", "--output", "--rnull-values",
+            "--time-format", "--wnull-value", "-d", "-o",
+        }),
+        frozenset({
+            "--cache-schema", "--compress-level", "--compression",
+            "--date-format", "--datetime-format", "--decimal-comma",
+            "--delimiter", "--float-precision", "--format", "--help",
+            "--ignore-errors", "--infer-len", "--no-optimizations",
+            "--output", "--quiet", "--rnull-values", "--statistics",
+            "--streaming", "--time-format", "--truncate-ragged-lines",
+            "--try-parsedates", "--wnull-value", "-d", "-h", "-o", "-q",
+        })
+    ),
+    "stats": (
+        frozenset({
+            "--boolean-patterns", "--cache-threshold",
+            "--cardinality-method", "--dates-whitelist", "--delimiter",
+            "--escape", "--jobs", "--mode-cardinality-cap", "--output",
+            "--percentile-list", "--quantile-method", "--quote", "--round",
+            "--select", "--weight", "-c", "-d", "-j", "-o", "-s",
+        }),
+        frozenset({
+            "--boolean-patterns", "--cache-threshold", "--cardinality",
+            "--cardinality-method", "--dates-whitelist", "--delimiter",
+            "--escape", "--everything", "--flexible", "--force", "--help",
+            "--infer-boolean", "--infer-dates", "--jobs", "--jsonl", "--mad",
+            "--median", "--memcheck", "--mode", "--mode-cardinality-cap",
+            "--no-headers", "--no-quoting", "--nulls", "--output",
+            "--percentile-list", "--percentiles", "--prefer-dmy",
+            "--pretty-json", "--quantile-method", "--quartiles", "--quote",
+            "--round", "--select", "--stats-jsonl", "--typesonly",
+            "--vis-whitespace", "--weight", "--zero-padded-numeric", "-E",
+            "-c", "-d", "-h", "-j", "-n", "-o", "-s",
+        })
+    ),
+    "table": (
+        frozenset({
+            "--align", "--condense", "--delimiter", "--output", "--pad",
+            "--width", "-a", "-c", "-d", "-o", "-p", "-w",
+        }),
+        frozenset({
+            "--align", "--condense", "--delimiter", "--help", "--output",
+            "--pad", "--width", "-a", "-c", "-d", "-h", "-o", "-p", "-w",
+        })
+    ),
+    "template": (
+        frozenset({
+            "--batch", "--cache-dir", "--ckan-api", "--ckan-token",
+            "--customfilter-error", "--delimiter", "--globals-json",
+            "--jobs", "--outfilename", "--output", "--outsubdir-size",
+            "--template", "--template-file", "--timeout", "-J", "-b", "-j",
+            "-o", "-t",
+        }),
+        frozenset({
+            "--batch", "--cache-dir", "--ckan-api", "--ckan-token",
+            "--customfilter-error", "--delimiter", "--globals-json",
+            "--help", "--jobs", "--no-headers", "--outfilename", "--output",
+            "--outsubdir-size", "--progressbar", "--template",
+            "--template-file", "--timeout", "-J", "-b", "-h", "-j", "-n",
+            "-o", "-p", "-t",
+        })
+    ),
+    "to": (
+        frozenset({
+            "--compress-level", "--compression", "--delimiter",
+            "--infer-len", "--jobs", "--schema", "--separator",
+            "--stats-csv", "--table", "-c", "-d", "-j", "-p", "-s", "-t",
+        }),
+        frozenset({
+            "--all-strings", "--compress-level", "--compression",
+            "--delimiter", "--drop", "--dump", "--evolve", "--help",
+            "--infer-len", "--jobs", "--pipe", "--print-package", "--quiet",
+            "--schema", "--separator", "--stats", "--stats-csv", "--table",
+            "--try-parse-dates", "-A", "-a", "-c", "-d", "-e", "-h", "-i",
+            "-j", "-k", "-p", "-q", "-s", "-t", "-u",
+        })
+    ),
+    "tojsonl": (
+        frozenset({
+            "--batch", "--delimiter", "--jobs", "--output", "-b", "-d", "-j",
+            "-o",
+        }),
+        frozenset({
+            "--batch", "--delimiter", "--help", "--jobs", "--memcheck",
+            "--no-boolean", "--output", "--quiet", "--trim", "-b", "-d",
+            "-h", "-j", "-o", "-q",
+        })
+    ),
+    "transpose": (
+        frozenset({
+            "--delimiter", "--long", "--output", "--select", "-d", "-o",
+            "-s",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--long", "--memcheck", "--multipass",
+            "--output", "--select", "-d", "-h", "-m", "-o", "-s",
+        })
+    ),
+    "validate": (
+        frozenset({
+            "--backtrack-limit", "--batch", "--cache-dir", "--ckan-api",
+            "--ckan-token", "--delimiter", "--dfa-size-limit",
+            "--email-min-subdomains", "--escape", "--invalid", "--jobs",
+            "--quote", "--sarif", "--sarif-max-results", "--size-limit",
+            "--timeout", "--valid", "--valid-output", "-b", "-d", "-j",
+        }),
+        frozenset({
+            "--backtrack-limit", "--batch", "--cache-dir", "--ckan-api",
+            "--ckan-token", "--delimiter", "--dfa-size-limit",
+            "--email-display-text", "--email-domain-literal",
+            "--email-min-subdomains", "--email-required-tld", "--escape",
+            "--fail-fast", "--fancy-regex", "--help", "--invalid", "--jobs",
+            "--json", "--mask-values", "--no-format-validation",
+            "--no-headers", "--no-quoting", "--offline", "--pretty-json",
+            "--progressbar", "--quiet", "--quote", "--sarif",
+            "--sarif-max-results", "--size-limit", "--split-ragged",
+            "--timeout", "--trim", "--valid", "--valid-output", "-b", "-d",
+            "-h", "-j", "-n", "-p", "-q",
+        })
+    ),
+    "viz": (
+        frozenset({
+            "--agg", "--annotation", "--bins", "--box-points", "--close",
+            "--cluster", "--color", "--color-scale", "--cols",
+            "--dataset-pid", "--delimiter", "--denominator",
+            "--denominator-key", "--denominator-unit", "--dictionary",
+            "--dictionary-context", "--feature-id-key", "--feature-name-key",
+            "--geocode-admin1", "--geocode-country", "--geojson",
+            "--grid-cols", "--heatmap-density", "--height",
+            "--hierarchy-style", "--high", "--language", "--lat", "--limit",
+            "--location-mode", "--locations", "--log-scale", "--lon",
+            "--low", "--max-charts", "--ohlc-open", "--output",
+            "--preview-threshold", "--projection", "--region-state",
+            "--scale", "--series", "--size", "--slider", "--slider-speed",
+            "--snap-max-dist", "--source", "--style", "--target", "--text",
+            "--theme", "--title", "--tour-audience", "--tour-steps",
+            "--value", "--violin", "--width", "--x", "--x-title", "--y",
+            "--y-range", "--y-title", "--z", "-d", "-o", "-x", "-y", "-z",
+        }),
+        frozenset({
+            "--agg", "--annotation", "--area", "--bins", "--bivariate",
+            "--box-points", "--check-geojson-key", "--close", "--cluster",
+            "--color", "--color-scale", "--cols", "--dataset-pid",
+            "--degrees", "--delimiter", "--denominator", "--denominator-key",
+            "--denominator-unit", "--density", "--dict-info", "--dictionary",
+            "--dictionary-context", "--donut", "--feature-id-key",
+            "--feature-name-key", "--geocode", "--geocode-admin1",
+            "--geocode-country", "--geojson", "--grid-cols",
+            "--heatmap-density", "--height", "--help", "--hierarchy-style",
+            "--high", "--language", "--lat", "--limit", "--location-mode",
+            "--locations", "--log-scale", "--lon", "--low", "--map",
+            "--max-charts", "--no-daemon-bridge", "--no-headers",
+            "--no-nulls", "--no-other", "--no-parcoords", "--no-snap",
+            "--ohlc-open", "--open", "--output", "--photos",
+            "--preview-threshold", "--projection", "--rangeslider",
+            "--region-state", "--sankey-value-order", "--scale", "--series",
+            "--size", "--slider", "--slider-cumulative", "--slider-speed",
+            "--smarter", "--snap-max-dist", "--source", "--style",
+            "--target", "--text", "--theme", "--title", "--tour-audience",
+            "--tour-steps", "--value", "--violin", "--width", "--x",
+            "--x-title", "--y", "--y-range", "--y-title", "--z", "-d", "-h",
+            "-n", "-o", "-x", "-y", "-z",
+        })
+    ),
+    "writestat": (
+        frozenset({
+            "--delimiter", "--dictionary", "--format", "--output",
+            "--table-name", "-d", "-o",
+        }),
+        frozenset({
+            "--compress", "--delimiter", "--dictionary", "--format",
+            "--help", "--lossy", "--output", "--table-name", "-d", "-h",
+            "-o",
+        })
+    ),
+    }
 _PENDAHULU_XSV_PER_SUB = {
     'cat': frozenset({'--delimiter', '--output', '-d', '-o',}),
     'count': frozenset({'--delimiter', '-d',}),
@@ -1495,6 +2439,197 @@ _PENDAHULU_XSV_PER_SUB = {
     'table': frozenset({'--condense', '--delimiter', '--output', '--pad',
         '--width', '-c', '-d', '-o', '-p', '-w',}),
 }
+
+
+# Audit 3287: peta opsi dikenal per subperintah xsv - penolak
+# opsi tak dikenal generik di awal blok w14 (cermin qsv).
+# Sumber: himpunan bernilai + peta alias _ada_duplikat tiap
+# cabang (diaudit dari USAGE xsv 0.13) + --help/-h universal;
+# USAGE hulu tak diverifikasi ulang di VM ini (tanpa sumber
+# xsv lokal) - celah hanya bool panjang tanpa pendek selain
+# --help; korpus skenario (242 kasus) tak memakai opsi di
+# luar peta ini (model nol-flip).
+_OPSI_DIKENAL_XSV = {
+    "cat": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "--pad",
+            "-d", "-h", "-n", "-o", "-p",
+        })
+    ),
+    "count": (
+        frozenset({
+            "--delimiter", "-d",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "-d", "-h", "-n",
+        })
+    ),
+    "fixlengths": (
+        frozenset({
+            "--delimiter", "--length", "--output", "-d", "-l", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--length", "--output", "-d", "-h",
+            "-l", "-o",
+        })
+    ),
+    "flatten": (
+        frozenset({
+            "--condense", "--delimiter", "--separator", "-c", "-d", "-s",
+        }),
+        frozenset({
+            "--condense", "--delimiter", "--help", "--no-headers",
+            "--separator", "-c", "-d", "-h", "-n", "-s",
+        })
+    ),
+    "fmt": (
+        frozenset({
+            "--delimiter", "--escape", "--out-delimiter", "--output",
+            "--quote", "-d", "-o", "-t",
+        }),
+        frozenset({
+            "--delimiter", "--escape", "--help", "--out-delimiter",
+            "--output", "--quote", "-d", "-h", "-o", "-t",
+        })
+    ),
+    "frequency": (
+        frozenset({
+            "--delimiter", "--jobs", "--limit", "--output", "--select", "-d",
+            "-j", "-l", "-o", "-s",
+        }),
+        frozenset({
+            "--asc", "--delimiter", "--help", "--jobs", "--limit",
+            "--no-headers", "--output", "--select", "-a", "-d", "-h", "-j",
+            "-l", "-n", "-o", "-s",
+        })
+    ),
+    "headers": (
+        frozenset({
+            "--delimiter", "-d",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--just-names", "-d", "-h", "-j",
+        })
+    ),
+    "input": (
+        frozenset({
+            "--delimiter", "--escape", "--output", "--quote", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--escape", "--help", "--output", "--quote", "-d",
+            "-h", "-o",
+        })
+    ),
+    "join": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "-d", "-h",
+            "-n", "-o",
+        })
+    ),
+    "partition": (
+        frozenset({
+            "--delimiter", "--filename", "--prefix-length", "-d", "-p",
+        }),
+        frozenset({
+            "--delimiter", "--filename", "--help", "--no-headers",
+            "--prefix-length", "-d", "-h", "-n", "-p",
+        })
+    ),
+    "reverse": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "-d", "-h",
+            "-n", "-o",
+        })
+    ),
+    "sample": (
+        frozenset({
+            "--delimiter", "--output", "--seed", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "--seed",
+            "-d", "-h", "-n", "-o",
+        })
+    ),
+    "search": (
+        frozenset({
+            "--delimiter", "--output", "--select", "-d", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--ignore-case", "--invert-match",
+            "--no-headers", "--output", "--select", "-d", "-h", "-i", "-n",
+            "-o", "-s", "-v",
+        })
+    ),
+    "select": (
+        frozenset({
+            "--delimiter", "--output", "-d", "-o",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--output", "-d", "-h",
+            "-n", "-o",
+        })
+    ),
+    "slice": (
+        frozenset({
+            "--delimiter", "--end", "--index", "--len", "--output",
+            "--start", "-d", "-e", "-i", "-l", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--end", "--help", "--index", "--len",
+            "--no-headers", "--output", "--start", "-d", "-e", "-h", "-i",
+            "-l", "-n", "-o", "-s",
+        })
+    ),
+    "sort": (
+        frozenset({
+            "--delimiter", "--output", "--select", "-d", "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--no-headers", "--numeric", "--output",
+            "--reverse", "--select", "-N", "-R", "-d", "-h", "-n", "-o",
+            "-s",
+        })
+    ),
+    "split": (
+        frozenset({
+            "--delimiter", "--filename", "--jobs", "--size", "-d", "-j",
+            "-s",
+        }),
+        frozenset({
+            "--delimiter", "--filename", "--help", "--jobs", "--no-headers",
+            "--size", "-d", "-h", "-j", "-n", "-s",
+        })
+    ),
+    "stats": (
+        frozenset({
+            "--delimiter", "--jobs", "--output", "--select", "-d", "-j",
+            "-o", "-s",
+        }),
+        frozenset({
+            "--delimiter", "--help", "--jobs", "--no-headers", "--output",
+            "--select", "-d", "-h", "-j", "-n", "-o", "-s",
+        })
+    ),
+    "table": (
+        frozenset({
+            "--condense", "--delimiter", "--output", "--pad", "--width",
+            "-c", "-d", "-o", "-p", "-w",
+        }),
+        frozenset({
+            "--condense", "--delimiter", "--help", "--output", "--pad",
+            "--width", "-c", "-d", "-h", "-o", "-p", "-w",
+        })
+    ),
+    }
 
 # Audit 1407: bendera info huruf tunggal per perintah —
 # mencetak versi/bantuan lalu keluar tanpa membaca stdin
@@ -15667,6 +16802,49 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
     return None
 
 
+def _semua_opsi_dikenal(mentah, mulai, bernilai, dikenal):
+    # Audit 3287: pindaian opsi generik - cermin penjaga cat
+    # (Audit 3228): tiap token opsi harus dikenal subperintah;
+    # opsi tak dikenal = galat docopt (qsv_docopt parse.rs:
+    # flag tak dikenal ditolak; tanpa pencocokan awalan).
+    # Nilai sesudah opsi bernilai dilewati (sadar "=" dan
+    # bundel pendek); "--" mengakhiri pindaian; token posisi
+    # dan "-" telanjang dilewati; subperintah tanpa entri peta
+    # (tak dikenal / penolak-eksak) tak lewat sini.
+    i_so = mulai
+    while i_so < len(mentah):
+        t_so = mentah[i_so]
+        if t_so == "--":
+            return True
+        if t_so.startswith("--"):
+            dasar_so = t_so.split("=", 1)[0]
+            if dasar_so not in dikenal:
+                return False
+            if dasar_so in bernilai and "=" not in t_so:
+                i_so += 2
+            else:
+                i_so += 1
+            continue
+        if t_so.startswith("-") and len(t_so) > 1:
+            j_so = 1
+            bernilai_so = False
+            while j_so < len(t_so):
+                e_so = "-" + t_so[j_so]
+                if e_so in bernilai:
+                    bernilai_so = True
+                    break
+                if e_so not in dikenal:
+                    return False
+                j_so += 1
+            if bernilai_so and j_so == len(t_so) - 1:
+                i_so += 2
+            else:
+                i_so += 1
+            continue
+        i_so += 1
+    return True
+
+
 def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
     """Audit 2771: wilayah w12 dipindah verbatim dari
     _menguras_khusus - perilaku identik, dibuktikan
@@ -15759,6 +16937,19 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                 and _ada_token_angka(
                     mentah,
                     bernilai_angka_qsv[mentah[0]])):
+            return False
+        # Audit 3287: penolak opsi tak dikenal generik -
+        # tiap subperintah qsv hanya menerima opsinya
+        # sendiri (peta _OPSI_DIKENAL_QSV); opsi asing =
+        # galat docopt, stdin tak tersentuh. Subperintah
+        # tanpa entri (tak dikenal) dan tiga cabang
+        # penolak-eksak (clipboard, prompt, diff) lewat
+        # ke cabang masing-masing / vonis False akhir.
+        if (mentah and mentah[0] in _OPSI_DIKENAL_QSV
+                and not _semua_opsi_dikenal(
+                    mentah, 1,
+                    _OPSI_DIKENAL_QSV[mentah[0]][0],
+                    _OPSI_DIKENAL_QSV[mentah[0]][1])):
             return False
         if mentah and mentah[0] == "count":
             if _ada_duplikat(mentah, 1, {"-d", "--delimiter"}, {"-d": "--delimiter", "-H": "--human-readable", "-f": "--flexible", "-n": "--no-headers"}):
@@ -17835,6 +19026,14 @@ def _menguras_khusus_w14(perintah, toks, awal, _ada_informatif):
                 and _ada_token_angka(
                     mentah,
                     bernilai_angka_xsv[mentah[0]])):
+            return False
+        # Audit 3287: penolak opsi tak dikenal generik -
+        # cermin qsv di atas (peta _OPSI_DIKENAL_XSV).
+        if (mentah and mentah[0] in _OPSI_DIKENAL_XSV
+                and not _semua_opsi_dikenal(
+                    mentah, 1,
+                    _OPSI_DIKENAL_XSV[mentah[0]][0],
+                    _OPSI_DIKENAL_XSV[mentah[0]][1])):
             return False
         if len(mentah) >= 2 and mentah[0] == "search":
             # Audit 2132: kolom xsv search resmi
