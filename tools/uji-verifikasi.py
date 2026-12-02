@@ -10948,6 +10948,78 @@ def _bagian_akhir(tmp):
                         "> >(php -r 'echo 1;' file.php; cat >> \"$GITHUB_OUTPUT\")",
                         "php -r 'echo 1;' file.php: kode jalan, file.php adalah argv: gerbang lolos (Audit 3250)", True)
 
+    skenario_substitusi(tmp, 'sub3251',
+                        '> >(ruby -r; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -r: -r menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251b',
+                        '> >(ruby -I; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -I: -I menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251c',
+                        '> >(ruby -C; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -C: -C menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251d',
+                        '> >(ruby -E; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -E: -E menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251e',
+                        '> >(ruby -F; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -F: -F menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251f',
+                        '> >(ruby -K; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -K: -K menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251g',
+                        '> >(ruby --encoding; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --encoding: --encoding menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251h',
+                        '> >(ruby -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251i',
+                        '> >(ruby --external-encoding; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --external-encoding: menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251j',
+                        '> >(ruby --internal-encoding; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --internal-encoding: menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251k',
+                        '> >(ruby -h -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -h -: -h bantuan keluar sebelum membaca -: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251l',
+                        '> >(ruby -r json; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -r json: pustaka dimuat, program dibaca dari stdin: gerbang gagal (Audit 3251)', False)
+
+    skenario_substitusi(tmp, 'sub3251m',
+                        '> >(ruby -I lib; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -I lib: jalur pustaka ditambah, program dibaca dari stdin: gerbang gagal (Audit 3251)', False)
+
+    skenario_substitusi(tmp, 'sub3251n',
+                        '> >(ruby --encoding utf-8; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --encoding utf-8: encoding disetel, program dibaca dari stdin: gerbang gagal (Audit 3251)', False)
+
+    skenario_substitusi(tmp, 'sub3251o',
+                        '> >(ruby; cat >> "$GITHUB_OUTPUT")',
+                        'ruby telanjang: membaca program dari stdin: gerbang gagal (Audit 3251)', False)
+
+    skenario_substitusi(tmp, 'sub3251p',
+                        '> >(ruby -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -: operand - adalah stdin: gerbang gagal (Audit 3251)', False)
+
+    skenario_substitusi(tmp, 'sub3251q',
+                        '> >(ruby --version; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --version: versi keluar tanpa baca stdin: gerbang lolos (Audit 3251)', True)
+
+    skenario_substitusi(tmp, 'sub3251r',
+                        "> >(ruby -e 'puts 1'; cat >> \"$GITHUB_OUTPUT\")",
+                        "ruby -e 'puts 1': menjalankan kode lalu keluar: gerbang lolos (Audit 3251)", True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

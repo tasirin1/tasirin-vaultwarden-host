@@ -4026,6 +4026,12 @@ def _menguras_interpreter(perintah, toks, awal):
                 "-C", "-E", "--encoding",
                 "--external-encoding", "--internal-encoding",
                 "-F", "-K"):
+            # Audit 3251: menggantung = galat lalu keluar
+            # (sejajar php/node/python) - dulu i += 2 tanpa
+            # cek, sehingga -r/-I/... di ekor jatuh ke
+            # return True.
+            if i + 1 >= n:
+                return False
             i += 2
             continue
         # Audit 3250: -r/-b/-S php MENGGANTIKAN pembacaan stdin
@@ -4463,6 +4469,12 @@ def _menguras_interpreter(perintah, toks, awal):
                 # -h ruby wilayah Audit 3251, -v ruby
                 # wilayah Audit 3252 - keduanya tak disentuh.
                 if perintah == "php" and dasar_rp in ("-h", "-v"):
+                    return False
+                # Audit 3251: -h ruby = bantuan lalu keluar
+                # (man ruby(1)) - di posisi mana pun, bukan
+                # hanya di ekor (ruby -h - tak membaca "-").
+                # -v ruby wilayah Audit 3252 - tak disentuh.
+                if perintah == "ruby" and dasar_rp == "-h":
                     return False
             i += 1
             continue
