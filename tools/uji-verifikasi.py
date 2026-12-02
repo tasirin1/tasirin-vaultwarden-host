@@ -5110,6 +5110,22 @@ def _bagian_awal(tmp):
                         '> >(gcc -x c -E -; cat >> "$GITHUB_OUTPUT")',
                         'gcc -x c -E -: gerbang gagal (Audit 1303)', False)
 
+    skenario_substitusi(tmp, 'sub3230',
+                        '> >(gcc -E; cat >> "$GITHUB_OUTPUT")',
+                        'gcc -E tanpa operand: galat no input files: gerbang lolos (Audit 3230)', True)
+
+    skenario_substitusi(tmp, 'sub3230b',
+                        '> >(gcc -E -o out; cat >> "$GITHUB_OUTPUT")',
+                        'gcc -E -o tanpa berkas masukan: galat: gerbang lolos (Audit 3230)', True)
+
+    skenario_substitusi(tmp, 'sub3230c',
+                        '> >(g++ -E; cat >> "$GITHUB_OUTPUT")',
+                        'g++ -E tanpa operand: galat: gerbang lolos (Audit 3230)', True)
+
+    skenario_substitusi(tmp, 'sub3230d',
+                        '> >(cc -E; cat >> "$GITHUB_OUTPUT")',
+                        'cc -E tanpa operand: galat: gerbang lolos (Audit 3230)', True)
+
     skenario_substitusi(tmp, 'sub527',
                         '> >(as -o out -; cat >> "$GITHUB_OUTPUT")',
                         'as -o out -: gerbang gagal (Audit 1304)', False)

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: gcc — klausa -E tanpa operand divonis menguras (Audit 3230)
+
+- Klausa `("-E" in mentah and not ops_gc)` dihapus dari cabang `gcc`/`g++`/`cc`/`c++` — gcc menuntut minimal satu berkas masukan ("no input files", galat fatal, terbukti biner nyata); stdin hanya bila operand `-` eksplisit. Klausa lama meminjam perilaku `cpp`/`as` yang memang membaca stdin tanpa berkas — salah untuk gcc. Cabang `cpp` dan `as` sengaja tak disentuh (keduanya memang benar membaca stdin tanpa operand). `gcc -E`, `gcc -E -o out`, `gcc -E -x c`, `g++ -E`, `cc -E`, `c++ -E` kini divonis tak menguras (dulu True); `gcc -E -` dan `gcc -x c -E -` tetap True. 4 skenario pengunci di `tools/uji-verifikasi.py` (`sub3230`–`sub3230d`, lolos repro jalur workflow); probe in-process 18 perintah: 18 benar.
+
 ## [Belum rilis] — Gerbang: mlr — --prepipe bernilai hilang (Audit 3229)
 
 - `--prepipe` (perintah prapemroses masukan) masuk himpunan opsi global bernilai cabang `mlr` — nilainya kini ditelan, bukan terhitung kata kerja: `mlr --prepipe cat cat` kini divonis menguras (dulu False; "cat" kedua yang dulu terhitung berkas kini benar jadi kata kerja). Bentuk `--prepipe=...` sudah benar lewat lewati-token-berdash. 5 skenario pengunci di `tools/uji-verifikasi.py` (`sub3229`–`sub3229e`, lolos repro jalur workflow); probe in-process 12 perintah: 12 benar.

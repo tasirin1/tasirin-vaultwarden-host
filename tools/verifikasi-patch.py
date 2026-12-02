@@ -19097,8 +19097,16 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
             toks, awal, {"-x", "-o", "-I", "-D", "-U", "-L",
                          "-include", "-imacros", "-MF", "-MT",
                          "-MQ", "-B", "-specs", "-specs="})
-        return ("-" in ops_gc or "/dev/stdin" in ops_gc
-                or ("-E" in mentah and not ops_gc))
+        # Audit 3230: -E tanpa operand BUKAN stdin -
+        # gcc menuntut minimal satu berkas masukan
+        # ("no input files", galat fatal, terbukti
+        # biner nyata); stdin hanya bila operand
+        # '-' eksplisit. Klausa lama '(-E dan tanpa
+        # operand)' meminjam perilaku cpp/as yang
+        # memang membaca stdin tanpa berkas - salah
+        # untuk gcc (cabang cpp/as di bawah tak
+        # disentuh, keduanya memang benar).
+        return ("-" in ops_gc or "/dev/stdin" in ops_gc)
     if perintah == "as":
         ops_as = _operand_sesudah_opsi(
             toks, awal, {"-o", "-I", "--defsym"})
