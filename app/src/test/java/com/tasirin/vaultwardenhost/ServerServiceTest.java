@@ -1366,6 +1366,31 @@ public class ServerServiceTest {
                 aktif, latar);
         assertEquals(80, hasil.length());
         assertTrue(hasil.endsWith("..."));
+
+        // Audit 3260: emoji di titik potong 77 tak boleh terbelah -
+        // produksi kini memotong lewat potongPesanGalat (Audit 3179),
+        // pola kunci sama seperti potongBarisLog_takBelahSurrogate.
+        String emoji = new String(Character.toChars(0x1F600));
+        String belah = "x".repeat(76) + emoji + "ekor";
+        String hasilBelah = ServerService.teksNotifikasi(false, "8080", belah,
+                aktif, latar);
+        assertEquals("x".repeat(76) + "...", hasilBelah);
+        assertFalse(Character.isHighSurrogate(
+                hasilBelah.charAt(hasilBelah.length() - 4)));
+        assertFalse(Character.isLowSurrogate(
+                hasilBelah.charAt(hasilBelah.length() - 4)));
+        // Audit 3260: pasangan yang utuh di dalam batas dipertahankan apa adanya.
+        String utuh = "x".repeat(75) + emoji + "ekor";
+        String hasilUtuh = ServerService.teksNotifikasi(false, "8080", utuh,
+                aktif, latar);
+        assertEquals("x".repeat(75) + emoji + "...", hasilUtuh);
+        assertTrue(Character.isLowSurrogate(
+                hasilUtuh.charAt(hasilUtuh.length() - 4)));
+        // Audit 3260: emoji yang seluruhnya sesudah batas terbuang utuh.
+        String tepi = "x".repeat(77) + emoji + "ekor";
+        String hasilTepi = ServerService.teksNotifikasi(false, "8080", tepi,
+                aktif, latar);
+        assertEquals("x".repeat(77) + "...", hasilTepi);
     }
 
     @Test
