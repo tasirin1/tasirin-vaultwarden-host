@@ -6397,17 +6397,32 @@ def _menguras_khusus_w1(perintah, toks, awal, _ada_informatif):
                       "--ciphers") for t in mentah):
             return False
 
-        def _in_non_stdin():
+        def _in_non_stdin(penelan=()):
             # Audit 1278: openssl memakai -in TERAKHIR — vonis
             # dari kemunculan terakhir, bukan pertama.
             hasil_in = None
+            # Audit 1582: token -in yang menjadi NILAI
+            # -out (mis. 'enc -out -in') bukan opsi
+            # -in — openssl membacanya sebagai nama
+            # berkas keluaran dan masukan tetap dari
+            # stdin.
+            # Audit 3255: -k enc (sandi) juga menelan
+            # -in sebagai nilainya - sandi menerima
+            # string apa pun, jadi 'enc -k -in'
+            # membaca stdin (biner OpenSSL 3.0.13:
+            # 16 byte ciphertext -nosalt). Penelan
+            # diparameterisasi karena -k hanya sah di
+            # enc/base64/alias-cipher - subcommand lain
+            # (smime/req/dll.) tak mengenal -k sehingga
+            # '-k -in' di sana galat, bukan sandi.
+            # -pass/-md/-S/-iv/-bufsize SENGAJA tak
+            # masuk: nilainya tak sah ('-in' bukan
+            # sumber sandi/digest/heks/angka) sehingga
+            # biner galat sendiri - vonis False lama
+            # sudah benar untuk mereka.
+            penelan_in = {"-out"} | set(penelan)
             for k_in, t_in in enumerate(mentah):
-                # Audit 1582: token -in yang menjadi NILAI
-                # -out (mis. 'enc -out -in') bukan opsi
-                # -in — openssl membacanya sebagai nama
-                # berkas keluaran dan masukan tetap dari
-                # stdin.
-                if k_in > 0 and mentah[k_in - 1] == "-out" \
+                if k_in > 0 and mentah[k_in - 1] in penelan_in \
                         and (t_in in ("-in", "--in")
                              or t_in.startswith("-in=")
                              or t_in.startswith("--in=")):
@@ -6445,7 +6460,10 @@ def _menguras_khusus_w1(perintah, toks, awal, _ada_informatif):
             # juga di sini (seperti _in_non_stdin,
             # Audit 1278) — vonis lama menghitung
             # kemunculan "-" di posisi mana pun.
-            return not _in_non_stdin()
+            # Audit 3255: -k menelan -in sebagai sandi
+            # (lihat _in_non_stdin) - enc/base64/
+            # alias-cipher memakai penelan {"-k"}.
+            return not _in_non_stdin({"-k"})
         # Audit 1495: subcommand parameter yang tak
         # tertangani putaran-putaran sebelumnya —
         # pkeyparam/dhparam membaca parameter dari

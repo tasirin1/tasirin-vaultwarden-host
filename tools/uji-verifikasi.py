@@ -11140,6 +11140,50 @@ def _bagian_akhir(tmp):
                         '> >(nix repl -f=- -; cat >> "$GITHUB_OUTPUT")',
                         'nix repl -f=- -: berkas =- (galat, tak ada) sebelum membaca -: gerbang lolos (Audit 3254)', True)
 
+    skenario_substitusi(tmp, 'sub3255',
+                        '> >(openssl enc -aes-256-cbc -k -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -aes-256-cbc -k -in: -in adalah sandi -k, stdin dibaca + dienkripsi: gerbang gagal (Audit 3255)', False)
+
+    skenario_substitusi(tmp, 'sub3255b',
+                        '> >(openssl base64 -k -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl base64 -k -in: base64 juga terima -k, -in adalah sandi, stdin dibaca: gerbang gagal (Audit 3255)', False)
+
+    skenario_substitusi(tmp, 'sub3255c',
+                        '> >(openssl aes-256-cbc -k -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl aes-256-cbc -k -in: alias cipher enc, -in adalah sandi, stdin dibaca: gerbang gagal (Audit 3255)', False)
+
+    skenario_substitusi(tmp, 'sub3255d',
+                        '> >(openssl enc -aes-256-cbc -k -in -in /tmp/in3255.txt; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -k -in -in /tmp/in3255.txt: -in kedua nyata (berkas dibaca), sandi tetap -in: gerbang lolos (Audit 3255)', True)
+
+    skenario_substitusi(tmp, 'sub3255e',
+                        '> >(openssl enc -aes-256-cbc -in /tmp/in3255.txt -k -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -in /tmp/in3255.txt -k -in: -in pertama nyata (berkas dibaca): gerbang lolos (Audit 3255)', True)
+
+    skenario_substitusi(tmp, 'sub3255f',
+                        '> >(openssl enc -aes-256-cbc -pass -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -pass -in: -in bukan sumber sandi sah, biner galat sendiri: gerbang lolos (Audit 3255)', True)
+
+    skenario_substitusi(tmp, 'sub3255g',
+                        '> >(openssl enc -aes-256-cbc -md -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -md -in: -in bukan digest sah, biner galat sendiri: gerbang lolos (Audit 3255)', True)
+
+    skenario_substitusi(tmp, 'sub3255h',
+                        '> >(openssl smime -k -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl smime -k -in: smime tak mengenal -k, skip -k tak bocor ke sini: gerbang lolos (Audit 3255)', True)
+
+    skenario_substitusi(tmp, 'sub3255i',
+                        '> >(openssl enc -aes-256-cbc -k secret; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -aes-256-cbc -k secret: tanpa -in baca stdin: gerbang gagal (Audit 3255)', False)
+
+    skenario_substitusi(tmp, 'sub3255j',
+                        '> >(openssl enc -aes-256-cbc -in file; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -aes-256-cbc -in file: berkas dibaca, stdin tak dibaca: gerbang lolos (Audit 3255)', True)
+
+    skenario_substitusi(tmp, 'sub3255k',
+                        '> >(openssl enc -aes-256-cbc -out -in; cat >> "$GITHUB_OUTPUT")',
+                        'openssl enc -aes-256-cbc -out -in: -in adalah nilai -out (Audit 1582), stdin dibaca: gerbang gagal (Audit 3255)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
