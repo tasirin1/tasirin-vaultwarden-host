@@ -1155,6 +1155,16 @@ public final class TgBot {
         return new String(kecil);
     }
 
+    // Audit 3258: spasi pemisah perintah - Character.isWhitespace
+    // mengecualikan spasi tak-putus (U+00A0, U+2007, U+202F;
+    // Javadoc JDK 17 Character.isWhitespace), padahal pengguna
+    // bisa mengetiknya sebagai pemisah (autocorrect/salin-tempel).
+    // Tanpa ini "/stop\u00A0123456" ditokenisasi jadi satu token
+    // utuh dan ambilArgumen mengembalikan "" (bukan "123456").
+    static boolean spasiPemisah(char c) {
+        return Character.isWhitespace(c) || c == '\u00A0' || c == '\u2007' || c == '\u202F';
+    }
+
     // Audit 3144: satu himpunan spasi untuk kedua
     // tokeniser - dulu namaPerintah memakai
     // Character.isWhitespace sementara
@@ -1169,7 +1179,7 @@ public final class TgBot {
     static int awalToken(String text) {
         int n = text.length();
         int a = 0;
-        while (a < n && Character.isWhitespace(text.charAt(a))) {
+        while (a < n && spasiPemisah(text.charAt(a))) {
             a++;
         }
         return a;
@@ -1178,7 +1188,7 @@ public final class TgBot {
     static int akhirToken(String text, int a) {
         int n = text.length();
         int b = a;
-        while (b < n && !Character.isWhitespace(text.charAt(b))) {
+        while (b < n && !spasiPemisah(text.charAt(b))) {
             b++;
         }
         return b;
@@ -1223,11 +1233,11 @@ public final class TgBot {
             return "";
         }
         int c = b;
-        while (c < text.length() && Character.isWhitespace(text.charAt(c))) {
+        while (c < text.length() && spasiPemisah(text.charAt(c))) {
             c++;
         }
         int d = text.length();
-        while (d > c && Character.isWhitespace(text.charAt(d - 1))) {
+        while (d > c && spasiPemisah(text.charAt(d - 1))) {
             d--;
         }
         return text.substring(c, d);

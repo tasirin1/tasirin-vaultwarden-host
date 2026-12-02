@@ -378,6 +378,11 @@ public class TgBotTest {
                 TgBot.namaPerintah("/status\u0085arg"));
         assertEquals("status\u0085arg",
                 TgBot.namaPerintahUntukBot("/status\u0085arg", "BotKu"));
+        // Audit 3258: spasi tak-putus U+00A0 pemisah bagi keduanya -
+        // keduanya memakai helper spasiPemisah yang sama.
+        assertEquals("stop", TgBot.namaPerintah("/stop\u00A0123456"));
+        assertEquals("stop",
+                TgBot.namaPerintahUntukBot("/stop\u00A0123456", "BotKu"));
         // Audit 3144: perbedaan yang SENGAJA
         // dipertahankan - sufiks bot lain tetap
         // ditolak verifikasi.
@@ -387,10 +392,30 @@ public class TgBotTest {
     }
 
     @Test
+    public void awalAkhirToken_pisahSpasiTakPutus() {
+        // Audit 3258: awalToken/akhirToken memakai spasiPemisah -
+        // spasi tak-putus kini pemisah, U+0085 bukan.
+        assertEquals(0, TgBot.awalToken("/stop\u00A0123456"));
+        assertEquals(5, TgBot.akhirToken("/stop\u00A0123456", 0));
+        assertEquals(1, TgBot.awalToken("\u00A0/stop"));
+        assertEquals(5, TgBot.akhirToken("/stop\u2028123456", 0));
+        assertEquals(11, TgBot.akhirToken("/status\u0085arg", 0));
+    }
+
+    @Test
     public void ambilArgumen_pisahWhitespaceApapun() {
         assertEquals("123456", TgBot.ambilArgumen("/stop 123456"));
         assertEquals("123456", TgBot.ambilArgumen("/stop\t123456"));
         assertEquals("123456", TgBot.ambilArgumen("/stop@BotName\t123456"));
+        // Audit 3258: spasi eksotis sebagai pemisah - U+2003 dan
+        // U+2028 sudah dikenal isWhitespace (hijau sejak Audit 3184),
+        // U+00A0/U+2007/U+202F spasi tak-putus baru dikenal sesudah
+        // helper spasiPemisah (tanpa itu argumennya "" bukan "123456").
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u2003123456"));
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u2028123456"));
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u00A0123456"));
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u2007123456"));
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u202F123456"));
         assertEquals("YA", TgBot.ambilArgumen("/restore  YA "));
         assertEquals("", TgBot.ambilArgumen("/status"));
         assertEquals("", TgBot.ambilArgumen("   "));
