@@ -15238,8 +15238,9 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # --null-value, --quotechar (-q),
         # --maxfieldsize (-z), --date-format,
         # --quoting (-u), --escapechar (-p).
-        # --datetime-format SENGAJA tak masuk -
-        # itu anggota ke-9, issue #3253 terpisah.
+        # Audit 3253: anggota ke-9 --datetime-format
+        # ikut masuk - nilainya tak boleh jadi
+        # jebakan argparse (mis. "%Y" bukan opsi).
         if _jebakan_argparse(
                 mentah, {"-f", "--format", "-s",
                          "--schema", "-k", "--key",
@@ -15253,17 +15254,18 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                          "--quotechar",
                          "--maxfieldsize",
                          "--date-format",
+                         "--datetime-format",
                          "--quoting",
                          "--escapechar"}):
             return False
         # Audit 2410: awalan ambigu = galat
         # argparse (--enc ~ encoding/encoding-xls).
         # Audit 3215: semesta dilengkapi 8
-        # bentuk panjang bernilai di atas
-        # (--datetime-format tetap di luar -
-        # issue #3253; ambiguitas --dat vs
-        # --datetime-format ikut tertunda ke
-        # sana).
+        # bentuk panjang bernilai di atas.
+        # Audit 3253: anggota ke-9 --datetime-format
+        # ikut masuk - ambiguitas --dat (awalan
+        # --date-format DAN --datetime-format)
+        # kini dikenali sebagai galat argparse.
         semesta_i2 = {"--format", "--schema",
                       "--key", "--snifflimit",
                       "--delimiter", "--encoding",
@@ -15274,6 +15276,7 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                       "--quotechar",
                       "--maxfieldsize",
                       "--date-format",
+                      "--datetime-format",
                       "--quoting",
                       "--escapechar"}
         # Audit 2425: calon bool ikut
@@ -15337,6 +15340,7 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                          "--quotechar",
                          "--maxfieldsize",
                          "--date-format",
+                         "--datetime-format",
                          "--quoting",
                          "--escapechar"):
                 if i_oi2 + 1 >= len(mentah):

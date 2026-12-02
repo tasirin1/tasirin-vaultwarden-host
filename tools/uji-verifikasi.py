@@ -11064,6 +11064,54 @@ def _bagian_akhir(tmp):
                         '> >(php -v -; cat >> "$GITHUB_OUTPUT")',
                         'php -v -: -v php versi keluar sebelum membaca -: gerbang lolos (Audit 3252)', True)
 
+    skenario_substitusi(tmp, 'sub3253',
+                        '> >(in2csv --datetime-format "%Y" -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format "%Y" -f csv: nilai ditelan, tanpa berkas baca stdin: gerbang gagal (Audit 3253)', False)
+
+    skenario_substitusi(tmp, 'sub3253b',
+                        '> >(in2csv --datetime-format "%Y"; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format "%Y" tanpa -f: csvkit menolak (format wajib untuk stdin, in2csv.py:184): gerbang lolos (Audit 3253)', True)
+
+    skenario_substitusi(tmp, 'sub3253c',
+                        '> >(in2csv --datetime-format="%Y" -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format="%Y" -f csv: bentuk = ditelan, baca stdin: gerbang gagal (Audit 3253)', False)
+
+    skenario_substitusi(tmp, 'sub3253d',
+                        '> >(in2csv --datetime-format; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format menggantung: galat, stdin tak dibaca: gerbang lolos (Audit 3253)', True)
+
+    skenario_substitusi(tmp, 'sub3253e',
+                        '> >(in2csv --dat "%Y" -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --dat "%Y" -f csv: --dat ambigu (--date-format/--datetime-format) galat argparse: gerbang lolos (Audit 3253)', True)
+
+    skenario_substitusi(tmp, 'sub3253f',
+                        '> >(in2csv --datetime-format "%Y" file.csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format "%Y" file.csv: berkas dibaca, stdin tak dibaca: gerbang lolos (Audit 3253)', True)
+
+    skenario_substitusi(tmp, 'sub3253g',
+                        '> >(in2csv --datetime-format "%Y" -s schema.csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format "%Y" -s schema.csv: -s menetapkan format fixed, baca stdin: gerbang gagal (Audit 3253)', False)
+
+    skenario_substitusi(tmp, 'sub3253h',
+                        '> >(in2csv --datetime-format "%Y" -k key; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format "%Y" -k key: -k menetapkan format json, baca stdin: gerbang gagal (Audit 3253)', False)
+
+    skenario_substitusi(tmp, 'sub3253i',
+                        '> >(in2csv --datetime-format -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format -f csv: nilai mirip-opsi jebakan argparse: gerbang lolos (Audit 3253)', True)
+
+    skenario_substitusi(tmp, 'sub3253j',
+                        '> >(in2csv -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv -f csv: tanpa berkas baca stdin: gerbang gagal (Audit 3253)', False)
+
+    skenario_substitusi(tmp, 'sub3253k',
+                        '> >(in2csv --skip-lines 3 -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --skip-lines 3 -f csv: ulangan #24, tanpa berkas baca stdin: gerbang gagal (Audit 3253)', False)
+
+    skenario_substitusi(tmp, 'sub3253l',
+                        '> >(in2csv --datetime-format "%Y" -f bogus; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --datetime-format "%Y" -f bogus: format tak dikenal ditolak argparse: gerbang lolos (Audit 3253)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
