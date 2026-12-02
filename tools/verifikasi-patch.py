@@ -13262,6 +13262,32 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 2046: -h yang duduk sebagai NILAI
         # -c/--command bukan bantuan - pindai
         # sadar nilai.
+        # Audit 3209: --provider SENGAJA tak masuk
+        # himpunan bernilai - Vagrant membelah argv
+        # di kata telanjang PERTAMA
+        # (split_main_and_subcommand,
+        # lib/vagrant/plugin/v2/command.rb): nilai
+        # --provider bentuk pisah menjadi NAMA
+        # SUBCOMMAND, bukan nilai opsi. Jadi
+        # `vagrant --provider virtualbox ssh`
+        # memanggil subcommand "virtualbox" (bantuan
+        # lalu keluar 1, tanpa stdin) - vonis False
+        # kini BENAR; bentuk `=` (`--provider=
+        # virtualbox ssh`) memang menjalankan ssh
+        # (vonis True kini benar, satu token).
+        # Memasukkan --provider ke himpunan justru
+        # SALAH dua arah (terbukti probe): bentuk
+        # pisah berbalik jadi True (FP), dan
+        # `vagrant --provider ssh` berbalik jadi
+        # False padahal ssh berjalan (FN berbahaya
+        # - "ssh" di sana adalah subcommand).
+        # Bentuk terdokumentasi adalah `vagrant up
+        # --provider=...` (docs HashiCorp).
+        # Himpunan KOSONG + ops[0]=="ssh" di bawah
+        # ini sudah persis mencerminkan belahan
+        # Vagrant - jangan tambah opsi bernilai
+        # pra-subcommand ke sini tanpa memodelkan
+        # belahan itu.
         j_vg = 0
         while j_vg < len(mentah):
             if mentah[j_vg] in ("-c", "--command"):

@@ -9420,6 +9420,22 @@ def _bagian_akhir(tmp):
                         '> >(vagrant ssh -- -n; cat >> "$GITHUB_OUTPUT")',
                         '-n diteruskan ke ssh oleh vagrant: gerbang lolos (Audit 2025)', True)
 
+    skenario_substitusi(tmp, 'sub3209',
+                        '> >(vagrant --provider virtualbox ssh; cat >> "$GITHUB_OUTPUT")',
+                        'vagrant --provider pisah: virtualbox jadi subcommand (bantuan, keluar): gerbang lolos (Audit 3209)', True)
+
+    skenario_substitusi(tmp, 'sub3209b',
+                        '> >(vagrant --provider=virtualbox ssh; cat >> "$GITHUB_OUTPUT")',
+                        'vagrant --provider bentuk = menjalankan ssh: gerbang gagal (Audit 3209)', False)
+
+    skenario_substitusi(tmp, 'sub3209c',
+                        '> >(vagrant --provider ssh; cat >> "$GITHUB_OUTPUT")',
+                        'vagrant --provider ssh: ssh adalah subcommand: gerbang gagal (Audit 3209)', False)
+
+    skenario_substitusi(tmp, 'sub3209d',
+                        '> >(vagrant --provider virtualbox up; cat >> "$GITHUB_OUTPUT")',
+                        'vagrant --provider pisah up bukan sesi ssh: gerbang lolos (Audit 3209)', True)
+
     skenario_substitusi(tmp, 'sub1139',
                         '> >(docker build -f- .; cat >> "$GITHUB_OUTPUT")',
                         'bentuk merekat -f- docker build: gerbang gagal (Audit 2021)', False)
