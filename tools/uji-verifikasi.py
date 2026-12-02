@@ -10116,6 +10116,14 @@ def _bagian_akhir(tmp):
                         '> >(nix-env -vf - -i hello; cat >> "$GITHUB_OUTPUT")',
                         'nix-env -vf -: -f di ujung bundel menelan - sebagai nilai fileish: gerbang gagal (Audit 3237 R3)', False)
 
+    skenario_substitusi(tmp, 'sub3237zzb',
+                        '> >(nix-env -f-; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -f-: bentuk merekat pendek, nilai - = ekspresi dari stdin: gerbang gagal (Audit 3237 R4)', False)
+
+    skenario_substitusi(tmp, 'sub3237zzc',
+                        '> >(nix-env -f- -i hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -f- -i hello: bentuk merekat dalam perintah nyata: gerbang gagal (Audit 3237 R4)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

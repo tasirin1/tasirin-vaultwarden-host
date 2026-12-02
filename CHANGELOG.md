@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: nix-env -f- tanpa bukti + tanpa skenario (Tindak lanjut #3237 R4)
+
+- Komentar cabang `berkas_opt` kini mengutip konvensi fileish (bukan lagi "parser gaya getopt" tanpa bukti): `-f`/`--file` nix-env menerima *fileish* (man Lix nix-env) dan fileish `-` = ekspresi dibaca dari stdin (man Lix nix-instantiate L26). Pemodelannya sendiri TERBUKTI benar (skenario membuktikan, bukan hanya komentar): 2 skenario pengunci baru di `tools/uji-verifikasi.py` (`sub3237zzb`–`sub3237zzc`, lolos repro jalur workflow) — `nix-env -f-` dan `nix-env -f- -i hello` divonis menguras, kontrol `nix-env -ffile.nix` tetap lolos; probe in-process 3 perintah: 3 benar.
+
 ## [Belum rilis] — Gerbang: bundel pendek nix huruf bernilai bukan pertama tak diurai (Tindak lanjut #3237 R3)
 
 - Cabang opsi pendek `_nix_klasik_stdin` kini memindai bundel huruf seperti Audit 2960 (`_operand_sesudah_opsi`): huruf bernilai di TENGAH bundel menelan sisa bundel sebagai nilai merekat, di UJUNG bundel menelan token berikut (dulu hanya huruf PERTAMA dibaca, sehingga `nix-build -vj -` salah jadi True — `-` itu nilai `-j`, bukan fileish — kini lolos); `-E` di posisi mana pun menyalakan mode ekspresi; huruf variadik (`-p`) menelan nama paket berikut sampai opsi. 11 skenario pengunci di `tools/uji-verifikasi.py` (`sub3237zq`–`sub3237zz` + `sub3237zza`, lolos repro jalur workflow); probe in-process 13 perintah: 13 benar. **Koreksi arah (terbukti sumber):** `nix-shell -vp hello -` SENGAJA lolos, bukan gagal — mode `-p` tak punya fileish sama sekali: sinopsis man (`{-p packages… | [path]}`) + `nix-build.in` asli (`@exprs` diganti utuh bila `$packages`) — `-` sesudah paket adalah nama paket, bukan ekspresi dari stdin. Khusus keluarga nix saja; #3242 (gpg) / #3245 (addr2line) tetap issue sendiri.

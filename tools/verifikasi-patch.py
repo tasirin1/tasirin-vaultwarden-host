@@ -13318,6 +13318,13 @@ def _nix_klasik_stdin(mentah, bernilai, bernilai2,
                     mode_nx = True
                     continue
                 if huruf_nx in berkas_opt:
+                    # Audit 3237 R4: bentuk merekat -f-
+                    # (nilai '-' menempel) = '-f -' pisah
+                    # - BUKAN sekadar tebakan parser
+                    # getopt: -f/--file nix-env menerima
+                    # *fileish* (man Lix nix-env) dan
+                    # fileish '-' = ekspresi dibaca dari
+                    # stdin (man Lix nix-instantiate L26).
                     sisa_nx = t_nx[pos_nx + 1:]
                     if sisa_nx:
                         if sisa_nx == "-":
