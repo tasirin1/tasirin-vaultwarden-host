@@ -11932,6 +11932,30 @@ def _bagian_akhir(tmp):
                         '> >(qsv cat rowskey file.csv -; cat >> "$GITHUB_OUTPUT")',
                         "qsv cat rowskey berkas + '-': stdin dibaca: gerbang gagal (Audit 3228)", False)
 
+    skenario_substitusi(tmp, 'sub3228g',
+                        '> >(qsv cat rows --group-by=fname -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rows --group-by=fname '-': opsi tak dikenal, galat docopt: gerbang lolos (Audit 3228)", True)
+
+    skenario_substitusi(tmp, 'sub3228h',
+                        '> >(qsv cat rows --group-by fname file.csv; cat >> "$GITHUB_OUTPUT")',
+                        'qsv cat rows --group-by tanpa operand stdin: galat docopt: gerbang lolos (Audit 3228)', True)
+
+    skenario_substitusi(tmp, 'sub3228i',
+                        '> >(qsv cat rows --bogus x -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rows opsi panjang tak dikenal + '-': galat docopt: gerbang lolos (Audit 3228)", True)
+
+    skenario_substitusi(tmp, 'sub3228j',
+                        '> >(xsv cat rows --group-by fname -; cat >> "$GITHUB_OUTPUT")',
+                        "xsv cat rows --group-by fname '-': opsi tak dikenal, galat docopt: gerbang lolos (Audit 3228)", True)
+
+    skenario_substitusi(tmp, 'sub3228k',
+                        '> >(qsv cat rows --group fname -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rows --group fname '-': kontrol, opsi sah tetap menguras (Audit 3228)", False)
+
+    skenario_substitusi(tmp, 'sub3228l',
+                        '> >(qsv cat rows -d, file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rows -d, berkas + '-': kontrol, opsi bernilai pendek tetap menguras (Audit 3228)", False)
+
     skenario_substitusi(tmp, 'sub1222',
                         '> >(tsv-filter; cat >> "$GITHUB_OUTPUT")',
                         'tsv-filter membaca standard input: gerbang gagal (Audit 2118)', False)

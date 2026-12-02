@@ -16398,6 +16398,59 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                                   "columns")):
             if _ada_duplikat(mentah, 1, {"--delimiter", "--group", "--group-name", "--output", "-N", "-d", "-g", "-o"}, {"-N": "--group-name", "-d": "--delimiter", "-g": "--group", "-n": "--no-headers", "-o": "--output", "-p": "--pad"}):
                 return False
+            # Audit 3228 (tindak lanjut): opsi
+            # yang BUKAN milik cat (cat.rs qsv
+            # 1.0.0: --delimiter/--group/
+            # --group-name/--output/-N/-d/-g/-o
+            # + --pad/--flexible/--no-headers/
+            # --help) adalah galat docopt -
+            # qsv mati sebelum membaca stdin,
+            # walau operand '-' ikut serta
+            # (Audit 2240: --group-by milik
+            # stats, bukan cat; 1b1e1ca2
+            # membalik vonisnya lewat '-' in
+            # ops). Sadar nilai seperti
+            # penjaga datefmt (Audit 3221):
+            # nilai sesudah opsi bernilai
+            # dilewati, bukan dinilai.
+            i_qc = 2
+            while i_qc < len(mentah):
+                t_qc = mentah[i_qc]
+                if t_qc == "--":
+                    break
+                if t_qc.startswith("--"):
+                    dasar_qc = t_qc.split("=", 1)[0]
+                    if dasar_qc in ("--delimiter", "--group",
+                                    "--group-name", "--output",
+                                    "--pad", "--flexible",
+                                    "--no-headers", "--help"):
+                        if (dasar_qc in ("--delimiter", "--group",
+                                         "--group-name", "--output")
+                                and "=" not in t_qc):
+                            i_qc += 2
+                        else:
+                            i_qc += 1
+                        continue
+                    return False
+                if t_qc.startswith("-") and len(t_qc) > 1:
+                    j_qc = 1
+                    while j_qc < len(t_qc):
+                        e_qc = "-" + t_qc[j_qc]
+                        if e_qc in ("-d", "-g", "-N", "-o"):
+                            break
+                        if e_qc not in ("-p", "-n", "-h"):
+                            return False
+                        j_qc += 1
+                    if (j_qc < len(t_qc)
+                            and t_qc[j_qc] in "dgNo"):
+                        if j_qc == len(t_qc) - 1:
+                            i_qc += 2
+                        else:
+                            i_qc += 1
+                    else:
+                        i_qc += 1
+                    continue
+                i_qc += 1
             ops_qs = _operand_sesudah_opsi(
                 toks, awal + 2,
                 {"-o", "--output", "-g", "--group",
@@ -17968,6 +18021,50 @@ def _menguras_khusus_w14(perintah, toks, awal, _ada_informatif):
                 and mentah[1] in ("rows", "columns")):
             if _ada_duplikat(mentah, 2, {"-o", "--output", "-d", "--delimiter"}, {"-o": "--output", "-d": "--delimiter", "-p": "--pad", "-n": "--no-headers"}):
                 return False
+            # Audit 3228 (tindak lanjut): opsi
+            # yang BUKAN milik cat xsv (cat.rs
+            # xsv: -o/--output, -d/--delimiter,
+            # -p/--pad, -n/--no-headers, -h/
+            # --help) adalah galat docopt -
+            # sama seperti qsv di atas (kelas
+            # yang sama: 1b1e1ca2 mengubah
+            # kedua blok sekaligus).
+            i_xc = 2
+            while i_xc < len(mentah):
+                t_xc = mentah[i_xc]
+                if t_xc == "--":
+                    break
+                if t_xc.startswith("--"):
+                    dasar_xc = t_xc.split("=", 1)[0]
+                    if dasar_xc in ("--output", "--delimiter",
+                                    "--pad", "--no-headers",
+                                    "--help"):
+                        if (dasar_xc in ("--output", "--delimiter")
+                                and "=" not in t_xc):
+                            i_xc += 2
+                        else:
+                            i_xc += 1
+                        continue
+                    return False
+                if t_xc.startswith("-") and len(t_xc) > 1:
+                    j_xc = 1
+                    while j_xc < len(t_xc):
+                        e_xc = "-" + t_xc[j_xc]
+                        if e_xc in ("-o", "-d"):
+                            break
+                        if e_xc not in ("-p", "-n", "-h"):
+                            return False
+                        j_xc += 1
+                    if (j_xc < len(t_xc)
+                            and t_xc[j_xc] in "od"):
+                        if j_xc == len(t_xc) - 1:
+                            i_xc += 2
+                        else:
+                            i_xc += 1
+                    else:
+                        i_xc += 1
+                    continue
+                i_xc += 1
             ops_xs = _operand_sesudah_opsi(
                 toks, awal + 2, {"-o", "--output", "-d", "--delimiter"})
             if "\x00gantung" in ops_xs:
