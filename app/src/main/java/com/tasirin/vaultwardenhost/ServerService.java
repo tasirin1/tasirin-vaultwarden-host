@@ -3719,6 +3719,40 @@ public class ServerService extends Service {
     }
 
     static void pindahLogFile(File baru) {
+        // Audit 3266: vaultwarden.log tanaman (symlink) membuat tiap
+        // flush menambahi berkas target + ekor target terbaca ke
+        // buffer log - kanon wajib sama dengan (kanon induk + nama
+        // berkas); bila tidak, komponen akhirnya adalah tautan.
+        // Tautannya dihapus (delete() pada symlink hanya menghapus
+        // tautan, bukan target) lalu lanjut sebagai berkas biasa.
+        // Kanon induk dipakai di kedua sisi supaya induk bersymlink
+        // tak salah vonis. Bila kanon tak bisa dibaca atau hapus
+        // gagal, fail-closed: pindah dibatalkan (logFile lama
+        // dipertahankan, seperti pola Audit 3265).
+        if (baru != null) {
+            try {
+                File induk = baru.getParentFile();
+                if (induk != null) {
+                    String harap = induk.getCanonicalPath()
+                            + File.separator + baru.getName();
+                    if (!baru.getCanonicalPath().equals(harap)) {
+                        if (!baru.delete()) {
+                            synchronized (LOG_FILE_LOCK) {
+                                flushLogFileLocked();
+                            }
+                            return;
+                        }
+                        catatLog("[app] Tautan vaultwarden.log tanaman"
+                                + " dihapus - log ditulis ke berkas biasa.");
+                    }
+                }
+            } catch (Exception e) {
+                synchronized (LOG_FILE_LOCK) {
+                    flushLogFileLocked();
+                }
+                return;
+            }
+        }
         synchronized (LOG_FILE_LOCK) {
             File lama = logFile;
             flushLogFileLocked();

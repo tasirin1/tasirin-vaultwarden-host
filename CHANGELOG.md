@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pindahLogFile hapus tautan vaultwarden.log tanaman (Audit 3266)
+
+- `pindahLogFile` kini memeriksa kanon berkas log wajib sama dengan (kanon induk + nama berkas); bila tidak, komponen akhirnya adalah symlink tanaman — tautannya dihapus (`delete()` pada symlink hanya menghapus tautan, bukan target) lalu lanjut sebagai berkas biasa, dengan baris log penanda. Sebelumnya berkas apa pun diterima mentah: tiap flush menambahi berkas target (target `db.sqlite3` berarti DB rusak berkelanjutan) dan ekor target terbaca ke buffer log. Kanon induk dipakai di kedua sisi supaya induk bersymlink tak salah vonis; bila kanon tak bisa dibaca atau hapus gagal, pindah dibatalkan fail-closed (logFile lama dipertahankan, pola Audit 3265). Tes pengunci menyusul di Audit 3299.
+
 ## [Belum rilis] — Sapuan .bak menolak akar symlink ke luar folder data (Audit 3265)
 
 - `pulihkanBakPohon` kini fail-closed bila `attachments`/`sends` SENDIRI symlink ke luar folder data: kanon akar wajib berawalan kanon induk + pemisah, kalau tidak sapuan ditolak dan penanda `.bak-terbuka` dibiarkan (Start berikut mencoba lagi). Sebelumnya basis = kanon target luar, jadi penjaga rekursif lolos untuk seluruh sub-pohon luar dan sapuan memulihkan `.bak` + menghapus penanda di target luar. Symlink ke direktori DI DALAM pohon tetap diizinkan (masih dalam pohon, sesuai maksud komentar Audit 1540). Tes pengunci baru `pulihkanBakTersisa_akarSymlinkKeluarSapuanDitolak` (pola `Assume` symlink dari Audit 3261).
