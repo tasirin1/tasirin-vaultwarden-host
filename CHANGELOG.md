@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: bundel pendek gpg tak diurai (Audit 3242)
+
+- Deteksi modus kripto gpg kini memindai huruf di dalam bundel pendek: `-se`/`-es`/`-ae`/`-ez 9` kini divonis menguras (dulu FN); `-b` (= `--detach-sign`, perilaku terprobe identik dengan `-s`) ditambahkan sebagai modus. Huruf bernilai gpg (`o`/`r`/`u`/`z`/`N`) menelan sisa bundel sebagai nilai — `-ze`/`-re` bukan modus, dan `bundel_bernilai` di pemanggilan operand membuat `-ez` menggantung divonis galat. 11 skenario pengunci di `tools/uji-verifikasi.py` (`sub3242`–`sub3242k`, lolos repro jalur workflow); probe in-process 13 perintah: 13 benar; probe biner gpg: 11 kasus. Observasi di luar cakupan (belum diperbaiki): gpg tanpa modus (`gpg`, `gpg -r x`, `gpg -ze -r x`) membaca stdin juga lewat mode tebak ("no command supplied... no valid OpenPGP data found") — celah yang sama untuk `gpg` telanjang; butuh issue sendiri bila hendak dimodelkan.
+
 ## [Belum rilis] — Gerbang: keluarga git --stdin ditelan opsi bernilai (Audit 3241)
 
 - Helper baru `_stdin_sadar_nilai` (cermin pemindai `--stdin` format-patch Audit 1416): `--stdin` yang jadi nilai opsi bernilai kini tak lagi dihitung bendera — `git log --author/--format/--diff-filter --stdin`, `rev-list --author --stdin`, `name-rev --refs --stdin`, `check-attr --source --stdin`, `diff-tree --diff-filter --stdin`, `update-ref -m --stdin` kini lolos (dulu FP). Koreksi premis issue (terprobe biner git 2.43): `--source` BUKAN penelan untuk `log` (bendera — `log --source --stdin` membaca stdin, tetap gagal) dan bukan opsi sah untuk `rev-list` (usage error — FP-nya aman, perintahnya sendiri galat); `--pretty`/`--abbrev`/`--notes`/`--decorate` juga bendera (nilai hanya lewat `=`). 17 skenario pengunci di `tools/uji-verifikasi.py` (`sub3241`–`sub3241q`, lolos repro jalur workflow); probe in-process 17 perintah: 17 benar; probe biner git 2.43: 30+ kasus (repo 2 commit, stdin dibedakan dari HEAD).

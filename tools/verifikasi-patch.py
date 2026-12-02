@@ -8443,7 +8443,11 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
              "--force-ownertrust", "--gpg-agent-info",
              "--debug-allow-large-chunks"}
         ops = _operand_sesudah_opsi(
-            toks, awal, bernilai_gpg)
+            toks, awal, bernilai_gpg,
+            # Audit 3242: huruf bernilai di dalam bundel
+            # (-ez) menelan token berikut sebagai nilainya
+            # (atau menggantung bila tak ada - galat).
+            bundel_bernilai={"o", "r", "u", "z", "N"})
         # Audit 1135: opsi menggantung = program galat.
         if "\x00gantung" in ops:
             return False
@@ -8478,10 +8482,33 @@ def _menguras_khusus_w4(perintah, toks, awal, _ada_informatif):
             return not ops or "-" in ops
         if "--print-md" in modus:
             return len(ops) <= 1
-        kripto = any(t in ("-c", "--symmetric", "-e", "--encrypt",
-                           "-s", "--sign", "-d", "--decrypt",
-                           "--clearsign", "--detach-sign")
-                     or t.startswith("--symmetric") for t in modus)
+        # Audit 3242: huruf modus kripto di dalam bundel
+        # pendek (-se/-es/-ae) - dulu hanya token persis
+        # yang cocok sehingga bundel lolos (FN, terprobe
+        # biner). Huruf bernilai gpg (o/r/u/z/N) menelan
+        # sisa bundel sebagai nilainya, jadi -ze/-re bukan
+        # modus (huruf itu nilai yang ditelan, bukan opsi).
+        # -b (= --detach-sign) juga modus - dulu absen
+        # (perilakunya terprobe identik dengan -s).
+        kripto = False
+        for t_kr in modus:
+            if t_kr in ("-c", "--symmetric", "-e", "--encrypt",
+                        "-s", "--sign", "-d", "--decrypt",
+                        "--clearsign", "--detach-sign", "-b") \
+                    or t_kr.startswith("--symmetric"):
+                kripto = True
+                break
+            if t_kr.startswith("-") \
+                    and not t_kr.startswith("--") \
+                    and len(t_kr) > 2:
+                for huruf_kr in t_kr[1:]:
+                    if huruf_kr in ("o", "r", "u", "z", "N"):
+                        break
+                    if huruf_kr in ("c", "e", "s", "d", "b"):
+                        kripto = True
+                        break
+                if kripto:
+                    break
         bendera_saja = all(
             t == "-" or t in bernilai_gpg
             or t in ("--batch", "--yes", "--no", "--quiet",

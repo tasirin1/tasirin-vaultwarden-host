@@ -10224,6 +10224,50 @@ def _bagian_akhir(tmp):
                         '> >(git log --max-count=1 --stdin; cat >> "$GITHUB_OUTPUT")',
                         'git log --max-count=1 --stdin: bentuk = tak menelan: gerbang gagal (Audit 3241)', False)
 
+    skenario_substitusi(tmp, 'sub3242',
+                        '> >(gpg --batch -se -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -se -r tidakada123: bundel sign+encrypt membaca stdin: gerbang gagal (Audit 3242)', False)
+
+    skenario_substitusi(tmp, 'sub3242b',
+                        '> >(gpg --batch -es -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -es -r tidakada123: bundel urutan terbalik sama: gerbang gagal (Audit 3242)', False)
+
+    skenario_substitusi(tmp, 'sub3242c',
+                        '> >(gpg --batch -ae -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -ae -r tidakada123: armor+encrypt membaca stdin: gerbang gagal (Audit 3242)', False)
+
+    skenario_substitusi(tmp, 'sub3242d',
+                        '> >(gpg --batch -b -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -b -r tidakada123: -b detach-sign membaca stdin: gerbang gagal (Audit 3242)', False)
+
+    skenario_substitusi(tmp, 'sub3242e',
+                        '> >(gpg --batch -s -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -s -r tidakada123: kontrol token persis tetap menguras: gerbang gagal (Audit 3242)', False)
+
+    skenario_substitusi(tmp, 'sub3242f',
+                        '> >(gpg --batch -ez 9 -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -ez 9 -r tidakada123: bundel e lalu -z bernilai 9: gerbang gagal (Audit 3242)', False)
+
+    skenario_substitusi(tmp, 'sub3242g',
+                        '> >(gpg --batch -ez -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -ez -r tidakada123: -z menelan -r, tanpa penerima: gerbang lolos (Audit 3242)', True)
+
+    skenario_substitusi(tmp, 'sub3242h',
+                        '> >(gpg --batch -ze -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -ze -r tidakada123: -z menelan e, tanpa modus: gerbang lolos (Audit 3242)', True)
+
+    skenario_substitusi(tmp, 'sub3242i',
+                        '> >(gpg --batch -re -r tidakada123; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -re -r tidakada123: -r menelan e, tanpa modus: gerbang lolos (Audit 3242)', True)
+
+    skenario_substitusi(tmp, 'sub3242j',
+                        '> >(gpg --batch -se file.txt; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -se file.txt: kontrol berkas operand: gerbang lolos (Audit 3242)', True)
+
+    skenario_substitusi(tmp, 'sub3242k',
+                        '> >(gpg --batch -se -; cat >> "$GITHUB_OUTPUT")',
+                        'gpg -se -: operand - adalah stdin: gerbang gagal (Audit 3242)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
