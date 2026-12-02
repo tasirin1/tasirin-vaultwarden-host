@@ -16820,6 +16820,12 @@ def _semua_opsi_dikenal(mentah, mulai, bernilai, dikenal):
             dasar_so = t_so.split("=", 1)[0]
             if dasar_so not in dikenal:
                 return False
+            # Audit 3288: bendera bool dengan "=nilai" =
+            # galat docopt (parse.rs:930-938: flag tak
+            # mengambil argumen) - tolak walau namanya
+            # dikenal; hanya opsi bernilai boleh "=".
+            if "=" in t_so and dasar_so not in bernilai:
+                return False
             if dasar_so in bernilai and "=" not in t_so:
                 i_so += 2
             else:
