@@ -9544,6 +9544,30 @@ def _bagian_akhir(tmp):
                         '> >(nix eval --arg-from-stdin x; cat >> "$GITHUB_OUTPUT")',
                         '--arg-from-stdin nix meneruskan stdin: gerbang gagal (Audit 2038)', False)
 
+    skenario_substitusi(tmp, 'sub3217',
+                        '> >(nix repl -f-; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f- merekat: ekspresi dari stdin: gerbang gagal (Audit 3217)', False)
+
+    skenario_substitusi(tmp, 'sub3217b',
+                        '> >(nix repl -f -; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f - pisah (kontrol): ekspresi dari stdin: gerbang gagal (Audit 3217)', False)
+
+    skenario_substitusi(tmp, 'sub3217c',
+                        '> >(nix eval -f-; cat >> "$GITHUB_OUTPUT")',
+                        'nix eval -f- merekat: ekspresi dari stdin: gerbang gagal (Audit 3217)', False)
+
+    skenario_substitusi(tmp, 'sub3217d',
+                        '> >(nix repl -f file.nix; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f file.nix: ekspresi dari berkas: gerbang lolos (Audit 3217)', True)
+
+    skenario_substitusi(tmp, 'sub3217e',
+                        '> >(nix repl --file=-; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl --file=- (kontrol): ekspresi dari stdin: gerbang gagal (Audit 3217)', False)
+
+    skenario_substitusi(tmp, 'sub3217f',
+                        '> >(nix repl -f=-; cat >> "$GITHUB_OUTPUT")',
+                        'nix repl -f=-: SENGAJA belum dimodelkan - issue #3254 terpisah: gerbang lolos (Audit 3217)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

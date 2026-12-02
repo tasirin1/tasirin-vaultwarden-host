@@ -13575,6 +13575,14 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
                 return True
             if t_nx == "--file=-":
                 return True
+            # Audit 3217: bentuk merekat -f- (nilai
+            # '-' menempel pada -f) - sama dengan
+            # '-f -' pisah (man nix3-repl: file '-'
+            # = ekspresi dibaca dari stdin).
+            # -f=- SENGAJA di luar - issue #3254
+            # terpisah.
+            if t_nx == "-f-":
+                return True
         return False
     if perintah == "gst-launch-1.0":
         # Audit 2040: elemen fdsrc dengan fd=0

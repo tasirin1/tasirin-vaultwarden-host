@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: nix — bentuk -f- merekat tak dikenali (Audit 3217)
+
+- Cabang `nix` kini mengenali bentuk merekat `-f-` (nilai `-` menempel pada `-f`, sama dengan `-f -` pisah; man nix3-repl: file `-` = ekspresi dibaca dari stdin) — pemicu `nix repl -f-` kini divonis menguras (dulu False); berlaku untuk semua subperintah (`nix eval -f-` ikut benar). `-f=-` SENGAJA tak dimodelkan — perluasan terpisah, issue #3254 (skenario pengunci `sub3217f` mengunci vonis lamanya, False). 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3217`–`sub3217f`, lolos repro jalur workflow); probe in-process 11 perintah: 11 benar.
+
 ## [Belum rilis] — Gerbang: units — --history bernilai hilang, --check/--check-verbose bool tak dimodelkan (Audit 3216)
 
 - Cabang `units` kini mengenali enumerasi lengkap opsi bernilai `units(1)` (GNU Units 2.22, Debian bookworm): `-d`/`--digits`, `-o`/`--output-format`, `-f`/`--file`, `-L`/`--log`, `-H`/`--history`, `-u`/`--units`, `-l`/`--locale` (sebelumnya hanya `-f`/`-o`) — pemicu `units --history /tmp/h` kini divonis menguras (dulu False). Bundel pendek ditangani lewat `bundel_bernilai` (`-ed 12` kini True benar). Opsi keluar dimodelkan lewat pindai sadar-nilai sebelum pindai operand (pola cabang `micro`, Audit 3203): `-c`/`--check`, `--check-verbose`/`--verbose-check`, `-I`/`--info`, `-U`/`--unitsfile` → False (pemicu `units --check` dulu True). Pindai itu sadar nilai — `--history -c` tetap True (`-c` adalah nama berkas history, bukan `--check`) — dan sadar bundel (`-ec`/`-cv` → False; huruf bernilai menelan sisa bundel, mis. `-Hd` = history `"d"`). `-h`/`-V` pendek SENGAJA tak dimodelkan di sini — keluarga informasional global, issue #3249. 10 skenario pengunci di `tools/uji-verifikasi.py` (`sub3216`–`sub3216j`, lolos repro jalur workflow); probe in-process 29 perintah: 29 benar.
