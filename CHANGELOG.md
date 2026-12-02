@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Fallback validasi kanonik tak lagi jalan di UI thread (Audit 3277)
+
+- Bila pool latar menolak tugas validasi kanonik folder data, dulu `tugas.run()` menjalankannya sebaris di UI thread — `dataDirKanonisAman` memanggil `getCanonicalPath()` (I/O) yang bisa macet pada NFS/penyimpanan lambat. Kini dijadwalkan ulang tertunda 400 ms (debounce yang sama; pengulangan berhenti saat `onPause` menghapus callback ini). Label yang tertunda tak berisiko: `saveAndStart` tetap memvalidasi penuh sebelum Start.
+
 ## [Belum rilis] — Tombol Segarkan tak lagi diam di konfigurasi grup+privat (Audit 3276)
 
 - Penjaga `segar:` (`grupSegar && !pinAktifSegar` -> diam tanpa pesan) dihapus — keputusan pemilik, pembacaan A. Dengan PIN nonaktif, ketik `/status` dari privat yang sama tetap jalan bebas (`perluPinTombol` false), jadi penjaga ini tak memberi keamanan — hanya membuat tombol 🔄 Segarkan terasa rusak di konfigurasi campuran (chat resmi grup + tekan dari privat + PIN nonaktif). Kasus PIN aktif tetap ditangani `segarWajibPrompt` (minta login PIN bila grup + belum login). Tabel kebenaran 8 kombinasi terverifikasi: hanya 2 kasus PIN-nonaktif+grup yang berubah (diam -> segarkan); semua kasus PIN-aktif tak berubah.

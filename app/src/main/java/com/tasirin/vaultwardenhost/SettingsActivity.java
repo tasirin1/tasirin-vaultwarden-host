@@ -4625,7 +4625,15 @@ public class SettingsActivity extends Activity {
             });
         };
         if (!Util.jalankanBg(tugas)) {
-            tugas.run();
+            // Audit 3277: jangan jalan sebaris di UI thread -
+            // dataDirKanonisAman memanggil getCanonicalPath()
+            // (I/O) yang bisa macet pada NFS/penyimpanan
+            // lambat. Jadwalkan ulang tertunda 400 ms (debounce
+            // yang sama); pengulangan berhenti saat onPause
+            // menghapus callback ini. Label yang tertunda tak
+            // berisiko: saveAndStart tetap memvalidasi penuh
+            // sebelum Start.
+            jadwalValidasiKanonik();
         }
     };
 
