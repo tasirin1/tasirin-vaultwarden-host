@@ -610,6 +610,18 @@ public class TgBotTest {
         assertEquals("", TgBot.namaBerkasDokumen(null));
     }
 
+    // Audit 3295: JSONObject(String) melempar JSONException terperiksa;
+    // pembungkus ini mengubahnya jadi AssertionError agar metode tes
+    // tak perlu klausa throws (gerbang menuduh metode tes dihapus bila
+    // baris definisinya berubah - verifikasi-patch.py:30136).
+    private static JSONObject jsonDariTeks(String teks) {
+        try {
+            return new JSONObject(teks);
+        } catch (org.json.JSONException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     @Test
     public void pesanPerluHapus_teksPollDanGabungnya() {
         // Audit 2976: teks poll adalah teks bebas
@@ -641,65 +653,65 @@ public class TgBotTest {
         // kasus di bawah mengunci ekstraksi (string eksak) dan
         // ujungnya (pesanPerluHapus true bila ada PIN).
         assertEquals("q\nPIN 123456", TgBot.teksPoll(
-                new JSONObject("{\"poll\":{\"question\":\"q\",\"options\":[],"
+                jsonDariTeks("{\"poll\":{\"question\":\"q\",\"options\":[],"
                         + "\"explanation\":\"PIN 123456\"}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"poll\":{\"question\":\"q\",\"options\":[],"
                                 + "\"explanation\":\"PIN 123456\"}}"))));
         assertEquals("PIN 123456\nJl. Merdeka", TgBot.teksPoll(
-                new JSONObject("{\"venue\":{\"title\":\"PIN 123456\","
+                jsonDariTeks("{\"venue\":{\"title\":\"PIN 123456\","
                         + "\"address\":\"Jl. Merdeka\"}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"venue\":{\"title\":\"PIN 123456\","
                                 + "\"address\":\"Jl. Merdeka\"}}"))));
         assertEquals("Kuis 123456\nmain", TgBot.teksPoll(
-                new JSONObject("{\"game\":{\"title\":\"Kuis 123456\","
+                jsonDariTeks("{\"game\":{\"title\":\"Kuis 123456\","
                         + "\"description\":\"main\"}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"game\":{\"title\":\"Kuis 123456\","
                                 + "\"description\":\"main\"}}"))));
         assertEquals("Tagihan\nPIN 123456", TgBot.teksPoll(
-                new JSONObject("{\"invoice\":{\"title\":\"Tagihan\","
+                jsonDariTeks("{\"invoice\":{\"title\":\"Tagihan\","
                         + "\"description\":\"PIN 123456\"}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"invoice\":{\"title\":\"Tagihan\","
                                 + "\"description\":\"PIN 123456\"}}"))));
         assertEquals("Budi\n123456", TgBot.teksPoll(
-                new JSONObject("{\"contact\":{\"first_name\":\"Budi\","
+                jsonDariTeks("{\"contact\":{\"first_name\":\"Budi\","
                         + "\"last_name\":\"123456\"}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"contact\":{\"first_name\":\"Budi\","
                                 + "\"last_name\":\"123456\"}}"))));
         assertEquals("Hadiah PIN 123456", TgBot.teksPoll(
-                new JSONObject("{\"giveaway\":{\"prize_description\":"
+                jsonDariTeks("{\"giveaway\":{\"prize_description\":"
                         + "\"Hadiah PIN 123456\"}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"giveaway\":{\"prize_description\":"
                                 + "\"Hadiah PIN 123456\"}}"))));
         assertEquals("Belanja\nbeli 123456", TgBot.teksPoll(
-                new JSONObject("{\"checklist\":{\"title\":\"Belanja\","
+                jsonDariTeks("{\"checklist\":{\"title\":\"Belanja\","
                         + "\"tasks\":[{\"text\":\"beli 123456\"}]}}")));
         assertTrue(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"checklist\":{\"title\":\"Belanja\","
                                 + "\"tasks\":[{\"text\":\"beli 123456\"}]}}"))));
         // Audit 3295: kontrol tanpa PIN - ekstraksi jalan tapi
         // pesan tak terhapus; null/kosong tetap "".
         assertEquals("Taman\nJl. Merdeka", TgBot.teksPoll(
-                new JSONObject("{\"venue\":{\"title\":\"Taman\","
+                jsonDariTeks("{\"venue\":{\"title\":\"Taman\","
                         + "\"address\":\"Jl. Merdeka\"}}")));
         assertFalse(TgBot.pesanPerluHapus("", "", "",
-                TgBot.teksPoll(new JSONObject(
+                TgBot.teksPoll(jsonDariTeks(
                         "{\"venue\":{\"title\":\"Taman\","
                                 + "\"address\":\"Jl. Merdeka\"}}"))));
         assertEquals("", TgBot.teksPoll(null));
-        assertEquals("", TgBot.teksPoll(new JSONObject("{}")));
+        assertEquals("", TgBot.teksPoll(jsonDariTeks("{}")));
     }
 
     @Test
