@@ -11496,6 +11496,17 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # stdin tak diteruskan (Ncat Reference Guide).
         if perintah == "ncat" and "--recv-only" in mentah:
             return False
+        # Audit 3290: -d pendek OpenBSD nc = detach (stdin
+        # dilepas, tak pernah dibaca) - bentuk `-d` sendiri
+        # atau di bundel (`-vd`). BUKAN -d ncat: di ncat,
+        # -d = --delay (bernilai, tetap menguras) - jadi
+        # ncat dikecualikan; --delay panjang (bentuk panjang
+        # ncat) juga tak disentuh - regex di bawah hanya
+        # menangkap satu garis pendek berisi huruf d.
+        if perintah != "ncat" and any(
+                re.fullmatch(r"-[a-zA-Z]*d[a-zA-Z]*", t)
+                for t in mentah):
+            return False
         ops_nc = _operand_sesudah_opsi(
             toks, awal, {"-p", "-s", "-X", "-x", "-w", "-i", "-q",
                          "-I", "-M", "-m", "-O", "-P",

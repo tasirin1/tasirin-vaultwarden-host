@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — nc -d OpenBSD kini dimodelkan sebagai detach (Audit 3290)
+
+- Blok nc hanya memodelkan `--delay` panjang ncat; `-d` pendek OpenBSD (detach: stdin dilepas) tak dikenali — `nc -d 127.0.0.1 8080` dinilai menguras (FP). Kini `-d` (sendiri atau di bundel `-vd`) pada `nc`/`netcat`/`nc.openbsd` mengembalikan tak-menguras. `ncat` dikecualikan (`-d` = `--delay` bernilai, tetap menguras — arti berbeda, bukan temuan ini) dan `--delay` panjang tak disentuh. Verifikasi: probe biner nc OpenBSD 1.226 di VM — listener terima KOSONG dengan `-d`, HELLO tanpa; 20 kasus gerbang 20/20; korpus nc/ncat 26/26. Skenario pengunci di Audit 3303.
+
 ## [Belum rilis] — patch -p/-F kini divalidasi numerik (Audit 3289)
 
 - `-p`/`--strip`/`-F`/`--fuzz` hanya terdaftar sebagai opsi bernilai tanpa validasi — `patch -p abc -` dinilai menguras (FP), padahal GNU patch 2.7.6 mati rc=2 sebelum membaca apa pun (`strip count abc is not a number`; `-1`/`fuzz` sama; overflow 23 digit `is negative`). Kini nilainya divalidasi SEBELUM pemindai `-i` (biner memvalidasi dulu, termasuk dengan `-i -`): digit saja, maks 18 digit (penjaga overflow, pola `-j` make Audit 2773 dan `du` Audit 2769) — bentuk terpisah, `=nilai`, merekat (`-p1`), dan bundel (`-lp1`). Pindaian sadar nilai (nilai opsi bernilai lain dilewati; `--` mengakhiri). Verifikasi: 11 probe biner + 35 kasus gerbang 35/35; korpus patch 20/20. Skenario pengunci di Audit 3302.
