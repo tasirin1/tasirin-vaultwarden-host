@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — sidikTokenAdmin tanpa cache FNV-1a (Audit 3267)
+
+- `sidikTokenAdmin` kini menghitung SHA-256 langsung tiap panggil, seperti `sidikDatabaseUrl` — cache lama berkunci (panjang, FNV-1a 64-bit) dihapus. Dua token beda panjang-sama yang FNV-nya bertabrakan dulu mengembalikan sidik token pertama, jadi UI mengira token tak berubah dan tak mengajak restart. Cache tidak diganti kuncinya: kunci string menahan plaintext token di field statis, kunci SHA-256 butuh menghitung SHA dulu untuk mencari (cache tak berguna). Kedua pemanggil hanya jalur UI (`MainActivity:675`, `SettingsActivity:1572`), jadi biaya satu SHA-256 per panggil tak berarti. `sidikCepat` tetap ada (dipakai tes referensi FNV-1a-nya); `bersihkanCacheSidikToken` + pemanggilnya di `resetPenandaJalan` dihapus. Tes pengunci pasangan sama panjang menyusul di Audit 3298.
+
 ## [Belum rilis] — pindahLogFile hapus tautan vaultwarden.log tanaman (Audit 3266)
 
 - `pindahLogFile` kini memeriksa kanon berkas log wajib sama dengan (kanon induk + nama berkas); bila tidak, komponen akhirnya adalah symlink tanaman — tautannya dihapus (`delete()` pada symlink hanya menghapus tautan, bukan target) lalu lanjut sebagai berkas biasa, dengan baris log penanda. Sebelumnya berkas apa pun diterima mentah: tiap flush menambahi berkas target (target `db.sqlite3` berarti DB rusak berkelanjutan) dan ekor target terbaca ke buffer log. Kanon induk dipakai di kedua sisi supaya induk bersymlink tak salah vonis; bila kanon tak bisa dibaca atau hapus gagal, pindah dibatalkan fail-closed (logFile lama dipertahankan, pola Audit 3265). Tes pengunci menyusul di Audit 3299.

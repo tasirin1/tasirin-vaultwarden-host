@@ -154,3 +154,8 @@ tetapCobaBilaTanpaCache
 lewatiBilaBaruGagalDanCacheAda
 flushGagalTulisMempertahankanBuffer
 tundaBilaBootBaru_wrapperTakCrash
+bersihkanCacheSidikToken
+field:KUNCI_SIDIK
+field:sidikTokenKunci
+field:sidikTokenPanjang
+field:sidikTokenHasil

@@ -222,11 +222,6 @@ public class ServerService extends Service {
         return sekarang - gagalAt >= TUNDA_ULANG_UNDUH_MS;
     }
 
-    private static final Object KUNCI_SIDIK = new Object();
-    private static long sidikTokenKunci = 0;
-    private static int sidikTokenPanjang = -1;
-    private static String sidikTokenHasil = "";
-
     static long sidikCepat(String s) {
         long h = 0xcbf29ce484222325L;
         for (int i = 0; i < s.length(); i++) {
@@ -237,34 +232,25 @@ public class ServerService extends Service {
     }
 
     static String sidikTokenAdmin(String token) {
+        // Audit 3267: cache lama berkunci (panjang, FNV-1a 64-bit) -
+        // dua token beda panjang-sama yang FNV-nya bertabrakan
+        // mengembalikan sidik SHA-256 token pertama, jadi UI mengira
+        // token tak berubah dan tak mengajak restart. Cache DIHAPUS,
+        // bukan diganti kuncinya: kunci string menahan plaintext
+        // token di field statis, kunci SHA-256 butuh menghitung SHA
+        // dulu untuk mencari (artinya cache tak berguna). Hitung SHA
+        // langsung tiap panggil seperti sidikDatabaseUrl - kedua
+        // pemanggil hanya jalur UI, bukan jalur panas.
         String bersih = token == null ? "" : token.trim();
         if (bersih.isEmpty()) {
-            synchronized (KUNCI_SIDIK) {
-                sidikTokenKunci = 0;
-                sidikTokenPanjang = -1;
-                sidikTokenHasil = "";
-            }
             return "";
         }
-        long kunci = sidikCepat(bersih);
-        synchronized (KUNCI_SIDIK) {
-            if (sidikTokenPanjang == bersih.length() && sidikTokenKunci == kunci) {
-                return sidikTokenHasil;
-            }
-        }
-        String hasil;
         try {
             byte[] h = Util.mdSha256().digest(bersih.getBytes(StandardCharsets.UTF_8));
-            hasil = Updater.toHex(h);
+            return Updater.toHex(h);
         } catch (Exception e) {
             return "";
         }
-        synchronized (KUNCI_SIDIK) {
-            sidikTokenKunci = kunci;
-            sidikTokenPanjang = bersih.length();
-            sidikTokenHasil = hasil;
-        }
-        return hasil;
     }
 
     static String sidikDatabaseUrl(String url) {
@@ -277,14 +263,6 @@ public class ServerService extends Service {
             return Updater.toHex(h);
         } catch (Exception e) {
             return "";
-        }
-    }
-
-    static void bersihkanCacheSidikToken() {
-        synchronized (KUNCI_SIDIK) {
-            sidikTokenKunci = 0;
-            sidikTokenPanjang = -1;
-            sidikTokenHasil = "";
         }
     }
 
@@ -425,7 +403,6 @@ public class ServerService extends Service {
     }
 
     private static void resetPenandaJalan() {
-        bersihkanCacheSidikToken();
         runningDataDir = "";
         runningPort = "";
         runningAdminToken = "";
