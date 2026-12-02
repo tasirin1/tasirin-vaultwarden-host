@@ -19360,6 +19360,23 @@ def _menguras_khusus_w17(perintah, toks, awal, _ada_informatif):
                                  "--with-key"})
             return bool(ops_sc2) and ops_sc2[0] in (
                 "-", "/dev/stdin")
+        # Audit 3234: decrypt — cermin encrypt
+        # (man systemd-creds: 'decrypt input|-'
+        # '[output|-]', input '-' dibaca dari stdin;
+        # output '-' saja bukan stdin). Himpunan
+        # bernilai = encrypt + opsi yang man page
+        # kaitkan ke decrypt: --transcode,
+        # --newline, --uid, --tpm2-signature
+        # (--with-key diparse global meski tak
+        # berpengaruh ke decrypt, creds.c).
+        if mentah and mentah[0] == "decrypt":
+            ops_sc3 = _operand_sesudah_opsi(
+                toks, awal + 1, {"--name", "--timestamp",
+                                 "--with-key", "--transcode",
+                                 "--newline", "--uid",
+                                 "--tpm2-signature"})
+            return bool(ops_sc3) and ops_sc3[0] in (
+                "-", "/dev/stdin")
         return False
     # Audit 1325: debconf-communicate selalu membaca
     # protokol dari stdin.

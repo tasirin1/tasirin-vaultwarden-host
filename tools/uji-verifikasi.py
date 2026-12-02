@@ -5242,6 +5242,30 @@ def _bagian_awal(tmp):
                         '> >(systemd-creds encrypt --name=uji - out; cat >> "$GITHUB_OUTPUT")',
                         'systemd-creds encrypt --name=uji - out: gerbang gagal (Audit 1323)', False)
 
+    skenario_substitusi(tmp, 'sub3234',
+                        '> >(systemd-creds decrypt -; cat >> "$GITHUB_OUTPUT")',
+                        'systemd-creds decrypt - membaca stdin: gerbang gagal (Audit 3234)', False)
+
+    skenario_substitusi(tmp, 'sub3234b',
+                        '> >(systemd-creds decrypt - out; cat >> "$GITHUB_OUTPUT")',
+                        'systemd-creds decrypt - out: gerbang gagal (Audit 3234)', False)
+
+    skenario_substitusi(tmp, 'sub3234c',
+                        '> >(systemd-creds decrypt --name=uji -; cat >> "$GITHUB_OUTPUT")',
+                        'systemd-creds decrypt --name - : gerbang gagal (Audit 3234)', False)
+
+    skenario_substitusi(tmp, 'sub3234d',
+                        '> >(systemd-creds decrypt foo.cred; cat >> "$GITHUB_OUTPUT")',
+                        'systemd-creds decrypt berkas: gerbang lolos (Audit 3234)', True)
+
+    skenario_substitusi(tmp, 'sub3234e',
+                        '> >(systemd-creds decrypt foo.cred -; cat >> "$GITHUB_OUTPUT")',
+                        "'-' output decrypt bukan stdin: gerbang lolos (Audit 3234)", True)
+
+    skenario_substitusi(tmp, 'sub3234f',
+                        '> >(systemd-creds decrypt --transcode base64 -; cat >> "$GITHUB_OUTPUT")',
+                        'systemd-creds decrypt --transcode -: gerbang gagal (Audit 3234)', False)
+
     skenario_substitusi(tmp, 'sub547',
                         '> >(debconf-set-selections --checkonly; cat >> "$GITHUB_OUTPUT")',
                         'debconf-set-selections --checkonly: gerbang gagal (Audit 1324)', False)
