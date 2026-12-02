@@ -13294,6 +13294,47 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 2063: opsi warisan glog bernilai
         # (-v/--v, --vmodule, ambang log) ikut
         # dilengkapi dari daftar resmi.
+        # Audit 3208: enumerasi lengkap opsi
+        # bernilai dari kubernetes/minikube cabang
+        # master, cmd/minikube/cmd/start_flags.go
+        # (initMinikubeFlags 32, initKubernetesFlags
+        # 9, initDriverFlags 14, initNetworkingFlags
+        # 14) + --log-flush-frequency (klog v2) +
+        # --node/-n (ssh.go). Issue menyebut "~45"
+        # - hitungan lengkap dari sumber adalah 69
+        # opsi start + 2 tambahan.
+        # PENYIMPANGAN (dimodelkan defensif, arah
+        # gagal-tertutup seperti -l podman Audit
+        # 3192): opsi-opsi start ini LOKAL untuk
+        # sub `start`, BUKAN persistent root
+        # (root.go hanya punya -p/--profile,
+        # -b/--bootstrapper, --user, --skip-audit,
+        # --rootless + bendera klog) - minikube
+        # asli menolak `minikube --driver docker
+        # ssh` dengan "unknown flag: --driver"
+        # (ssh.go tak punya DisableFlagParsing).
+        # Gerbang tetap memodelkannya bernilai:
+        # perintah itu gagal juga di minikube asli
+        # (galat pemakaian), jadi menggagalkannya
+        # di gerbang tak menyembunyikan sesi SSH
+        # yang berjalan.
+        # Bool sengaja TAK masuk (--force,
+        # --interactive, --dry-run, --download-only,
+        # --cache-images, --keep-context,
+        # --embed-certs, --mount, --native-ssh,
+        # --install-addons, --ha, --preload,
+        # --no-kubernetes, --delete-on-failure,
+        # --force-systemd, --disable-optimizations,
+        # --disable-metrics, --disable-coredns-log,
+        # --disable-driver-mounts, --vm, --kvm-gpu,
+        # --kvm-hidden, --dns-proxy,
+        # --host-dns-resolver, --no-vtx-check,
+        # --hyperv-use-external-switch, --rosetta,
+        # --vmnet-offloading, --mdns, --skip-audit,
+        # --rootless, --enable-default-cni): bool
+        # yang masuk himpunan bernilai akan menelan
+        # "ssh" sebagai nilainya dan membuat sesi
+        # SSH lolos gerbang (FN berbahaya).
         ops_mk = _operand_sesudah_opsi(
             toks, awal, {"-p", "--profile", "-b",
                          "--bootstrapper", "--user",
@@ -13302,7 +13343,62 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
                          "--log_backtrace_at",
                          "--log_file_max_size",
                          "--stderrthreshold", "-v",
-                         "--v", "--vmodule"})
+                         "--v", "--vmodule",
+                         "--log-flush-frequency",
+                         "--cpus", "-m", "--memory",
+                         "--disk-size", "--iso-url",
+                         "--base-image", "-c",
+                         "--container-runtime",
+                         "--mount-string",
+                         "--mount-9p-version",
+                         "--mount-gid", "--mount-ip",
+                         "--mount-msize",
+                         "--mount-options",
+                         "--mount-port", "--mount-type",
+                         "--mount-uid", "--addons",
+                         "--cri-socket",
+                         "--network-plugin", "--cni",
+                         "--wait", "--wait-timeout",
+                         "-n", "--nodes", "--network",
+                         "-o", "--output", "--trace",
+                         "--extra-disks",
+                         "--cert-expiration",
+                         "--binary-mirror",
+                         "--static-ip", "-g", "--gpus",
+                         "--auto-pause-interval",
+                         "--preload-source",
+                         "--kubernetes-version",
+                         "--namespace", "--extra-config",
+                         "--feature-gates",
+                         "--dns-domain",
+                         "--apiserver-port",
+                         "--apiserver-name",
+                         "--apiserver-names",
+                         "--apiserver-ips",
+                         "-d", "--driver", "--vm-driver",
+                         "--kvm-network",
+                         "--kvm-qemu-uri",
+                         "--kvm-numa-count",
+                         "--host-only-cidr",
+                         "--host-only-nic-type",
+                         "--nat-nic-type",
+                         "--hyperv-virtual-switch",
+                         "--hyperv-external-adapter",
+                         "--listen-address", "--ports",
+                         "--subnet",
+                         "--qemu-firmware-path",
+                         "--insecure-registry",
+                         "--registry-mirror",
+                         "--image-repository",
+                         "--image-mirror-country",
+                         "--service-cluster-ip-range",
+                         "--docker-env", "--docker-opt",
+                         "--ssh-ip-address",
+                         "--ssh-user", "--ssh-key",
+                         "--ssh-port", "--dns-servers",
+                         "--socket-vmnet-client-path",
+                         "--socket-vmnet-path",
+                         "--node"})
         return bool(ops_mk) and ops_mk[0] == "ssh"
     if perintah == "mpv":
         # Audit 2034: operand '-' tunggal berarti

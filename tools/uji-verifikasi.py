@@ -9588,6 +9588,46 @@ def _bagian_akhir(tmp):
                         '> >(minikube --log_file /tmp/x ssh; cat >> "$GITHUB_OUTPUT")',
                         '--log_file minikube bernilai: gerbang gagal (Audit 2079)', False)
 
+    skenario_substitusi(tmp, 'sub3208',
+                        '> >(minikube --driver docker ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --driver sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208b',
+                        '> >(minikube --memory 4096 ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --memory sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208c',
+                        '> >(minikube --cpus 4 ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --cpus sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208d',
+                        '> >(minikube --kubernetes-version v1.30.0 ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --kubernetes-version sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208e',
+                        '> >(minikube --driver=docker ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --driver bentuk = sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208f',
+                        '> >(minikube -d docker ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube -d sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208g',
+                        '> >(minikube --node worker ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --node sebelum ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208h',
+                        '> >(minikube --force ssh; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --force (bool) tak menelan ssh: gerbang gagal (Audit 3208)', False)
+
+    skenario_substitusi(tmp, 'sub3208i',
+                        '> >(minikube --driver docker start; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --driver start bukan sesi ssh: gerbang lolos (Audit 3208)', True)
+
+    skenario_substitusi(tmp, 'sub3208j',
+                        '> >(minikube --driver docker; cat >> "$GITHUB_OUTPUT")',
+                        'minikube --driver tanpa ssh: gerbang lolos (Audit 3208)', True)
+
     skenario_substitusi(tmp, 'sub1185',
                         '> >(docker -v load; cat >> "$GITHUB_OUTPUT")',
                         '-v pendek docker informasional: gerbang lolos (Audit 2084)', True)
