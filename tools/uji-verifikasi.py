@@ -10876,6 +10876,78 @@ def _bagian_akhir(tmp):
                         '> >(ssh -v host; cat >> "$GITHUB_OUTPUT")',
                         'ssh -v host: -v adalah verbose, sesi membaca stdin: gerbang gagal (Audit 3249)', False)
 
+    skenario_substitusi(tmp, 'sub3250',
+                        '> >(php -r; cat >> "$GITHUB_OUTPUT")',
+                        'php -r: -r menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250b',
+                        '> >(php -b; cat >> "$GITHUB_OUTPUT")',
+                        'php -b: -b menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250c',
+                        '> >(php -S; cat >> "$GITHUB_OUTPUT")',
+                        'php -S: -S menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250d',
+                        '> >(php -h; cat >> "$GITHUB_OUTPUT")',
+                        'php -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250e',
+                        '> >(php -v -; cat >> "$GITHUB_OUTPUT")',
+                        'php -v -: -v versi keluar sebelum membaca -: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250f',
+                        '> >(php -h -; cat >> "$GITHUB_OUTPUT")',
+                        'php -h -: -h bantuan keluar sebelum membaca -: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250g',
+                        '> >(php -r -; cat >> "$GITHUB_OUTPUT")',
+                        "php -r -: -r menjalankan kode -, bukan membaca stdin: gerbang lolos (Audit 3250)", True)
+
+    skenario_substitusi(tmp, 'sub3250h',
+                        '> >(php -S -; cat >> "$GITHUB_OUTPUT")',
+                        'php -S -: -S nilai - tak sah (galat), server tak jalan: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250i',
+                        '> >(php -b -; cat >> "$GITHUB_OUTPUT")',
+                        'php -b -: -b nilai - tak sah (galat), FastCGI tak jalan: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250j',
+                        '> >(php; cat >> "$GITHUB_OUTPUT")',
+                        'php telanjang: membaca skrip dari stdin: gerbang gagal (Audit 3250)', False)
+
+    skenario_substitusi(tmp, 'sub3250k',
+                        '> >(php -; cat >> "$GITHUB_OUTPUT")',
+                        'php -: operand - adalah stdin: gerbang gagal (Audit 3250)', False)
+
+    skenario_substitusi(tmp, 'sub3250l',
+                        '> >(php -f -; cat >> "$GITHUB_OUTPUT")',
+                        'php -f -: berkas - adalah stdin: gerbang gagal (Audit 3250)', False)
+
+    skenario_substitusi(tmp, 'sub3250m',
+                        '> >(php -b /tmp/sock; cat >> "$GITHUB_OUTPUT")',
+                        'php -b /tmp/sock: mode FastCGI tak membaca stdin sebagai skrip: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250n',
+                        '> >(php -v; cat >> "$GITHUB_OUTPUT")',
+                        'php -v: versi keluar tanpa baca stdin: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250o',
+                        "> >(php -r 'echo 1;'; cat >> \"$GITHUB_OUTPUT\")",
+                        "php -r 'echo 1;': menjalankan kode lalu keluar: gerbang lolos (Audit 3250)", True)
+
+    skenario_substitusi(tmp, 'sub3250p',
+                        '> >(php --help; cat >> "$GITHUB_OUTPUT")',
+                        'php --help: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250q',
+                        '> >(php -S localhost:8080; cat >> "$GITHUB_OUTPUT")',
+                        'php -S localhost:8080: server web bawaan, stdin tak dibaca: gerbang lolos (Audit 3250)', True)
+
+    skenario_substitusi(tmp, 'sub3250r',
+                        "> >(php -r 'echo 1;' file.php; cat >> \"$GITHUB_OUTPUT\")",
+                        "php -r 'echo 1;' file.php: kode jalan, file.php adalah argv: gerbang lolos (Audit 3250)", True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

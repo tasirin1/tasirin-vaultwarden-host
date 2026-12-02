@@ -4028,6 +4028,18 @@ def _menguras_interpreter(perintah, toks, awal):
                 "-F", "-K"):
             i += 2
             continue
+        # Audit 3250: -r/-b/-S php MENGGANTIKAN pembacaan stdin
+        # (bukan memprosesnya seperti -B/-R/-E/-F di bawah):
+        # -r menjalankan kode lalu keluar, -b mode FastCGI
+        # (bindpath), -S server web bawaan - ketiganya tak
+        # membaca stdin sebagai skrip (manual PHP). Token
+        # sesudah -r adalah $argv kode itu, bukan skrip.
+        # Ketiganya wajib argumen - menggantung = galat.
+        # (Jangan masuk himpunan bernilai di bawah: nilainya
+        # kini terhitung operand berkas - alasan salah, vonis
+        # benar - bila ditelan, fungsi jatuh ke return True.)
+        if perintah == "php" and t in ("-r", "-b", "-S"):
+            return False
         if perintah == "php" and t in (
                 "-d", "-c",
                 # Audit 1651: -z ekstensi bernilai + keluarga
@@ -4443,6 +4455,14 @@ def _menguras_interpreter(perintah, toks, awal):
                     return False
                 # -v telanjang di ekor = versi lalu keluar.
                 if dasar_rp == "-v" and i + 1 >= n:
+                    return False
+                # Audit 3250: -h php = bantuan lalu keluar,
+                # -v php = versi lalu keluar - keduanya di
+                # posisi mana pun, bukan hanya di ekor
+                # (php -h - / php -v - tak membaca "-").
+                # -h ruby wilayah Audit 3251, -v ruby
+                # wilayah Audit 3252 - keduanya tak disentuh.
+                if perintah == "php" and dasar_rp in ("-h", "-v"):
                     return False
             i += 1
             continue
