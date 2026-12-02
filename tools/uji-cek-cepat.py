@@ -76,6 +76,28 @@ def _bagian_awal(tmp):
             rc != 0 and rc != 124 and "pola rahasia" in out)
     shutil.rmtree(rahasia, ignore_errors=True)
 
+    # Audit 3256: token Slack xoxr (refresh), xoxs (session),
+    # xoxe.xoxp (enterprise) ikut tertangkap pola - ketiganya
+    # lolos sebelum perbaikan (xox[abp]- tak mencakup r/s/e).
+    # Belahan SENGAJA sebelum 10 aksara sesudah strip (potongan
+    # pertama 9/9/8 aksara) - potongan utuh memicu vonis pola
+    # rahasia pada berkas uji ini sendiri (terbukti lokal).
+    for nama_slack, token_slack in (
+            ("slackr", "xoxr-123456789" +
+             "012-123456789012-AbCdEfGhIjKlMnOpQrStUv"),
+            ("slacks", "xoxs-123456789" +
+             "012-123456789012-AbCdEfGhIjKlMnOpQrStUv"),
+            ("slacke", "xoxe.xoxp-1-AbCdEf" +
+             "GhIjKlMnOpQrStUvWxYz1234567890")):
+        slack = klon(tmp, nama_slack)
+        tanam(slack, "catatan-token-" + nama_slack + ".txt",
+              "token uji: " + token_slack + "\n", "w")
+        rc, out = jalan(slack, ["bash", SKRIP])
+        periksa("token Slack " + token_slack[:4]
+                + " tertangkap (Audit 3256)",
+                rc != 0 and rc != 124 and "pola rahasia" in out)
+        shutil.rmtree(slack, ignore_errors=True)
+
     namatoken = klon(tmp, "namatoken")
     tanam(namatoken, token_palsu + ".txt",
           "teks jinak biasa saja.\n", "w")

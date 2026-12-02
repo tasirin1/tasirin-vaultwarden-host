@@ -95,7 +95,15 @@ if [ "${#A_UK[@]}" -eq "${#B_UK[@]}" ] && [ "${#A_UK[@]}" -eq "${#C_UK[@]}" ]; t
   done
 fi
 
-POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abp]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}'
+# Audit 3256: kelas Slack diperluas r/s (refresh/session) -
+# [abprs]. Bentuk enterprise SENGAJA tanpa alternatif sendiri:
+# ia tertangkap lewat awalan xoxp di dalamnya, dan
+# alternatif harfiahnya memicu vonis bungkus pada skrip ini
+# (bungkus mengupas titik/garis-miring sehingga rantai itu
+# menyambung jadi satu ekor kelas aksara - terbukti lokal).
+# Komentar ini SENGAJA tak menulis awalan token secara harfiah
+# dengan strip di belakangnya (lihat kenaHeader di bawah).
+POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
 # Audit 1505: pola bungkus juga menoleransi sisipan di TENGAH
 # frasa (PRIVATE ... KEY), bukan hanya di antara BEGIN dan
