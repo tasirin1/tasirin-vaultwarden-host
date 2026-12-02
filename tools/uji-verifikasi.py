@@ -10056,6 +10056,46 @@ def _bagian_akhir(tmp):
                         '> >(pv -Mboth -- cat; cat >> "$GITHUB_OUTPUT")',
                         'monitor pv merekat terdeteksi: gerbang gagal (Audit 2103)', False)
 
+    skenario_substitusi(tmp, 'sub3222',
+                        '> >(pv -qd5; cat >> "$GITHUB_OUTPUT")',
+                        'pv -qd5 bundel: -d watchfd - gerbang lolos (Audit 3222)', True)
+
+    skenario_substitusi(tmp, 'sub3222b',
+                        '> >(pv -qM cat; cat >> "$GITHUB_OUTPUT")',
+                        'pv -qM cat: SIDE cat tak sah, pv keluar 1 - gerbang lolos (Audit 3222)', True)
+
+    skenario_substitusi(tmp, 'sub3222c',
+                        '> >(pv -qM both -- cat; cat >> "$GITHUB_OUTPUT")',
+                        'pv -qM both -- cat: monitor bundel SIDE sah - gerbang gagal (Audit 3222)', False)
+
+    skenario_substitusi(tmp, 'sub3222d',
+                        '> >(pv -pd5; cat >> "$GITHUB_OUTPUT")',
+                        'pv -pd5 bundel: -d watchfd - gerbang lolos (Audit 3222)', True)
+
+    skenario_substitusi(tmp, 'sub3222e',
+                        '> >(pv -qR123; cat >> "$GITHUB_OUTPUT")',
+                        'pv -qR123 bundel: -R remote - gerbang lolos (Audit 3222)', True)
+
+    skenario_substitusi(tmp, 'sub3222f',
+                        '> >(pv -qQ123; cat >> "$GITHUB_OUTPUT")',
+                        'pv -qQ123 bundel: -Q query - gerbang lolos (Audit 3222)', True)
+
+    skenario_substitusi(tmp, 'sub3222g',
+                        '> >(pv -M invalid -- cat; cat >> "$GITHUB_OUTPUT")',
+                        'pv -M invalid -- cat: SIDE tak sah - gerbang lolos (Audit 3222)', True)
+
+    skenario_substitusi(tmp, 'sub3222h',
+                        '> >(pv --format -d; cat >> "$GITHUB_OUTPUT")',
+                        'pv --format -d: -d nilai format - gerbang gagal (Audit 3222)', False)
+
+    skenario_substitusi(tmp, 'sub3222i',
+                        '> >(pv -qM in -- cat; cat >> "$GITHUB_OUTPUT")',
+                        'pv -qM in -- cat: monitor bundel SIDE in - gerbang gagal (Audit 3222)', False)
+
+    skenario_substitusi(tmp, 'sub3222j',
+                        '> >(pv --format -M file; cat >> "$GITHUB_OUTPUT")',
+                        'pv --format -M file: -M nilai format - gerbang lolos (Audit 3222)', True)
+
     skenario_substitusi(tmp, 'sub1208',
                         '> >(parallel --max-args 2 --semaphore echo; cat >> "$GITHUB_OUTPUT")',
                         'nilai_pl parallel lengkap: gerbang lolos (Audit 2104)', True)

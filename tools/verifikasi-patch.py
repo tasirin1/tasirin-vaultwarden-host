@@ -13887,16 +13887,123 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # proses lain - tak pernah menyalin stdin;
         # bentuk menggantung pun ditolak getopt
         # (pv 1.12.7).
-        for t_pv2 in mentah:
-            if (t_pv2 in ("-d", "--watchfd", "-R",
-                          "--remote", "-Q", "--query")
-                    or t_pv2.startswith(("--watchfd=",
-                                          "--remote=",
-                                          "--query="))
-                    or (len(t_pv2) > 2
-                        and not t_pv2.startswith("--")
-                        and t_pv2[1] in "dRQ")):
-                return False
+        # Audit 3222: pindaian di bawah ini sadar
+        # bundel DAN sadar-nilai (menggantikan
+        # cek t[1] dan any() lama yang buta
+        # bundel): huruf d/R/Q di posisi mana
+        # pun dalam bundel berarti modus pantau
+        # (pv -qd5, -pd5, -qR123) - tapi huruf
+        # bernilai menghentikan pindaian bundel
+        # (sisanya nilainya, mis. -Ld5 bukan
+        # pantau); nilai sesudah opsi bernilai
+        # dilewati (mis. --format -d bukan
+        # pantau, -d adalah nilai format).
+        # -M di bundel ikut dikenali dan
+        # SIDE-nya divalidasi (in/out/both/
+        # 0/1/2, pv(1) 1.12.7) - SIDE tak sah
+        # (mis. -qM cat: SIDE "cat") berarti
+        # pv keluar 1 tanpa membaca stdin,
+        # jadi vonis False yang ada BENAR dan
+        # dipertahankan (bukan dibalik jadi
+        # True seperti saran issue); yang
+        # diperbaiki adalah bundel dengan SIDE
+        # sah (pv -qM both -- cat -> True).
+        pantau_pv = False
+        monitor_pv = None
+        i_pv = 0
+        while i_pv < len(mentah):
+            t_pv = mentah[i_pv]
+            if t_pv == "--":
+                break
+            if t_pv in ("-d", "--watchfd", "-R",
+                        "--remote", "-Q", "--query"):
+                pantau_pv = True
+                i_pv += 2
+                continue
+            if t_pv.startswith(("--watchfd=",
+                                 "--remote=", "--query=")):
+                pantau_pv = True
+                i_pv += 1
+                continue
+            if t_pv == "-M" or t_pv == "--monitor":
+                if i_pv + 1 >= len(mentah):
+                    monitor_pv = "tak_sah"
+                else:
+                    sisi_pv = mentah[i_pv + 1]
+                    monitor_pv = ("sah" if sisi_pv in
+                                  ("in", "out", "both",
+                                   "0", "1", "2")
+                                  else "tak_sah")
+                i_pv += 2
+                continue
+            if t_pv.startswith("--monitor="):
+                sisi_pv = t_pv.split("=", 1)[1]
+                monitor_pv = ("sah" if sisi_pv in
+                              ("in", "out", "both",
+                               "0", "1", "2")
+                              else "tak_sah")
+                i_pv += 1
+                continue
+            if t_pv.startswith("--"):
+                dasar_pv = t_pv.split("=", 1)[0]
+                if dasar_pv in ("--rate-limit",
+                                "--buffer-size", "--size",
+                                "--interval", "--name",
+                                "--last-written", "--format",
+                                "--delay-start", "--width",
+                                "--height", "--pidfile",
+                                "--output", "--bar-style",
+                                "--extra-display",
+                                "--pipe-buffer-size",
+                                "--average-rate-window",
+                                "--error-skip-block",
+                                "--store-and-forward"):
+                    i_pv += 1 if "=" in t_pv else 2
+                else:
+                    i_pv += 1
+                continue
+            if t_pv.startswith("-") and len(t_pv) > 1:
+                j_pv = 1
+                lompat_pv = False
+                while j_pv < len(t_pv):
+                    e_pv = t_pv[j_pv]
+                    if e_pv in "dRQ":
+                        pantau_pv = True
+                        if j_pv == len(t_pv) - 1:
+                            lompat_pv = True
+                        break
+                    if e_pv == "M":
+                        if j_pv == len(t_pv) - 1:
+                            if i_pv + 1 >= len(mentah):
+                                monitor_pv = "tak_sah"
+                            else:
+                                sisi_pv = mentah[i_pv + 1]
+                                monitor_pv = ("sah" if sisi_pv in
+                                              ("in", "out", "both",
+                                               "0", "1", "2")
+                                              else "tak_sah")
+                            lompat_pv = True
+                        else:
+                            sisi_pv = t_pv[j_pv + 1:]
+                            monitor_pv = ("sah" if sisi_pv in
+                                          ("in", "out", "both",
+                                           "0", "1", "2")
+                                          else "tak_sah")
+                        break
+                    if e_pv in "LBsiNAFDwHPouxJmZU":
+                        if j_pv == len(t_pv) - 1:
+                            lompat_pv = True
+                        break
+                    j_pv += 1
+                i_pv += 2 if lompat_pv else 1
+                continue
+            i_pv += 1
+        if pantau_pv:
+            return False
+        if monitor_pv == "sah":
+            return True
+        if monitor_pv == "tak_sah":
+            return False
         ops_pv = _operand_sesudah_opsi(
             toks, awal, {"-L", "--rate-limit", "-B",
                          "--buffer-size", "-s", "--size",
@@ -13915,16 +14022,6 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                          "--monitor"})
         if "\x00gantung" in ops_pv:
             return False
-        # Audit 2093: modus -M/--monitor menjalankan
-        # perintah sisa sebagai pipa - stdin luar
-        # mengalir lewat pv apa pun operandnya
-        # (contoh resmi pv(1)).
-        if any(t_pv3 == "-M"
-               or t_pv3.startswith("--monitor")
-               or (len(t_pv3) > 2
-                   and t_pv3.startswith("-M"))
-               for t_pv3 in mentah):
-            return True
         return all(o_pv == "-" for o_pv in ops_pv)
     if perintah == "rev":
         # Audit 2073: '-' bagi rev adalah NAMA
