@@ -582,9 +582,9 @@ public class LogActivity extends Activity {
     private static final java.util.regex.Pattern POLA_TOKEN_URL =
             java.util.regex.Pattern.compile("(?i)(token=)[^&\\s]+");
     private static final java.util.regex.Pattern POLA_TOKEN_JSON =
-            java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|token)\\\"\\s*:\\s*\\\")[^\\\"]*\\\"");
+            java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token)\\\"\\s*:\\s*\\\")[^\\\"]*\\\"");
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_SQ =
-            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|token)'\\s*:\\s*')[^']*'");
+            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token)'\\s*:\\s*')[^']*'");
     private static final java.util.regex.Pattern POLA_CHAT_ID =
             java.util.regex.Pattern.compile("(?i)(chat_id\\s*[\"']?\\s*[:=]\\s*[\"']?)[^&\\s,\"'}\\]]+");
     private static final java.util.regex.Pattern POLA_BOT_TOKEN =
@@ -854,11 +854,15 @@ public class LogActivity extends Activity {
         if (sp == null) {
             return;
         }
+        // Audit 3191: nilai rahasia alarm ikut didaftarkan
+        // ke backstop berbasis nilai (Audit 2783) - dulu
+        // hanya admin_token, tg_token, tg_pass, pin_hash.
         catatNilaiRahasia(
                 TgBackup.amanString(sp, ServerService.KEY_ADMIN_TOKEN, ""),
                 TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""),
                 TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, ""),
-                TgBackup.amanString(sp, PinGate.KEY_PIN_HASH, ""));
+                TgBackup.amanString(sp, PinGate.KEY_PIN_HASH, ""),
+                TgBackup.amanString(sp, TgBackup.KEY_ALARM_SECRET, ""));
     }
 
     static boolean mengandungNilaiTersimpan(String teks, String[] nilai) {
@@ -897,7 +901,11 @@ public class LogActivity extends Activity {
             r = POLA_TOKEN_URL.matcher(r).replaceAll("$1***");
         }
 
-        if ((topeng & (BIT_TOKEN_EQ | BIT_TG | BIT_ADMIN | BIT_PIN)) != 0) {
+        // Audit 3191: BIT_ALARM ikut membuka gerbang pola
+        // JSON - teks yang hanya berisi alarm_secret dulu
+        // hanya menyalakan BIT_ALARM sehingga pola JSON
+        // bahkan tidak dicoba.
+        if ((topeng & (BIT_TOKEN_EQ | BIT_TG | BIT_ADMIN | BIT_PIN | BIT_ALARM)) != 0) {
             if (r.indexOf('"') >= 0) {
                 r = POLA_TOKEN_JSON.matcher(r).replaceAll("$1***\"");
             }
