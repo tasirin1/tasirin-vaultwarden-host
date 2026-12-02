@@ -288,6 +288,11 @@ public class LogActivityTest {
         assertFalse(r.contains("123456:ABCDEF"));
         String c = LogActivity.samarkanLog("konfig tg_chat=987654 lanjut");
         assertFalse(c.contains("987654"));
+        // Audit 3263: bentuk kredensial alarm_secret juga disamarkan
+        // (POLA_KREDENSIAL_NILAI + BIT_ALARM di gerbangnya).
+        String a = LogActivity.samarkanLog("konfig alarm_secret=rahasiaAlarm123 lanjut");
+        assertFalse(a.contains("rahasiaAlarm123"));
+        assertTrue(a.contains("alarm_secret=***"));
     }
 
     @Test
@@ -495,6 +500,16 @@ public class LogActivityTest {
     public void samaranJsonTanpaEquals_tetapJalan() {
         String r = LogActivity.samarkanLog("dump \"token\": \"rahasia123\" selesai");
         assertFalse(r.contains("rahasia123"));
+        // Audit 3263: bentuk JSON alarm_secret (temuan F, perbaikan
+        // Audit 3191) - kunci alarm_secret + BIT_ALARM di gerbang pola JSON.
+        String alarm = LogActivity.samarkanLog(
+                "dump \"alarm_secret\": \"rahasiaAlarm123\" selesai");
+        assertFalse(alarm.contains("rahasiaAlarm123"));
+        assertTrue(alarm.contains("\"alarm_secret\": \"***\""));
+        String alarmSq = LogActivity.samarkanLog(
+                "dump 'alarm_secret': 'rahasiaAlarm123' selesai");
+        assertFalse(alarmSq.contains("rahasiaAlarm123"));
+        assertTrue(alarmSq.contains("'alarm_secret': '***'"));
         String bersih = LogActivity.samarkanLog("server jalan di port 8088 jam 12:30");
         assertTrue(bersih.contains("12:30"));
     }
