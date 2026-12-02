@@ -12094,7 +12094,11 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                             "--timeout"):
                 k_cs += 1 if "=" in t_cs else 2
                 continue
-            if dasar_cs in ("--tls", "--stale"):
+            if dasar_cs in ("--tls", "--stale", "--tls-skip-verify"):
+                # Audit 3198: --tls-skip-verify adalah
+                # bendera BOOL global consul (topFlags
+                # mitchellh/cli) - tanpanya kv put dengan
+                # nilai '-' tak terpicu.
                 k_cs += 1
                 continue
             break

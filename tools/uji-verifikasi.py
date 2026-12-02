@@ -8636,6 +8636,22 @@ def _bagian_akhir(tmp):
                         '> >(consul -tls kv put kunci -; cat >> "$GITHUB_OUTPUT")',
                         "consul -tls bool satu-dash sebelum sub tetap membaca stdin: gerbang gagal (Audit 3160)", False)
 
+    skenario_substitusi(tmp, 'sub3198',
+                        '> >(consul --tls-skip-verify kv put kunci -; cat >> "$GITHUB_OUTPUT")',
+                        "consul --tls-skip-verify bool sebelum sub tetap membaca stdin: gerbang gagal (Audit 3198)", False)
+
+    skenario_substitusi(tmp, 'sub3198b',
+                        '> >(consul -tls-skip-verify kv put kunci -; cat >> "$GITHUB_OUTPUT")',
+                        "consul -tls-skip-verify satu-dash sebelum sub tetap membaca stdin: gerbang gagal (Audit 3198)", False)
+
+    skenario_substitusi(tmp, 'sub3198c',
+                        '> >(consul --tls-skip-verify=true kv put kunci -; cat >> "$GITHUB_OUTPUT")',
+                        "consul --tls-skip-verify bentuk = sebelum sub tetap membaca stdin: gerbang gagal (Audit 3198)", False)
+
+    skenario_substitusi(tmp, 'sub3198d',
+                        '> >(consul --tls-skip-verify kv put kunci nilai; cat >> "$GITHUB_OUTPUT")',
+                        'consul --tls-skip-verify tanpa nilai - : gerbang lolos (Audit 3198)', True)
+
     skenario_substitusi(tmp, 'sub1056',
                         '> >(vault kv put jalur -; cat >> "$GITHUB_OUTPUT")',
                         "vault kv put '-' membaca nilai dari stdin: gerbang gagal (Audit 1929)", False)

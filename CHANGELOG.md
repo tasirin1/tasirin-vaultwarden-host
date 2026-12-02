@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: consul --tls-skip-verify bool dilompati sebelum subcommand (Audit 3198)
+
+- Gelung pelompat bendera global consul hanya mengenali bool `--tls`/`--stale` — `--tls-skip-verify` (bendera bool global consul, topFlags mitchellh/cli) tak dilompati sehingga `consul --tls-skip-verify kv put k -` divonis tak menguras. Opsi kini masuk himpunan bool; bentuk satu-dash dan `=` ikut lolos lewat normalisasi yang sudah ada (Audit 3160). Kontrol: tanpa nilai `-` tetap lolos; `--token`/`--tls`/`--stale` tetap benar. 4 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3198`–`sub3198d`, lolos repro jalur workflow).
+
 ## [Belum rilis] — Gerbang: gcloud --credential-file-override bernilai sebelum subcommand (Audit 3197)
 
 - Cabang `gcloud` tak memuat `--credential-file-override` di himpunan bendera global bernilai (kedua cabang, biasa dan `-I`) — nilainya dihitung operand sehingga `gcloud --credential-file-override /tmp/creds storage cp - gs://b/o` divonis tak menguras (kelas yang sama dengan Audit 3128/3161; `--credential-file-override` bendera global gcloud yang sah, `gcloud --help`). Opsi kini masuk kedua himpunan; bentuk `=` sudah aman karena satu token. Kontrol: tanpa sumber `-` tetap lolos. 4 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3197`–`sub3197d`, lolos repro jalur workflow).
