@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: mailx — -e / -H divonis menguras (Audit 3227)
+
+- Cabang `mailx`/`s-nail`/`mail` kini mengenali `-e` (cek ada surat, keluar dengan status) dan `-H` (cetak ringkasan header lalu keluar) sebagai mode tak-menguras (POSIX mailx, bsd-mailx, s-nail) — pemicu `mailx -e` dan `mailx -H` kini divonis tak menguras (dulu True). Keduanya menang atas `-t`/`-f` (diuji lalu keluar sebelum mode kirim/baca). Pemeriksaan sadar-nilai dan sadar `--` (pola sendmail Audit 1984): `-e`/`-H` sebagai nilai opsi bernilai (`mailx -s -e`) bukan mode, dan token sesudah `--` adalah alamat (`mailx -- -e` tetap True). 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3227`–`sub3227f`, lolos repro jalur workflow); probe in-process 20 perintah: 20 benar.
+
 ## [Belum rilis] — Gerbang: sendmail — mode -bd / -bh / -bi / -bD / -bH divonis menguras (Audit 3226)
 
 - Himpunan mode tak-menguras cabang `sendmail` dilengkapi `-bd`/`-bD` (daemon latar belakang/latar depan), `-bh` (cetak status host), `-bH` (buang status kedaluwarsa), `-bi` (inisialisasi alias), dan `-bC` (periksa berkas konfigurasi) — semuanya tak membaca stdin menurut sendmail(8); pemicu `sendmail -bd`/`-bh` kini divonis tak menguras (dulu True). `-bC` perluasan dari issue (mode yang sama dari man page yang sama). `-bm`/`-ba`/`-bs`/`-bt` sengaja tetap menguras (kirim pesan / uji alamat via stdin). Pemeriksaan tetap sadar-nilai (Audit 1984): `-bd` sebagai nilai `-F`/`-f` bukan mode (`sendmail -F -bd` tetap True). 8 skenario pengunci di `tools/uji-verifikasi.py` (`sub3226`–`sub3226h`, lolos repro jalur workflow); probe in-process 19 perintah: 19 benar.

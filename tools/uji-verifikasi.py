@@ -9188,6 +9188,30 @@ def _bagian_akhir(tmp):
                         '> >(mailx -t; cat >> "$GITHUB_OUTPUT")',
                         'mailx -t membaca pesan dari stdin: gerbang gagal (Audit 1978)', False)
 
+    skenario_substitusi(tmp, 'sub3227',
+                        '> >(mailx -e; cat >> "$GITHUB_OUTPUT")',
+                        'mailx -e cek surat lalu keluar: gerbang lolos (Audit 3227)', True)
+
+    skenario_substitusi(tmp, 'sub3227b',
+                        '> >(mailx -H; cat >> "$GITHUB_OUTPUT")',
+                        'mailx -H ringkasan header lalu keluar: gerbang lolos (Audit 3227)', True)
+
+    skenario_substitusi(tmp, 'sub3227c',
+                        '> >(mailx -e -f kotak; cat >> "$GITHUB_OUTPUT")',
+                        'mailx -e menang atas -f: gerbang lolos (Audit 3227)', True)
+
+    skenario_substitusi(tmp, 'sub3227d',
+                        '> >(mailx -s -e; cat >> "$GITHUB_OUTPUT")',
+                        "'-e' nilai -s mailx bukan mode: gerbang gagal (Audit 3227)", False)
+
+    skenario_substitusi(tmp, 'sub3227e',
+                        '> >(mailx -- -e; cat >> "$GITHUB_OUTPUT")',
+                        "'-e' sesudah -- mailx adalah alamat: gerbang gagal (Audit 3227)", False)
+
+    skenario_substitusi(tmp, 'sub3227f',
+                        '> >(s-nail -H; cat >> "$GITHUB_OUTPUT")',
+                        's-nail -H ringkasan header: gerbang lolos (Audit 3227)', True)
+
     skenario_substitusi(tmp, 'sub1105',
                         '> >(pandoc -; cat >> "$GITHUB_OUTPUT")',
                         "operand '-' pandoc adalah stdin: gerbang gagal (Audit 1979)", False)

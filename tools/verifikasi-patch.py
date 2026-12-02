@@ -13030,6 +13030,28 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # menjalankan p, dan pipa tertahan menunggu
         # EOF stdin. Klaim lama bahwa mode baca tak
         # membaca stdin salah.
+        # Audit 3227: -e (cek ada surat, keluar
+        # dengan status) dan -H (cetak ringkasan
+        # header lalu keluar) tak membaca stdin
+        # (POSIX mailx, bsd-mailx, s-nail) - dan
+        # menang atas -t/-f (diuji lalu keluar
+        # sebelum mode kirim/baca); tapi hanya bila
+        # duduk di posisi opsi: nilai opsi bernilai
+        # (-s/-c/dll) yang kebetulan berbunyi -e/-H
+        # bukan mode, dan token sesudah '--' adalah
+        # alamat (pola sendmail Audit 1984).
+        i_mx = 0
+        while i_mx < len(mentah):
+            t_mx = mentah[i_mx]
+            if t_mx == "--":
+                break
+            if t_mx in ("-s", "-c", "-b", "-a", "-r",
+                        "-S", "-A", "-m", "-T"):
+                i_mx += 2
+                continue
+            if t_mx in ("-e", "-H"):
+                return False
+            i_mx += 1
         if "-t" in mentah:
             return True
         if "-f" in mentah:
