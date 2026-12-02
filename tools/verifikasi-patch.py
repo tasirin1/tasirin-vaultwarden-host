@@ -12113,10 +12113,13 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # Audit 1947: nilai stdin hanya bila token
         # '-' sendiri atau nilai sesudah '=' pertama
         # PERSIS '-' (bukan berakhiran '=-').
+        # Audit 3195: bentuk 'kunci=@-' juga membaca
+        # nilai dari stdin (dokumentasi HashiCorp
+        # seksi stdin: @- = stdin, @berkas = berkas).
         return any(
             t_vl == "-"
             or ("=" in t_vl
-                and t_vl.split("=", 1)[1] == "-")
+                and t_vl.split("=", 1)[1] in ("-", "@-"))
             for t_vl in mentah)
     if perintah == "etcdctl":
         # Audit 1930: put tanpa nilai membaca nilai

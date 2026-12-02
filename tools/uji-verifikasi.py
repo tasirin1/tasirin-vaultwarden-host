@@ -8740,6 +8740,30 @@ def _bagian_akhir(tmp):
                         '> >(vault kv put jalur catatan=teks=-; cat >> "$GITHUB_OUTPUT")',
                         "nilai vault berakhiran '=-' di tengah bukan stdin: gerbang lolos (Audit 1947)", True)
 
+    skenario_substitusi(tmp, 'sub3195',
+                        '> >(vault kv put secret/foo bar=@-; cat >> "$GITHUB_OUTPUT")',
+                        'vault kv put kunci=@- membaca nilai dari stdin: gerbang gagal (Audit 3195)', False)
+
+    skenario_substitusi(tmp, 'sub3195b',
+                        '> >(vault write secret/foo bar=@-; cat >> "$GITHUB_OUTPUT")',
+                        'vault write kunci=@- membaca nilai dari stdin: gerbang gagal (Audit 3195)', False)
+
+    skenario_substitusi(tmp, 'sub3195c',
+                        '> >(vault kv put secret/foo bar=@- baz=@-; cat >> "$GITHUB_OUTPUT")',
+                        'vault kv put dua kunci=@- membaca nilai dari stdin: gerbang gagal (Audit 3195)', False)
+
+    skenario_substitusi(tmp, 'sub3195d',
+                        '> >(vault kv put secret/foo bar=@file.txt; cat >> "$GITHUB_OUTPUT")',
+                        'vault kv put kunci=@berkas membaca berkas, bukan stdin: gerbang lolos (Audit 3195)', True)
+
+    skenario_substitusi(tmp, 'sub3195e',
+                        '> >(vault kv put secret/foo bar=@-file; cat >> "$GITHUB_OUTPUT")',
+                        'vault kv put kunci=@-file bukan stdin persis: gerbang lolos (Audit 3195)', True)
+
+    skenario_substitusi(tmp, 'sub3195f',
+                        '> >(vault kv get secret/foo; cat >> "$GITHUB_OUTPUT")',
+                        'vault kv get tak membaca stdin: gerbang lolos (Audit 3195)', True)
+
     skenario_substitusi(tmp, 'sub1075',
                         '> >(crictl exec -c -i id perintah; cat >> "$GITHUB_OUTPUT")',
                         'opsi tak dikenal crictl galat parsing: gerbang lolos (Audit 1948)', True)

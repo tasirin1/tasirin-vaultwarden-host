@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: vault kunci=@- membaca nilai dari stdin (Audit 3195)
+
+- Cabang `vault` hanya mengenali nilai stdin `-` (token sendiri atau sesudah `=` persis) — bentuk `kunci=@-` (dokumentasi HashiCorp: `@-` = stdin, `@berkas` = berkas) lolos: `vault kv put secret/foo bar=@-` divonis tak menguras. Kini nilai sesudah `=` pertama yang persis `@-` ikut dikenali, di samping `-`. Kontrol: `bar=@file.txt` tetap lolos (berkas), `bar=@-file`/`bar=foo-`/`bar=@--` tetap lolos (bukan stdin persis, sesuai Audit 1947), `vault kv get` tetap lolos. 6 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3195`–`sub3195f`, lolos repro jalur workflow).
+
 ## [Belum rilis] — Gerbang: opsi TLS redis-cli bernilai + mode --rdb/--latency-*/--cluster (Audit 3194)
 
 - Cabang `redis-cli` tak memuat `--cacertdir`, `--tls-ciphers`, `--sni`, `--tls-ciphersuites` di `bernilai_rc` — nilainya dihitung kata perintah sehingga `redis-cli --cacertdir /etc/ssl/certs` (tanpa perintah, membaca stdin saat terpipa) divonis tak menguras. Keempat opsi kini masuk `bernilai_rc` (terverifikasi ke `redis-cli.c` upstream: `--cacertdir`, `--sni`, `--tls-ciphers`, `--tls-ciphersuites` memang bernilai; bentuk `=` sudah lolos sebelumnya karena satu token). Catatan "perlu diuji" di issue ikut dijawab probe: `--rdb` (tulis dump ke berkas), keluarga `--latency-history`/`--latency-dist`/`--latency-graph`/`--latency-reset`/`--latency-doctor`, dan `--cluster` telanjang adalah mode yang tak membaca stdin tapi divonis menguras (telanjang) atau lolos dengan alasan salah (`--rdb` lewat hitungan kata) — ketujuhnya kini masuk `modus_rc`. Kontrol: `redis-cli PING` dan `redis-cli --cacertdir /etc/ssl/certs PING` tetap lolos. 8 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3194`–`sub3194h`, lolos repro jalur workflow).
