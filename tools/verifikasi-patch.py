@@ -10122,7 +10122,46 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         ops_nc = _operand_sesudah_opsi(
             toks, awal, {"-p", "-s", "-X", "-x", "-w", "-i", "-q",
                          "-I", "-M", "-m", "-O", "-P",
-                         "--proxy", "--proxy-auth"})
+                         "--proxy", "--proxy-auth",
+                         # Audit 3247: opsi bernilai ncat yang
+                         # hilang (Ncat Reference Guide) -
+                         # nilainya dulu terhitung operand
+                         # sehingga mode listen tanpa target
+                         # divonis menguras (FP; `nc
+                         # --ssl-cert cert.pem -l -p 8080`
+                         # sama dengan `nc -l -p 8080` yang
+                         # benar False).
+                         "--ssl-cert", "--ssl-key",
+                         "--ssl-trustfile", "--ssl-ciphers",
+                         "--ssl-servername", "--ssl-alpn",
+                         "--exec", "--sh-exec", "--lua-exec",
+                         "--idle-timeout", "--max-conns",
+                         "--proxy-type", "--proxy-dns",
+                         "--allow", "--allowfile",
+                         "--deny", "--denyfile",
+                         "--delay", "--output",
+                         # Audit 3247: bentuk pendek yang
+                         # bernilai di KEDUA implementasi
+                         # (ncat + OpenBSD nc): -e (--exec /
+                         # nama peer TLS), -o (--output /
+                         # staplefile), -g/-G (source routing
+                         # ncat; -g juga gateway netcat
+                         # tradisional).
+                         "-e", "-o", "-g", "-G",
+                         # Audit 3247: opsi bernilai OpenBSD
+                         # nc(1) yang hilang (hanya ada di
+                         # sana; ncat/GNU menolaknya - vonis
+                         # sama karena perintahnya galat).
+                         "-H", "-K", "-R", "-T", "-V", "-W",
+                         "-Z"})
+        # Audit 3247: yang SENGAJA tak masuk - -c (bendera TLS
+        # OpenBSD vs --sh-exec ncat), -C (certfile OpenBSD vs
+        # --crlf ncat), -d (detach OpenBSD vs --delay ncat):
+        # huruf yang sama berarti beda, jadi bentuk panjangnya
+        # saja yang dimodelkan (--sh-exec/--delay). --ssl-cafile
+        # TIDAK ADA di ncat (man 7.993 tak memuatnya) - opsi
+        # berkas CA yang benar adalah --ssl-trustfile (ncat)
+        # dan -R (OpenBSD nc).
         # Audit 1096: opsi menggantung = program galat.
         if "\x00gantung" in ops_nc:
             return False

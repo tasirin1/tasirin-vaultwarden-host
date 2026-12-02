@@ -10484,6 +10484,86 @@ def _bagian_akhir(tmp):
                         '> >(bat -; cat >> "$GITHUB_OUTPUT")',
                         'bat -: kontrol operand - adalah stdin: gerbang gagal (Audit 3246)', False)
 
+    skenario_substitusi(tmp, 'sub3247',
+                        '> >(nc --ssl-cert cert.pem -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc --ssl-cert cert.pem -l -p 8080: nilai sertifikat, mode listen: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247b',
+                        '> >(nc -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -l -p 8080: kontrol listen telanjang tetap lolos: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247c',
+                        '> >(ncat --exec /bin/cat -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --exec /bin/cat -l -p 8080: nilai exec, mode listen: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247d',
+                        '> >(ncat --sh-exec /bin/cat -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --sh-exec /bin/cat -l -p 8080: bentuk panjang sh-exec: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247e',
+                        '> >(ncat --lua-exec x.lua -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --lua-exec x.lua -l -p 8080: nilai skrip lua: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247f',
+                        '> >(ncat --idle-timeout 5 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --idle-timeout 5 -l -p 8080: bentuk panjang idle-timeout: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247g',
+                        '> >(ncat --max-conns 3 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --max-conns 3 -l -p 8080: bentuk panjang max-conns: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247h',
+                        '> >(ncat --proxy-type socks5 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --proxy-type socks5 -l -p 8080: nilai tipe proxy: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247i',
+                        '> >(ncat --allow 10.0.0.1 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --allow 10.0.0.1 -l -p 8080: nilai allow: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247j',
+                        '> >(ncat --deny 10.0.0.1 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --deny 10.0.0.1 -l -p 8080: nilai deny: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247k',
+                        '> >(ncat --ssl-key key.pem -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --ssl-key key.pem -l -p 8080: nilai kunci ssl: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247l',
+                        '> >(ncat --ssl-trustfile ca.pem -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --ssl-trustfile ca.pem -l -p 8080: nilai trustfile: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247m',
+                        '> >(ncat --ssl-ciphers HIGH -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --ssl-ciphers HIGH -l -p 8080: nilai cipher: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247n',
+                        '> >(ncat --ssl-servername example.com -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --ssl-servername example.com -l -p 8080: nilai servername: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247o',
+                        '> >(nc host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc host 8080: kontrol mode connect tetap menguras: gerbang gagal (Audit 3247)', False)
+
+    skenario_substitusi(tmp, 'sub3247p',
+                        '> >(nc -e name -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -e name -l -p 8080: bentuk pendek exec/nama peer: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247q',
+                        '> >(nc -R ca.pem -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -R ca.pem -l -p 8080: CAfile OpenBSD nc: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247r',
+                        '> >(ncat --ssl-alpn h2 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --ssl-alpn h2 -l -p 8080: nilai alpn: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247s',
+                        '> >(ncat --allowfile hosts.txt -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat --allowfile hosts.txt -l -p 8080: nilai berkas allow: gerbang lolos (Audit 3247)', True)
+
+    skenario_substitusi(tmp, 'sub3247t',
+                        '> >(nc -o staple.der -l -p 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -o staple.der -l -p 8080: bentuk pendek output/staple: gerbang lolos (Audit 3247)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
