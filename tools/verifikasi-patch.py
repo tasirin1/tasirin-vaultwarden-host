@@ -12009,6 +12009,14 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
         # sebagai opsi/perintah; regex lama (Audit 1280) ikut
         # diganti karena salah memvonis bundel yang 'f'-nya
         # adalah nilai opsi lain (-Df-, -ff-).
+        # Audit 3292: himpunan tertutup level --debug
+        # (man nft: scanner, parser, eval, netlink,
+        # mnl, proto-ctx, segtree, all - boleh koma,
+        # mis. -d eval,mnl); opsi sah nft dari man nft
+        # (bukan daftar issue - lihat koreksi di bawah).
+        debug_nft = {"scanner", "parser", "eval",
+                     "netlink", "mnl", "proto-ctx",
+                     "segtree", "all"}
         nilai_f = None
         ada_f = False
         ada_i = False
@@ -12043,6 +12051,15 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
                     ada_def = True
                 if k_nf + 1 >= len(mentah):
                     galat = True
+                elif t_nf in ("-d", "--debug"):
+                    # Audit 3292: nilai -d/--debug
+                    # terpisah harus dari himpunan
+                    # tertutup (boleh koma) - galat
+                    # getopt sebelum stdin dibaca.
+                    v_nf = mentah[k_nf + 1]
+                    if not all(b_nf in debug_nft
+                               for b_nf in v_nf.split(",")):
+                        return False
                 k_nf += 2
                 continue
             if t_nf.startswith("--includepath="):
@@ -12053,6 +12070,12 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
                 k_nf += 1
                 continue
             if t_nf.startswith("--debug="):
+                # Audit 3292: nilai --debug= divalidasi
+                # (himpunan tertutup, boleh koma).
+                v_nf = t_nf[len("--debug="):]
+                if not all(b_nf in debug_nft
+                           for b_nf in v_nf.split(",")):
+                    return False
                 k_nf += 1
                 continue
             if t_nf in ("-i", "--interactive"):
@@ -12068,7 +12091,9 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
                     and len(t_nf) > 2):
                 # Bundel pendek: huruf bernilai (f/I/D/d)
                 # pertama menelan sisa bundel sebagai
-                # nilainya; bendera lain dilompati.
+                # nilainya; bendera dikenal dilompati;
+                # huruf tak dikenal = galat getopt
+                # (Audit 3292) sebelum -f diproses.
                 for pos_nf in range(1, len(t_nf)):
                     huruf_nf = t_nf[pos_nf]
                     if huruf_nf == "f":
@@ -12087,23 +12112,89 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
                         if pos_nf == len(t_nf) - 1:
                             if k_nf + 1 >= len(mentah):
                                 galat = True
-                            else:
-                                k_nf += 1
+                            elif huruf_nf == "d":
+                                # Audit 3292: nilai -d
+                                # terpisah divalidasi.
+                                v_nf = mentah[k_nf + 1]
+                                if not all(
+                                        b_nf in debug_nft
+                                        for b_nf in
+                                        v_nf.split(",")):
+                                    return False
+                            k_nf += 1
+                        elif huruf_nf == "d":
+                            # Audit 3292: nilai -d
+                            # merekat (mis. -dscanner)
+                            # divalidasi.
+                            v_nf = t_nf[pos_nf + 1:]
+                            if not all(
+                                    b_nf in debug_nft
+                                    for b_nf in
+                                    v_nf.split(",")):
+                                return False
                         break
                     if huruf_nf == "i":
                         ada_i = True
-                    elif huruf_nf in "hv":
+                    elif huruf_nf in "hvV":
                         ada_info = True
+                    elif huruf_nf in {"c", "o", "a", "e",
+                                      "s", "t", "S", "N",
+                                      "u", "n", "y", "p",
+                                      "T", "j"}:
+                        # Bendera nft yang dikenal
+                        # (man nft) - tak mengubah vonis.
+                        pass
+                    else:
+                        # Audit 3292: huruf tak dikenal
+                        # di bundel = galat getopt.
+                        return False
+                k_nf += 1
+                continue
+            if (t_nf.startswith("-")
+                    and not t_nf.startswith("--")
+                    and len(t_nf) == 2):
+                # Audit 3292: bendera pendek tunggal -
+                # huruf tak dikenal = galat getopt.
+                # -V (versi panjang) ikut ada_info.
+                if t_nf[1] in "hVv":
+                    ada_info = True
+                elif t_nf[1] == "i":
+                    ada_i = True
+                elif t_nf[1] in {"c", "o", "a", "e",
+                                 "s", "t", "S", "N",
+                                 "u", "n", "y", "p",
+                                 "T", "j"}:
+                    pass
+                else:
+                    return False
                 k_nf += 1
                 continue
             if t_nf.startswith("-") and t_nf != "-":
-                # Opsi panjang/bendera lain - dilompati
-                # (yang tak dikenal ditolak getopt, tapi
-                # vonis aman mengikuti cabang lain).
-                k_nf += 1
-                continue
+                # Audit 3292: opsi panjang yang dikenal
+                # dilompati; yang tak dikenal = galat
+                # getopt sebelum -f diproses. --help=x /
+                # --interactive=x juga galat (bendera
+                # tanpa nilai) - tak cocok cabang
+                # cocok-persis di atas.
+                if t_nf in ("--check", "--optimize",
+                            "--handle", "--stateless",
+                            "--terse", "--service",
+                            "--reversedns", "--guid",
+                            "--numeric", "--numeric-priority",
+                            "--numeric-protocol",
+                            "--numeric-time", "--echo",
+                            "--json"):
+                    k_nf += 1
+                    continue
+                return False
             ada_cmd = True
             k_nf += 1
+        if ada_info:
+            # Audit 3292: -h/-v/-V keluar selama urai
+            # getopt, SEBELUM -f dibaca - jadi ada_info
+            # mendahului ada_f (dulu ada_f dulu; tak ada
+            # skenario lama yang memakai gabungan ini).
+            return False
         if ada_f:
             # -f mendahului -i (struktur if/else main.c) dan
             # nilainya menentukan: '-' / jalur stdin =
@@ -12114,11 +12205,6 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
         if galat:
             # Opsi bernilai menggantung (-I/-d di ujung) =
             # galat getopt, tak membaca stdin.
-            return False
-        if ada_info:
-            # -h/-v mencetak lalu keluar sebelum mode
-            # interaktif dimulai (bentuk panjangnya sudah
-            # ditangkap _ada_informatif sebelum cabang ini).
             return False
         if ada_def:
             # -D hanya sah bersama -f; tanpa -f (pindai di
