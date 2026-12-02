@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — labelPesan + redaksiDetailGalat tak lagi belah surrogate (Audit 3270)
+
+- `labelPesan` (potong 60) dan `redaksiDetailGalat` (potong 200) kini menggeser batas satu langkah bila tepat membelah pasangan surrogate (pola `pecahPesan` di berkas yang sama) — emoji di titik potong tidak lagi jadi lone surrogate ("?") di label log/toast/pesan galat. Tes lama ASCII tak berubah (60 / 200 + "..."). Tes pengunci emoji di titik potong menyusul di Audit 3293.
+
 ## [Belum rilis] — Restore batal potret TLS kini melempar, bukan string sukses (Audit 3269)
 
 - `restoreFromZipIsi` kini melempar `IOException` bila `potretTls()` null, seperti semua kegagalan pra-ekstraksi lain di metode yang sama — bukan mengembalikan string `"Restore dibatalkan: ..."` sebagai hasil normal. Sebelumnya pemanggil `SettingsActivity.restoreFromZip` memperlakukan string apa pun sebagai sukses dan toast menampilkan `"Restore done"` (pesan itu tak memuat satu pun penanda `pesanRestoreAdaPeringatanTls`); kini toast `restore_gagal` yang tampil, dan jalur bot (`doRestore` sudah `throws Exception`) membalas galatnya dengan jujur. Dipilih opsi lempar, bukan penanda keempat di predikat — predikat tetap tiga bentuk; pengunci JVM untuk lemparan ini butuh `Context` (terikat keputusan #3067), dicatat di Audit 3297.

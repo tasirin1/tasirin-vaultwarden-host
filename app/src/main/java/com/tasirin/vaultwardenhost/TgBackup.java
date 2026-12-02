@@ -134,7 +134,15 @@ public final class TgBackup {
         }
         String satu = msg.replace('\n', ' ').replace('\r', ' ');
         if (satu.length() > 60) {
-            satu = satu.substring(0, 60);
+            // Audit 3270: jangan belah pasangan surrogate di batas
+            // potong (pola pecahPesan) - emoji tepat di karakter
+            // ke-60 jadi lone surrogate ("?") bila terbelah.
+            int potong = 60;
+            if (Character.isHighSurrogate(satu.charAt(potong - 1))
+                    && Character.isLowSurrogate(satu.charAt(potong))) {
+                potong--;
+            }
+            satu = satu.substring(0, potong);
         }
         return LogActivity.butuhSamaran(satu)
                 ? LogActivity.samarkanLog(satu) : satu;
@@ -2018,7 +2026,18 @@ public final class TgBackup {
         d = POLA_URL_DB_GALAT.matcher(d).replaceAll("<url>");
         d = POLA_URL_GALAT.matcher(d).replaceAll("<url>");
         d = POLA_SPASI_GALAT.matcher(d).replaceAll(" ").trim();
-        return d.length() > 200 ? d.substring(0, 200) + "..." : d;
+        if (d.length() > 200) {
+            // Audit 3270: jangan belah pasangan surrogate di batas
+            // potong (pola pecahPesan) - emoji tepat di karakter
+            // ke-200 jadi lone surrogate ("?") bila terbelah.
+            int potong = 200;
+            if (Character.isHighSurrogate(d.charAt(potong - 1))
+                    && Character.isLowSurrogate(d.charAt(potong))) {
+                potong--;
+            }
+            return d.substring(0, potong) + "...";
+        }
+        return d;
     }
 
     static void logTgFailure(String aksi, int code, String detail) {
