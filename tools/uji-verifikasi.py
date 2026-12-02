@@ -5126,6 +5126,26 @@ def _bagian_awal(tmp):
                         '> >(cc -E; cat >> "$GITHUB_OUTPUT")',
                         'cc -E tanpa operand: galat: gerbang lolos (Audit 3230)', True)
 
+    skenario_substitusi(tmp, 'sub3231',
+                        '> >(gcc --sysroot - file.c; cat >> "$GITHUB_OUTPUT")',
+                        "'-' nilai --sysroot gcc bukan stdin: gerbang lolos (Audit 3231)", True)
+
+    skenario_substitusi(tmp, 'sub3231b',
+                        '> >(gcc -isystem - file.c; cat >> "$GITHUB_OUTPUT")',
+                        "'-' nilai -isystem gcc bukan stdin: gerbang lolos (Audit 3231)", True)
+
+    skenario_substitusi(tmp, 'sub3231c',
+                        '> >(gcc --sysroot /opt -E; cat >> "$GITHUB_OUTPUT")',
+                        'gcc --sysroot /opt -E: galat no input files: gerbang lolos (Audit 3231)', True)
+
+    skenario_substitusi(tmp, 'sub3231d',
+                        '> >(gcc --target - file.c; cat >> "$GITHUB_OUTPUT")',
+                        "'-' sesudah --target gcc adalah masukan stdin: gerbang gagal (Audit 3231)", False)
+
+    skenario_substitusi(tmp, 'sub3231e',
+                        '> >(gcc --sysroot /opt -; cat >> "$GITHUB_OUTPUT")',
+                        'gcc --sysroot /opt -: stdin dibaca: gerbang gagal (Audit 3231)', False)
+
     skenario_substitusi(tmp, 'sub527',
                         '> >(as -o out -; cat >> "$GITHUB_OUTPUT")',
                         'as -o out -: gerbang gagal (Audit 1304)', False)

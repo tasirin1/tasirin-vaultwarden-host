@@ -19096,7 +19096,8 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
         ops_gc = _operand_sesudah_opsi(
             toks, awal, {"-x", "-o", "-I", "-D", "-U", "-L",
                          "-include", "-imacros", "-MF", "-MT",
-                         "-MQ", "-B", "-specs", "-specs="})
+                         "-MQ", "-B", "-specs", "-specs=",
+                         "--sysroot", "-isystem"})
         # Audit 3230: -E tanpa operand BUKAN stdin -
         # gcc menuntut minimal satu berkas masukan
         # ("no input files", galat fatal, terbukti
@@ -19106,6 +19107,20 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
         # memang membaca stdin tanpa berkas - salah
         # untuk gcc (cabang cpp/as di bawah tak
         # disentuh, keduanya memang benar).
+        # Audit 3231: --sysroot/-isystem bernilai -
+        # nilainya kini ditelan (dulu '-' sebagai
+        # nilai terhitung operand stdin, FP:
+        # 'gcc --sysroot - file.c' dulu True).
+        # PENYIMPANGAN: --target SENGAJA tak masuk
+        # - bentuk pisahnya TAK menelan argumen
+        # (terbukti biner nyata: 'gcc --target -
+        # -E' memproses stdin, '-' jadi masukan
+        # posisional; bentuk '=' bahkan bukan opsi
+        # yang dikenali driver ini) - vonis True
+        # yang ada kini BENAR; pemicu issue
+        # 'gcc --sysroot /opt -E' tetap False
+        # (no input files, Audit 3230) - bukan True
+        # seperti klaim issue.
         return ("-" in ops_gc or "/dev/stdin" in ops_gc)
     if perintah == "as":
         ops_as = _operand_sesudah_opsi(
