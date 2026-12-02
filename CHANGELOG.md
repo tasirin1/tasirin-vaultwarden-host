@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — webVaultFromVersion kini mencoba folder kedua (Audit 3282)
+
+- Bila folder data `web-vault` punya payload tapi `vw-version.json`-nya tak terbaca, `break` lama langsung jatuh ke penanda prefs `KEY_WV_FROM` yang bisa basi — padahal salinan internal `filesDir/web-vault` bisa punya versi yang sah. Kini `continue`: folder kedua dicoba dulu; penanda prefs baru dipakai bila kedua folder gagal dibaca. /status, peringatan beda versi, dan penawaran update tak lagi menampilkan versi basi dalam kasus ini.
+
 ## [Belum rilis] — Pesan gagal web-vault kini menyarankan versi stabil (Audit 3281)
 
 - Pin prerelease (`1.37.3-beta`) lolos `POLA_PIN_VERSI` dan penolakan pin (perbandingan versi buta-sufiks), lalu auto-update 404 tiap 6 jam tanpa jalan keluar — rilis repo ini stabil saja, prerelease tak pernah terbit. Kini kedua pesan gagal web-vault menyertakan `saranStabilPrerelease(pin)` ("...belum tersedia; rilis repo ini stabil - coba v1.37.3..."), seperti jalur binary (:2109): return probe "belum tersedia" dan catch unduh (hanya bila pesannya memang "belum tersedia", jadi galat jaringan/rate-limit/disk tak disentuh). Untuk versi stabil sarannya kosong sehingga pesan tak berubah. Opsi tolak-di-simpan tak dipilih: jalur binary tetap menghormati pin prerelease eksplisit, jadi web-vault mengikuti pola yang sama (beri tahu, bukan melarang).

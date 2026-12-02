@@ -2555,7 +2555,15 @@ public final class Updater {
                     if (diDisk != null && !diDisk.isEmpty()) {
                         return diDisk;
                     }
-                    break;
+                    // Audit 3282: break lama berhenti di folder
+                    // Audit 3282: pertama yang payload-nya tak
+                    // Audit 3282: terbaca versinya - padahal folder
+                    // Audit 3282: kedua (filesDir/web-vault) bisa
+                    // Audit 3282: punya vw-version.json yang sah.
+                    // Audit 3282: Lanjut ke calon berikut; penanda
+                    // Audit 3282: prefs baru dipakai bila kedua
+                    // Audit 3282: folder gagal dibaca.
+                    continue;
                 }
             }
             if (!adaPayload) {
