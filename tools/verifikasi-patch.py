@@ -4459,8 +4459,14 @@ def _menguras_interpreter(perintah, toks, awal):
                     sah1_rp = "abcdefhilmnqrstvzBCEFRST"
                 if dasar_rp[1] not in sah1_rp:
                     return False
-                # -v telanjang di ekor = versi lalu keluar.
-                if dasar_rp == "-v" and i + 1 >= n:
+                # -v telanjang di ekor = versi lalu keluar
+                # (php saja - Audit 3252: -v ruby adalah verbose,
+                # lanjut jalan; hanya --version ruby yang keluar).
+                # Man ruby(1): "-v: print version number, then
+                # turn on verbose mode" - ruby -v telanjang
+                # mencetak versi lalu membaca program dari stdin.
+                if perintah == "php" and dasar_rp == "-v" \
+                        and i + 1 >= n:
                     return False
                 # Audit 3250: -h php = bantuan lalu keluar,
                 # -v php = versi lalu keluar - keduanya di

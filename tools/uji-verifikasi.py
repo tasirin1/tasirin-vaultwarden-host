@@ -11020,6 +11020,50 @@ def _bagian_akhir(tmp):
                         "> >(ruby -e 'puts 1'; cat >> \"$GITHUB_OUTPUT\")",
                         "ruby -e 'puts 1': menjalankan kode lalu keluar: gerbang lolos (Audit 3251)", True)
 
+    skenario_substitusi(tmp, 'sub3252',
+                        '> >(ruby -v; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -v: -v verbose, versi dicetak lalu program dibaca dari stdin: gerbang gagal (Audit 3252)', False)
+
+    skenario_substitusi(tmp, 'sub3252b',
+                        '> >(ruby -v -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -v -: -v verbose, program dibaca dari stdin -: gerbang gagal (Audit 3252)', False)
+
+    skenario_substitusi(tmp, 'sub3252c',
+                        '> >(ruby -v file.rb; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -v file.rb: -v verbose, berkas dijalankan, stdin tak dibaca: gerbang lolos (Audit 3252)', True)
+
+    skenario_substitusi(tmp, 'sub3252d',
+                        "> >(ruby -v -e 'puts 1'; cat >> \"$GITHUB_OUTPUT\")",
+                        "ruby -v -e 'puts 1': -v verbose, kode dijalankan, stdin tak dibaca: gerbang lolos (Audit 3252)", True)
+
+    skenario_substitusi(tmp, 'sub3252e',
+                        '> >(ruby -v -w; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -v -w: -v verbose + -w peringatan, program dibaca dari stdin: gerbang gagal (Audit 3252)', False)
+
+    skenario_substitusi(tmp, 'sub3252f',
+                        '> >(ruby --version; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --version: hanya --version yang keluar: gerbang lolos (Audit 3252)', True)
+
+    skenario_substitusi(tmp, 'sub3252g',
+                        '> >(ruby -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3252)', True)
+
+    skenario_substitusi(tmp, 'sub3252h',
+                        '> >(ruby -r; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -r: -r menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3252)', True)
+
+    skenario_substitusi(tmp, 'sub3252i',
+                        '> >(ruby; cat >> "$GITHUB_OUTPUT")',
+                        'ruby telanjang: membaca program dari stdin: gerbang gagal (Audit 3252)', False)
+
+    skenario_substitusi(tmp, 'sub3252j',
+                        '> >(php -v; cat >> "$GITHUB_OUTPUT")',
+                        'php -v: -v php memang versi lalu keluar: gerbang lolos (Audit 3252)', True)
+
+    skenario_substitusi(tmp, 'sub3252k',
+                        '> >(php -v -; cat >> "$GITHUB_OUTPUT")',
+                        'php -v -: -v php versi keluar sebelum membaca -: gerbang lolos (Audit 3252)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
