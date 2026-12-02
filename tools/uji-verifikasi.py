@@ -9156,6 +9156,46 @@ def _bagian_akhir(tmp):
                         '> >(pg_restore -d dbku; cat >> "$GITHUB_OUTPUT")',
                         'pg_restore tanpa berkas membaca stdin: gerbang gagal (Audit 1987)', False)
 
+    skenario_substitusi(tmp, 'sub3205',
+                        '> >(pg_restore -T mytrig; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore -T tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205b',
+                        '> >(pg_restore --role foo; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore --role tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205c',
+                        '> >(pg_restore --function myfunc; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore --function tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205d',
+                        '> >(pg_restore -S myuser; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore -S tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205e',
+                        '> >(pg_restore -I myidx; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore -I tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205f',
+                        '> >(pg_restore --section data; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore --section tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205g',
+                        '> >(pg_restore --trigger=mytrig; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore --trigger bentuk = tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205h',
+                        '> >(pg_restore --filter /tmp/f.txt; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore --filter tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205i',
+                        '> >(pg_restore --transaction-size 100; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore --transaction-size tanpa berkas membaca stdin: gerbang gagal (Audit 3205)', False)
+
+    skenario_substitusi(tmp, 'sub3205j',
+                        '> >(pg_restore -T mytrig dump.sql; cat >> "$GITHUB_OUTPUT")',
+                        'pg_restore -T dengan berkas: gerbang lolos (Audit 3205)', True)
+
     skenario_substitusi(tmp, 'sub1114',
                         '> >(nats pub subjek; cat >> "$GITHUB_OUTPUT")',
                         'nats pub subjek saja membaca body dari stdin: gerbang gagal (Audit 1988)', False)

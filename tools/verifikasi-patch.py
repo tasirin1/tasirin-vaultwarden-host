@@ -13079,6 +13079,19 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 1987: tanpa nama berkas arsip,
         # pg_restore membaca dari stdin
         # (dokumentasi PostgreSQL).
+        # Audit 3205: enumerasi lengkap opsi
+        # bernilai dari src/bin/pg_dump/
+        # pg_restore.c cabang master (tabel
+        # cmdopts + getopt "acCd:ef:F:h:I:j:
+        # lL:n:N:Op:P:RsS:t:T:U:vwWx1"):
+        # -T pendek --trigger (bentuk panjang
+        # sudah ada), --function (pendek -P
+        # sudah ada), -I/--index, -S/--superuser,
+        # --role, --section, -N/--exclude-schema,
+        # --transaction-size, --filter, --restrict-
+        # key. Bool sengaja tak masuk (-a/-c/-C/-e/
+        # -l/-O/-R/-s/-v/-w/-W/-x/-1, --disable-
+        # triggers, --no-tablespaces, ...).
         ops_pr = _operand_sesudah_opsi(
             toks, awal, {"-d", "--dbname", "-f",
                          "--file", "-h", "--host", "-p",
@@ -13086,7 +13099,13 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
                          "-j", "--jobs", "-L", "--use-list",
                          "-F", "--format", "-t", "--table",
                          "-n", "--schema", "-P",
-                         "--trigger"})
+                         "--trigger", "-T", "--function",
+                         "-I", "--index", "-S",
+                         "--superuser", "--role",
+                         "--section", "-N",
+                         "--exclude-schema",
+                         "--transaction-size", "--filter",
+                         "--restrict-key"})
         if "\x00gantung" in ops_pr:
             return False
         return not ops_pr
