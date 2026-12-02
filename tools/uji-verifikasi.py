@@ -9056,6 +9056,46 @@ def _bagian_akhir(tmp):
                         '> >(pandoc; cat >> "$GITHUB_OUTPUT")',
                         'pandoc polos membaca stdin: gerbang gagal (Audit 1972)', False)
 
+    skenario_substitusi(tmp, 'sub3204',
+                        '> >(pandoc --data-dir /tmp/data; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --data-dir tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204b',
+                        '> >(pandoc --css style.css; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --css tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204c',
+                        '> >(pandoc --pdf-engine xelatex; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --pdf-engine tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204d',
+                        '> >(pandoc --read markdown; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --read tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204e',
+                        '> >(pandoc -r markdown; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc -r tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204f',
+                        '> >(pandoc -c style.css; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc -c tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204g',
+                        '> >(pandoc --data-dir=/tmp/data; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --data-dir bentuk = tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204h',
+                        '> >(pandoc --completion bash; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --completion hanya mencetak lalu keluar: gerbang lolos (Audit 3204)', True)
+
+    skenario_substitusi(tmp, 'sub3204i',
+                        '> >(pandoc --standalone; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --standalone (OptArg bool) tanpa berkas membaca stdin: gerbang gagal (Audit 3204)', False)
+
+    skenario_substitusi(tmp, 'sub3204j',
+                        '> >(pandoc --data-dir /tmp/data doc.md; cat >> "$GITHUB_OUTPUT")',
+                        'pandoc --data-dir dengan berkas: gerbang lolos (Audit 3204)', True)
+
     skenario_substitusi(tmp, 'sub1099',
                         '> >(magick - png:x; cat >> "$GITHUB_OUTPUT")',
                         "magick '-' masukan stdin: gerbang gagal (Audit 1973)", False)

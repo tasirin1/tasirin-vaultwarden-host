@@ -12830,13 +12830,71 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
     if perintah == "pandoc":
         # Audit 1972: tanpa berkas masukan pandoc
         # membaca dari stdin (Pandoc User's Guide).
+        # Audit 3204: enumerasi lengkap opsi
+        # bernilai (ReqArg) dari
+        # src/Text/Pandoc/App/CommandLineOptions.hs
+        # cabang main - 54 panjang + 10 pendek.
+        # OptArg (nilai bool opsional, tak menelan
+        # token berikut) dan NoArg sengaja tak masuk
+        # (--file-scope, --sandbox, -s/--standalone,
+        # --toc, -N/--number-sections, -p,
+        # --self-contained, --embed-resources,
+        # --no-check-certificate, --citeproc, ...).
+        # ReqArg informasional juga sengaja tak
+        # masuk (--completion, -D/--print-default-
+        # template, --print-default-data-file,
+        # --print-highlight-style): nilainya
+        # terhitung operand sehingga vonisnya False
+        # - benar, karena perintah itu keluar
+        # sebelum baca stdin; memasukkannya ke
+        # himpunan justru membalik vonis jadi True.
         ops_pd = _operand_sesudah_opsi(
             toks, awal, {"-f", "--from", "-t", "--to",
                          "-o", "--output", "--template",
                          "--metadata-file", "-M",
                          "--metadata", "-V", "--variable",
                          "--defaults", "--reference-doc",
-                         "--filter", "--bibliography"})
+                         "--filter", "--bibliography",
+                         "--read", "--write", "-r", "-w",
+                         "-d", "--data-dir",
+                         "--variable-json", "--wrap",
+                         "--toc-depth", "--number-offset",
+                         "--top-level-division",
+                         "--extract-media", "--resource-path",
+                         "-H", "--include-in-header",
+                         "-B", "--include-before-body",
+                         "-A", "--include-after-body",
+                         "--highlight-style",
+                         "--syntax-definition",
+                         "--syntax-highlighting",
+                         "--dpi", "--eol", "--columns",
+                         "--tab-stop", "--pdf-engine",
+                         "--pdf-engine-opt",
+                         "--request-header", "--abbreviations",
+                         "--typst-input",
+                         "--indented-code-classes",
+                         "--default-image-extension",
+                         "-F", "-L", "--lua-filter",
+                         "--shift-heading-level-by",
+                         "--base-header-level",
+                         "--track-changes",
+                         "--reference-location",
+                         "--figure-caption-position",
+                         "--table-caption-position",
+                         "--markdown-headings",
+                         "--slide-level",
+                         "--email-obfuscation",
+                         "--id-prefix", "-T",
+                         "--title-prefix", "-c", "--css",
+                         "--epub-subdirectory",
+                         "--epub-cover-image",
+                         "--epub-metadata",
+                         "--epub-embed-font",
+                         "--split-level", "--chunk-template",
+                         "--epub-chapter-level",
+                         "--ipynb-output", "--csl",
+                         "--citation-abbreviations",
+                         "--math-method", "--log"})
         if "\x00gantung" in ops_pd:
             return False
         # Audit 1979: operand '-' adalah stdin
