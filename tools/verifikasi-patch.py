@@ -10515,24 +10515,137 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
         return bool(ops_pp) and ops_pp[0] == "-"
     # Audit 1195: nft — hanya -f '-' yang membaca dari stdin.
     if perintah == "nft":
-        for k_nf, t_nf in enumerate(mentah):
-            if t_nf in ("--file=-",
-                        # Audit 1233: -f- merekat.
-                        "-f-"):
-                return True
-            # Audit 1279: nilai /dev/stdin juga stdin.
-            if t_nf in ("--file=/dev/stdin",):
-                return True
-            # Audit 1280: bundel pendek berakhiran f-
-            # (mis. -cf-).
-            if re.fullmatch(r"-[A-Za-z]*f-", t_nf):
-                return True
+        # Audit 3248: nft membaca stdin dari tiga sumber
+        # (sinopsis nft(8): -f filename | -i | cmd) - -f
+        # dengan nilai '-' / jalur stdin, -i/--interactive
+        # (readline CLI, EOF = CTRL-D), dan tanpa ketiganya
+        # bila tak ada perintah (telanjang atau hanya bendera).
+        # Satu penyusuran sadar-nilai: nilai opsi bernilai
+        # (-f/-I/-D/-d, panjang + bundel) tak pernah dibaca
+        # sebagai opsi/perintah; regex lama (Audit 1280) ikut
+        # diganti karena salah memvonis bundel yang 'f'-nya
+        # adalah nilai opsi lain (-Df-, -ff-).
+        nilai_f = None
+        ada_f = False
+        ada_i = False
+        ada_def = False
+        ada_info = False
+        ada_cmd = False
+        galat = False
+        k_nf = 0
+        while k_nf < len(mentah):
+            t_nf = mentah[k_nf]
+            if t_nf == "--":
+                # Sesudah -- semua token adalah perintah.
+                ada_cmd = ada_cmd or k_nf + 1 < len(mentah)
+                break
             if t_nf in ("-f", "--file"):
-                return (k_nf + 1 < len(mentah)
-                        and mentah[k_nf + 1] in (
-                            "-", "/dev/stdin", "/dev/fd/0",
-                            "/proc/self/fd/0"))
-        return False
+                ada_f = True
+                if k_nf + 1 < len(mentah):
+                    nilai_f = mentah[k_nf + 1]
+                    k_nf += 2
+                else:
+                    nilai_f = "\x00gantung"
+                    k_nf += 1
+                continue
+            if t_nf.startswith("--file="):
+                ada_f = True
+                nilai_f = t_nf[len("--file="):]
+                k_nf += 1
+                continue
+            if t_nf in ("-I", "--includepath",
+                        "-D", "--define", "-d", "--debug"):
+                if t_nf in ("-D", "--define"):
+                    ada_def = True
+                if k_nf + 1 >= len(mentah):
+                    galat = True
+                k_nf += 2
+                continue
+            if t_nf.startswith("--includepath="):
+                k_nf += 1
+                continue
+            if t_nf.startswith("--define="):
+                ada_def = True
+                k_nf += 1
+                continue
+            if t_nf.startswith("--debug="):
+                k_nf += 1
+                continue
+            if t_nf in ("-i", "--interactive"):
+                ada_i = True
+                k_nf += 1
+                continue
+            if t_nf in ("-h", "--help", "-v", "--version"):
+                ada_info = True
+                k_nf += 1
+                continue
+            if (t_nf.startswith("-")
+                    and not t_nf.startswith("--")
+                    and len(t_nf) > 2):
+                # Bundel pendek: huruf bernilai (f/I/D/d)
+                # pertama menelan sisa bundel sebagai
+                # nilainya; bendera lain dilompati.
+                for pos_nf in range(1, len(t_nf)):
+                    huruf_nf = t_nf[pos_nf]
+                    if huruf_nf == "f":
+                        ada_f = True
+                        if pos_nf < len(t_nf) - 1:
+                            nilai_f = t_nf[pos_nf + 1:]
+                        elif k_nf + 1 < len(mentah):
+                            nilai_f = mentah[k_nf + 1]
+                            k_nf += 1
+                        else:
+                            nilai_f = "\x00gantung"
+                        break
+                    if huruf_nf in "IDd":
+                        if huruf_nf == "D":
+                            ada_def = True
+                        if pos_nf == len(t_nf) - 1:
+                            if k_nf + 1 >= len(mentah):
+                                galat = True
+                            else:
+                                k_nf += 1
+                        break
+                    if huruf_nf == "i":
+                        ada_i = True
+                    elif huruf_nf in "hv":
+                        ada_info = True
+                k_nf += 1
+                continue
+            if t_nf.startswith("-") and t_nf != "-":
+                # Opsi panjang/bendera lain - dilompati
+                # (yang tak dikenal ditolak getopt, tapi
+                # vonis aman mengikuti cabang lain).
+                k_nf += 1
+                continue
+            ada_cmd = True
+            k_nf += 1
+        if ada_f:
+            # -f mendahului -i (struktur if/else main.c) dan
+            # nilainya menentukan: '-' / jalur stdin =
+            # menguras, berkas lain / menggantung = tak
+            # menguras.
+            return nilai_f in ("-", "/dev/stdin", "/dev/fd/0",
+                               "/proc/self/fd/0")
+        if galat:
+            # Opsi bernilai menggantung (-I/-d di ujung) =
+            # galat getopt, tak membaca stdin.
+            return False
+        if ada_info:
+            # -h/-v mencetak lalu keluar sebelum mode
+            # interaktif dimulai (bentuk panjangnya sudah
+            # ditangkap _ada_informatif sebelum cabang ini).
+            return False
+        if ada_def:
+            # -D hanya sah bersama -f; tanpa -f (pindai di
+            # atas sudah memastikan tak ada -f) perintahnya
+            # galat dan tak membaca stdin.
+            return False
+        if ada_i:
+            # -i + perintah bersamaan tak dirinci man page;
+            # arah gagal-tertutup (interaktif membaca stdin).
+            return True
+        return not ada_cmd
     # Audit 1197: mode batch iproute2 membaca daftar perintah
     # dari berkas batch; '-' = stdin.
     if perintah in ("ip", "tc", "bridge"):

@@ -10564,6 +10564,86 @@ def _bagian_akhir(tmp):
                         '> >(nc -o staple.der -l -p 8080; cat >> "$GITHUB_OUTPUT")',
                         'nc -o staple.der -l -p 8080: bentuk pendek output/staple: gerbang lolos (Audit 3247)', True)
 
+    skenario_substitusi(tmp, 'sub3248',
+                        '> >(nft; cat >> "$GITHUB_OUTPUT")',
+                        'nft telanjang: tanpa -f/-i/perintah membaca stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248b',
+                        '> >(nft -i; cat >> "$GITHUB_OUTPUT")',
+                        'nft -i: mode interaktif membaca stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248c',
+                        '> >(nft --interactive; cat >> "$GITHUB_OUTPUT")',
+                        'nft --interactive: bentuk panjang interaktif: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248d',
+                        '> >(nft -f -; cat >> "$GITHUB_OUTPUT")',
+                        'nft -f -: nilai - adalah stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248e',
+                        '> >(nft -f rules.nft; cat >> "$GITHUB_OUTPUT")',
+                        'nft -f rules.nft: membaca berkas: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248f',
+                        '> >(nft list ruleset; cat >> "$GITHUB_OUTPUT")',
+                        'nft list ruleset: perintah dijalankan, stdin tak dibaca: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248g',
+                        '> >(nft -c; cat >> "$GITHUB_OUTPUT")',
+                        'nft -c: mode cek tanpa berkas/perintah membaca stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248h',
+                        '> >(nft -c list ruleset; cat >> "$GITHUB_OUTPUT")',
+                        'nft -c list ruleset: perintah dicek, stdin tak dibaca: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248i',
+                        '> >(nft --file=/dev/fd/0; cat >> "$GITHUB_OUTPUT")',
+                        'nft --file=/dev/fd/0: bentuk = jalur stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248j',
+                        '> >(nft --file=rules.nft; cat >> "$GITHUB_OUTPUT")',
+                        'nft --file=rules.nft: bentuk = berkas: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248k',
+                        '> >(nft -ffile.nft; cat >> "$GITHUB_OUTPUT")',
+                        'nft -ffile.nft: -f merekat berkas: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248l',
+                        '> >(nft -h; cat >> "$GITHUB_OUTPUT")',
+                        'nft -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248m',
+                        '> >(nft -v; cat >> "$GITHUB_OUTPUT")',
+                        'nft -v: versi keluar tanpa baca stdin: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248n',
+                        '> >(nft -D x=y -f -; cat >> "$GITHUB_OUTPUT")',
+                        'nft -D x=y -f -: define bersama -f stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248o',
+                        '> >(nft -D x=y; cat >> "$GITHUB_OUTPUT")',
+                        'nft -D x=y: define tanpa -f galat: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248p',
+                        '> >(nft -I /etc/nft; cat >> "$GITHUB_OUTPUT")',
+                        'nft -I /etc/nft: hanya includepath, tanpa perintah membaca stdin: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248q',
+                        '> >(nft -I /etc/nft list ruleset; cat >> "$GITHUB_OUTPUT")',
+                        'nft -I /etc/nft list ruleset: includepath lalu perintah: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248r',
+                        '> >(nft -cf-; cat >> "$GITHUB_OUTPUT")',
+                        'nft -cf-: bundel berakhiran f-: gerbang gagal (Audit 3248)', False)
+
+    skenario_substitusi(tmp, 'sub3248s',
+                        '> >(nft -Df-; cat >> "$GITHUB_OUTPUT")',
+                        'nft -Df-: f adalah nilai -D, define tanpa -f galat: gerbang lolos (Audit 3248)', True)
+
+    skenario_substitusi(tmp, 'sub3248t',
+                        '> >(nft -- -i; cat >> "$GITHUB_OUTPUT")',
+                        'nft -- -i: sesudah --, -i adalah perintah (galat): gerbang lolos (Audit 3248)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
