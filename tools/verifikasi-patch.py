@@ -1933,14 +1933,21 @@ _OPSI_PEMBUNGKUS = {
                 "--rtprio", "--rttime", "--sigpending", "--stack"},
     # Audit 1070: systemd-cat — operandnya perintah (pembungkus);
     # tanpa operand ia meneruskan stdin-nya sendiri ke jurnal.
-    "systemd-cat": {"-t", "--identifier", "-p", "--priority"},
+    # Audit 3235: --stderr-priority bernilai (systemd 255).
+    "systemd-cat": {"-t", "--identifier", "-p", "--priority",
+                    "--stderr-priority"},
     # Audit 1107: pembungkus putaran-2 — strace (perintah di
     # belakang opsi pelacak), dbus-run-session (sesi baru lalu
     # perintah operand), runuser (resolver khusus Audit 2715).
+    # Audit 3235: -P (= --trace-path), -S
+    # (= --summary-sort-by), --inject, --fault,
+    # --syscall-limit bernilai (strace 6.8).
     "strace": {"-o", "--output", "-p", "--attach", "-e", "--trace",
                "-s", "--string-limit", "-u", "--runas", "-E", "--env",
                "-a", "--align", "-I", "--interruptible", "-b",
-               "--detach-on", "--trace-path", "--env"},
+               "--detach-on", "--trace-path", "--env",
+               "-P", "-S", "--summary-sort-by", "--inject",
+               "--fault", "--syscall-limit"},
     "dbus-run-session": {"--config-file", "--dbus-daemon"},
     "runuser": {"-u", "--user", "-g", "--group", "-G",
                 "--supp-group", "-s", "--shell"},

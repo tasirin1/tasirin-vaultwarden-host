@@ -3894,6 +3894,38 @@ def _bagian_awal(tmp):
                         '> >(strace -f -o jejak cat; cat >> "$GITHUB_OUTPUT")',
                         'strace beropsi: gerbang gagal (Audit 1107)', False)
 
+    skenario_substitusi(tmp, 'sub3235',
+                        '> >(systemd-cat --stderr-priority err cat; cat >> "$GITHUB_OUTPUT")',
+                        'systemd-cat --stderr-priority err cat: gerbang gagal (Audit 3235)', False)
+
+    skenario_substitusi(tmp, 'sub3235b',
+                        '> >(strace -P /tmp/out cat; cat >> "$GITHUB_OUTPUT")',
+                        'strace -P /tmp/out cat: gerbang gagal (Audit 3235)', False)
+
+    skenario_substitusi(tmp, 'sub3235c',
+                        '> >(strace -S time cat; cat >> "$GITHUB_OUTPUT")',
+                        'strace -S time cat: gerbang gagal (Audit 3235)', False)
+
+    skenario_substitusi(tmp, 'sub3235d',
+                        '> >(strace --inject open:retval=0 cat; cat >> "$GITHUB_OUTPUT")',
+                        'strace --inject open:retval=0 cat: gerbang gagal (Audit 3235)', False)
+
+    skenario_substitusi(tmp, 'sub3235e',
+                        '> >(strace --fault open:error=ENOENT cat; cat >> "$GITHUB_OUTPUT")',
+                        'strace --fault open:error=ENOENT cat: gerbang gagal (Audit 3235)', False)
+
+    skenario_substitusi(tmp, 'sub3235f',
+                        '> >(strace --syscall-limit 100 cat; cat >> "$GITHUB_OUTPUT")',
+                        'strace --syscall-limit 100 cat: gerbang gagal (Audit 3235)', False)
+
+    skenario_substitusi(tmp, 'sub3235g',
+                        '> >(strace --sort-by time cat; cat >> "$GITHUB_OUTPUT")',
+                        'strace --sort-by bukan opsi (hanya --summary-sort-by): gerbang lolos (Audit 3235)', True)
+
+    skenario_substitusi(tmp, 'sub3235h',
+                        '> >(unshare --pid-file /tmp/pid --mount sh; cat >> "$GITHUB_OUTPUT")',
+                        'unshare --pid-file bukan opsi (util-linux 2.39.3): gerbang lolos (Audit 3235)', True)
+
     skenario_substitusi(tmp, 'sub222',
                         '> >(dbus-run-session cat; cat >> "$GITHUB_OUTPUT")',
                         'dbus-run-session: gerbang gagal (Audit 1107)', False)
