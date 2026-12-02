@@ -9904,6 +9904,102 @@ def _bagian_akhir(tmp):
                         '> >(nix repl -f=-; cat >> "$GITHUB_OUTPUT")',
                         'nix repl -f=-: SENGAJA belum dimodelkan - issue #3254 terpisah: gerbang lolos (Audit 3217)', True)
 
+    skenario_substitusi(tmp, 'sub3237',
+                        '> >(nix-store --import; cat >> "$GITHUB_OUTPUT")',
+                        'nix-store --import membaca serialisasi dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237b',
+                        '> >(nix-store --restore /tmp/x; cat >> "$GITHUB_OUTPUT")',
+                        'nix-store --restore membaca arsip NAR dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237c',
+                        '> >(nix-store --serve; cat >> "$GITHUB_OUTPUT")',
+                        'nix-store --serve akses store lewat stdin/stdout: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237d',
+                        '> >(nix-store --load-db; cat >> "$GITHUB_OUTPUT")',
+                        'nix-store --load-db membaca dump db dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237e',
+                        '> >(nix-store --export /nix/store/abc; cat >> "$GITHUB_OUTPUT")',
+                        'nix-store --export menulis ke stdout (bukan stdin): gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237f',
+                        '> >(nix-store --add-root --import; cat >> "$GITHUB_OUTPUT")',
+                        'nix-store --add-root --import: --import tertelan jadi nilai (bukan operasi): gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237g',
+                        '> >(nix-build -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -: fileish - = ekspresi dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237h',
+                        '> >(nix-build; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build telanjang memakai ./default.nix: gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237i',
+                        '> >(nix-build -E "1+1"; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -E: argumen adalah ekspresi (bukan fileish): gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237j',
+                        '> >(nix-build -A foo -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -A foo -: - sesudah nilai -A adalah fileish stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237k',
+                        '> >(nix-build --arg x - -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg x - -: --arg menelan 2 token, - kedua fileish: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237l',
+                        '> >(nix-build --arg-from-stdin x; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg-from-stdin: isi stdin jadi nilai argumen: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237m',
+                        '> >(nix-instantiate -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-instantiate -: fileish - = ekspresi dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237n',
+                        '> >(nix-instantiate --eval -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-instantiate --eval -: --eval tak mengubah makna fileish: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237o',
+                        '> >(nix-instantiate --find-file -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-instantiate --find-file -: - adalah nama yang dicari (bukan stdin): gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237p',
+                        '> >(nix-shell -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell -: path - = ekspresi dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237q',
+                        '> >(nix-shell -p hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell -p hello: paket dari nixpkgs, tanpa fileish: gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237r',
+                        '> >(nix-shell --arg-from-stdin x; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --arg-from-stdin: isi stdin jadi nilai argumen: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237s',
+                        '> >(nix-env -i hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -i hello: pasang paket, tanpa -f: gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237t',
+                        '> >(nix-env -f - -iA hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -f -: fileish - = ekspresi dari stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237u',
+                        '> >(nix-env --file=- -iA hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env --file=-: bentuk = nilai - = stdin: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237v',
+                        '> >(nix-env -f file.nix -iA hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -f file.nix: ekspresi dari berkas: gerbang lolos (Audit 3237)', True)
+
+    skenario_substitusi(tmp, 'sub3237w',
+                        '> >(nix-env --arg-from-stdin x -i hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env --arg-from-stdin: isi stdin jadi nilai argumen: gerbang gagal (Audit 3237)', False)
+
+    skenario_substitusi(tmp, 'sub3237x',
+                        '> >(nix-build --arg x --arg-from-stdin; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build --arg x --arg-from-stdin: tertelan jadi nilai --arg (bukan opsi): gerbang lolos (Audit 3237)', True)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

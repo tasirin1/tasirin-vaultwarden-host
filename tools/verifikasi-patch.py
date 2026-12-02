@@ -13172,6 +13172,136 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
     return None
 
 
+def _nix_klasik_stdin(mentah, bernilai, bernilai2,
+                      variadik=frozenset(),
+                      berkas_opt=frozenset(),
+                      dukung_expr=True,
+                      bukan_fileish=frozenset(),
+                      fileish_operand=True):
+    # Audit 3237: pindai sadar-nilai keluarga nix
+    # klasik - fileish '-' (nix-build/nix-instantiate/
+    # nix-shell; man Lix: fileish '-' = ekspresi
+    # dibaca dari stdin) atau --arg-from-stdin
+    # berarti stdin dibaca; -E/--expr mengubah
+    # operand jadi ekspresi (bukan fileish);
+    # --find-file nix-instantiate mengubah operand
+    # jadi nama berkas yang dicari di search path;
+    # opsi bernilai menelan nilainya (termasuk '-'
+    # sebagai nilai, mis. -A -); -p/--packages
+    # nix-shell variadik (token berikut sampai
+    # opsi adalah nama paket, bukan fileish);
+    # berkas_opt (nix-env -f/--file) hanya
+    # menghitung '-' sebagai NILAINYA, operand '-'
+    # polos di nix-env adalah pola paket.
+    mode_nx = False
+    i_nx = 0
+    n_nx = len(mentah)
+    while i_nx < n_nx:
+        t_nx = mentah[i_nx]
+        if t_nx == "--":
+            i_nx += 1
+            continue
+        if t_nx.startswith("--"):
+            dasar_nx = t_nx.split("=", 1)[0]
+            if dasar_nx == "--arg-from-stdin":
+                return True
+            if dukung_expr and dasar_nx == "--expr":
+                mode_nx = True
+                i_nx += 1
+                continue
+            if dasar_nx in bukan_fileish:
+                mode_nx = True
+                i_nx += 1
+                continue
+            if dasar_nx in berkas_opt:
+                if "=" in t_nx:
+                    if t_nx.split("=", 1)[1] == "-":
+                        return True
+                    i_nx += 1
+                else:
+                    if i_nx + 1 >= n_nx:
+                        return False
+                    if mentah[i_nx + 1] == "-":
+                        return True
+                    i_nx += 2
+                continue
+            if dasar_nx in bernilai:
+                if "=" in t_nx:
+                    i_nx += 1
+                else:
+                    if i_nx + 1 >= n_nx:
+                        return False
+                    i_nx += 2
+                continue
+            if dasar_nx in bernilai2:
+                if "=" in t_nx:
+                    i_nx += 1
+                else:
+                    if i_nx + 2 >= n_nx:
+                        return False
+                    i_nx += 3
+                continue
+            if dasar_nx in variadik:
+                if "=" in t_nx:
+                    i_nx += 1
+                else:
+                    i_nx += 1
+                    while (i_nx < n_nx
+                           and not (mentah[i_nx].startswith("-")
+                                    and mentah[i_nx] != "-")):
+                        i_nx += 1
+                continue
+            i_nx += 1
+            continue
+        if t_nx.startswith("-") and t_nx != "-":
+            huruf_nx = "-" + t_nx[1]
+            if dukung_expr and huruf_nx == "-E":
+                mode_nx = True
+                i_nx += 1
+                continue
+            if huruf_nx in berkas_opt:
+                nilai_nx = (t_nx[2:] if len(t_nx) > 2
+                            else None)
+                if nilai_nx is None:
+                    if i_nx + 1 >= n_nx:
+                        return False
+                    if mentah[i_nx + 1] == "-":
+                        return True
+                    i_nx += 2
+                else:
+                    if nilai_nx == "-":
+                        return True
+                    i_nx += 1
+                continue
+            if huruf_nx in bernilai:
+                if len(t_nx) > 2:
+                    i_nx += 1
+                else:
+                    if i_nx + 1 >= n_nx:
+                        return False
+                    i_nx += 2
+                continue
+            if huruf_nx in variadik:
+                if len(t_nx) > 2:
+                    i_nx += 1
+                else:
+                    i_nx += 1
+                    while (i_nx < n_nx
+                           and not (mentah[i_nx].startswith("-")
+                                    and mentah[i_nx] != "-")):
+                        i_nx += 1
+                continue
+            i_nx += 1
+            continue
+        if t_nx == "-":
+            if fileish_operand and not mode_nx:
+                return True
+            i_nx += 1
+            continue
+        i_nx += 1
+    return False
+
+
 def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
     """Audit 2771: wilayah w10 dipindah verbatim dari
     _menguras_khusus - perilaku identik, dibuktikan
@@ -13757,6 +13887,130 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
             if t_nx == "-f-":
                 return True
         return False
+    if perintah == "nix-store":
+        # Audit 3237: operasi yang membaca stdin
+        # (man nix-store): --import (serialisasi
+        # dari stdin), --restore (arsip NAR dari
+        # stdin), --serve (akses store lewat
+        # stdin/stdout), --load-db (dump db dari
+        # stdin). Operasi lain (--export/--dump/
+        # --dump-db/--realise/--gc/--query/--add/
+        # --add-fixed/dll.) tak menyentuh stdin.
+        # Pindai sadar-nilai: --add-root/--store/
+        # --log-format/--cores/--timeout/
+        # --max-silent-time bernilai 1 token,
+        # --option 2 token, -I/-j bernilai pendek;
+        # operasi yang tertelan jadi nilai bukan
+        # operasi (nix-store --add-root --import =
+        # galat tanpa operasi). Token sesudah '--'
+        # adalah argumen, bukan operasi.
+        i_ns = 0
+        while i_ns < len(mentah):
+            t_ns = mentah[i_ns]
+            if t_ns == "--":
+                return False
+            if t_ns.startswith("--"):
+                dasar_ns = t_ns.split("=", 1)[0]
+                if dasar_ns in ("--import", "--restore",
+                                "--serve", "--load-db"):
+                    return True
+                if dasar_ns in ("--add-root", "--store",
+                                "--log-format", "--cores",
+                                "--timeout",
+                                "--max-silent-time"):
+                    i_ns += 1 if "=" in t_ns else 2
+                    continue
+                if dasar_ns == "--option":
+                    i_ns += 1 if "=" in t_ns else 3
+                    continue
+                i_ns += 1
+                continue
+            if t_ns.startswith("-") and t_ns != "-":
+                if t_ns[1] in "Ij":
+                    if len(t_ns) > 2:
+                        i_ns += 1
+                    else:
+                        i_ns += 2
+                    continue
+                i_ns += 1
+                continue
+            i_ns += 1
+        return False
+    if perintah == "nix-build":
+        # Audit 3237: fileish '-' = ekspresi dari
+        # stdin (man Lix nix-build: tiap fileish
+        # ditafsir seperti nix-instantiate); tanpa
+        # fileish dipakai ./default.nix (bukan
+        # stdin); --arg/--argstr/--arg-from-file/
+        # --option menelan 2 token, -A/-I/-o/-j/
+        # --attr/--include/--out-link/--max-jobs/
+        # --log-format/--cores/--timeout/
+        # --max-silent-time/--store/--add-root 1
+        # token (man Lix: opsi-opsi ini diterima
+        # nix-env/nix-instantiate/nix-shell/
+        # nix-build).
+        return _nix_klasik_stdin(
+            mentah,
+            {"-A", "--attr", "-I", "--include",
+             "--add-root", "--log-format", "-j",
+             "--max-jobs", "--cores", "--timeout",
+             "--max-silent-time", "--store",
+             "-o", "--out-link"},
+            {"--arg", "--argstr", "--arg-from-file",
+             "--option"})
+    if perintah == "nix-instantiate":
+        # Audit 3237: fileish '-' = ekspresi dari
+        # stdin (man Lix nix-instantiate L26);
+        # --find-file mengubah operand jadi nama
+        # berkas yang dicari di search path (bukan
+        # stdin); --eval/--parse/--strict/--raw/
+        # --json/--xml tak mengubah makna fileish
+        # (nix-instantiate --eval - tetap stdin).
+        return _nix_klasik_stdin(
+            mentah,
+            {"-A", "--attr", "-I", "--include",
+             "--add-root", "--log-format", "-j",
+             "--max-jobs", "--cores", "--timeout",
+             "--max-silent-time", "--store"},
+            {"--arg", "--argstr", "--arg-from-file",
+             "--option"},
+            bukan_fileish={"--find-file"})
+    if perintah == "nix-shell":
+        # Audit 3237: path ditafsir seperti fileish
+        # nix-build (man Lix nix-shell); -p/
+        # --packages variadik (nama paket sampai
+        # opsi berikut); --command/--run/--keep/
+        # --exclude/-i bernilai.
+        return _nix_klasik_stdin(
+            mentah,
+            {"-A", "--attr", "-I", "--include",
+             "--add-root", "--log-format", "-j",
+             "--max-jobs", "--cores", "--timeout",
+             "--max-silent-time", "--store",
+             "--command", "--run", "--keep",
+             "--exclude", "-i"},
+            {"--arg", "--argstr", "--arg-from-file",
+             "--option"},
+            variadik={"-p", "--packages"})
+    if perintah == "nix-env":
+        # Audit 3237: -f/--file fileish (man Lix
+        # nix-env) - nilai '-' = ekspresi dari
+        # stdin; tanpa -f dipakai ~/.nix-defexpr
+        # (bukan stdin); operasi --install/--query/
+        # dll. dan pola paket '-' bukan stdin;
+        # -p/--profile dan --system-filter bernilai.
+        return _nix_klasik_stdin(
+            mentah,
+            {"-A", "--attr", "-I", "--include",
+             "--add-root", "--log-format", "-j",
+             "--max-jobs", "--cores", "--timeout",
+             "--max-silent-time", "--store",
+             "-p", "--profile", "--system-filter"},
+            {"--arg", "--argstr", "--arg-from-file",
+             "--option"},
+            berkas_opt={"-f", "--file"},
+            dukung_expr=False,
+            fileish_operand=False)
     if perintah == "gst-launch-1.0":
         # Audit 2040: elemen fdsrc dengan fd=0
         # membaca dari stdin (gst-inspect: fdsrc
@@ -23342,7 +23596,7 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                         "7za", "7zr", "7zz", "uuencode",
                         "uudecode", "sponge", "ts", "vipe", "pee",
                         "aria2c", "choose", "cpan", "dasel", "derdump", "envsubst", "mlr", "sd", "recode", "ssh",
-                        "docker", "grpcurl", "kubectl", "mariadb", "mosquitto_pub", "podman", "mysql", "psql", "redis-cli", "rsh", "R", "Rscript", "aws", "az", "borg", "buildah", "csvstat", "csvgrep", "csvstack", "csvformat", "csvjoin", "csvsql", "csvsort", "csvcut", "csvlook", "csvpy", "csvjson", "csvclean", "clickhouse", "clickhouse-client", "clickhouse-local", "consul", "convert", "crictl", "cqlsh", "cypher-shell", "duckdb", "entr", "exiftool", "etcdctl", "factor", "glab", "gcloud", "gnuplot", "gst-launch-1.0", "gsutil", "groff", "guix", "helm", "identify", "ipfs", "irb", "in2csv", "kak", "kafka-console-producer", "kafka-console-producer.sh", "litecli", "magick", "mail", "mailx", "micro", "mycli", "minikube", "mpv", "nano", "nats", "nerdctl", "nix", "oc", "pandoc", "parallel", "pg_restore", "rclone", "pv", "racket", "restic", "rev", "rlogin", "qsv", "sbcl", "s-nail", "sendmail", "skopeo", "sql2csv", "snowsql", "sox", "play", "tesseract", "terraform", "tsv-append", "tsv-join", "tsv-uniq", "tsv-summarize", "tsv-filter", "tsv-select", "tsv-sample", "tsv-pretty", "tsv-split", "csv2tsv", "number-lines", "keep-header", "units", "usql", "vagrant", "vault", "websocat", "xonsh", "xsv", "write",
+                        "docker", "grpcurl", "kubectl", "mariadb", "mosquitto_pub", "podman", "mysql", "psql", "redis-cli", "rsh", "R", "Rscript", "aws", "az", "borg", "buildah", "csvstat", "csvgrep", "csvstack", "csvformat", "csvjoin", "csvsql", "csvsort", "csvcut", "csvlook", "csvpy", "csvjson", "csvclean", "clickhouse", "clickhouse-client", "clickhouse-local", "consul", "convert", "crictl", "cqlsh", "cypher-shell", "duckdb", "entr", "exiftool", "etcdctl", "factor", "glab", "gcloud", "gnuplot", "gst-launch-1.0", "gsutil", "groff", "guix", "helm", "identify", "ipfs", "irb", "in2csv", "kak", "kafka-console-producer", "kafka-console-producer.sh", "litecli", "magick", "mail", "mailx", "micro", "mycli", "minikube", "mpv", "nano", "nats", "nerdctl", "nix", "nix-store", "nix-build", "nix-instantiate", "nix-shell", "nix-env", "oc", "pandoc", "parallel", "pg_restore", "rclone", "pv", "racket", "restic", "rev", "rlogin", "qsv", "sbcl", "s-nail", "sendmail", "skopeo", "sql2csv", "snowsql", "sox", "play", "tesseract", "terraform", "tsv-append", "tsv-join", "tsv-uniq", "tsv-summarize", "tsv-filter", "tsv-select", "tsv-sample", "tsv-pretty", "tsv-split", "csv2tsv", "number-lines", "keep-header", "units", "usql", "vagrant", "vault", "websocat", "xonsh", "xsv", "write",
                         # Audit 1249/1250/1252/1258/1259:
                         # penilai khusus putaran-8.
                         "sdiff", "socat1", "gmake", "pdfinfo",
