@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tombol Start mati selama cek port berjalan (Audit 3279)
+
+- Ketuk Start dua kali: ketuk pertama menulis prefs + memulai cek port di latar; ketuk kedua menulis prefs baru lalu `return` diam (`startTertundaPort`), sementara cek pertama yang lolos menjalankan server dengan nilai kedua yang belum divalidasi (port sibuk/root). Kini tombol Start dinonaktifkan selama cek berjalan — penjaga di `perbaruiEnabledStartStop()` sendiri supaya `validasiInline`/`refreshLoop` tak menyalakannya lagi di tengah cek — dan dipulihkan di ketiga jalan keluar cek (selesai, galat, pool ditolak). Rotasi aman: instance baru memulai ulang `saveAndStart()` dari `onResume`. Residu (jendela sama, lebih sempit, gagalnya kentara): `onPause` masih bisa menulis prefs di tengah cek, dan jalur unduh web-vault memulai server sesudah unduh panjang — keduanya dicatat, bukan diperluas diam-diam.
+
 ## [Belum rilis] — Vonis kanonik folder kini kedaluwarsa 5 detik (Audit 3278)
 
 - Vonis kanonik folder data (`teksKanonikTerakhir`/`kanonikTerakhirSah`) dulu dipakai selamanya selama teksnya sama — bila symlink folder ditukar selagi Settings terbuka, label tetap memakai vonis lama. Kini tiap vonis membawa stempel `elapsedRealtime` (kebal jam mundur) dan hanya dipakai 5 detik (`VONIS_KANONIK_TTL_MS`); sesudah itu divalidasi ulang lewat jalur debounce biasa. Mitigasi tetap: `saveAndStart` memvalidasi penuh sebelum Start, jadi hanya label yang bisa basi — kini paling lama 5 detik.

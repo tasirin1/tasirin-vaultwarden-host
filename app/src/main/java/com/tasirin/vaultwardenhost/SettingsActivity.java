@@ -1342,6 +1342,10 @@ public class SettingsActivity extends Activity {
             return;
         }
         startTertundaPort = true;
+        // Audit 3279: matikan tombol Start segera - cek berjalan
+        // Audit 3279: di latar; ketuk kedua tak boleh menulis prefs
+        // Audit 3279: baru di tengah cek.
+        perbaruiEnabledStartStop();
         boolean masukCek = Util.jalankanBg(() -> {
           try {
             ServerService.bereskanServerYatim();
@@ -1351,6 +1355,7 @@ public class SettingsActivity extends Activity {
             final boolean butuhRoot = portSibuk && ServerService.portButuhRoot(portCekPort);
             ui.post(() -> {
                 startTertundaPort = false;
+                perbaruiEnabledStartStop();
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
@@ -1411,6 +1416,7 @@ public class SettingsActivity extends Activity {
           } catch (Exception eCek) {
             ui.post(() -> {
                 startTertundaPort = false;
+                perbaruiEnabledStartStop();
                 if (!isFinishing() && !isDestroyed()) {
                     appendUiLog("[app] Cek port gagal: " + eCek
                             + " - Start dibatalkan, coba lagi.");
@@ -1420,6 +1426,7 @@ public class SettingsActivity extends Activity {
         });
         if (!masukCek) {
             startTertundaPort = false;
+            perbaruiEnabledStartStop();
             toast(getString(R.string.pin_sibuk));
             appendUiLog("[app] Cek port ditolak: antrean tugas penuh.");
         }
@@ -4516,7 +4523,16 @@ public class SettingsActivity extends Activity {
         if (startStopBawah == null) {
             return;
         }
-        boolean boleh = ServerService.running || inputStartValid;
+        // Audit 3279: tombol Start mati selama cek port berjalan -
+        // Audit 3279: tanpa ini ketuk kedua menulis prefs baru
+        // Audit 3279: lalu return diam (startTertundaPort), sementara
+        // Audit 3279: cek pertama yang lolos menjalankan server
+        // Audit 3279: dengan nilai kedua yang belum divalidasi.
+        // Audit 3279: Penjaga di sini (bukan setEnabled sekali)
+        // Audit 3279: supaya validasiInline/refreshLoop tak
+        // Audit 3279: menyalakannya lagi di tengah cek.
+        boolean boleh = (ServerService.running || inputStartValid)
+                && !startTertundaPort;
         if (startStopBawah.isEnabled() != boleh) {
             startStopBawah.setEnabled(boleh);
         }
