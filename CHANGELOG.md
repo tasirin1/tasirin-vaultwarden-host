@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — tg_last_file + DOMAIN kini disamarkan di log JSON (Audit 3284)
+
+- `tg_last_file` (file_id backup Telegram terakhir — kredensial bearer: siapa pun yang memegangnya bisa mengunduh backup) dan `DOMAIN` lolos dari `samarkanLog` dalam bentuk JSON (`"tg_last_file": "..."`, `"DOMAIN": "..."`, kedua macam kutip), padahal bentuk `kunci=nilai`-nya sudah ditutup (`POLA_KREDENSIAL_NILAI` / `POLA_DOMAIN`). Kini kedua kunci masuk `POLA_TOKEN_JSON` + `POLA_TOKEN_JSON_SQ`, `BIT_DOMAIN` ikut membuka gerbang pola JSON (preseden Audit 3191: teks yang hanya berisi DOMAIN dulu hanya menyalakan `BIT_DOMAIN` sehingga pola JSON tak dicoba), dan nilai `tg_last_file` didaftarkan ke backstop berbasis nilai (Audit 2783) supaya kemunculan telanjangnya ikut tersamar. `bin_sha` sengaja TIDAK ditambahkan (checksum SHA-256 publik, bukan rahasia). Verifikasi terpisah: grep memastikan tak ada literal `"tg_last_file"`/`"DOMAIN"`/`"bin_sha"`/`"tg_login_hash"` yang kini ditulis ke log.
+
 ## [Belum rilis] — Teks tunggu web-vault pindah ke slotnya sendiri (Audit 3283)
 
 - Saat kunci update web-vault sibuk, teks tunggu ditulis ke `statusMesin` (slot binary) — menimpa status unduhan binary yang sedang berjalan, sementara slot web-vault tetap kosong; dan teksnya tak pernah dibersihkan (lempar timeout 75 menit maupun celah kunci seperti Audit 1573). Kini teks ditulis ke `statusWebVault`, dibersihkan bila masih persis teks kami sesudah timeout maupun sesudah kunci didapat — cermin `kunciPasangGlobal` jalur binary. Banner `downloadStatus()` kini menampilkan keduanya dengan benar.
