@@ -4807,9 +4807,16 @@ public final class TgBackup {
         // terjadi sesudah WAL live terhapus dan pesannya
         // tak menyebut penghapusan itu.
         java.util.Map<String, byte[]> tlsAsal = potretTls(new File(dataFolder, "tls"));
+        // Audit 3269: pembatalan potret dulu dikembalikan sebagai
+        // string hasil normal, jadi toast Settings membaca "Restore
+        // done" (pesan ini tak memuat satu pun penanda
+        // pesanRestoreAdaPeringatanTls) - kini lempar seperti semua
+        // kegagalan pra-ekstraksi lain di metode ini; pemanggil
+        // Settings (toast restore_gagal) dan bot (doRestore melempar)
+        // sama-sama menyampaikan kegagalan dengan jujur.
         if (tlsAsal == null) {
-            return "Restore dibatalkan: berkas TLS lama gagal dibaca"
-                    + " untuk potret pengaman.";
+            throw new IOException("Restore dibatalkan: berkas TLS lama gagal dibaca"
+                    + " untuk potret pengaman.");
         }
 
         File preBackup = null;

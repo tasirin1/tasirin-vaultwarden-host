@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restore batal potret TLS kini melempar, bukan string sukses (Audit 3269)
+
+- `restoreFromZipIsi` kini melempar `IOException` bila `potretTls()` null, seperti semua kegagalan pra-ekstraksi lain di metode yang sama — bukan mengembalikan string `"Restore dibatalkan: ..."` sebagai hasil normal. Sebelumnya pemanggil `SettingsActivity.restoreFromZip` memperlakukan string apa pun sebagai sukses dan toast menampilkan `"Restore done"` (pesan itu tak memuat satu pun penanda `pesanRestoreAdaPeringatanTls`); kini toast `restore_gagal` yang tampil, dan jalur bot (`doRestore` sudah `throws Exception`) membalas galatnya dengan jujur. Dipilih opsi lempar, bukan penanda keempat di predikat — predikat tetap tiga bentuk; pengunci JVM untuk lemparan ini butuh `Context` (terikat keputusan #3067), dicatat di Audit 3297.
+
 ## [Belum rilis] — Sapuan plaintext onCreate jatuh sebaris bila antrean penuh (Audit 3268)
 
 - Sapuan sisa plaintext di `onCreate` (`sapuTmpPlainBasi`, `sapuZipPlainCacheBasi`, `sapuSnapshotBasiUmur`, `sapuExportPlainCacheStatis`) kini memeriksa nilai kembali `Util.jalankanBg`; bila antrean `BG_RINGAN` penuh dan tugas ditolak, sapuan dijalankan sebaris (pola `jawabCallback`, Audit 3186) dengan baris log penanda — bukan hilang diam-diam. Sebelumnya penolakan tak diperiksa, jadi sisa plaintext (rahasia dekripsi backup, zip cache, snapshot, ekspor config) tertinggal sampai backup/restore berikutnya. Sapuan sebaris hanya menghapus berkas ringan di cache.
