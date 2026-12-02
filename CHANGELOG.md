@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes pengunci symlink-ke-luar untuk folderBytesWalk (Audit 3294)
+
+- `folderBytesWalk_symlinkMelingkarTakMeledak` hanya mengunci siklus (symlink loop ke akar yang sama) — perbaikan Audit 3272 (penjaga kanonik akar walk) tak terkunci untuk symlink ke luar. Kini metode baru `folderBytesWalk_symlinkKeLuarTakDihitung` (cermin tes siklus, pola `Assume` yang sama): `attachments` = symlink ke dir luar berisi `data.bin` 100 byte → total 0. Penyimpangan skenario (dicatat): penjaga 3272 berbasis kanon INDUK akar walk, bukan akar sendiri — jadi `dasar` sengaja bersarang satu tingkat di bawah temp `induk` dan target di luar `induk`; dua temp dir sejajar di `/tmp` berbagi induk `/tmp` dan penjaga (sesuai maksud Audit 1540) membiarkannya. Verifikasi: simulasi filesystem setia-Java — kode baru total 0, kode lama (pra-3272) 100 (tes gagal tanpa perbaikan); kontrol symlink ke dir di dalam induk tetap dihitung (50). Tes Java jalan di CI (aturan repo: tanpa build lokal).
+
 ## [Belum rilis] — Tes pengunci surrogate untuk labelPesan + redaksiDetailGalat (Audit 3293)
 
 - `TgBackupTest` satu-satunya berkas tanpa tes `takBelahSurrogate` (grep = 0) — perbaikan Audit 3270 (penjaga surrogate di `labelPesan`/`redaksiDetailGalat`) tak terkunci. Kini dua metode baru `labelPesan_takBelahSurrogate` dan `redaksiDetailGalat_takBelahSurrogate` (cermin `potongPesanGalat_takBelahSurrogate`/`potongEkor_takBelahSurrogate`): emoji U+1F600 tepat di batas potong (60/200) harus mundur satu (59/202) tanpa lone surrogate, plus kontrol pasangan utuh sebelum batas tetap utuh (60/203). Verifikasi: simulasi UTF-16 setia-Java — kode baru lolos semua ekspektasi; kode lama (tanpa penjaga 3270) gagal di kedua metode (panjang 60/203 + lone surrogate) — tes benar-benar mengunci perbaikan. Tes Java jalan di CI (aturan repo: tanpa build lokal).

@@ -1670,6 +1670,57 @@ public class TgBackupTest {
         }
     }
 
+    @Test
+    public void folderBytesWalk_symlinkKeLuarTakDihitung() throws Exception {
+        // Audit 3294: mengunci Audit 3272 - symlink ke direktori di
+        // luar pohon tak dihitung (cermin
+        // folderBytesWalk_symlinkMelingkarTakMeledak).
+        java.nio.file.Path induk = java.nio.file.Files.createTempDirectory("vw-induk-");
+        java.nio.file.Path dasar = java.nio.file.Files.createDirectory(induk.resolve("walk"));
+        java.nio.file.Path luar = java.nio.file.Files.createTempDirectory("vw-luar-");
+        java.nio.file.Files.write(luar.resolve("data.bin"), new byte[100]);
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(
+                    dasar.resolve("attachments"), luar);
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        try {
+            // Audit 3294: dasar sengaja bersarang satu tingkat di
+            // bawah induk - basis penjaga adalah kanon INDUK akar
+            // walk (Audit 3272), jadi target harus di luar induk
+            // (bukan sekadar di luar dasar) supaya terdeteksi lolos;
+            // dua temp dir sejajar di /tmp berbagi induk /tmp dan
+            // penjaga membiarkannya (masih dalam pohon, Audit 1540).
+            long total = TgBackup.folderBytesWalk(dasar.toFile());
+            assertEquals(0L, total);
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(dasar.resolve("attachments"));
+            } catch (Exception ignored) {
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(luar.resolve("data.bin"));
+            } catch (Exception ignored) {
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(luar);
+            } catch (Exception ignored) {
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(dasar);
+            } catch (Exception ignored) {
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(induk);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
 @Test
     public void peringatanStorageJatuhTempo_stempelMasaDepan() {
         // Audit 2980: stempel dari jam yang maju lalu
