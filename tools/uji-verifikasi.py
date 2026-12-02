@@ -10040,6 +10040,54 @@ def _bagian_akhir(tmp):
                         '> >(parallel --semaphorename nm echo; cat >> "$GITHUB_OUTPUT")',
                         '--semaphorename menyiratkan semaphore: gerbang lolos (Audit 2105)', True)
 
+    skenario_substitusi(tmp, 'sub3219',
+                        '> >(parallel --load 2.0 --semaphore --wait; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --load bernilai tak lagi menutup --semaphore: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219b',
+                        '> >(parallel --memfree 1G --nice 5 --semaphore --wait; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --memfree/--nice bernilai: --semaphore dikenali: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219c',
+                        '> >(parallel -N 2 -L 2 -s 1000 -d : -C , -I {} -S server -J prof -E EOF --semaphore echo; cat >> "$GITHUB_OUTPUT")',
+                        'parallel opsi pendek bernilai -N/-L/-s/-d/-C/-I/-S/-J/-E: --semaphore dikenali: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219d',
+                        '> >(parallel --halt now,fail=1 --retries 3 --rpl "{x} 1" --ssh ssh --profile prof --filter "{1} < 2" --semaphore echo; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --halt/--retries/--rpl/--ssh/--profile/--filter bernilai: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219e',
+                        '> >(parallel --bg echo hi; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --bg menyiratkan semaphore: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219f',
+                        '> >(parallel --semaphoretimeout 5 echo hi; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --semaphoretimeout menyiratkan semaphore: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219g',
+                        '> >(parallel --minversion 20200122; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --minversion keluar: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219h',
+                        '> >(parallel --number-of-cores; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --number-of-cores keluar: gerbang lolos (Audit 3219)', True)
+
+    skenario_substitusi(tmp, 'sub3219i',
+                        '> >(parallel --replace XX --semaphore echo; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --replace opsional (XX perintah, --semaphore argumennya): stdin: gerbang gagal (Audit 3219)', False)
+
+    skenario_substitusi(tmp, 'sub3219j',
+                        '> >(parallel -l 5 --semaphore echo; cat >> "$GITHUB_OUTPUT")',
+                        'parallel -l opsional (5 perintah, --semaphore argumennya): stdin: gerbang gagal (Audit 3219)', False)
+
+    skenario_substitusi(tmp, 'sub3219k',
+                        '> >(parallel echo foo; cat >> "$GITHUB_OUTPUT")',
+                        'parallel echo foo baca stdin: gerbang gagal (Audit 3219)', False)
+
+    skenario_substitusi(tmp, 'sub3219l',
+                        '> >(parallel --semaphore echo; cat >> "$GITHUB_OUTPUT")',
+                        'parallel --semaphore echo (kontrol): gerbang lolos (Audit 3219)', True)
+
     skenario_substitusi(tmp, 'sub1210',
                         '> >(in2csv --delimiter --format; cat >> "$GITHUB_OUTPUT")',
                         'jebakan nilai argparse in2csv: gerbang lolos (Audit 2106)', True)

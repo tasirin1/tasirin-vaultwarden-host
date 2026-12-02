@@ -13734,17 +13734,98 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # perintah itu.
         # Audit 2104: himpunan dilengkapi dari
         # parallel(1) - 17 opsi bernilai lagi.
+        # Audit 3219: enumerasi LENGKAP opsi
+        # bernilai dari parallel(1) (GNU Parallel,
+        # Debian bookworm) - 72 ejaan baru (~45
+        # opsi; issue menyebut ~25): --load
+        # (pemicu: --load 2.0 dulu menutup pindai
+        # --semaphore), --memfree, --memsuspend,
+        # --nice, --halt/--halt-on-error, --retries,
+        # --filter, --group-by, --limit, --profile/
+        # -J, --rpl, --ssh, --ssh-delay, --recstart/
+        # --recend, --seqreplace, --slotreplace,
+        # --template/--tmpl, --term-seq, --total-
+        # jobs/--total, --trc, --trim, --rsync-opts,
+        # --shard, --bin, --process-slot-var,
+        # --parens, --_parset, --shell-completion,
+        # --sql/--sql-master/--sql-and-worker/
+        # --sql-worker (+ ejaan tanpa strip
+        # --sqlmaster/--sqlworker dari badan man),
+        # --arg-sep/--arg-file-sep, --basenamereplace/
+        # --bnr, --basenameextensionreplace/--bner,
+        # --dirnamereplace/--dnr, --extensionreplace/
+        # --er, --block-timeout/--bt, --block-size,
+        # --compress-program/--decompress-program,
+        # --ctagstring (usang), --header, --max-chars/
+        # -s, --max-replace-args/-N, -L, -E, -I,
+        # -d, -C, -S, --jl, --res, --tf, --slf,
+        # --wd, --bf.
+        # SENGAJA tak masuk (nilai OPSIONAL -
+        # Getopt::Long hanya menelan bila merekat;
+        # token pisah adalah PERINTAH, jadi
+        # --semaphore sesudahnya bukan modus -
+        # terbukti probe: --replace XX --semaphore
+        # dan -l 5 --semaphore tetap True benar):
+        # --replace/-i, --max-lines/-l, --eof/-e
+        # (beda dengan -E/-I/-L yang nilainya wajib).
+        # Audit 3219: --bg, --semaphoretimeout/
+        # --semaphore-timeout/--st MENYIRATKAN
+        # --semaphore (parallel(1)); --semaphorename/
+        # --semaphore-name/--id sudah menyiratkan
+        # (Audit 2105) - --semaphoretimeout pindah
+        # dari himpunan bernilai ke himpunan ini.
+        # Opsi keluar (cetak lalu exit - man page
+        # "and exit"): --minversion, --max-line-
+        # length-allowed, --number-of-cpus/cores/
+        # sockets/threads, --session.
         nilai_pl = {"--jobs", "-j", "-a", "--arg-file",
-                    "--joblog", "--semaphorename",
-                    "--tagstring", "--tmpdir",
-                    "--max-args", "-n", "--max-procs",
-                    "-P", "--sshlogin", "--sshloginfile",
-                    "--env", "--workdir", "--results",
-                    "--timeout", "--delay", "--block",
-                    "--header:", "--colsep",
-                    "--delimiter", "--return",
-                    "--transferfile", "--basefile",
-                    "--semaphoretimeout"}
+                    "--joblog", "--jl", "--tagstring",
+                    "--tmpdir", "--max-args", "-n",
+                    "--max-procs", "-P", "--sshlogin",
+                    "-S", "--sshloginfile", "--slf",
+                    "--env", "--workdir", "--wd",
+                    "--results", "--res", "--timeout",
+                    "--delay", "--block", "--block-size",
+                    "--header:", "--header", "--colsep",
+                    "-C", "--delimiter", "-d", "--return",
+                    "--transferfile", "--tf", "--basefile",
+                    "--bf", "--load", "--arg-sep",
+                    "--arg-file-sep", "--basenamereplace",
+                    "--bnr", "--basenameextensionreplace",
+                    "--bner", "--bin", "--block-timeout",
+                    "--bt", "--compress-program",
+                    "--decompress-program", "--ctagstring",
+                    "--dirnamereplace", "--dnr", "-E",
+                    "--filter", "--group-by",
+                    "--halt-on-error", "--halt", "-I",
+                    "-L", "--limit", "--memfree",
+                    "--memsuspend", "--max-replace-args",
+                    "-N", "--max-chars", "-s", "--nice",
+                    "--_parset", "--parens", "--profile",
+                    "-J", "--process-slot-var",
+                    "--recstart", "--recend", "--retries",
+                    "--rpl", "--rsync-opts",
+                    "--seqreplace", "--shard",
+                    "--shell-completion", "--sql",
+                    "--sql-master", "--sqlmaster",
+                    "--sql-and-worker", "--sql-worker",
+                    "--sqlworker", "--ssh", "--ssh-delay",
+                    "--slotreplace", "--template",
+                    "--tmpl", "--term-seq", "--total-jobs",
+                    "--total", "--trc", "--trim",
+                    "--extensionreplace", "--er"}
+        menyiratkan_sem_pl = {"--semaphorename",
+                              "--semaphore-name",
+                              "--id", "--semaphoretimeout",
+                              "--semaphore-timeout",
+                              "--st", "--bg"}
+        keluar_pl = {"--minversion",
+                     "--max-line-length-allowed",
+                     "--number-of-cpus",
+                     "--number-of-cores",
+                     "--number-of-sockets",
+                     "--number-of-threads",
+                     "--session"}
         k_sem = 0
         modus_sem = False
         while k_sem < len(mentah):
@@ -13752,11 +13833,15 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
             if t_sem == "--semaphore":
                 modus_sem = True
                 break
-            # Audit 2105: --semaphorename/--id
-            # MENYIRATKAN semaphore (parallel(1)).
-            if t_sem in ("--semaphorename", "--id"):
+            # Audit 2105/3219: --semaphorename/--id
+            # dan kawan MENYIRATKAN semaphore.
+            if t_sem in menyiratkan_sem_pl:
                 modus_sem = True
                 break
+            # Audit 3219: opsi keluar - cetak lalu
+            # exit sebelum baca stdin.
+            if t_sem in keluar_pl:
+                return False
             if t_sem in nilai_pl:
                 k_sem += 2
                 continue
