@@ -510,6 +510,26 @@ public class LogActivityTest {
                 "dump 'alarm_secret': 'rahasiaAlarm123' selesai");
         assertFalse(alarmSq.contains("rahasiaAlarm123"));
         assertTrue(alarmSq.contains("'alarm_secret': '***'"));
+        // Audit 3296: mengunci Audit 3284 - tg_last_file dan
+        // DOMAIN di pola JSON (dua bentuk kutip) plus bentuk
+        // kunci=nilai tg_last_file yang perilakunya ada tapi
+        // belum terkunci (cermin tes alarm_secret #3263).
+        String berkas = LogActivity.samarkanLog(
+                "dump \"tg_last_file\": \"BQACAgQAAxkBAAIB\" selesai");
+        assertFalse(berkas.contains("BQACAgQAAxkBAAIB"));
+        assertTrue(berkas.contains("\"tg_last_file\": \"***\""));
+        String berkasSq = LogActivity.samarkanLog(
+                "dump 'tg_last_file': 'BQACAgQAAxkBAAIB' selesai");
+        assertFalse(berkasSq.contains("BQACAgQAAxkBAAIB"));
+        assertTrue(berkasSq.contains("'tg_last_file': '***'"));
+        String domain = LogActivity.samarkanLog(
+                "dump \"DOMAIN\": \"vault.example.com\" selesai");
+        assertFalse(domain.contains("vault.example.com"));
+        assertTrue(domain.contains("\"DOMAIN\": \"***\""));
+        String berkasEq = LogActivity.samarkanLog(
+                "env tg_last_file=BQACAgQAAxkBAAIB lanjut");
+        assertFalse(berkasEq.contains("BQACAgQAAxkBAAIB"));
+        assertTrue(berkasEq.contains("tg_last_file=***"));
         String bersih = LogActivity.samarkanLog("server jalan di port 8088 jam 12:30");
         assertTrue(bersih.contains("12:30"));
     }

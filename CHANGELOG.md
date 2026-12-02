@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes pengunci samarkanLog: tg_last_file + DOMAIN JSON (Audit 3296)
+
+- `LogActivityTest` tak punya satu pun tes `tg_last_file` (grep = 0) dan `DOMAIN` hanya bentuk `kunci=nilai` — perbaikan Audit 3284 (tambah kunci ke pola JSON) tak terkunci, kelas yang sama persis dengan #3263 (`alarm_secret` JSON). Kini `samaranJsonTanpaEquals_tetapJalan` ditambah 4 kasus (cermin tes `alarm_secret`): `tg_last_file` JSON kutip ganda + kutip tunggal, `DOMAIN` JSON kutip ganda, dan `tg_last_file=...` (bentuk `kunci=nilai`) — tiap kasus mengunci nilai hilang + bentuk tersamar (`"kunci": "***"` / `kunci=***`). Verifikasi: simulasi regex Java (transliterasi terverifikasi lewat kontrol `alarm_secret` yang lolos di CI) — 5/5 cocok, termasuk gerbang `topengKunci` yang dibuka BIT_TG (awalan `tg_`) dan BIT_DOMAIN per komentar Audit 3284. Tes Java jalan di CI (aturan repo: tanpa build lokal).
+
 ## [Belum rilis] — Tes pengunci teksPoll: explanation + 6 objek pesan (Audit 3295)
 
 - `teksPoll(JSONObject)` tak pernah dipanggil tes mana pun (grep `teksPoll` di `app/src/test` hanya nama tes) — perluasan pemindai Audit 3274 (explanation) + 3275 (venue/game/invoice/contact/giveaway/checklist) tak terkunci. Kini `pesanPerluHapus_teksPollDanGabungnya` ditambah 7 kasus (explanation + satu per objek, termasuk `checklist.tasks[].text`) — tiap kasus mengunci ekstraksi (string eksak) dan ujungnya (`pesanPerluHapus` true bila ada PIN) — plus kontrol tanpa PIN, null, dan `{}`. Verifikasi: simulasi gabung `teksPoll`/`teksObjekLain` — 10/10 string eksak cocok; `adaTokenPin` membelah token di `\s+` (PIN baris sendiri terpicu). Tes Java jalan di CI (aturan repo: tanpa build lokal).
