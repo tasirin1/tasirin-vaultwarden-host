@@ -10072,6 +10072,50 @@ def _bagian_akhir(tmp):
                         '> >(nix-build --arg-from-file=x foo.nix -; cat >> "$GITHUB_OUTPUT")',
                         'nix-build --arg-from-file=x foo.nix -: fileish sesudah nilai tetap menguras: gerbang gagal (Audit 3237 R2)', False)
 
+    skenario_substitusi(tmp, 'sub3237zq',
+                        '> >(nix-build -vj -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -vj -: - adalah nilai -j di ujung bundel (bukan fileish): gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zr',
+                        '> >(nix-build -vj 4; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -vj 4: tanpa fileish dipakai ./default.nix: gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zs',
+                        '> >(nix-build -j -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -j -: kontrol -j tunggal menelan -: gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zt',
+                        '> >(nix-build -vj 4 -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -vj 4 -: fileish sesudah bundel tetap menguras: gerbang gagal (Audit 3237 R3)', False)
+
+    skenario_substitusi(tmp, 'sub3237zu',
+                        '> >(nix-build -vE -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -vE -: -E di tengah bundel menyalakan mode ekspresi: gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zv',
+                        '> >(nix-build -j4 -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-build -j4 -: nilai merekat -j4 lalu fileish -: gerbang gagal (Audit 3237 R3)', False)
+
+    skenario_substitusi(tmp, 'sub3237zw',
+                        '> >(nix-shell -vp hello -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell -vp hello -: mode -p tak punya fileish, - adalah nama paket (nix-build.in: @exprs diganti bila $packages): gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zza',
+                        '> >(nix-shell --packages hello -; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell --packages hello -: bentuk panjang sama, - adalah nama paket: gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zx',
+                        '> >(nix-shell -pv hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-shell -pv hello: -p di tengah bundel, sisa bundel nama paket: gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zy',
+                        '> >(nix-env -fj - -i hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -fj -: -f di tengah bundel menelan j sebagai nilai, - sesudahnya pola paket: gerbang lolos (Audit 3237 R3)', True)
+
+    skenario_substitusi(tmp, 'sub3237zz',
+                        '> >(nix-env -vf - -i hello; cat >> "$GITHUB_OUTPUT")',
+                        'nix-env -vf -: -f di ujung bundel menelan - sebagai nilai fileish: gerbang gagal (Audit 3237 R3)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

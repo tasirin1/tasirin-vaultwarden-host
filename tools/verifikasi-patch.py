@@ -13300,44 +13300,59 @@ def _nix_klasik_stdin(mentah, bernilai, bernilai2,
             i_nx += 1
             continue
         if t_nx.startswith("-") and t_nx != "-":
-            huruf_nx = "-" + t_nx[1]
-            if dukung_expr and huruf_nx == "-E":
-                mode_nx = True
-                i_nx += 1
-                continue
-            if huruf_nx in berkas_opt:
-                nilai_nx = (t_nx[2:] if len(t_nx) > 2
-                            else None)
-                if nilai_nx is None:
-                    if i_nx + 1 >= n_nx:
-                        return False
-                    if mentah[i_nx + 1] == "-":
-                        return True
-                    i_nx += 2
-                else:
-                    if nilai_nx == "-":
-                        return True
-                    i_nx += 1
-                continue
-            if huruf_nx in bernilai:
-                if len(t_nx) > 2:
-                    i_nx += 1
-                else:
-                    if i_nx + 1 >= n_nx:
-                        return False
-                    i_nx += 2
-                continue
-            if huruf_nx in variadik:
-                if len(t_nx) > 2:
-                    i_nx += 1
-                else:
+            # Audit 3237 R3: pindai bundel huruf pendek
+            # seperti Audit 2960 (_operand_sesudah_opsi)
+            # - huruf bernilai di TENGAH bundel menelan
+            # sisa bundel sebagai nilai merekat; di
+            # UJUNG bundel menelan token berikut.
+            # Dulu hanya huruf PERTAMA dibaca sehingga
+            # -vj salah menelan '-' sebagai fileish
+            # (FP: '-' itu nilai -j, bukan fileish).
+            # Huruf bool/tak dikenal dilompati ke huruf
+            # berikut; -E di posisi mana pun menyalakan
+            # mode ekspresi.
+            ditangani_nx = False
+            for pos_nx in range(1, len(t_nx)):
+                huruf_nx = "-" + t_nx[pos_nx]
+                if dukung_expr and huruf_nx == "-E":
+                    mode_nx = True
+                    continue
+                if huruf_nx in berkas_opt:
+                    sisa_nx = t_nx[pos_nx + 1:]
+                    if sisa_nx:
+                        if sisa_nx == "-":
+                            return True
+                        i_nx += 1
+                    else:
+                        if i_nx + 1 >= n_nx:
+                            return False
+                        if mentah[i_nx + 1] == "-":
+                            return True
+                        i_nx += 2
+                    ditangani_nx = True
+                    break
+                if huruf_nx in bernilai:
+                    if pos_nx == len(t_nx) - 1:
+                        if i_nx + 1 >= n_nx:
+                            return False
+                        i_nx += 2
+                    else:
+                        i_nx += 1
+                    ditangani_nx = True
+                    break
+                if huruf_nx in variadik:
+                    # sisa bundel (bila ada) = nama paket
+                    # pertama; lalu nama paket berikut
+                    # sampai opsi berikutnya.
                     i_nx += 1
                     while (i_nx < n_nx
                            and not (mentah[i_nx].startswith("-")
                                     and mentah[i_nx] != "-")):
                         i_nx += 1
-                continue
-            i_nx += 1
+                    ditangani_nx = True
+                    break
+            if not ditangani_nx:
+                i_nx += 1
             continue
         if t_nx == "-":
             if fileish_operand and not mode_nx:
