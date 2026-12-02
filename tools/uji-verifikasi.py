@@ -11604,6 +11604,38 @@ def _bagian_akhir(tmp):
                         '> >(qsv datefmt -f -h Kolom; cat >> "$GITHUB_OUTPUT")',
                         'qsv datefmt -f asing: galat docopt - gerbang lolos (Audit 2470)', True)
 
+    skenario_substitusi(tmp, 'sub3221',
+                        '> >(qsv datefmt -f %Y --formatstr %m col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt -f asing (bukan alias --formatstr): galat docopt - gerbang lolos (Audit 3221)', True)
+
+    skenario_substitusi(tmp, 'sub3221b',
+                        '> >(qsv datefmt -f %Y col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt -f asing: galat docopt - gerbang lolos (Audit 3221)', True)
+
+    skenario_substitusi(tmp, 'sub3221c',
+                        '> >(qsv datefmt -f%Y col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt -f%Y merekat: -f asing - gerbang lolos (Audit 3221)', True)
+
+    skenario_substitusi(tmp, 'sub3221d',
+                        '> >(qsv datefmt -nf col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt -nf bundel: -f asing - gerbang lolos (Audit 3221)', True)
+
+    skenario_substitusi(tmp, 'sub3221e',
+                        '> >(qsv datefmt --formatstr -f col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt --formatstr -f col: -f nilai formatstr - gerbang gagal (Audit 3221)', False)
+
+    skenario_substitusi(tmp, 'sub3221f',
+                        '> >(qsv datefmt --formatstr %Y col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt --formatstr bentuk normal menguras: gerbang gagal (Audit 3221)', False)
+
+    skenario_substitusi(tmp, 'sub3221g',
+                        '> >(qsv datefmt --formatstr %Y --formatstr %m col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt --formatstr ganda: duplikat docopt - gerbang lolos (Audit 3221)', True)
+
+    skenario_substitusi(tmp, 'sub3221h',
+                        '> >(qsv datefmt -o -f col; cat >> "$GITHUB_OUTPUT")',
+                        'qsv datefmt -o -f col: -f nilai -o - gerbang gagal (Audit 3221)', False)
+
     skenario_substitusi(tmp, 'sub1585',
                         '> >(qsv pseudo -f -h Nama; cat >> "$GITHUB_OUTPUT")',
                         'qsv pseudo -f asing: galat docopt - gerbang lolos (Audit 2471)', True)

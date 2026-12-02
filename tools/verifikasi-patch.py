@@ -14385,7 +14385,7 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
             "blake3": {"--derive-key", "--jobs", "--length", "--output", "-j", "-l", "-o"},
             "cat": {"--delimiter", "--group", "--group-name", "--output", "-N", "-d", "-g", "-o"},
             "color": {"--delimiter", "--output", "--title", "-d", "-o", "-t"},
-            "datefmt": {"--batch", "--default-tz", "--delimiter", "--formatstr", "--input-tz", "--jobs", "--new-column", "--output", "--output-tz", "--rename", "--ts-resolution", "-R", "-b", "-c", "-d", "-f", "-j", "-o", "-r"},
+            "datefmt": {"--batch", "--default-tz", "--delimiter", "--formatstr", "--input-tz", "--jobs", "--new-column", "--output", "--output-tz", "--rename", "--ts-resolution", "-R", "-b", "-c", "-d", "-j", "-o", "-r"},
             "dedup": {"--delimiter", "--dupes-output", "--jobs", "--output", "--select", "-D", "-d", "-j", "-o", "-s"},
             "describegpt": {"--addl-cols-list", "--addl-props", "--api-key", "--base-url", "--cache-dir", "--ckan-api", "--ckan-token", "--context-file", "--disk-cache-dir", "--ds-license", "--ds-source", "--ds-updated", "--enum-threshold", "--export-prompt", "--format", "--freq-options", "--language", "--markdown-template", "--max-tokens", "--model", "--num-examples", "--num-tags", "--okf-type", "--output", "--prompt", "--prompt-file", "--sample-size", "--score-max-retries", "--score-threshold", "--session", "--session-len", "--sql-results", "--stats-options", "--tag-vocab", "--timeout", "--tour-audience", "--truncate-str", "--user-agent", "-k", "-m", "-o", "-p", "-t", "-u"},
             "denull": {"--add-vocab", "--delimiter", "--max-distinct", "--output", "--select", "--vocab", "-d", "-o", "-s"},
@@ -15233,10 +15233,53 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
         # [<input>]; Config qsv (datefmt.rs mandiri,
         # beda dari apply datefmt).
         if mentah and mentah[0] == "datefmt":
+            # Audit 3221: -f BUKAN opsi datefmt
+            # (datefmt.rs USAGE: hanya
+            # --formatstr=<string>, tanpa -f - di
+            # master maupun tag 1.0.0; -f hanya
+            # ada di `qsv apply`, apply.rs:533).
+            # Premis issue ("-f alias
+            # --formatstr") SALAH, dan kontrol
+            # issue pun salah: `qsv datefmt -f
+            # "%Y" col` BUKAN True melainkan
+            # galat docopt (flag tak dikenal)
+            # -> False. Jadi -f DIHAPUS dari
+            # himpunan bernilai (bukan ditambah
+            # ke peta alias duplikat - yang
+            # sudah benar tanpa -f); penjaga
+            # ini menangkap -f telanjang,
+            # merekat (-f%Y) dan bundel (-nf) -
+            # sadar nilai (nilai sesudah opsi
+            # bernilai dilewati, mis.
+            # --formatstr -f tetap True).
+            i_df = 1
+            while i_df < len(mentah):
+                t_df = mentah[i_df]
+                if t_df == "--":
+                    break
+                if (t_df.split("=", 1)[0] in {"--new-column", "--rename", "--ts-resolution", "--jobs", "--batch", "--delimiter", "--output", "--input-tz", "--output-tz", "--default-tz", "--formatstr", "-c", "-r", "-R", "-j", "-b", "-d", "-o"} and "=" not in t_df):
+                    i_df += 2
+                    continue
+                if t_df.startswith("--"):
+                    i_df += 1
+                    continue
+                if t_df.startswith("-") and len(t_df) > 1:
+                    j_df = 1
+                    while j_df < len(t_df):
+                        e_df = "-" + t_df[j_df]
+                        if e_df == "-f":
+                            return False
+                        if e_df in {"-c", "-r", "-R", "-j",
+                                    "-b", "-d", "-o"}:
+                            break
+                        j_df += 1
+                    i_df += 1
+                    continue
+                i_df += 1
             if _ada_duplikat(mentah, 1, {"--batch", "--default-tz", "--delimiter", "--formatstr", "--input-tz", "--jobs", "--new-column", "--output", "--output-tz", "--rename", "--ts-resolution", "-R", "-b", "-c", "-d", "-j", "-o", "-r"}, {"-R": "--ts-resolution", "-b": "--batch", "-c": "--new-column", "-d": "--delimiter", "-j": "--jobs", "-n": "--no-headers", "-o": "--output", "-p": "--progressbar", "-r": "--rename"}):
                 return False
             ops_qdf = _operand_sesudah_opsi(
-                toks, awal + 1, {"-f", "--formatstr", "-c", "--new-column", "-r", "--rename", "--input-tz", "--output-tz", "--default-tz", "-R", "--ts-resolution", "-b", "--batch", "-j", "--jobs", "-d", "--delimiter", "-o", "--output"})
+                toks, awal + 1, {"--formatstr", "-c", "--new-column", "-r", "--rename", "--input-tz", "--output-tz", "--default-tz", "-R", "--ts-resolution", "-b", "--batch", "-j", "--jobs", "-d", "--delimiter", "-o", "--output"})
             if "\x00gantung" in ops_qdf:
                 return False
             return (len(ops_qdf) == 1
