@@ -1337,7 +1337,7 @@ public class ServerService extends Service {
             // disapu saat operasi backup/restore berikutnya,
             // bisa berminggu-minggu tertinggal di cache.
             final java.io.File cacheSapu = getCacheDir();
-            Util.jalankanBg(() -> {
+            final Runnable sapuSisaPlain = () -> {
                 TgBackup.sapuTmpPlainBasi(cacheSapu);
                 TgBackup.sapuZipPlainCacheBasi(cacheSapu);
                 // Audit 2882: snapshot plaintext vwsnap-*
@@ -1350,7 +1350,18 @@ public class ServerService extends Service {
                 // ikut disapu di start - dulu hanya Settings
                 // yang menyapunya.
                 SettingsActivity.sapuExportPlainCacheStatis(cacheSapu);
-            });
+            };
+            // Audit 3268: antrean BG_RINGAN penuh tak boleh menelan
+            // sapuan diam-diam - jatuh sebaris seperti jawabCallback
+            // (Audit 3186), dengan baris log penanda.
+            if (!Util.jalankanBg(sapuSisaPlain)) {
+                catatLog("[app] Antrean latar penuh - sapuan plaintext"
+                        + " jalan sebaris.");
+                try {
+                    sapuSisaPlain.run();
+                } catch (Exception ignored) {
+                }
+            }
             // Audit 2783: daftarkan nilai rahasia tersimpan agar
             // penyamaran log berbasis nilai aktif di proses ini.
             LogActivity.catatNilaiRahasiaDariPrefs(

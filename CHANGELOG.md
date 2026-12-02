@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sapuan plaintext onCreate jatuh sebaris bila antrean penuh (Audit 3268)
+
+- Sapuan sisa plaintext di `onCreate` (`sapuTmpPlainBasi`, `sapuZipPlainCacheBasi`, `sapuSnapshotBasiUmur`, `sapuExportPlainCacheStatis`) kini memeriksa nilai kembali `Util.jalankanBg`; bila antrean `BG_RINGAN` penuh dan tugas ditolak, sapuan dijalankan sebaris (pola `jawabCallback`, Audit 3186) dengan baris log penanda — bukan hilang diam-diam. Sebelumnya penolakan tak diperiksa, jadi sisa plaintext (rahasia dekripsi backup, zip cache, snapshot, ekspor config) tertinggal sampai backup/restore berikutnya. Sapuan sebaris hanya menghapus berkas ringan di cache.
+
 ## [Belum rilis] — sidikTokenAdmin tanpa cache FNV-1a (Audit 3267)
 
 - `sidikTokenAdmin` kini menghitung SHA-256 langsung tiap panggil, seperti `sidikDatabaseUrl` — cache lama berkunci (panjang, FNV-1a 64-bit) dihapus. Dua token beda panjang-sama yang FNV-nya bertabrakan dulu mengembalikan sidik token pertama, jadi UI mengira token tak berubah dan tak mengajak restart. Cache tidak diganti kuncinya: kunci string menahan plaintext token di field statis, kunci SHA-256 butuh menghitung SHA dulu untuk mencari (cache tak berguna). Kedua pemanggil hanya jalur UI (`MainActivity:675`, `SettingsActivity:1572`), jadi biaya satu SHA-256 per panggil tak berarti. `sidikCepat` tetap ada (dipakai tes referensi FNV-1a-nya); `bersihkanCacheSidikToken` + pemanggilnya di `resetPenandaJalan` dihapus. Tes pengunci pasangan sama panjang menyusul di Audit 3298.
