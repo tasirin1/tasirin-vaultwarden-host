@@ -10644,6 +10644,238 @@ def _bagian_akhir(tmp):
                         '> >(nft -- -i; cat >> "$GITHUB_OUTPUT")',
                         'nft -- -i: sesudah --, -i adalah perintah (galat): gerbang lolos (Audit 3248)', True)
 
+    skenario_substitusi(tmp, 'sub3249',
+                        '> >(bc -v; cat >> "$GITHUB_OUTPUT")',
+                        'bc -v: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249b',
+                        '> >(dc -V; cat >> "$GITHUB_OUTPUT")',
+                        'dc -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249c',
+                        '> >(dc -h; cat >> "$GITHUB_OUTPUT")',
+                        'dc -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249d',
+                        '> >(ed -V; cat >> "$GITHUB_OUTPUT")',
+                        'ed -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249e',
+                        '> >(hexdump -V; cat >> "$GITHUB_OUTPUT")',
+                        'hexdump -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249f',
+                        '> >(hexdump -h; cat >> "$GITHUB_OUTPUT")',
+                        'hexdump -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249g',
+                        '> >(xxd -v; cat >> "$GITHUB_OUTPUT")',
+                        'xxd -v: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249h',
+                        '> >(xxd -h; cat >> "$GITHUB_OUTPUT")',
+                        'xxd -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249i',
+                        '> >(less -V; cat >> "$GITHUB_OUTPUT")',
+                        'less -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249j',
+                        '> >(lzip -V; cat >> "$GITHUB_OUTPUT")',
+                        'lzip -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249k',
+                        '> >(lzip -h; cat >> "$GITHUB_OUTPUT")',
+                        'lzip -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249l',
+                        '> >(lz4 -V; cat >> "$GITHUB_OUTPUT")',
+                        'lz4 -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249m',
+                        '> >(lz4 -h; cat >> "$GITHUB_OUTPUT")',
+                        'lz4 -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249n',
+                        '> >(bat -V; cat >> "$GITHUB_OUTPUT")',
+                        'bat -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249o',
+                        '> >(ssh -V host; cat >> "$GITHUB_OUTPUT")',
+                        'ssh -V host: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249p',
+                        '> >(more -V; cat >> "$GITHUB_OUTPUT")',
+                        'more -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249q',
+                        '> >(more -h; cat >> "$GITHUB_OUTPUT")',
+                        'more -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249r',
+                        '> >(rev -V; cat >> "$GITHUB_OUTPUT")',
+                        'rev -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249s',
+                        '> >(pg -V; cat >> "$GITHUB_OUTPUT")',
+                        'pg -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249t',
+                        '> >(pg -h; cat >> "$GITHUB_OUTPUT")',
+                        'pg -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249u',
+                        '> >(sponge -h; cat >> "$GITHUB_OUTPUT")',
+                        'sponge -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249v',
+                        '> >(sponge -V; cat >> "$GITHUB_OUTPUT")',
+                        'sponge -V: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249w',
+                        '> >(ts -h; cat >> "$GITHUB_OUTPUT")',
+                        'ts -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249x',
+                        '> >(vipe -h; cat >> "$GITHUB_OUTPUT")',
+                        'vipe -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249y',
+                        '> >(pee -h; cat >> "$GITHUB_OUTPUT")',
+                        'pee -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249z',
+                        '> >(bc -h; cat >> "$GITHUB_OUTPUT")',
+                        'bc -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249za',
+                        '> >(ed -h; cat >> "$GITHUB_OUTPUT")',
+                        'ed -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zb',
+                        '> >(bat -h; cat >> "$GITHUB_OUTPUT")',
+                        'bat -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zc',
+                        '> >(rev -h; cat >> "$GITHUB_OUTPUT")',
+                        'rev -h: bantuan keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zd',
+                        '> >(dc -v; cat >> "$GITHUB_OUTPUT")',
+                        'dc -v: versi dc modern keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249ze',
+                        '> >(lz4 -H; cat >> "$GITHUB_OUTPUT")',
+                        'lz4 -H: bantuan panjang keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zf',
+                        '> >(ssh -l -V host; cat >> "$GITHUB_OUTPUT")',
+                        'ssh -l -V host: -V adalah nama pengguna -l, sesi membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zg',
+                        '> >(ssh -l --help host; cat >> "$GITHUB_OUTPUT")',
+                        'ssh -l --help host: --help adalah nama pengguna -l, sesi membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zh',
+                        '> >(ed -p -V; cat >> "$GITHUB_OUTPUT")',
+                        'ed -p -V: -V adalah prompt -p, ed membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zi',
+                        '> >(pg -p -V; cat >> "$GITHUB_OUTPUT")',
+                        'pg -p -V: -V adalah prompt -p, pg membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zj',
+                        '> >(bat --file-name -V; cat >> "$GITHUB_OUTPUT")',
+                        'bat --file-name -V: -V adalah nama berkas, bat membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zk',
+                        '> >(less -o -V; cat >> "$GITHUB_OUTPUT")',
+                        'less -o -V: -V adalah berkas log -o, less membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zl',
+                        '> >(less -t -V; cat >> "$GITHUB_OUTPUT")',
+                        'less -t -V: -V adalah tag -t, less membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zm',
+                        '> >(bc -e -v; cat >> "$GITHUB_OUTPUT")',
+                        'bc -e -v: -v adalah ekspresi -e, bc membaca stdin sesudahnya: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zn',
+                        '> >(lzip -o -h; cat >> "$GITHUB_OUTPUT")',
+                        'lzip -o -h: -h adalah berkas keluaran -o, lzip membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zo',
+                        '> >(vipe --suffix -h; cat >> "$GITHUB_OUTPUT")',
+                        'vipe --suffix -h: -h adalah sufiks, vipe membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zp',
+                        '> >(dc -e -h; cat >> "$GITHUB_OUTPUT")',
+                        'dc -e -h: -h adalah ekspresi -e, dc -e menggantikan stdin: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zq',
+                        '> >(dc -f -h; cat >> "$GITHUB_OUTPUT")',
+                        'dc -f -h: -h adalah berkas -f (tak ada, galat), stdin tak dibaca: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zr',
+                        '> >(lzip -f -h; cat >> "$GITHUB_OUTPUT")',
+                        'lzip -f -h: -f adalah bendera force, -h informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zs',
+                        '> >(lz4 -f -h; cat >> "$GITHUB_OUTPUT")',
+                        'lz4 -f -h: -f adalah bendera force, -h informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zt',
+                        '> >(lz4 -t -h; cat >> "$GITHUB_OUTPUT")',
+                        'lz4 -t -h: -t adalah bendera test, -h informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zu',
+                        '> >(ssh -t -V; cat >> "$GITHUB_OUTPUT")',
+                        'ssh -t -V: -t adalah bendera tty, -V informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zv',
+                        '> >(bat -f -V; cat >> "$GITHUB_OUTPUT")',
+                        'bat -f -V: -f adalah bendera force-colorize, -V informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zw',
+                        '> >(more -f -V; cat >> "$GITHUB_OUTPUT")',
+                        'more -f -V: -f adalah bendera, -V informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zx',
+                        '> >(rev -f -V; cat >> "$GITHUB_OUTPUT")',
+                        'rev -f -V: rev tak punya -f, -V informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zy',
+                        '> >(sponge -a -h; cat >> "$GITHUB_OUTPUT")',
+                        'sponge -a -h: -a adalah bendera append, -h informasional: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zz',
+                        '> >(sort -h; cat >> "$GITHUB_OUTPUT")',
+                        'sort -h: -h adalah bendera human-numeric-sort, sort membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zza',
+                        '> >(sort -V; cat >> "$GITHUB_OUTPUT")',
+                        'sort -V: -V adalah bendera version-sort, sort membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zzb',
+                        '> >(nl -h; cat >> "$GITHUB_OUTPUT")',
+                        'nl -h: -h bernilai dan menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zzc',
+                        '> >(less -h; cat >> "$GITHUB_OUTPUT")',
+                        'less -h: -h bernilai dan menggantung (galat), stdin tak dibaca: gerbang lolos (Audit 3249)', True)
+
+    skenario_substitusi(tmp, 'sub3249zzd',
+                        '> >(hexdump -v; cat >> "$GITHUB_OUTPUT")',
+                        'hexdump -v: -v adalah bendera no-squeezing, hexdump membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zze',
+                        '> >(ed -v; cat >> "$GITHUB_OUTPUT")',
+                        'ed -v: -v adalah verbose, ed membaca stdin: gerbang gagal (Audit 3249)', False)
+
+    skenario_substitusi(tmp, 'sub3249zzf',
+                        '> >(ssh -v host; cat >> "$GITHUB_OUTPUT")',
+                        'ssh -v host: -v adalah verbose, sesi membaca stdin: gerbang gagal (Audit 3249)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

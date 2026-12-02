@@ -1514,7 +1514,92 @@ _INFO_HURUF = {"cpan": {"-v", "-V", "-h"},
                "tr": {"-h", "-V"},
                # Audit 1423: pl2pm (Audit 1398) ketinggalan
                # dari tabel ini.
-               "pl2pm": {"-v", "-h"}}
+               "pl2pm": {"-v", "-h"},
+               # Audit 3249: keluarga informasional huruf
+               # pendek (25 kasus FP) - ke-17 perintah ini
+               # di luar _PEMBACA_STDIN, jadi penjaganya
+               # di _menguras_khusus, bukan penjaga 1102/
+               # 1407 dispatcher. Huruf yang BUKAN
+               # informasional sengaja tak masuk: -h less
+               # (bernilai), -v hexdump/ed/ssh (verbose/
+               # bendera), -V xxd (tak sah), -V ts/vipe/
+               # pee (tak sah), -h/-V sort (bendera),
+               # -h/-v nl (bernilai). -H lz4 sapuan
+               # sekeluarga (bantuan panjang, man lz4).
+               # sponge/ts/vipe/pee: vonis False baik
+               # sebagai bantuan maupun opsi tak sah
+               # (keduanya keluar tanpa baca stdin).
+               "bc": {"-v", "-h"},
+               "dc": {"-V", "-h", "-v"},
+               "ed": {"-V", "-h"},
+               "hexdump": {"-V", "-h"},
+               "xxd": {"-v", "-h"},
+               "less": {"-V"},
+               "lzip": {"-V", "-h"},
+               "lz4": {"-V", "-h", "-H"},
+               "bat": {"-V", "-h"},
+               "ssh": {"-V"},
+               "more": {"-V", "-h"},
+               "rev": {"-V", "-h"},
+               "pg": {"-V", "-h"},
+               "sponge": {"-h", "-V"},
+               "ts": {"-h"},
+               "vipe": {"-h"},
+               "pee": {"-h"}}
+
+# Audit 3249: opsi bernilai per perintah informasional
+# huruf (_INFO_HURUF) - huruf yang menjadi NILAI opsi
+# ini bukan panggilan bantuan (mis. ssh -l -V, ed -p -V,
+# bat --file-name -V: alatnya tetap membaca stdin).
+# Himpunan ini MENGGANTIKAN pendahulu dasar di
+# _ada_informatif (pola qsv/xsv Audit 2467) - entri dasar
+# yang bagi perintah ini bendera polos / bukan opsi (-f
+# bagi lzip/lz4/bat/ssh/pg/less, -t bagi lzip/lz4/ssh)
+# tak lagi melindungi huruf sesudahnya. Himpunan kosong
+# = perintah tak punya opsi bernilai. Sumber himpunan:
+# pemindai cabang gerbang perintah itu sendiri + man
+# page (lzip -S: cabang bilang --suffix, man bilang
+# --volume-size - keduanya dimuat; pg --prompt: man
+# util-linux; lz4 --dict: ikut cabang, bukan
+# --dictionary yang tak dimodelkan cabang).
+_PENDAHULU_HURUF = {
+    "bc": {"-e", "--expression"},
+    "dc": {"-e", "--expression", "-f", "--file"},
+    "ed": {"-p", "--prompt"},
+    "hexdump": {"-n", "--length", "-s", "--skip", "-e",
+                "--format", "-f", "--format-file"},
+    "xxd": {"-l", "-len", "-s", "-seek", "-c", "-cols",
+            "-g", "-groupsize", "-o", "-offset"},
+    "less": {"-n", "--lines", "-P", "--prompt", "-o",
+             "--log-file", "-O", "--logfile", "-#", "-p",
+             "--pattern", "-j", "--jump-target", "-k",
+             "--lesskey-file", "-T", "--tag-file", "-h",
+             "--max-back-scroll", "-t", "--tag"},
+    "lzip": {"-o", "--output", "-S", "--suffix",
+             "--volume-size", "-s", "--dictionary-size",
+             "-b", "--member-size", "-m", "--match-length",
+             "-n", "--threads"},
+    "lz4": {"-D", "--dict", "-B", "--block-size", "-T",
+            "--threads", "--input-size"},
+    "bat": {"-l", "--language", "--theme", "--style",
+            "--file-name", "--line-range", "--map-syntax",
+            "--wrap", "--terminal-width",
+            "--highlight-line", "--diff-context", "--tabs",
+            "--decorations", "--paging", "--color",
+            "--pager", "--squeeze-limit", "--italic-text",
+            "--strip-ansi", "--binary",
+            "--nonprintable-notation", "-r", "-H"},
+    "ssh": {"-B", "-b", "-c", "-D", "-E", "-e", "-F",
+            "-I", "-i", "-J", "-L", "-l", "-m", "-O",
+            "-o", "-p", "-R", "-S", "-W", "-w"},
+    "more": {"-n", "--lines"},
+    "rev": set(),
+    "pg": {"-p", "--prompt"},
+    "sponge": set(),
+    "ts": set(),
+    "vipe": {"--suffix"},
+    "pee": set(),
+}
 
 _OPSI_BERNILAI = {
     "head": {"-n", "-c", "--lines", "--bytes"},
@@ -21087,6 +21172,17 @@ def _menguras_khusus(perintah, toks, awal):
                     continue
                 if t_i2 in ("-lookaside", "-pagecache"):
                     lewati2 = 2
+        # Audit 3249: pendahulu khas perintah informasional
+        # huruf - himpunan per perintah MENGGANTIKAN
+        # pendahulu dasar (pola qsv/xsv Audit 2467);
+        # penyesuaian discard di atas (more/less) tetap
+        # berlaku bagi perintah lain, tapi bagi perintah
+        # di _PENDAHULU_HURUF himpunan inilah yang
+        # dipakai (cek --help/--version di bawah ikut
+        # membaik: ssh -l --help kini tak lagi salah
+        # divonis informasional).
+        if perintah in _PENDAHULU_HURUF:
+            pendahulu = set(_PENDAHULU_HURUF[perintah])
         for k_i, t_i in enumerate(mentah):
             if t_i in tanda:
                 if k_i in tertelan2:
@@ -21101,6 +21197,17 @@ def _menguras_khusus(perintah, toks, awal):
         return False
 
     if _ada_informatif(("--help", "--version")):
+        return False
+    # Audit 3249: bendera info huruf tunggal (_INFO_HURUF)
+    # juga informasional - mencetak versi/bantuan lalu
+    # keluar tanpa membaca stdin. Penjaga dispatcher
+    # Audit 1102/1407 hanya berlaku bagi _PEMBACA_STDIN;
+    # ke-17 perintah ini dinilai lewat _menguras_khusus,
+    # jadi penjaganya di sini, sadar-nilai lewat
+    # _ada_informatif yang sama (huruf yang tertelan
+    # opsi bernilai bukan panggilan bantuan).
+    huruf_info = _INFO_HURUF.get(perintah)
+    if huruf_info and _ada_informatif(huruf_info):
         return False
     hasil = _menguras_khusus_w1(perintah, toks, awal, _ada_informatif)
     if hasil is not None:
