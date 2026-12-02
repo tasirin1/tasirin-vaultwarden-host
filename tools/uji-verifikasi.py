@@ -10376,6 +10376,42 @@ def _bagian_akhir(tmp):
                         '> >(less --tag foo; cat >> "$GITHUB_OUTPUT")',
                         'less --tag foo: bentuk panjang sama: gerbang gagal (Audit 3244)', False)
 
+    skenario_substitusi(tmp, 'sub3245',
+                        '> >(addr2line -fe /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -fe /bin/ls: -e di dalam bundel membaca stdin: gerbang gagal (Audit 3245)', False)
+
+    skenario_substitusi(tmp, 'sub3245b',
+                        '> >(addr2line -Ce /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -Ce /bin/ls: bundel demangle+exe sama: gerbang gagal (Audit 3245)', False)
+
+    skenario_substitusi(tmp, 'sub3245c',
+                        '> >(addr2line -afe /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -afe /bin/ls: bundel tiga huruf sama: gerbang gagal (Audit 3245)', False)
+
+    skenario_substitusi(tmp, 'sub3245d',
+                        '> >(addr2line -e /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -e /bin/ls: kontrol token persis tetap menguras: gerbang gagal (Audit 3245)', False)
+
+    skenario_substitusi(tmp, 'sub3245e',
+                        '> >(addr2line -je /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -je /bin/ls: -j menelan e, tanpa exe: gerbang lolos (Audit 3245)', True)
+
+    skenario_substitusi(tmp, 'sub3245f',
+                        '> >(addr2line -be /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -be /bin/ls: -b menelan e, tanpa exe: gerbang lolos (Audit 3245)', True)
+
+    skenario_substitusi(tmp, 'sub3245g',
+                        '> >(addr2line -fe /bin/ls 0x1234; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -fe /bin/ls 0x1234: kontrol alamat operand: gerbang lolos (Audit 3245)', True)
+
+    skenario_substitusi(tmp, 'sub3245h',
+                        '> >(addr2line /bin/ls; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line /bin/ls: kontrol tanpa -e menolak jalan: gerbang lolos (Audit 3245)', True)
+
+    skenario_substitusi(tmp, 'sub3245i',
+                        '> >(addr2line -efoo; cat >> "$GITHUB_OUTPUT")',
+                        'addr2line -efoo: kontrol bentuk merekat tetap menguras: gerbang gagal (Audit 3245)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

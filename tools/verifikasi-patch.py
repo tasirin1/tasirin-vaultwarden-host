@@ -10374,10 +10374,30 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         ops = _operand_sesudah_opsi(
             toks, awal, {"-e", "--exe", "-j", "--section",
                          # Audit 1132: --target nama panjang -b.
-                         "-b", "--base", "--target"})
-        if not any(t in ("-e", "--exe") or t.startswith("--exe=")
-                   or t.startswith("-e") and len(t) > 2
-                   for t in mentah):
+                         "-b", "--base", "--target"},
+            # Audit 3245: bundel pendek - -e di ujung bundel
+            # menelan token berikut sebagai berkas exe
+            # (tanpa ini /bin/ls terhitung alamat operand).
+            bundel_bernilai={"e", "j", "b"})
+        # Audit 3245: -e di dalam bundel pendek (-fe/-Ce/-afe)
+        # - dulu hanya token yang DIAWALI -e yang cocok sehingga
+        # bundel lolos (FN, terprobe biner). Huruf bernilai
+        # addr2line (e/j/b) menelan sisa bundel sebagai
+        # nilainya: -je/-be bukan -e (j/b menelan e).
+        ada_e = False
+        for t_e in mentah:
+            if t_e in ("-e", "--exe") or t_e.startswith("--exe="):
+                ada_e = True
+                break
+            if t_e.startswith("-") and not t_e.startswith("--") \
+                    and len(t_e) > 2:
+                for huruf_e in t_e[1:]:
+                    if huruf_e in ("e", "j", "b"):
+                        ada_e = huruf_e == "e"
+                        break
+                if ada_e:
+                    break
+        if not ada_e:
             return False
         return not ops
     if perintah == "dig":
