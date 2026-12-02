@@ -13935,11 +13935,33 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # Audit 2087: tanpa nama berkas ia
         # menerima data terpipa lewat STDIN
         # (dok csvkit).
+        # Audit 3215: --null-value ber-nargs='+'
+        # (cli.py) menelan semua token non-opsi
+        # sesudahnya - saring dulu seperti
+        # cabang saudara (Audit 2335), supaya
+        # `in2csv --null-value NA N/A -f csv`
+        # tak dihitung beroperand; tanpa nilai
+        # argparse galat (saring None -> False).
+        toks_saring_i2 = _saring_csvkit(
+            toks, awal, "in2csv")
+        if toks_saring_i2 is None:
+            return False
+        mentah = [t.strip("\"'")
+                  for t in toks_saring_i2[awal + 1:]]
         # Audit 2096: nilai format '-' ditolak
         # argparse csvkit (pilihan tertutup)
         # sebelum stdin dibaca.
         # Audit 2106: nilai mirip-opsi adalah
         # jebakan argparse (galat sebelum stdin).
+        # Audit 3215: 8 bentuk panjang bernilai
+        # csvkit (cli.py _init_common_parser)
+        # masuk himpunan jebakan: --skip-lines
+        # (-K sudah ditangani), --locale (-L),
+        # --null-value, --quotechar (-q),
+        # --maxfieldsize (-z), --date-format,
+        # --quoting (-u), --escapechar (-p).
+        # --datetime-format SENGAJA tak masuk -
+        # itu anggota ke-9, issue #3253 terpisah.
         if _jebakan_argparse(
                 mentah, {"-f", "--format", "-s",
                          "--schema", "-k", "--key",
@@ -13947,15 +13969,35 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                          "-d", "--delimiter", "-e",
                          "--encoding", "--sheet",
                          "--write-sheets",
-                         "--encoding-xls"}):
+                         "--encoding-xls",
+                         "--skip-lines", "--locale",
+                         "--null-value",
+                         "--quotechar",
+                         "--maxfieldsize",
+                         "--date-format",
+                         "--quoting",
+                         "--escapechar"}):
             return False
         # Audit 2410: awalan ambigu = galat
         # argparse (--enc ~ encoding/encoding-xls).
+        # Audit 3215: semesta dilengkapi 8
+        # bentuk panjang bernilai di atas
+        # (--datetime-format tetap di luar -
+        # issue #3253; ambiguitas --dat vs
+        # --datetime-format ikut tertunda ke
+        # sana).
         semesta_i2 = {"--format", "--schema",
                       "--key", "--snifflimit",
                       "--delimiter", "--encoding",
                       "--sheet", "--write-sheets",
-                      "--encoding-xls"}
+                      "--encoding-xls",
+                      "--skip-lines", "--locale",
+                      "--null-value",
+                      "--quotechar",
+                      "--maxfieldsize",
+                      "--date-format",
+                      "--quoting",
+                      "--escapechar"}
         # Audit 2425: calon bool ikut
         # dihitung (in2csv tak memakai
         # _operand_csvkit) - ambigu lintas
@@ -14011,7 +14053,14 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
                          "-d", "--delimiter", "-e",
                          "--encoding", "--sheet",
                          "--write-sheets",
-                         "--encoding-xls"):
+                         "--encoding-xls",
+                         "--skip-lines", "--locale",
+                         "--null-value",
+                         "--quotechar",
+                         "--maxfieldsize",
+                         "--date-format",
+                         "--quoting",
+                         "--escapechar"):
                 if i_oi2 + 1 >= len(mentah):
                     ops_i2.append("\x00gantung")
                     break

@@ -9832,6 +9832,42 @@ def _bagian_akhir(tmp):
                         '> >(in2csv; cat >> "$GITHUB_OUTPUT")',
                         'in2csv telanjang tanpa format galat: gerbang lolos (Audit 2087, koreksi 2431)', True)
 
+    skenario_substitusi(tmp, 'sub3215',
+                        '> >(in2csv --skip-lines 3 -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --skip-lines bernilai: stdin dengan format: gerbang gagal (Audit 3215)', False)
+
+    skenario_substitusi(tmp, 'sub3215b',
+                        '> >(in2csv --locale en_US -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --locale bernilai: stdin dengan format: gerbang gagal (Audit 3215)', False)
+
+    skenario_substitusi(tmp, 'sub3215c',
+                        '> >(in2csv --null-value NA -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --null-value bernilai: stdin dengan format: gerbang gagal (Audit 3215)', False)
+
+    skenario_substitusi(tmp, 'sub3215d',
+                        '> >(in2csv --null-value NA N/A -f csv; cat >> "$GITHUB_OUTPUT")',
+                        "in2csv --null-value nargs+ dua nilai: stdin dengan format: gerbang gagal (Audit 3215)", False)
+
+    skenario_substitusi(tmp, 'sub3215e',
+                        '> >(in2csv --quotechar x --quoting 1 --escapechar x --maxfieldsize 100000 --date-format %m/%d/%Y -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --quotechar/--quoting/--escapechar/--maxfieldsize/--date-format bernilai: gerbang gagal (Audit 3215)', False)
+
+    skenario_substitusi(tmp, 'sub3215f',
+                        '> >(in2csv --skip-lines 3 -f csv data.csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --skip-lines bernilai tapi ada berkas: gerbang lolos (Audit 3215)', True)
+
+    skenario_substitusi(tmp, 'sub3215g',
+                        '> >(in2csv --null-value -f csv; cat >> "$GITHUB_OUTPUT")',
+                        'in2csv --null-value tanpa nilai galat argparse: gerbang lolos (Audit 3215)', True)
+
+    skenario_substitusi(tmp, 'sub3215h',
+                        '> >(csvcut --skip-lines 3 -c 1; cat >> "$GITHUB_OUTPUT")',
+                        'csvcut --skip-lines bernilai (_CSVKIT): stdin: gerbang gagal (Audit 3215)', False)
+
+    skenario_substitusi(tmp, 'sub3215i',
+                        '> >(csvcut --locale en_US -c 1; cat >> "$GITHUB_OUTPUT")',
+                        'csvcut --locale ditolak (override_flags): gerbang lolos (Audit 3215)', True)
+
     skenario_substitusi(tmp, 'sub1195',
                         '> >(units; cat >> "$GITHUB_OUTPUT")',
                         'units membaca pasangan dari stdin: gerbang gagal (Audit 2088)', False)
