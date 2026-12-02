@@ -159,7 +159,7 @@ public final class Updater {
             // melempar tiap cek berkala selamanya (pin basi
             // dari sebelum #3150 tak pernah dibersihkan
             // migrasi apa pun).
-            if (pinBinaryDitolak(pin)) {
+            if (pinWebVaultDitolak(pin)) {
                 ServerService.catatLog("[updater] Pin web-vault v" + pin
                         + " di bawah lantai aman v" + VERSI_MINIMUM_BINARY
                         + " - pin diabaikan, memakai versi terbaru.");
@@ -184,7 +184,7 @@ public final class Updater {
         // disimpan, seperti simpanKuncianBinary (Audit 3058)
         // - dulu pin web-vault basi lolos dan hanya ditolak
         // saat dipasang.
-        if (pinBinaryDitolak(normalisasiPinVersi(versi))) {
+        if (pinWebVaultDitolak(normalisasiPinVersi(versi))) {
             return false;
         }
         return simpanKuncian(ctx, ServerService.KEY_WV_PILIH, versi);
@@ -3425,6 +3425,15 @@ public final class Updater {
     // ditolak. Murni agar teruji JVM (Audit 3067).
     static boolean pinBinaryDitolak(String pin) {
         return pin != null && !pin.isEmpty() && versiDiBawahLantai(pin);
+    }
+
+    // Audit 3262: keputusan penegakan lantai di titik pakai pin
+    // web-vault - cermin pinBinaryDitolak, murni agar teruji JVM
+    // (Audit 3067). Dulu jalur web-vault memakai langsung
+    // pinBinaryDitolak sehingga tak ada predikat/tes yang
+    // mengunci penolakan pin basi di jalur target (temuan E1).
+    static boolean pinWebVaultDitolak(String pin) {
+        return pinBinaryDitolak(pin);
     }
 
     // Audit 2788: true bila target lebih lama dari

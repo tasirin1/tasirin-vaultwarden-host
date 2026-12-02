@@ -65,6 +65,21 @@ public class UpdaterTest {
     }
 
     @Test
+    public void pinWebVaultDitolak_hanyaBawahLantai() {
+        // Audit 3262: cermin pinBinaryDitolak_hanyaBawahLantai
+        // untuk jalur web-vault - keputusan penegakan lantai
+        // yang dipakai versiTargetWebVault (jalur target) dan
+        // simpanKuncianWebVault (titik simpan pin). Pin 1.32.0
+        // wajib ditolak sehingga target jatuh ke latest.
+        assertTrue(Updater.pinWebVaultDitolak("1.32.0"));
+        assertTrue(Updater.pinWebVaultDitolak("1.29.0"));
+        assertFalse(Updater.pinWebVaultDitolak("1.33.0"));
+        assertFalse(Updater.pinWebVaultDitolak("1.37.1"));
+        assertFalse(Updater.pinWebVaultDitolak(""));
+        assertFalse(Updater.pinWebVaultDitolak(null));
+    }
+
+    @Test
     public void pesanGalatUnduh_intiTeredaksi() {
         // Audit 3014: URL lengkap di pesan exception
         // tidak tampil mentah ke bot/status.
