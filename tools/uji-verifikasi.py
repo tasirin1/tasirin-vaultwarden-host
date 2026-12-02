@@ -9420,6 +9420,38 @@ def _bagian_akhir(tmp):
                         '> >(docker load; cat >> "$GITHUB_OUTPUT")',
                         'docker load tanpa -i dari stdin: gerbang gagal (Audit 2006)', False)
 
+    skenario_substitusi(tmp, 'sub3225',
+                        '> >(nerdctl load -i /tmp/x.tar; cat >> "$GITHUB_OUTPUT")',
+                        'nerdctl load -i berkas: arsip dari berkas: gerbang lolos (Audit 3225)', True)
+
+    skenario_substitusi(tmp, 'sub3225b',
+                        '> >(nerdctl load --input=/tmp/x.tar; cat >> "$GITHUB_OUTPUT")',
+                        'nerdctl load --input= berkas: gerbang lolos (Audit 3225)', True)
+
+    skenario_substitusi(tmp, 'sub3225c',
+                        '> >(docker load -i/tmp/x.tar; cat >> "$GITHUB_OUTPUT")',
+                        'docker load -i merekat: arsip dari berkas: gerbang lolos (Audit 3225)', True)
+
+    skenario_substitusi(tmp, 'sub3225d',
+                        '> >(nerdctl load -i/tmp/x.tar; cat >> "$GITHUB_OUTPUT")',
+                        'nerdctl load -i merekat: arsip dari berkas: gerbang lolos (Audit 3225)', True)
+
+    skenario_substitusi(tmp, 'sub3225e',
+                        '> >(docker load -i /tmp/x.tar; cat >> "$GITHUB_OUTPUT")',
+                        'docker load -i pisah: arsip dari berkas: gerbang lolos (Audit 3225)', True)
+
+    skenario_substitusi(tmp, 'sub3225f',
+                        '> >(nerdctl load; cat >> "$GITHUB_OUTPUT")',
+                        'nerdctl load tanpa -i dari stdin: gerbang gagal (Audit 3225)', False)
+
+    skenario_substitusi(tmp, 'sub3225g',
+                        '> >(podman load -i/tmp/x.tar; cat >> "$GITHUB_OUTPUT")',
+                        'podman load -i merekat: arsip dari berkas: gerbang lolos (Audit 3225)', True)
+
+    skenario_substitusi(tmp, 'sub3225h',
+                        '> >(docker load -i -; cat >> "$GITHUB_OUTPUT")',
+                        'docker load -i -: Open berkas "-": gerbang lolos (Audit 3225)', True)
+
     skenario_substitusi(tmp, 'sub1126',
                         '> >(podman import -; cat >> "$GITHUB_OUTPUT")',
                         'podman import - dari stdin: gerbang gagal (Audit 2007)', False)

@@ -11411,9 +11411,15 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
             if nama_sub == "import":
                 return "-" in sisa_dk
             if nama_sub == "load":
+                # Audit 3225: bentuk merekat -iFILE
+                # (pflag: -ivalue sah) ikut menekan.
                 return ("-i" not in sisa_dk
                         and "--input" not in sisa_dk
                         and not any(x.startswith("--input=")
+                                    for x in sisa_dk)
+                        and not any(x.startswith("-i")
+                                    and len(x) > 2
+                                    and not x.startswith("--")
                                     for x in sisa_dk))
             if nama_sub == "build":
                 # Audit 2026: '-' konteks hanya di
@@ -11579,9 +11585,18 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
             if nama_pm == "import":
                 return "-" in sisa_pm
             if nama_pm == "load":
+                # Audit 3225: bentuk merekat -iFILE
+                # (pflag: -ivalue sah) ikut menekan
+                # - perluasan perbaikan yang sama dari
+                # nerdctl/docker (Audit 1781 hanya
+                # memodelkan bentuk pisah dan '=').
                 return ("-i" not in sisa_pm
                         and "--input" not in sisa_pm
                         and not any(x.startswith("--input=")
+                                    for x in sisa_pm)
+                        and not any(x.startswith("-i")
+                                    and len(x) > 2
+                                    and not x.startswith("--")
                                     for x in sisa_pm))
             if nama_pm == "machine":
                 # Audit 2020: machine ssh = sesi
@@ -11958,7 +11973,24 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                 sub_nc = k_nc
                 break
             if t_nc == "load":
-                return True
+                # Audit 3225: cermin docker load -
+                # -i/--input (pisah, '=', merekat)
+                # berarti arsip dari berkas, bukan
+                # stdin (nerdctl load --help); cabang
+                # ini dulu mengembalikan True begitu
+                # melihat 'load' tanpa memeriksa -i
+                # sama sekali. '-i -' tetap menekan
+                # (docker/cli load.go: sequential.Open
+                # tanpa kasus khusus '-').
+                sisa_nc = mentah[k_nc + 1:]
+                return ("-i" not in sisa_nc
+                        and "--input" not in sisa_nc
+                        and not any(x.startswith("--input=")
+                                    for x in sisa_nc)
+                        and not any(x.startswith("-i")
+                                    and len(x) > 2
+                                    and not x.startswith("--")
+                                    for x in sisa_nc))
         if sub_nc is None:
             return False
         nilai_nc = {"e", "u", "w", "v", "p", "m", "h"}
