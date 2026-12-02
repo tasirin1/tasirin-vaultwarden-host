@@ -10712,6 +10712,22 @@ def _bagian_akhir(tmp):
                         '> >(nft -- -i; cat >> "$GITHUB_OUTPUT")',
                         'nft -- -i: sesudah --, -i adalah perintah (galat): gerbang lolos (Audit 3248)', True)
 
+    skenario_substitusi(tmp, 'sub3305',
+                        '> >(nft --bogus -f -; cat >> "$GITHUB_OUTPUT")',
+                        'nft --bogus -f -: opsi tak dikenal, galat getopt sebelum -f: gerbang lolos (Audit 3292)', True)
+
+    skenario_substitusi(tmp, 'sub3305b',
+                        '> >(nft -V; cat >> "$GITHUB_OUTPUT")',
+                        'nft -V: versi keluar selama urai getopt, sebelum -f: gerbang lolos (Audit 3292)', True)
+
+    skenario_substitusi(tmp, 'sub3305c',
+                        '> >(nft --interactive=x; cat >> "$GITHUB_OUTPUT")',
+                        'nft --interactive=x: bendera bool dengan =nilai, galat getopt: gerbang lolos (Audit 3292)', True)
+
+    skenario_substitusi(tmp, 'sub3305d',
+                        '> >(nft --bogus list ruleset; cat >> "$GITHUB_OUTPUT")',
+                        'nft --bogus list ruleset: opsi tak dikenal, galat getopt sebelum perintah: gerbang lolos (Audit 3292)', True)
+
     skenario_substitusi(tmp, 'sub3249',
                         '> >(bc -v; cat >> "$GITHUB_OUTPUT")',
                         'bc -v: versi keluar tanpa baca stdin: gerbang lolos (Audit 3249)', True)
