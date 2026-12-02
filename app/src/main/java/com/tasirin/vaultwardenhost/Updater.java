@@ -153,6 +153,18 @@ public final class Updater {
     public static String versiTargetWebVault(Context ctx) {
         String pin = kuncianWebVault(ctx);
         if (pin != null && !pin.isEmpty()) {
+            // Audit 3189: cerminkan versiTargetBinary -
+            // pin di bawah lantai diabaikan dan dicatat,
+            // bukan diteruskan sampai updateWebVaultVersi
+            // melempar tiap cek berkala selamanya (pin basi
+            // dari sebelum #3150 tak pernah dibersihkan
+            // migrasi apa pun).
+            if (pinBinaryDitolak(pin)) {
+                ServerService.catatLog("[updater] Pin web-vault v" + pin
+                        + " di bawah lantai aman v" + VERSI_MINIMUM_BINARY
+                        + " - pin diabaikan, memakai versi terbaru.");
+                return latestVersion(ctx);
+            }
             return pin;
         }
         return pilihTarget(pin, latestVersion(ctx));
