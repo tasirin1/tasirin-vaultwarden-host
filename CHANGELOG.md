@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skenario gensuite qsv/xsv: opsi tak dikenal + =nilai bool (Audit 3301)
+
+- Satu-satunya skenario opsi-tak-dikenal qsv/xsv adalah `sub3228i` (cat saja) — perbaikan Audit 3287 (penolak generik ~87 subcommand) + 3288 (tolak `=nilai` pada bool) tak terkunci; regresi di satu subcommand lolos harness. Kini 6 skenario baru `sub3301`–`sub3301f` (cermin `sub3228g-l`, arah Audit 931: True = gerbang lolos/tak menguras): `qsv count --bogus -`, `qsv select --bogus 1 -`, `xsv stats --bogus -` (penolak generik), `qsv cat rows --pad=x -`, `xsv cat rows --pad=x -`, `qsv datefmt --no-headers=x col` (bool dengan `=nilai`). Kontrol `--group fname` sudah ada (`sub3228k`). Verifikasi: repro jalur suntikan workflow (klon → suntik ke `action.yml` → gerbang `--hanya-workflow`, mekanisme yang sama dengan CI) — 6/6 LOLOS; model in-process 242/242 + 26/26 sebelumnya. Skenario jalan di CI (paruh uji-diri).
+
 ## [Belum rilis] — Tes pengunci penolakan pool cobaJalankanBg (Audit 3300)
 
 - `cobaJalankanBg` (seam penolakan pool untuk #3186) NOL tes — bila seseorang mengubahnya jadi selalu `true` / menelan penolakan diam-diam, fallback `jawabCallback` mati tanpa ketahuan. Kini metode baru `cobaJalankanBg_tolakSaatPoolPenuh` (cermin `UtilTest.jalankanCekLaporPenolakanDanMenerimaTugas`): null → false; tugas ringan → true + jalan; jenuhkan `TgBot.BG` (3 utas + antrean 32 = 35 slot) → pengajuan ke-36 false; pool pulih sesudah penahan dilepas. Catatan: jalur fallback penuh di `jawabCallback` butuh `Context` — terikat #3067; yang dikunci di sini hanya seam penolakannya. Verifikasi: handler `Util.penanganAntreanPenuh` dibaca — melempar `RejectedExecutionException` sesudah berlog (jadi `execute` memang melempar saat jenuh); model algoritma `ThreadPoolExecutor` JDK — 35 diterima, ke-36 ditolak (kontrol pola Util 1+4 cocok). Tes Java jalan di CI.

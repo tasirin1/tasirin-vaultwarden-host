@@ -11956,6 +11956,30 @@ def _bagian_akhir(tmp):
                         '> >(qsv cat rows -d, file.csv -; cat >> "$GITHUB_OUTPUT")',
                         "qsv cat rows -d, berkas + '-': kontrol, opsi bernilai pendek tetap menguras (Audit 3228)", False)
 
+    skenario_substitusi(tmp, 'sub3301',
+                        '> >(qsv count --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv count opsi tak dikenal: galat docopt: gerbang lolos (Audit 3287)", True)
+
+    skenario_substitusi(tmp, 'sub3301b',
+                        '> >(qsv select --bogus 1 -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv select opsi tak dikenal: galat docopt: gerbang lolos (Audit 3287)", True)
+
+    skenario_substitusi(tmp, 'sub3301c',
+                        '> >(xsv stats --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        "xsv stats opsi tak dikenal: galat docopt: gerbang lolos (Audit 3287)", True)
+
+    skenario_substitusi(tmp, 'sub3301d',
+                        '> >(qsv cat rows --pad=x -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rows bendera bool dengan =nilai: galat docopt: gerbang lolos (Audit 3288)", True)
+
+    skenario_substitusi(tmp, 'sub3301e',
+                        '> >(xsv cat rows --pad=x -; cat >> "$GITHUB_OUTPUT")',
+                        "xsv cat rows bendera bool dengan =nilai: galat docopt: gerbang lolos (Audit 3288)", True)
+
+    skenario_substitusi(tmp, 'sub3301f',
+                        '> >(qsv datefmt --no-headers=x col; cat >> "$GITHUB_OUTPUT")',
+                        "qsv datefmt bendera bool dengan =nilai: galat docopt: gerbang lolos (Audit 3288)", True)
+
     skenario_substitusi(tmp, 'sub1222',
                         '> >(tsv-filter; cat >> "$GITHUB_OUTPUT")',
                         'tsv-filter membaca standard input: gerbang gagal (Audit 2118)', False)
