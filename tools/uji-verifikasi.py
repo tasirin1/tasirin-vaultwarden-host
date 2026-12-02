@@ -9028,6 +9028,30 @@ def _bagian_akhir(tmp):
                         '> >(micro; cat >> "$GITHUB_OUTPUT")',
                         'micro polos membuat buffer dari stdin: gerbang gagal (Audit 1971)', False)
 
+    skenario_substitusi(tmp, 'sub3203',
+                        '> >(micro -config /tmp/cfg; cat >> "$GITHUB_OUTPUT")',
+                        'micro -config tanpa berkas membaca stdin: gerbang gagal (Audit 3203)', False)
+
+    skenario_substitusi(tmp, 'sub3203b',
+                        '> >(micro -config-dir /tmp/cfg; cat >> "$GITHUB_OUTPUT")',
+                        'micro -config-dir tanpa berkas membaca stdin: gerbang gagal (Audit 3203)', False)
+
+    skenario_substitusi(tmp, 'sub3203c',
+                        '> >(micro --config /tmp/cfg; cat >> "$GITHUB_OUTPUT")',
+                        'micro --config dua-dash tanpa berkas membaca stdin: gerbang gagal (Audit 3203)', False)
+
+    skenario_substitusi(tmp, 'sub3203d',
+                        '> >(micro -options; cat >> "$GITHUB_OUTPUT")',
+                        'micro -options hanya tampil lalu keluar: gerbang lolos (Audit 3203)', True)
+
+    skenario_substitusi(tmp, 'sub3203e',
+                        '> >(micro --options; cat >> "$GITHUB_OUTPUT")',
+                        'micro --options dua-dash hanya tampil lalu keluar: gerbang lolos (Audit 3203)', True)
+
+    skenario_substitusi(tmp, 'sub3203f',
+                        '> >(micro -config /tmp/cfg file.txt; cat >> "$GITHUB_OUTPUT")',
+                        'micro -config dengan berkas: gerbang lolos (Audit 3203)', True)
+
     skenario_substitusi(tmp, 'sub1098',
                         '> >(pandoc; cat >> "$GITHUB_OUTPUT")',
                         'pandoc polos membaca stdin: gerbang gagal (Audit 1972)', False)

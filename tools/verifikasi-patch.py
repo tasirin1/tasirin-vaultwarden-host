@@ -12804,7 +12804,26 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 1971: tanpa operand berkas micro
         # membuat buffer dari stdin saat terpipa
         # (README resmi micro).
-        ops_mc = _operand_sesudah_opsi(toks, awal, set())
+        # Audit 3203: -config/-config-dir bernilai
+        # (micro.go: -config-dir nama kini,
+        # -config nama lama micro 1.x - keduanya
+        # dimodelkan seperti borg 1.x di Audit
+        # 3125; paket flag Go menerima satu dan
+        # dua dash); -options bool informasional -
+        # tampilkan opsi lalu keluar sebelum baca
+        # stdin (InitFlags exit(0)), jadi bukan
+        # menguras. Cek -options berlaku di posisi
+        # mana pun: sebagai bendera ia keluar, sebagai
+        # nama berkas ia tetap berarti ada berkas -
+        # kedua arah vonisnya False.
+        if any(t_mc in ("-options", "--options")
+               or t_mc.startswith(("-options=",
+                                   "--options="))
+               for t_mc in mentah):
+            return False
+        ops_mc = _operand_sesudah_opsi(
+            toks, awal, {"-config", "--config",
+                         "-config-dir", "--config-dir"})
         if "\x00gantung" in ops_mc:
             return False
         return not ops_mc
