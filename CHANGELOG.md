@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pemindai teks pesan perluas ke 6 objek Bot API (Audit 3275)
+
+- `teksPoll` kini juga memindai `venue` (title/address), `game` (title/description), `invoice` (title/description), `contact` (first_name/last_name), `giveaway` (prize_description), dan `checklist` (title + tasks[].text) lewat pemindai generik baru `teksObjekLain` berbasis daftar field — PIN di salah satu objek itu dulu lolos dari penghapus dan menetap di riwayat chat. Pemindai berbasis daftar supaya tipe Bot API berikutnya tinggal tambah baris, bukan celah baru (kelas #2967/#2976/#3185). Dilipat ke `teksPoll` supaya keenam situs hapus ikut tercakup tanpa ubah pemanggil; return-awal saat poll null dihapus karena pesan venue/game/dll. justru tak punya poll. Tes pengunci per tipe menyusul di Audit 3295.
+
 ## [Belum rilis] — teksPoll ikut membaca explanation kuis (Audit 3274)
 
 - `teksPoll` kini menyertakan `poll.explanation` (Bot API 4.8, teks yang tampil saat jawaban kuis salah atau ikon lampu diketuk) dalam gabungan teks yang disaring — PIN di penjelasan kuis dulu lolos dari penghapus dan menetap di riwayat chat. Bila tak ada explanation, hasil sama seperti sebelumnya. Tes pengunci menyusul di Audit 3295 (bersama keenam objek pesan lain).

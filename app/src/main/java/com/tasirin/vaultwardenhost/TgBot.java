@@ -2026,27 +2026,90 @@ public final class TgBot {
         if (pesan == null) {
             return "";
         }
+        String hasil = "";
         JSONObject poll = pesan.optJSONObject("poll");
-        if (poll == null) {
+        if (poll != null) {
+            org.json.JSONArray opsi = poll.optJSONArray("options");
+            int n = opsi == null ? 0 : opsi.length();
+            String[] daftar = new String[n];
+            for (int i = 0; i < n; i++) {
+                JSONObject o = opsi.optJSONObject(i);
+                daftar[i] = o == null ? "" : o.optString("text", "");
+            }
+            hasil = gabungTeksPoll(poll.optString("question", ""), daftar);
+            // Audit 3274: explanation kuis (Bot API 4.8, 0-200
+            // karakter, tampil saat jawaban salah) adalah teks
+            // bebas kelima pada objek yang sama - dulu tak dibaca,
+            // jadi PIN di sana lolos dari penghapus.
+            String jelas = poll.optString("explanation", "");
+            if (jelas != null && !jelas.isEmpty()) {
+                hasil = hasil.isEmpty() ? jelas : hasil + '\n' + jelas;
+            }
+        }
+        // Audit 3275: objek pesan bertulis bebas lain (venue/game/
+        // invoice/contact/giveaway/checklist) - dulu tak satu pun
+        // dibaca. Dilipat ke sini supaya keenam situs hapus yang
+        // memakai teksPoll ikut tercakup tanpa ubah pemanggil.
+        // (Bukan return-awal saat poll null: pesan venue/game/dll.
+        // justru tak punya poll.)
+        String lain = teksObjekLain(pesan);
+        if (!lain.isEmpty()) {
+            hasil = hasil.isEmpty() ? lain : hasil + '\n' + lain;
+        }
+        return hasil;
+    }
+
+    // Audit 3275: pemindai generik berbasis daftar field - saringan
+    // dulu mengenumerasi field tertentu, jadi tiap tipe pesan baru
+    // Bot API yang membawa teks bebas adalah celah yang sama
+    // berulang (kelas #2967/#2976/#3185). Daftar ini yang
+    // menentukan cakupan; tipe berikutnya tinggal tambah baris.
+    static String teksObjekLain(JSONObject pesan) {
+        if (pesan == null) {
             return "";
         }
-        org.json.JSONArray opsi = poll.optJSONArray("options");
-        int n = opsi == null ? 0 : opsi.length();
-        String[] daftar = new String[n];
-        for (int i = 0; i < n; i++) {
-            JSONObject o = opsi.optJSONObject(i);
-            daftar[i] = o == null ? "" : o.optString("text", "");
+        String[][] objekField = {
+                {"venue", "title", "address"},
+                {"game", "title", "description"},
+                {"invoice", "title", "description"},
+                {"contact", "first_name", "last_name"},
+                {"giveaway", "prize_description"},
+                {"checklist", "title"},
+        };
+        StringBuilder sb = new StringBuilder();
+        for (String[] entri : objekField) {
+            JSONObject o = pesan.optJSONObject(entri[0]);
+            if (o == null) {
+                continue;
+            }
+            for (int i = 1; i < entri.length; i++) {
+                String v = o.optString(entri[i], "");
+                if (v != null && !v.isEmpty()) {
+                    if (sb.length() > 0) {
+                        sb.append('\n');
+                    }
+                    sb.append(v);
+                }
+            }
         }
-        String gabung = gabungTeksPoll(poll.optString("question", ""), daftar);
-        // Audit 3274: explanation kuis (Bot API 4.8, 0-200 karakter,
-        // tampil saat jawaban salah) adalah teks bebas kelima pada
-        // objek yang sama - dulu tak dibaca, jadi PIN di sana lolos
-        // dari penghapus.
-        String jelas = poll.optString("explanation", "");
-        if (jelas == null || jelas.isEmpty()) {
-            return gabung;
+        // Audit 3275: checklist.tasks[].text - satu-satunya field
+        // Audit 3275: larik di keenam objek di atas.
+        JSONObject ceklis = pesan.optJSONObject("checklist");
+        if (ceklis != null) {
+            org.json.JSONArray tugas = ceklis.optJSONArray("tasks");
+            int n = tugas == null ? 0 : tugas.length();
+            for (int i = 0; i < n; i++) {
+                JSONObject t = tugas.optJSONObject(i);
+                String v = t == null ? "" : t.optString("text", "");
+                if (v != null && !v.isEmpty()) {
+                    if (sb.length() > 0) {
+                        sb.append('\n');
+                    }
+                    sb.append(v);
+                }
+            }
         }
-        return gabung.isEmpty() ? jelas : gabung + '\n' + jelas;
+        return sb.toString();
     }
 
     static String gabungTeksPoll(String pertanyaan, String[] opsi) {
