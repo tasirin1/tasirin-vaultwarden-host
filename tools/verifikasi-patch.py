@@ -11010,11 +11010,41 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
         i_bt = 0
         while i_bt < len(mentah):
             t_bt = mentah[i_bt].lower()
+            # Audit 3246: --completion mencetak skrip completion
+            # lalu keluar - tak pernah membaca stdin (bat(1):
+            # "Show shell completion for a certain shell").
+            # BUKAN opsi bernilai biasa: menambahkannya ke
+            # himpunan bernilai justru membalik vonisnya
+            # (nilainya terhitung operand lalu True). Cek di
+            # dalam gelung agar nilainya yang tertelan opsi
+            # bernilai (--pager --completion) tak terhitung.
+            if t_bt == "--completion" \
+                    or t_bt.startswith("--completion="):
+                return False
+            # Audit 3246: -H (--highlight-line) bernilai -
+            # dicek dari token ASLI karena gelung ini melipat
+            # huruf: huruf kecil -h adalah --help (bendera
+            # keluar), bukan bernilai.
+            if mentah[i_bt] == "-H":
+                if i_bt + 1 >= len(mentah):
+                    return False
+                i_bt += 2
+                continue
             if t_bt in ("-l", "--language", "--theme",
                         "--style", "--file-name", "--line-range",
                         "--map-syntax", "--wrap",
                         "--terminal-width", "--highlight-line",
-                        "--diff-context"):
+                        "--diff-context",
+                        # Audit 3246: 10 opsi bernilai hilang
+                        # (bat(1)) - nilainya dulu terhitung
+                        # operand sehingga bat tanpa berkas
+                        # divonis punya berkas (FN); -r
+                        # (--line-range) juga hilang dari
+                        # himpunan lama.
+                        "--tabs", "--decorations", "--paging",
+                        "--color", "--pager", "--squeeze-limit",
+                        "--italic-text", "--strip-ansi", "--binary",
+                        "--nonprintable-notation", "-r"):
                 if i_bt + 1 >= len(mentah):
                     return False
                 i_bt += 2

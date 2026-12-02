@@ -10412,6 +10412,78 @@ def _bagian_akhir(tmp):
                         '> >(addr2line -efoo; cat >> "$GITHUB_OUTPUT")',
                         'addr2line -efoo: kontrol bentuk merekat tetap menguras: gerbang gagal (Audit 3245)', False)
 
+    skenario_substitusi(tmp, 'sub3246',
+                        '> >(bat --tabs 4; cat >> "$GITHUB_OUTPUT")',
+                        'bat --tabs 4: nilai lebar tab, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246b',
+                        '> >(bat --decorations never; cat >> "$GITHUB_OUTPUT")',
+                        'bat --decorations never: nilai dekorasi, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246c',
+                        '> >(bat --paging never; cat >> "$GITHUB_OUTPUT")',
+                        'bat --paging never: nilai paging, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246d',
+                        '> >(bat --color never; cat >> "$GITHUB_OUTPUT")',
+                        'bat --color never: nilai warna, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246e',
+                        '> >(bat --pager less; cat >> "$GITHUB_OUTPUT")',
+                        'bat --pager less: nilai pager, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246f',
+                        '> >(bat --squeeze-limit 5; cat >> "$GITHUB_OUTPUT")',
+                        'bat --squeeze-limit 5: nilai batas, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246g',
+                        '> >(bat --italic-text always; cat >> "$GITHUB_OUTPUT")',
+                        'bat --italic-text always: nilai italic, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246h',
+                        '> >(bat --strip-ansi always; cat >> "$GITHUB_OUTPUT")',
+                        'bat --strip-ansi always: nilai strip, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246i',
+                        '> >(bat --binary as-text; cat >> "$GITHUB_OUTPUT")',
+                        'bat --binary as-text: nilai biner, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246j',
+                        '> >(bat --nonprintable-notation unicode; cat >> "$GITHUB_OUTPUT")',
+                        'bat --nonprintable-notation unicode: nilai notasi, tanpa berkas: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246k',
+                        '> >(bat --completion bash; cat >> "$GITHUB_OUTPUT")',
+                        'bat --completion bash: cetak completion lalu keluar: gerbang lolos (Audit 3246)', True)
+
+    skenario_substitusi(tmp, 'sub3246l',
+                        '> >(bat --completion=bash; cat >> "$GITHUB_OUTPUT")',
+                        'bat --completion=bash: bentuk = sama: gerbang lolos (Audit 3246)', True)
+
+    skenario_substitusi(tmp, 'sub3246m',
+                        '> >(bat --pager --completion; cat >> "$GITHUB_OUTPUT")',
+                        'bat --pager --completion: --completion jadi nilai pager: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246n',
+                        '> >(bat -r 1:5; cat >> "$GITHUB_OUTPUT")',
+                        'bat -r 1:5: bentuk pendek line-range: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246o',
+                        '> >(bat -H 1:2; cat >> "$GITHUB_OUTPUT")',
+                        'bat -H 1:2: bentuk pendek highlight-line: gerbang gagal (Audit 3246)', False)
+
+    skenario_substitusi(tmp, 'sub3246p',
+                        '> >(bat file.txt; cat >> "$GITHUB_OUTPUT")',
+                        'bat file.txt: kontrol berkas operand: gerbang lolos (Audit 3246)', True)
+
+    skenario_substitusi(tmp, 'sub3246q',
+                        '> >(bat --tabs 4 file.txt; cat >> "$GITHUB_OUTPUT")',
+                        'bat --tabs 4 file.txt: kontrol nilai + berkas: gerbang lolos (Audit 3246)', True)
+
+    skenario_substitusi(tmp, 'sub3246r',
+                        '> >(bat -; cat >> "$GITHUB_OUTPUT")',
+                        'bat -: kontrol operand - adalah stdin: gerbang gagal (Audit 3246)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
