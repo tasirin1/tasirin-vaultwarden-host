@@ -25,6 +25,11 @@ on:
       - 'scripts/cek-cepat.sh'
       - '.github/workflows/build-apk.yml'
       - '.github/actions/resolve-vw/**'
+    # Audit 3257: pemicu ulang CI WAJIB menyentuh salah satu paths di
+    # atas - commit yang hanya mengubah CHANGELOG.md (atau daftar
+    # audit) tak memicu workflow ini sama sekali; terbukti push
+    # a3923d85 (hanya CHANGELOG) hanya menjalankan Gitleaks,
+    # Assemble APK tak pernah antre selama 50 menit.
   pull_request:
 
     paths:

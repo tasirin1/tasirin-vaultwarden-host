@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — CI ulang (2): commit hanya-CHANGELOG tak memicu build (Audit 3257)
+
+- Pemicu ulang pertama (`a3923d85`, hanya `CHANGELOG.md`) ternyata TAK menjalankan Build APK sama sekali: daftar `paths` pemicu `build-apk.yml` tak memuat `CHANGELOG.md`, jadi selama 50 menit pemantauan hanya Gitleaks yang jalan dan Assemble APK tak pernah antre (terverifikasi: 1 run untuk head itu). Pelajaran yang sama dengan Audit 3257 (cek-wajib) — kini didokumentasikan sebagai komentar di daftar `paths` workflow itu sendiri, supaya pemicu ulang berikutnya menyentuh jalur pemicu. Commit ini sendiri mengubah `.github/workflows/build-apk.yml` (ada di `paths`), jadi build berjalan. Tak ada perubahan perilaku build.
+
 ## [Belum rilis] — CI ulang: Assemble APK gagal 429 Maven Central (Audit 3259)
 
 - Assemble APK head `49751c36` gagal dalam 21 detik, sebelum tes mana pun jalan (`:app:generateDebugUnitTestLintModel`): Maven Central mengembalikan 429 (Too Many Requests) saat mengunduh `org.json:json:20260814` — dependensi tes baru Audit 3259. Versi itu terverifikasi ada di Central (rilis resmi 14 Agu 2026, tautan jar di README JSON-java) — jadi ini throttling sesaat pada IP runner, bukan versi salah atau kegagalan kode. API re-run job ditolak token (403, tanpa `actions:write`), jadi CI dipicu ulang lewat commit ini; tak ada perubahan kode. Bila 429 berulang, tindak lanjutnya adalah menghilangkan dependensi itu dari tes (pola String yang sudah ada di repo).
