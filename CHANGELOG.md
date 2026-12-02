@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — teksNotifikasi tak lagi membelah pasangan surrogate (Audit 3179)
+
+- `teksNotifikasi` memotong status ke 77 karakter dengan `substring(0, 77)` tanpa penjaga — emoji/teks non-BMP tepat di posisi 77 terbelah jadi surrogate tunggal dan tampil sebagai � di notifikasi. Kini pemotongan memakai `potongPesanGalat(s, 77)` yang sudah ada (pola Audit 778: buang high surrogate yang tertinggal di ujung potongan). Murni kosmetik; tes `teksNotifikasiIkutStatusDanTakMeluber` (ASCII, panjang 80 + akhir "...") tak berubah hasilnya.
+
 ## [Belum rilis] — Start tertunda habis tak lagi masuk mesin crash-restart (Audit 3178)
 
 - Bila kunci data gagal dipegang 60 kali (atau jam STB tak kunjung benar sesudah jatahnya), cabang kehabisan-jatah mencatat "tekan Start lagi" dan `return` dengan `tunda = false` — blok `finally` lalu menilai `startGagalPermanen` = true persis seperti start yang crash: tiap siklus 5 menit memakan 1 dari 10 slot pagar restart per jam dan menjadwalkan start otomatis yang mengulang siklus itu, sampai pagar trip sesudah ±50 menit restore dan episode diakhiri "Restart berulang (10x dalam 1 jam)" padahal nol crash terjadi. Kini kedua cabang menandai `tundaHabis = true` dan `finally` melewati mesin crash-restart (`recordRestart` + `scheduleRestart` + kabar Telegram "Start server gagal") bila penanda itu menyala — pengguna menekan Start manual sesudah restore/jam selesai, sesuai pesan yang ditampilkan. Predikat `startGagalPermanen` sendiri tak berubah (tesnya tetap hijau).

@@ -1762,7 +1762,11 @@ public class ServerService extends Service {
         if (s.isEmpty()) {
             return teksLatar;
         }
-        return s.length() > 80 ? s.substring(0, 77) + "..." : s;
+        // Audit 3179: potong lewat potongPesanGalat agar
+        // pasangan surrogate di batas 77 tak terbelah
+        // (pola Audit 778 - situs ini satu-satunya
+        // pemotong di berkas ini yang ketinggalan).
+        return s.length() > 80 ? potongPesanGalat(s, 77) + "..." : s;
     }
 
     private void perbaruiNotifikasi() {
