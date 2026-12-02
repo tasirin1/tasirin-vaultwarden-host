@@ -3298,6 +3298,14 @@ public class TgBackupTest {
         File db = new File(dir, "db.sqlite3");
         java.nio.file.Files.write(db.toPath(),
                 "DB-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // Audit 3181: pendamping WAL/SHM live wajib selamat bila
+        // salinan ditolak - dulu dihapus sebelum penjaga.
+        File wal = new File(dir, "db.sqlite3-wal");
+        java.nio.file.Files.write(wal.toPath(),
+                "WAL-LIVE".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        File shm = new File(dir, "db.sqlite3-shm");
+        java.nio.file.Files.write(shm.toPath(),
+                "SHM-LIVE".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         File salinan = new File(dir, "db-backup-pre.sqlite3");
         java.nio.file.Files.write(salinan.toPath(),
                 "DB-LAMA".getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -3308,6 +3316,8 @@ public class TgBackupTest {
         }
         assertEquals("DB-BARU", new String(java.nio.file.Files.readAllBytes(db.toPath()),
                 java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(wal.exists());
+        assertTrue(shm.exists());
         assertFalse(new File(dir, TgBackup.namaStagingRestore("db.sqlite3")).exists());
     }
 

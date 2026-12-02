@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pasangDbDariSalinan hapus WAL/SHM live sesudah swap, bukan sebelumnya (Audit 3181)
+
+- `pasangDbDariSalinan` menghapus WAL/SHM live SEBELUM menyalin salinan pre-backup dan menjalankannya lewat penjaga (`isSqliteFile`/`cekIntegritasDb`/`cekSkemaDb`) — bila salin atau penjaga gagal, metode melempar dan pendamping `-wal`/`-shm` pre-backup tak pernah dipasang, sementara WAL live sudah hilang. Pada DB yang tak bisa dibuka (satu-satunya kasus di mana WAL menyimpan transaksi yang belum tergabung), folder live tertinggal dengan DB korup tanpa WAL; retry berikutnya membuat pre-backup baru dari DB tanpa WAL dan retensi `KEEP_PRE_RESTORE = 2` bisa memangkas salinan WAL terakhir permanen. Kini `hapusWalShm` pindah ke sesudah `gantiAtomik` — sama seperti `pasangDbRestoreAtomik` — sehingga kegagalan salin/penjaga membiarkan DB + WAL live utuh. Tes `pasangDbDariSalinanTolakSalinanBukanSqlite` kini mengunci pendamping WAL/SHM live tetap ada sesudah penolakan (jalur sukses tetap butuh SQLite Android asli — keputusan #3067).
+
 ## [Belum rilis] — getCanonicalPath gagal di restore kini pulihkan DB lama (Audit 3180)
 
 - Residu #3136: `String basePath = dataFolder.getCanonicalPath()` di `restoreFromZipIsi` berada di luar keempat exit yang ditutup #3136 — sesudah `hapusWalShm` (WAL live terhapus) tapi sebelum `try` ekstraksi. Bila kanon gagal (storage dilepas / I/O error tepat di jendela itu), restore batal tanpa `pulihkanDbLamaAman`; transaksi yang hanya hidup di WAL (DB tak bisa dibuka, `!wajibCheckpoint`) tersimpan hanya di salinan pendamping pre-backup dan pemulihan otomatisnya terlewat. Kini kanon dibungkus try/catch yang memanggil `pulihkanDbLamaAman` lalu melempar ulang — pola yang sama dengan keempat exit #3136. Staging/TLS belum tersentuh di titik ini sehingga tak ada pembersihan tambahan. Orkestrasi `restoreFromZipIsi` sendiri tetap tak terkunci JVM (butuh Context — keputusan #3067).

@@ -5490,7 +5490,6 @@ public final class TgBackup {
     static void pasangDbDariSalinan(File dataFolder, File sumber) throws Exception {
         File staging = new File(dataFolder, namaStagingRestore("db.sqlite3"));
         hapusStagingRestore(dataFolder);
-        hapusWalShm(dataFolder);
         copyFile(sumber, staging);
         sinkronBerkas(staging);
         // Salinan pengaman wajib lolos penjaga yang sama seperti DB restore
@@ -5515,6 +5514,13 @@ public final class TgBackup {
         // jalur restore biasa (penanda .bak + swap
         // tertata), bukan renameTo polos.
         ServerService.gantiAtomik(staging, new File(dataFolder, "db.sqlite3"));
+        // Audit 3181: WAL/SHM live baru dihapus SESUDAH swap
+        // berhasil - seperti pasangDbRestoreAtomik. Dulu
+        // dihapus sebelum salin/penjaga, sehingga bila salin
+        // atau penjaga gagal, WAL live hilang dan pendamping
+        // pre-backup tak pernah dipasang; DB korup tertinggal
+        // tanpa WAL-nya.
+        hapusWalShm(dataFolder);
         // Audit 2817: pendamping -wal/-shm salinan (bila ada)
         // ikut dipasang di sisi DB hasil rollback. Pendamping
         // itu ditulis salinPendampingWal persis untuk keadaan
