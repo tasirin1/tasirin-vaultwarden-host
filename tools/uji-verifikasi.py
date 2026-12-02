@@ -8445,6 +8445,22 @@ def _bagian_akhir(tmp):
                         '> >(borg --remote-buffer 5 create repo::arc -; cat >> "$GITHUB_OUTPUT")',
                         'borg --remote-buffer sebelum sub tetap membaca stdin: gerbang gagal (Audit 3158)', False)
 
+    skenario_substitusi(tmp, 'sub3199',
+                        '> >(borg --log-level debug create repo::arc -; cat >> "$GITHUB_OUTPUT")',
+                        'borg --log-level sebelum sub tetap membaca stdin: gerbang gagal (Audit 3199)', False)
+
+    skenario_substitusi(tmp, 'sub3199b',
+                        '> >(borg --log-format "{level} {message}" create repo::arc -; cat >> "$GITHUB_OUTPUT")',
+                        'borg --log-format sebelum sub tetap membaca stdin: gerbang gagal (Audit 3199)', False)
+
+    skenario_substitusi(tmp, 'sub3199c',
+                        '> >(borg --log-level=debug create repo::arc -; cat >> "$GITHUB_OUTPUT")',
+                        'borg --log-level bentuk = sebelum sub tetap membaca stdin: gerbang gagal (Audit 3199)', False)
+
+    skenario_substitusi(tmp, 'sub3199d',
+                        '> >(borg --log-level debug create repo::arc /path; cat >> "$GITHUB_OUTPUT")',
+                        'borg --log-level tanpa path - : gerbang lolos (Audit 3199)', True)
+
     skenario_substitusi(tmp, 'sub3098c',
                         '> >(pandoc --filter ./f; cat >> "$GITHUB_OUTPUT")',
                         'pandoc --filter menelan operand: gerbang gagal (Audit 3098)', False)

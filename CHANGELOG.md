@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: borg --log-level / --log-format bernilai sebelum subcommand (Audit 3199)
+
+- Cabang `borg` tak memuat `--log-level`/`--log-format` di himpunan opsi umum bernilai — nilainya dihitung operand sehingga `borg --log-level debug create repo::arc -` divonis tak menguras (kelas yang sama dengan Audit 3125; kedua opsi umum bernilai borg 1.x, `--log-format` dihapus 2.0 final tapi gerbang memodelkan sintaks 1.x seperti Audit 3125). Kedua opsi kini masuk himpunan; bentuk `=` sudah aman karena satu token. Kontrol: tanpa path `-` tetap lolos. 4 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3199`–`sub3199d`, lolos repro jalur workflow).
+
 ## [Belum rilis] — Gerbang: consul --tls-skip-verify bool dilompati sebelum subcommand (Audit 3198)
 
 - Gelung pelompat bendera global consul hanya mengenali bool `--tls`/`--stale` — `--tls-skip-verify` (bendera bool global consul, topFlags mitchellh/cli) tak dilompati sehingga `consul --tls-skip-verify kv put k -` divonis tak menguras. Opsi kini masuk himpunan bool; bentuk satu-dash dan `=` ikut lolos lewat normalisasi yang sudah ada (Audit 3160). Kontrol: tanpa nilai `-` tetap lolos; `--token`/`--tls`/`--stale` tetap benar. 4 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3198`–`sub3198d`, lolos repro jalur workflow).

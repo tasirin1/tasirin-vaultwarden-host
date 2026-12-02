@@ -12642,13 +12642,18 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # posisional).
         # Audit 3158: --remote-buffer alias usang
         # 1.x dari --upload-buffer (docs borg 1.4).
+        # Audit 3199: --log-level/--log-format opsi
+        # umum bernilai (borg 1.x; --log-format
+        # dihapus 2.0 final tapi gerbang memodelkan
+        # sintaks 1.x seperti Audit 3125).
         ops_bg = _operand_sesudah_opsi(
             toks, awal, {"--remote-path", "--lock-wait",
                          "--umask", "--rsh", "--debug-profile",
                          "--remote-ratelimit", "--upload-ratelimit",
                          "--upload-buffer", "--debug-topic",
                          "--remote-buffer",
-                         "--socket", "--repo", "-r"})
+                         "--socket", "--repo", "-r",
+                         "--log-level", "--log-format"})
         if "\x00gantung" in ops_bg:
             return False
         if not ops_bg or ops_bg[0] != "create":
