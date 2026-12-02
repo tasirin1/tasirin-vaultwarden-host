@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restore-dari-Telegram tak lagi menyimpan folder symlink ke prefs (Audit 3187)
+
+- `restoreFromTelegram` memakai `amankanDataDir` yang hanya memeriksa leksikal — bila jalur leksikal lolos tapi kanonik gagal (symlink ke luar, mis. ke `/data`), toast "Folder data tidak valid, memakai bawaan" menyala tapi `putString(KEY_DATA_DIR, aman)` tetap menulis jalur symlink itu. Field tetap menampilkan folder itu seolah dipakai, label "berubah" bisa menyala, dan sampai Start berikutnya prefs memegang folder tak valid. Kini bila leksikal ATAU kanonik gagal, nilai efektif diganti folder bawaan — disimpan ke prefs, ditampilkan di field, dan `dasarDataDir` diperbarui — pola yang sama seperti `saveAndStart` (Audit 2830). Restore-nya sendiri tak kena dampak (`restoreDatabaseIsi` memvalidasi ulang dan memakai folder bawaan), jadi ini perbaikan inkonsistensi tampilan/keadaan, bukan kehilangan data. Metode UI privat (butuh `Context`/Activity) sehingga tak bisa dikunci tes JVM; tes pengunci menyusul di #3261 bila memungkinkan.
+
 ## [Belum rilis] — jawabCallback jatuh sebaris bila pool latar penuh (Audit 3186)
 
 - `jawabCallback` mengantre `answerCallbackQuery` lewat `cobaJalankanBg` tanpa fallback — bila pool ditolak (`RejectedExecutionException`), nilai kembaliannya diabaikan: tak ada log, tak ada balasan, tombol bot terus berputar sampai timeout Telegram (~15 detik). Kini isi jawaban diekstrak ke `jawabCallbackIsi` dan pemanggil jatuh sebaris bila antrean ditolak — pola yang sama seperti `hapusPesanAsync` (Audit 3143). Tak ada dampak keamanan: tombol sudah dijawab-sebelum-diproses di `tanganiCallback`, ini murni soal jawaban toast-nya. `jawabCallback` privat dan tak punya tes langsung; perilaku jaringan di JVM tak bisa dikunci (butuh `Context` + HTTP).

@@ -2999,6 +2999,14 @@ public class SettingsActivity extends Activity {
             String aman = ServerService.amankanDataDir(inputDir);
             if (!ServerService.dataDirAman(inputDir) || !ServerService.dataDirKanonisAman(inputDir)) {
                 toast(getString(R.string.folder_bawaan));
+                // Audit 3187: bawaan harus jadi nilai efektif
+                // yang disimpan + tampil - dulu prefs tetap
+                // menyimpan jalur symlink dan field tetap
+                // menampilkannya, seolah vault di folder itu
+                // (pola Audit 2830 di saveAndStart).
+                aman = ServerService.dataDirBawaanSegar();
+                dataDirInput.setText(aman);
+                dasarDataDir = aman;
             }
             getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
                     .putString(ServerService.KEY_DATA_DIR, aman).apply();
