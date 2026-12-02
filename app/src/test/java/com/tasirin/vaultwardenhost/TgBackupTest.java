@@ -2000,6 +2000,42 @@ public class TgBackupTest {
     }
 
     @Test
+    public void redaksiDetailGalat_takBelahSurrogate() {
+        // Audit 3293: mengunci Audit 3270 - emoji tepat di
+        // batas potong 200 tak boleh terbelah jadi lone
+        // surrogate (pola potongPesanGalat_takBelahSurrogate).
+        String emoji = new String(Character.toChars(0x1F600));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 199; i++) {
+            b.append('a');
+        }
+        b.append(emoji).append("ekor");
+        String r = TgBackup.redaksiDetailGalat(b.toString());
+        assertEquals(202, r.length());
+        assertTrue(r.endsWith("..."));
+        assertFalse(r.contains("\uFFFD"));
+        for (int i = 0; i < r.length(); i++) {
+            char c = r.charAt(i);
+            if (Character.isHighSurrogate(c)) {
+                assertTrue(i + 1 < r.length()
+                        && Character.isLowSurrogate(r.charAt(i + 1)));
+            }
+            if (Character.isLowSurrogate(c)) {
+                assertTrue(i > 0 && Character.isHighSurrogate(r.charAt(i - 1)));
+            }
+        }
+        // Audit 3293: kontrol - pasangan yang utuh sebelum batas tetap utuh.
+        StringBuilder c = new StringBuilder();
+        for (int i = 0; i < 198; i++) {
+            c.append('a');
+        }
+        c.append(emoji).append("zzzzzzzzzz");
+        String r2 = TgBackup.redaksiDetailGalat(c.toString());
+        assertEquals(203, r2.length());
+        assertTrue(r2.contains(emoji));
+    }
+
+    @Test
     public void jedaRetryAfterMsDibatasiSatuSampaiEnamPuluhDetik() {
 
         assertEquals(3000L, TgBackup.jedaRetryAfterMs(
@@ -2080,6 +2116,41 @@ public class TgBackupTest {
                 "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
                         + "abcdefghijklmnopEKSTRA");
         assertEquals(60, panjang.length());
+    }
+
+    @Test
+    public void labelPesan_takBelahSurrogate() {
+        // Audit 3293: mengunci Audit 3270 - emoji tepat di
+        // batas potong 60 tak boleh terbelah jadi lone
+        // surrogate (pola potongEkor_takBelahSurrogate).
+        String emoji = new String(Character.toChars(0x1F600));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 59; i++) {
+            b.append('x');
+        }
+        b.append(emoji).append("ekor");
+        String r = TgBackup.labelPesan(b.toString());
+        assertEquals(59, r.length());
+        assertFalse(r.contains("\uFFFD"));
+        for (int i = 0; i < r.length(); i++) {
+            char c = r.charAt(i);
+            if (Character.isHighSurrogate(c)) {
+                assertTrue(i + 1 < r.length()
+                        && Character.isLowSurrogate(r.charAt(i + 1)));
+            }
+            if (Character.isLowSurrogate(c)) {
+                assertTrue(i > 0 && Character.isHighSurrogate(r.charAt(i - 1)));
+            }
+        }
+        // Audit 3293: kontrol - pasangan yang utuh sebelum batas tetap utuh.
+        StringBuilder c = new StringBuilder();
+        for (int i = 0; i < 58; i++) {
+            c.append('x');
+        }
+        c.append(emoji).append("yyyyyyyyyy");
+        String r2 = TgBackup.labelPesan(c.toString());
+        assertEquals(60, r2.length());
+        assertTrue(r2.contains(emoji));
     }
 
     @Test
