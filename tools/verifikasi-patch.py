@@ -11174,6 +11174,21 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # dan debug juga punya -i/--stdin. Bundel
         # bendera pendek juga diurai: pflag menggabungkan
         # bool dengan bendera bernilai (-Rf - = -R + -f -).
+        # Audit 3193: bendera global bernilai kubectl
+        # (persistent flags root, `kubectl options`) -
+        # nilainya wajib dilompati saat memindai awalan
+        # sebelum sub-perintah, agar nilai itu tak disangka
+        # sub-perintah atau bendera -f/-i.
+        global_kc = {"--as", "--as-group", "--as-uid",
+                     "--cache-dir",
+                     "--certificate-authority",
+                     "--client-certificate", "--client-key",
+                     "--cluster", "--context", "--kubeconfig",
+                     "--namespace", "-n", "--password",
+                     "--profile", "--profile-output",
+                     "--request-timeout", "--server", "-s",
+                     "--tls-server-name", "--token",
+                     "--user", "-u", "--username"}
         sub_berkas_kc = (
             "apply", "create", "delete", "describe", "diff",
             "edit", "get", "patch", "replace", "annotate",
@@ -11183,6 +11198,50 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
             if t_kc2 == "--":
                 break
             if t_kc2 in sub_berkas_kc:
+                # Audit 3193: -f/--filename SEBELUM
+                # sub-perintah juga berlaku (cobra
+                # TraverseChildren) - pindai awalan dengan
+                # lompatan nilai global yang sama seperti
+                # gelung maju di bawah.
+                j_kc2 = 0
+                while j_kc2 < k_kc2:
+                    f_kc2 = mentah[j_kc2]
+                    if f_kc2 == "--":
+                        break
+                    if f_kc2 in ("-f", "--filename"):
+                        if (j_kc2 + 1 < k_kc2
+                                and mentah[j_kc2 + 1] == "-"):
+                            return True
+                        j_kc2 += 2
+                        continue
+                    if f_kc2 in ("-f=-", "--filename=-", "-f-"):
+                        return True
+                    if f_kc2 in global_kc:
+                        j_kc2 += 2
+                        continue
+                    if any(f_kc2.startswith(g + "=")
+                           for g in global_kc):
+                        j_kc2 += 1
+                        continue
+                    if (f_kc2.startswith("-")
+                            and not f_kc2.startswith("--")
+                            and len(f_kc2) > 2
+                            and f_kc2[1].isalpha()):
+                        huruf_kc2 = f_kc2[1:]
+                        for pos_kc2, h_kc2 in enumerate(huruf_kc2):
+                            if h_kc2 == "f":
+                                if pos_kc2 == len(huruf_kc2) - 1:
+                                    if (j_kc2 + 1 < k_kc2
+                                            and mentah[j_kc2 + 1] == "-"):
+                                        return True
+                                elif huruf_kc2[pos_kc2 + 1:] == "-":
+                                    return True
+                                break
+                            if h_kc2 in ("c", "n", "l", "o", "s", "u"):
+                                break
+                        j_kc2 += 1
+                        continue
+                    j_kc2 += 1
                 j_kc2 = k_kc2 + 1
                 while j_kc2 < len(mentah):
                     f_kc2 = mentah[j_kc2]
@@ -11228,6 +11287,33 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                 break
         if sub_kc is None:
             return False
+        # Audit 3193: -i/--stdin SEBELUM sub-perintah juga
+        # berlaku (cobra TraverseChildren) - pindai awalan
+        # dengan lompatan nilai global bernilai yang sama.
+        j_kc = 0
+        while j_kc < sub_kc:
+            t_kc = mentah[j_kc]
+            if t_kc == "--":
+                break
+            if t_kc in ("-i", "--stdin", "--stdin=true"):
+                return True
+            if t_kc in global_kc:
+                j_kc += 2
+                continue
+            if any(t_kc.startswith(g + "=") for g in global_kc):
+                j_kc += 1
+                continue
+            if (t_kc.startswith("-") and len(t_kc) > 1
+                    and not t_kc.startswith("--")):
+                huruf_kc = t_kc[1:]
+                for pos_kc, h_kc in enumerate(huruf_kc):
+                    if h_kc == "i":
+                        return True
+                    if h_kc in ("c", "n", "l", "o", "s", "u"):
+                        break
+                j_kc += 1
+                continue
+            j_kc += 1
         j_kc = sub_kc + 1
         while j_kc < len(mentah):
             t_kc = mentah[j_kc]
@@ -11884,6 +11970,19 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # exec/attach -i/--stdin meneruskan stdin
         # (man page oc). Wilayah pindai dan urai
         # bundel sama dengan kubectl.
+        # Audit 3193: cermin kubectl - -i/--stdin SEBELUM
+        # sub-perintah juga berlaku; bendera global bernilai
+        # yang sama dilompati saat memindai awalan.
+        global_oc = {"--as", "--as-group", "--as-uid",
+                     "--cache-dir",
+                     "--certificate-authority",
+                     "--client-certificate", "--client-key",
+                     "--cluster", "--context", "--kubeconfig",
+                     "--namespace", "-n", "--password",
+                     "--profile", "--profile-output",
+                     "--request-timeout", "--server", "-s",
+                     "--tls-server-name", "--token",
+                     "--user", "-u", "--username"}
         sub_oc = None
         for k_oc, t_oc in enumerate(mentah):
             if t_oc in ("exec", "attach"):
@@ -11891,6 +11990,30 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                 break
         if sub_oc is None:
             return False
+        j_oc = 0
+        while j_oc < sub_oc:
+            t_oc = mentah[j_oc]
+            if t_oc == "--":
+                break
+            if t_oc in ("-i", "--stdin", "--stdin=true"):
+                return True
+            if t_oc in global_oc:
+                j_oc += 2
+                continue
+            if any(t_oc.startswith(g + "=") for g in global_oc):
+                j_oc += 1
+                continue
+            if (t_oc.startswith("-") and len(t_oc) > 1
+                    and not t_oc.startswith("--")):
+                huruf_oc = t_oc[1:]
+                for pos_oc, h_oc in enumerate(huruf_oc):
+                    if h_oc == "i":
+                        return True
+                    if h_oc in ("c", "n", "l", "o", "s", "u"):
+                        break
+                j_oc += 1
+                continue
+            j_oc += 1
         j_oc = sub_oc + 1
         while j_oc < len(mentah):
             t_oc = mentah[j_oc]
