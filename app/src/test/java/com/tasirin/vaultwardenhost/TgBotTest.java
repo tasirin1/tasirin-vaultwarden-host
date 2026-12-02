@@ -908,6 +908,51 @@ public class TgBotTest {
     }
 
     @Test
+    public void cobaJalankanBg_tolakSaatPoolPenuh() throws Exception {
+        // Audit 3300: mengunci seam penolakan pool untuk #3186 -
+        // bila seam diubah jadi selalu true / menelan penolakan,
+        // fallback jawabCallback mati tanpa ketahuan. Cermin
+        // UtilTest.jalankanCekLaporPenolakanDanMenerimaTugas:
+        // TgBot.BG = 3 utas + antrean 32, jadi 3 penahan + 32
+        // pengisi = 35 slot terisi, pengajuan ke-36 ditolak.
+        assertFalse(TgBot.cobaJalankanBg(null));
+        final java.util.concurrent.CountDownLatch ringan =
+                new java.util.concurrent.CountDownLatch(1);
+        assertTrue(TgBot.cobaJalankanBg(ringan::countDown));
+        assertTrue(ringan.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        final java.util.concurrent.CountDownLatch tahan =
+                new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch mulai =
+                new java.util.concurrent.CountDownLatch(3);
+        try {
+            for (int i = 0; i < 3; i++) {
+                assertTrue(TgBot.cobaJalankanBg(() -> {
+                    mulai.countDown();
+                    try {
+                        tahan.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+            }
+            assertTrue(mulai.await(5, java.util.concurrent.TimeUnit.SECONDS));
+            for (int i = 0; i < 32; i++) {
+                assertTrue(TgBot.cobaJalankanBg(() -> {
+                }));
+            }
+            assertFalse(TgBot.cobaJalankanBg(() -> {
+            }));
+        } finally {
+            tahan.countDown();
+        }
+        // Audit 3300: pool pulih sesudah penahan dilepas.
+        final java.util.concurrent.CountDownLatch pulih =
+                new java.util.concurrent.CountDownLatch(1);
+        assertTrue(TgBot.cobaJalankanBg(pulih::countDown));
+        assertTrue(pulih.await(5, java.util.concurrent.TimeUnit.SECONDS));
+    }
+
+    @Test
     public void keyboardMenu_panelMemuatPerintahDanKembali() {
         assertTrue(TgBot.keyboardMenu(TgBot.MENU_STATUS)
                 .contains("\"/status\""));
