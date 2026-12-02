@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: gcloud --credential-file-override bernilai sebelum subcommand (Audit 3197)
+
+- Cabang `gcloud` tak memuat `--credential-file-override` di himpunan bendera global bernilai (kedua cabang, biasa dan `-I`) — nilainya dihitung operand sehingga `gcloud --credential-file-override /tmp/creds storage cp - gs://b/o` divonis tak menguras (kelas yang sama dengan Audit 3128/3161; `--credential-file-override` bendera global gcloud yang sah, `gcloud --help`). Opsi kini masuk kedua himpunan; bentuk `=` sudah aman karena satu token. Kontrol: tanpa sumber `-` tetap lolos. 4 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3197`–`sub3197d`, lolos repro jalur workflow).
+
 ## [Belum rilis] — Gerbang: glab --field= / -F merekat dengan @- dikenali (Audit 3196)
 
 - Cabang `glab` hanya mengenali bentuk pisah `-F`/`--field` diikuti nilai berisi `@-` — bentuk `=` (`glab api repos/foo --field=bar=@-`) dan merekat (`-Fbar=@-`) lolos gerbang padahal nilainya dibaca dari stdin. Kini kedua bentuk ikut dipindai, cermin persis cabang `gh` Audit 3157 (yang menyelesaikan masalah sama, termasuk `--raw-field` yang sengaja tak dipindai karena nilainya literal). Kontrol: `--field=foo=@file`/`-Ffoo=@file` tetap lolos (berkas), `--field foo=bar` tetap lolos. 6 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3196`–`sub3196f`, lolos repro jalur workflow).

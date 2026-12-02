@@ -8708,6 +8708,22 @@ def _bagian_akhir(tmp):
                         '> >(gcloud --flatten k storage cp -I gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
                         "gcloud --flatten sebelum sub -I tetap membaca stdin: gerbang gagal (Audit 3161)", False)
 
+    skenario_substitusi(tmp, 'sub3197',
+                        '> >(gcloud --credential-file-override /tmp/creds storage cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
+                        "gcloud --credential-file-override sebelum sub tetap mengunggah stdin: gerbang gagal (Audit 3197)", False)
+
+    skenario_substitusi(tmp, 'sub3197b',
+                        '> >(gcloud --credential-file-override=/tmp/creds storage cp - gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
+                        "gcloud --credential-file-override bentuk = tetap mengunggah stdin: gerbang gagal (Audit 3197)", False)
+
+    skenario_substitusi(tmp, 'sub3197c',
+                        '> >(gcloud -I --credential-file-override /tmp/creds storage cp; cat >> "$GITHUB_OUTPUT")',
+                        "gcloud -I dengan --credential-file-override sebelum sub tetap membaca stdin: gerbang gagal (Audit 3197)", False)
+
+    skenario_substitusi(tmp, 'sub3197d',
+                        '> >(gcloud --credential-file-override /tmp/creds storage cp file gs://bkt/k; cat >> "$GITHUB_OUTPUT")',
+                        'gcloud --credential-file-override tanpa sumber - : gerbang lolos (Audit 3197)', True)
+
     skenario_substitusi(tmp, 'sub1064',
                         '> >(buildah build --stdin ctx; cat >> "$GITHUB_OUTPUT")',
                         'buildah build --stdin meneruskan stdin: gerbang gagal (Audit 1937)', False)

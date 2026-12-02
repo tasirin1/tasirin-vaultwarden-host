@@ -12254,7 +12254,8 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                              "--impersonate-service-account",
                              "--configuration", "--billing-project",
                              "--flags-file", "--flatten",
-                             "--trace-token", "--access-token-file"})
+                             "--trace-token", "--access-token-file",
+                             "--credential-file-override"})
             return len(sub_gc) >= 2 and sub_gc[:2] == ["storage", "cp"]
         # Audit 3098: --format flag global bernilai -
         # nilainya dulu terhitung operand penentu sub.
@@ -12271,7 +12272,8 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                          "--impersonate-service-account",
                          "--configuration", "--billing-project",
                          "--flags-file", "--flatten",
-                         "--trace-token", "--access-token-file"})
+                         "--trace-token", "--access-token-file",
+                         "--credential-file-override"})
         if "\x00gantung" in ops_gc:
             return False
         if len(ops_gc) < 3 or ops_gc[:2] != ["storage", "cp"]:
