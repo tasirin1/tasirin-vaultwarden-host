@@ -2037,7 +2037,16 @@ public final class TgBot {
             JSONObject o = opsi.optJSONObject(i);
             daftar[i] = o == null ? "" : o.optString("text", "");
         }
-        return gabungTeksPoll(poll.optString("question", ""), daftar);
+        String gabung = gabungTeksPoll(poll.optString("question", ""), daftar);
+        // Audit 3274: explanation kuis (Bot API 4.8, 0-200 karakter,
+        // tampil saat jawaban salah) adalah teks bebas kelima pada
+        // objek yang sama - dulu tak dibaca, jadi PIN di sana lolos
+        // dari penghapus.
+        String jelas = poll.optString("explanation", "");
+        if (jelas == null || jelas.isEmpty()) {
+            return gabung;
+        }
+        return gabung.isEmpty() ? jelas : gabung + '\n' + jelas;
     }
 
     static String gabungTeksPoll(String pertanyaan, String[] opsi) {

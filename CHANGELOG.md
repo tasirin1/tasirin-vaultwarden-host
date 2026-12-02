@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — teksPoll ikut membaca explanation kuis (Audit 3274)
+
+- `teksPoll` kini menyertakan `poll.explanation` (Bot API 4.8, teks yang tampil saat jawaban kuis salah atau ikon lampu diketuk) dalam gabungan teks yang disaring — PIN di penjelasan kuis dulu lolos dari penghapus dan menetap di riwayat chat. Bila tak ada explanation, hasil sama seperti sebelumnya. Tes pengunci menyusul di Audit 3295 (bersama keenam objek pesan lain).
+
 ## [Belum rilis] — Perintah berawalan spasi eksotis tak lagi diabaikan diam-diam (Audit 3273)
 
 - Teks pesan masuk kini dipangkas dengan helper baru `pangkasSpasi` (himpunan `spasiPemisah` yang sama dengan tokeniser), bukan `String.trim()`. `trim()` hanya membuang karakter <= U+0020, jadi `/status` yang ditempel dari web dengan U+2003/U+2028/U+00A0 di depan bertahan — gerbang `handleCommand` menolaknya sementara `namaPerintah` mengenalinya, dan offset sudah di-commit dini seolah perintah valid; cabang `/help` bahkan menghapus pesan itu tanpa mengeksekusinya. Kini gerbang dan tokeniser sepakat. Tes pengunci baru `pangkasSpasi_kupasSpasiEksotisDiAwal` (U+2003/U+2028/U+00A0/U+2007, spasi biasa, hanya-spasi, null).
