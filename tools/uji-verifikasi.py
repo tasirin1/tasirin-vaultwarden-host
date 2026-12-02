@@ -9804,6 +9804,30 @@ def _bagian_akhir(tmp):
                         '> >(groff; cat >> "$GITHUB_OUTPUT")',
                         'groff tanpa operand membaca stdin: gerbang gagal (Audit 2089)', False)
 
+    skenario_substitusi(tmp, 'sub3214',
+                        '> >(groff -f Times; cat >> "$GITHUB_OUTPUT")',
+                        'groff -f bernilai: tanpa berkas baca stdin: gerbang gagal (Audit 3214)', False)
+
+    skenario_substitusi(tmp, 'sub3214b',
+                        '> >(groff -M /usr/share/groff/site-tmac; cat >> "$GITHUB_OUTPUT")',
+                        'groff -M bernilai: tanpa berkas baca stdin: gerbang gagal (Audit 3214)', False)
+
+    skenario_substitusi(tmp, 'sub3214c',
+                        '> >(groff -d foo=bar -I /tmp -L -P -o 1 -W all; cat >> "$GITHUB_OUTPUT")',
+                        'groff -d/-I/-L/-o/-W bernilai: tanpa berkas baca stdin: gerbang gagal (Audit 3214)', False)
+
+    skenario_substitusi(tmp, 'sub3214d',
+                        '> >(groff -P -title -P groff file.ms; cat >> "$GITHUB_OUTPUT")',
+                        'groff -P menelan nilai berdash tapi ada berkas: gerbang lolos (Audit 3214)', True)
+
+    skenario_substitusi(tmp, 'sub3214e',
+                        '> >(groff -f Times file.ms; cat >> "$GITHUB_OUTPUT")',
+                        'groff -f bernilai tapi ada berkas: gerbang lolos (Audit 3214)', True)
+
+    skenario_substitusi(tmp, 'sub3214f',
+                        '> >(groff -fTimes -Tascii; cat >> "$GITHUB_OUTPUT")',
+                        'groff -f/-T bentuk merekat: tanpa berkas baca stdin: gerbang gagal (Audit 3214)', False)
+
     skenario_substitusi(tmp, 'sub1194',
                         '> >(in2csv; cat >> "$GITHUB_OUTPUT")',
                         'in2csv telanjang tanpa format galat: gerbang lolos (Audit 2087, koreksi 2431)', True)

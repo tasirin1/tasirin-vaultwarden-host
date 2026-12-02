@@ -13903,9 +13903,31 @@ def _menguras_khusus_w11(perintah, toks, awal, _ada_informatif):
         # Audit 2089: tanpa operand berkas (atau
         # operand '-') groff membaca stdin
         # (groff(1)).
+        # Audit 3214: enumerasi lengkap opsi
+        # bernilai dari sinopsis groff(1)
+        # (Debian bookworm): -d/-f/-I/-L/-M/-o/
+        # -P/-W - semuanya mengambil argumen
+        # (seperti -T/-K/-m/-n/-r/-D/-F/-w yang
+        # sudah ada). Bentuk merekat (-fTimes,
+        # -Tascii) sudah benar lewat lompatan
+        # token berdash; bentuk pisah kini
+        # menelan nilainya. Bool (-a/-b/-c/-C/
+        # -e/-E/-g/-G/-j/-k/-l/-N/-p/-R/-s/-S/
+        # -t/-U/-X/-z/-Z) sengaja tak masuk.
+        # RESIDU (perlu issue lanjutan): -i
+        # (baca stdin SESUDAH berkas - `groff -i
+        # file.ms` harus True, kini False);
+        # -h/-v/-V informasional (cetak lalu
+        # keluar - harus False, kini True;
+        # keluarga Audit 3249); bundel pendek
+        # yang huruf bernilainya di ujung
+        # (-abcf Times - perlu bundel_bernilai,
+        # kelas Audit 3242/3245).
         ops_gf = _operand_sesudah_opsi(
             toks, awal, {"-T", "-K", "-m", "-n",
-                         "-r", "-D", "-F", "-w"})
+                         "-r", "-D", "-F", "-w",
+                         "-d", "-f", "-I", "-L",
+                         "-M", "-o", "-P", "-W"})
         if "\x00gantung" in ops_gf:
             return False
         return not ops_gf or "-" in ops_gf
