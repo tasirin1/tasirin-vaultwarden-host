@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — ambilArgumen lewati spasi eksotis di depan pesan (Audit 3184)
+
+- `ambilArgumen` memangkas teks dengan `text.trim()` — `trim()` hanya membuang karakter ≤ `0x20`. Bila pesan diawali spasi eksotis (U+2003 EM SPACE, U+2028 LINE SEPARATOR — keduanya `isWhitespace == true` tapi tak dibuang `trim()`), loop berhenti di `i = 0` dan fungsi mengembalikan seluruh pesan sebagai "argumen", sementara `namaPerintah` (lewat `awalToken`) melewatinya dengan benar. Akibatnya `/update 1.33.0` yang diawali U+2003 dijawab "Versi tidak valid" dan `/restore YA` tak mengeksekusi. Kini `ambilArgumen` memakai `awalToken`/`akhirToken` yang sama seperti `namaPerintah`, plus pemangkas ekor berbasis `isWhitespace` (bukan `trim()`). Ketujuh asersi tes `ambilArgumen_pisahWhitespaceApapun` yang ada tak berubah hasilnya (disimulasi 12/12: 7 lama + 5 eksotis); tes pengunci spasi eksotis menyusul di #3258.
+
 ## [Belum rilis] — Format chat ID divalidasi sebelum zip dibuat (Audit 3183)
 
 - `backupNowIsi` baru memanggil `semuaChatAman(chat)` sesudah `createBackupZip`, verifikasi zip, `encryptFile`, dan verifikasi round-trip dekripsi — backup gagal di ujung sesudah kerja menit-menit di STB lambat, dan berkas `.enc` yang sudah jadi tetap tersimpan di `backups/` memakan satu slot retensi `KEEP_BACKUPS = 10`. Kini format chat ID diperiksa di detik pertama (tepat sesudah cek kosong token/chat); pemeriksaan akhir yang lama dihapus karena `chat` dibaca sekali dan tak pernah berubah di dalam metode. Predikat `semuaChatAman` sendiri tak berubah (tesnya tetap hijau). Jalur `kirimCa` tak disentuh — pemeriksaannya di sana sudah berada tepat sebelum kirim, tanpa kerja mahal sebelumnya.

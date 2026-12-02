@@ -1213,15 +1213,24 @@ public final class TgBot {
         if (text == null) {
             return "";
         }
-        String t = text.trim();
-        int i = 0;
-        while (i < t.length() && !Character.isWhitespace(t.charAt(i))) {
-            i++;
-        }
-        if (i >= t.length()) {
+        // Audit 3184: lewati spasi eksotis seperti awalToken -
+        // trim() hanya membuang <= 0x20 sehingga pesan
+        // berawalan U+2003/U+2028 dikembalikan utuh sebagai
+        // argumen, padahal namaPerintah mengenalinya.
+        int a = awalToken(text);
+        int b = akhirToken(text, a);
+        if (b >= text.length()) {
             return "";
         }
-        return t.substring(i).trim();
+        int c = b;
+        while (c < text.length() && Character.isWhitespace(text.charAt(c))) {
+            c++;
+        }
+        int d = text.length();
+        while (d > c && Character.isWhitespace(text.charAt(d - 1))) {
+            d--;
+        }
+        return text.substring(c, d);
     }
 
     static final String KEY_TG_BOT_USER = "tg_bot_user";
