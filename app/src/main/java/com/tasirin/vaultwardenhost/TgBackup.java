@@ -4839,7 +4839,17 @@ public final class TgBackup {
         byte[] buf = new byte[64 * 1024];
         long totalUnzip = 0;
         int jumlahEntri = 0;
-        String basePath = dataFolder.getCanonicalPath();
+        String basePath;
+        try {
+            basePath = dataFolder.getCanonicalPath();
+        } catch (Exception eKanon) {
+            // Audit 3180: residu #3136 - kanon gagal sesudah
+            // hapusWalShm tapi sebelum try ekstraksi; tanpa
+            // ini WAL live hilang tanpa DB lama dipulihkan.
+            pulihkanDbLamaAman(dataFolder, dbFile, preBackup,
+                    dbAdaSebelum, eKanon);
+            throw eKanon;
+        }
         String awalanAman = basePath + File.separator;
 
         boolean adaDb = false;

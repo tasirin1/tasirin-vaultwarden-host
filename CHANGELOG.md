@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — getCanonicalPath gagal di restore kini pulihkan DB lama (Audit 3180)
+
+- Residu #3136: `String basePath = dataFolder.getCanonicalPath()` di `restoreFromZipIsi` berada di luar keempat exit yang ditutup #3136 — sesudah `hapusWalShm` (WAL live terhapus) tapi sebelum `try` ekstraksi. Bila kanon gagal (storage dilepas / I/O error tepat di jendela itu), restore batal tanpa `pulihkanDbLamaAman`; transaksi yang hanya hidup di WAL (DB tak bisa dibuka, `!wajibCheckpoint`) tersimpan hanya di salinan pendamping pre-backup dan pemulihan otomatisnya terlewat. Kini kanon dibungkus try/catch yang memanggil `pulihkanDbLamaAman` lalu melempar ulang — pola yang sama dengan keempat exit #3136. Staging/TLS belum tersentuh di titik ini sehingga tak ada pembersihan tambahan. Orkestrasi `restoreFromZipIsi` sendiri tetap tak terkunci JVM (butuh Context — keputusan #3067).
+
 ## [Belum rilis] — teksNotifikasi tak lagi membelah pasangan surrogate (Audit 3179)
 
 - `teksNotifikasi` memotong status ke 77 karakter dengan `substring(0, 77)` tanpa penjaga — emoji/teks non-BMP tepat di posisi 77 terbelah jadi surrogate tunggal dan tampil sebagai � di notifikasi. Kini pemotongan memakai `potongPesanGalat(s, 77)` yang sudah ada (pola Audit 778: buang high surrogate yang tertinggal di ujung potongan). Murni kosmetik; tes `teksNotifikasiIkutStatusDanTakMeluber` (ASCII, panjang 80 + akhir "...") tak berubah hasilnya.
