@@ -11428,7 +11428,7 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
         # --namespace/--runtime/--root/--runroot).
         global_pm = {"--connection", "--url",
                      "--config", "--identity",
-                     "--log-level", "--namespace",
+                     "--log-level", "-l", "--namespace",
                      "--runtime", "--root", "--runroot",
                      "--storage-driver",
                      "--cgroup-manager",
@@ -11466,6 +11466,22 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                     and any(ch in "hv"
                             for ch in badan_pm)):
                 return False
+            # Audit 3192: bundel huruf pendek bool+nilai
+            # ('-Dc', '-Dl', '-rc') diurai - huruf terakhir
+            # bernilai menelan token berikutnya (cermin docker
+            # Audit 2080; podman memakai pflag yang sama).
+            # -l dimodelkan bernilai mengikuti docker:
+            # upstream podman mendefinisikan --log-level
+            # tanpa singkatan (root.go StringVar), tapi
+            # bentuk -l ala docker tetap ditangkap arah
+            # gagal-tertutup agar nilainya ('debug') tak
+            # disangka sub-perintah.
+            if (len(t0_pm) > 2 and t0_pm[1] != "-"
+                    and t0_pm[-1] in ("c", "l")
+                    and all(ch in "Dr"
+                            for ch in t0_pm[1:-1])):
+                j0_pm += 2
+                continue
             if t0_pm.startswith("-"):
                 j0_pm += 1
                 continue

@@ -9236,6 +9236,30 @@ def _bagian_akhir(tmp):
                         '> >(podman -vD load; cat >> "$GITHUB_OUTPUT")',
                         'bundel -vD podman informasional: gerbang lolos (Audit 2101)', True)
 
+    skenario_substitusi(tmp, 'sub3192',
+                        '> >(podman -l debug exec -i c; cat >> "$GITHUB_OUTPUT")',
+                        'podman -l debug sebelum exec -i: gerbang gagal (Audit 3192)', False)
+
+    skenario_substitusi(tmp, 'sub3192b',
+                        '> >(podman -Dc myconn exec -i c; cat >> "$GITHUB_OUTPUT")',
+                        'podman bundel -Dc sebelum exec -i: gerbang gagal (Audit 3192)', False)
+
+    skenario_substitusi(tmp, 'sub3192c',
+                        '> >(podman -Dl debug exec -i c; cat >> "$GITHUB_OUTPUT")',
+                        'podman bundel -Dl sebelum exec -i: gerbang gagal (Audit 3192)', False)
+
+    skenario_substitusi(tmp, 'sub3192d',
+                        '> >(podman -rc myconn exec -i c; cat >> "$GITHUB_OUTPUT")',
+                        'podman bundel -rc sebelum exec -i: gerbang gagal (Audit 3192)', False)
+
+    skenario_substitusi(tmp, 'sub3192e',
+                        '> >(podman -l debug exec c; cat >> "$GITHUB_OUTPUT")',
+                        'podman -l debug exec tanpa -i: gerbang lolos (Audit 3192)', True)
+
+    skenario_substitusi(tmp, 'sub3192f',
+                        '> >(podman -l debug ps; cat >> "$GITHUB_OUTPUT")',
+                        'podman -l debug ps tak menguras: gerbang lolos (Audit 3192)', True)
+
     skenario_substitusi(tmp, 'sub1206',
                         '> >(pv -d; cat >> "$GITHUB_OUTPUT")',
                         '-d pv menggantung modus pantau: gerbang lolos (Audit 2102)', True)
