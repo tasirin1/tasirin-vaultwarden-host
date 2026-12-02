@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Salinan pendamping -wal/-shm pasca-swap gagal kini dicatat (Audit 3271)
+
+- Salinan pendamping `-wal`/`-shm` pre-backup di `pasangDbDariSalinan` kini dibungkus try/catch per pendamping: bila salin gagal (disk penuh/I-O error), kegagalan dicatat ke log (`catatLog`) dengan nama pendamping + jalan pemulihan manual dari folder `backups/`, lalu pemulihan lanjut — bukan melempar. Sebelumnya lemparan itu ditelan `pulihkanDbLamaAman` sebagai suppressed galat restore asal, jadi DB baru terpasang tanpa `-wal`/`-shm`-nya tanpa ada yang tahu (kehilangan senyap transaksi yang hanya hidup di WAL). Keadaan live tak berubah (DB baru tetap terpasang; `copyFile` atomik jadi tak ada target terpotong) — yang berubah hanya keterlihatannya.
+
 ## [Belum rilis] — labelPesan + redaksiDetailGalat tak lagi belah surrogate (Audit 3270)
 
 - `labelPesan` (potong 60) dan `redaksiDetailGalat` (potong 200) kini menggeser batas satu langkah bila tepat membelah pasangan surrogate (pola `pecahPesan` di berkas yang sama) — emoji di titik potong tidak lagi jadi lone surrogate ("?") di label log/toast/pesan galat. Tes lama ASCII tak berubah (60 / 200 + "..."). Tes pengunci emoji di titik potong menyusul di Audit 3293.

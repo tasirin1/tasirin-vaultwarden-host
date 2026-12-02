@@ -5561,12 +5561,34 @@ public final class TgBackup {
             File walSalinan = new File(sumber.getParentFile(),
                     sumber.getName() + "-wal");
             if (walSalinan.isFile()) {
-                copyFile(walSalinan, new File(dataFolder, "db.sqlite3-wal"));
+                // Audit 3271: salinan pendamping dulu melempar -
+                // pulihkanDbLamaAman menelannya sebagai suppressed
+                // galat restore asal, jadi DB baru terpasang tanpa
+                // -wal-nya tanpa ada yang tahu. Kini kegagalan
+                // dicatat (dengan jalan pemulihan manual) dan
+                // pemulihan lanjut - berkas -wal pre-backup tetap
+                // ada di folder backups.
+                try {
+                    copyFile(walSalinan, new File(dataFolder, "db.sqlite3-wal"));
+                } catch (Exception eWal) {
+                    ServerService.catatLog("[restore] Pendamping -wal pre-backup"
+                            + " gagal dipasang (" + eWal + ") - DB baru terpasang"
+                            + " tanpa WAL-nya; pulihkan manual dari "
+                            + walSalinan.getName() + " di folder backups.");
+                }
             }
             File shmSalinan = new File(sumber.getParentFile(),
                     sumber.getName() + "-shm");
             if (shmSalinan.isFile()) {
-                copyFile(shmSalinan, new File(dataFolder, "db.sqlite3-shm"));
+                // Audit 3271: sama seperti -wal di atas.
+                try {
+                    copyFile(shmSalinan, new File(dataFolder, "db.sqlite3-shm"));
+                } catch (Exception eShm) {
+                    ServerService.catatLog("[restore] Pendamping -shm pre-backup"
+                            + " gagal dipasang (" + eShm + ") - DB baru terpasang"
+                            + " tanpa SHM-nya; pulihkan manual dari "
+                            + shmSalinan.getName() + " di folder backups.");
+                }
             }
         }
     }
