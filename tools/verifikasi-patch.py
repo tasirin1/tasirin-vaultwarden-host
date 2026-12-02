@@ -15563,8 +15563,12 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
                  "--delimiter"})
             if "\x00gantung" in ops_qs:
                 return False
+            # Audit 3228: cermin xsv cat - masukan
+            # VARIADIK, satu '-' di antara berkas
+            # sudah berarti stdin dibaca (bukan
+            # all() seperti sebelumnya).
             return (not ops_qs
-                    or all(o == "-" for o in ops_qs))
+                    or "-" in ops_qs)
         # Audit 2245: sub 'blake3' - [<input>...]
         # variadik; tanpa berkas atau ada '-'
         # membaca stdin; --keyed membaca kunci
@@ -17126,8 +17130,17 @@ def _menguras_khusus_w14(perintah, toks, awal, _ada_informatif):
                 toks, awal + 2, {"-o", "--output", "-d", "--delimiter"})
             if "\x00gantung" in ops_xs:
                 return False
+            # Audit 3228: masukan cat VARIADIK
+            # (cat.rs: arg_input Vec + many_configs)
+            # - SATU '-' di antara berkas sudah
+            # berarti stdin dibaca; all() lama
+            # menuntut SEMUA operand '-' (pola
+            # headers di atas sudah benar).
+            # 'xsv cat file.csv -' TANPA rows/
+            # columns tetap False - tak cocok pola
+            # USAGE docopt (galat, bukan stdin).
             return (not ops_xs
-                    or all(o == "-" for o in ops_xs))
+                    or "-" in ops_xs)
         # Audit 2236: sub 'frequency' xsv -
         # masukan [<input>] opsional via Config
         # (frequency.rs xsv).

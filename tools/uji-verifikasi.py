@@ -10448,6 +10448,30 @@ def _bagian_akhir(tmp):
                         '> >(xsv cat rows; cat >> "$GITHUB_OUTPUT")',
                         'xsv cat rows membaca stdin: gerbang gagal (Audit 2117)', False)
 
+    skenario_substitusi(tmp, 'sub3228',
+                        '> >(xsv cat rows file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        "xsv cat rows berkas + '-': stdin dibaca: gerbang gagal (Audit 3228)", False)
+
+    skenario_substitusi(tmp, 'sub3228b',
+                        '> >(xsv cat rows - file.csv; cat >> "$GITHUB_OUTPUT")',
+                        "xsv cat rows '-' di awal: stdin dibaca: gerbang gagal (Audit 3228)", False)
+
+    skenario_substitusi(tmp, 'sub3228c',
+                        '> >(xsv cat columns file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        "xsv cat columns berkas + '-': stdin dibaca: gerbang gagal (Audit 3228)", False)
+
+    skenario_substitusi(tmp, 'sub3228d',
+                        '> >(xsv cat file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        'xsv cat tanpa rows/columns: galat docopt: gerbang lolos (Audit 3228)', True)
+
+    skenario_substitusi(tmp, 'sub3228e',
+                        '> >(qsv cat rows file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rows berkas + '-': stdin dibaca: gerbang gagal (Audit 3228)", False)
+
+    skenario_substitusi(tmp, 'sub3228f',
+                        '> >(qsv cat rowskey file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        "qsv cat rowskey berkas + '-': stdin dibaca: gerbang gagal (Audit 3228)", False)
+
     skenario_substitusi(tmp, 'sub1222',
                         '> >(tsv-filter; cat >> "$GITHUB_OUTPUT")',
                         'tsv-filter membaca standard input: gerbang gagal (Audit 2118)', False)

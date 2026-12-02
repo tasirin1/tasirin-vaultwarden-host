@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: xsv/qsv cat — campuran berkas dan `-` divonis tak menguras (Audit 3228)
+
+- Blok `cat` xsv (`rows`/`columns`) dan qsv (`rows`/`rowskey`/`columns`) kini memakai `"-" in ops` bukan `all(o == "-" ...)` — masukan cat VARIADIK (`arg_input: Vec<String>` + `many_configs`, `cat.rs` xsv): satu `-` di antara berkas sudah berarti stdin dibaca, jadi `xsv cat rows file.csv -` (dan `qsv cat rows file.csv -`) kini divonis menguras (dulu False). Blok `count` xsv sengaja tak disentuh — masukan tunggal `[<input>]`, `all()` di sana benar (dua operand = galat docopt). **Penyimpangan:** pemicu pertama issue, `xsv cat file.csv -` (tanpa `rows`/`columns`), SENGAJA tetap False — tak cocok pola USAGE docopt (`xsv cat rows|columns [<input>...]`, `cat.rs` L37–39), perintah itu galat dan tak menyentuh stdin. 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3228`–`sub3228f`, lolos repro jalur workflow); probe in-process 17 perintah: 17 benar.
+
 ## [Belum rilis] — Gerbang: mailx — -e / -H divonis menguras (Audit 3227)
 
 - Cabang `mailx`/`s-nail`/`mail` kini mengenali `-e` (cek ada surat, keluar dengan status) dan `-H` (cetak ringkasan header lalu keluar) sebagai mode tak-menguras (POSIX mailx, bsd-mailx, s-nail) — pemicu `mailx -e` dan `mailx -H` kini divonis tak menguras (dulu True). Keduanya menang atas `-t`/`-f` (diuji lalu keluar sebelum mode kirim/baca). Pemeriksaan sadar-nilai dan sadar `--` (pola sendmail Audit 1984): `-e`/`-H` sebagai nilai opsi bernilai (`mailx -s -e`) bukan mode, dan token sesudah `--` adalah alamat (`mailx -- -e` tetap True). 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3227`–`sub3227f`, lolos repro jalur workflow); probe in-process 20 perintah: 20 benar.
