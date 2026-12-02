@@ -10320,6 +10320,62 @@ def _bagian_akhir(tmp):
                         '> >(patch f.txt; cat >> "$GITHUB_OUTPUT")',
                         'patch f.txt: kontrol tanpa opsi tetap menguras: gerbang gagal (Audit 3243)', False)
 
+    skenario_substitusi(tmp, 'sub3244',
+                        '> >(less -h; cat >> "$GITHUB_OUTPUT")',
+                        'less -h telanjang: galat Value is required: gerbang lolos (Audit 3244)', True)
+
+    skenario_substitusi(tmp, 'sub3244b',
+                        '> >(less -h 100; cat >> "$GITHUB_OUTPUT")',
+                        'less -h 100: nilai max-back-scroll, tanpa berkas: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244c',
+                        '> >(less -j 10; cat >> "$GITHUB_OUTPUT")',
+                        'less -j 10: nilai jump-target, tanpa berkas: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244d',
+                        '> >(less -k k.txt; cat >> "$GITHUB_OUTPUT")',
+                        'less -k k.txt: nilai lesskey-file, tanpa berkas: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244e',
+                        '> >(less -T tags.txt; cat >> "$GITHUB_OUTPUT")',
+                        'less -T tags.txt: nilai tag-file, tanpa berkas: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244f',
+                        '> >(less --lesskey-file k.txt; cat >> "$GITHUB_OUTPUT")',
+                        'less --lesskey-file k.txt: bentuk panjang sama: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244g',
+                        '> >(less --tag-file tags.txt; cat >> "$GITHUB_OUTPUT")',
+                        'less --tag-file tags.txt: bentuk panjang sama: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244h',
+                        '> >(less --max-back-scroll 100; cat >> "$GITHUB_OUTPUT")',
+                        'less --max-back-scroll 100: bentuk panjang sama: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244i',
+                        '> >(less -t foo; cat >> "$GITHUB_OUTPUT")',
+                        'less -t foo: tanpa tty membaca stdin (koreksi Audit 3244): gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244j',
+                        '> >(less -t; cat >> "$GITHUB_OUTPUT")',
+                        'less -t menggantung: galat Value is required: gerbang lolos (Audit 3244)', True)
+
+    skenario_substitusi(tmp, 'sub3244k',
+                        '> >(less -j 10 lf.txt; cat >> "$GITHUB_OUTPUT")',
+                        'less -j 10 lf.txt: kontrol berkas operand: gerbang lolos (Audit 3244)', True)
+
+    skenario_substitusi(tmp, 'sub3244l',
+                        '> >(less lf.txt; cat >> "$GITHUB_OUTPUT")',
+                        'less lf.txt: kontrol berkas telanjang: gerbang lolos (Audit 3244)', True)
+
+    skenario_substitusi(tmp, 'sub3244m',
+                        '> >(less --jump-target 10; cat >> "$GITHUB_OUTPUT")',
+                        'less --jump-target 10: bentuk panjang sama: gerbang gagal (Audit 3244)', False)
+
+    skenario_substitusi(tmp, 'sub3244n',
+                        '> >(less --tag foo; cat >> "$GITHUB_OUTPUT")',
+                        'less --tag foo: bentuk panjang sama: gerbang gagal (Audit 3244)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)

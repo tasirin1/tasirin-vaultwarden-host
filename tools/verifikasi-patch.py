@@ -10250,10 +10250,28 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # Audit 1072: pager pada stdin pipa menyangga/menyaring
         # seluruh aliran bila tanpa operand berkas.
         # Audit 1109: -p/--pattern bernilai (pola lompatan).
+        # Audit 3244: -j/--jump-target, -k/--lesskey-file,
+        # -T/--tag-file, -h/--max-back-scroll, -t/--tag
+        # bernilai - nilainya dulu terhitung operand
+        # sehingga pager tanpa berkas divonis punya berkas
+        # (FN, terprobe biner less 590: stdin diteruskan
+        # ke stdout). -h telanjang = galat "Value is
+        # required" (FP lama: -h less itu bernilai, bukan
+        # bantuan). -t/--tag: KOREKSI premis issue -
+        # di bawah tty ia membuka berkas tag (terprobe
+        # pty: FILEDATA), tapi gerbang memodelkan konteks
+        # workflow TANPA tty - di sana `less -t foo`
+        # membaca stdin (terprobe 3x: STDINDATA, dengan
+        # atau tanpa berkas tags / -T) sehingga -t wajib
+        # bernilai di sini.
         ops = _operand_sesudah_opsi(
             toks, awal, {"-n", "--lines", "-P", "--prompt", "-o",
                          "--log-file", "-O", "--logfile", "-#",
-                         "-p", "--pattern"})
+                         "-p", "--pattern",
+                         "-j", "--jump-target", "-k",
+                         "--lesskey-file", "-T", "--tag-file",
+                         "-h", "--max-back-scroll", "-t",
+                         "--tag"})
         if not ops:
             return True
         # Audit 1080: operand +N (posisi awal) bukan berkas.
