@@ -636,6 +636,70 @@ public class TgBotTest {
                         new String[]{"opsi1", "opsi2"}));
         assertEquals("", TgBot.gabungTeksPoll(null, null));
         assertEquals("tanya", TgBot.gabungTeksPoll("tanya", null));
+        // Audit 3295: mengunci Audit 3274 + 3275 - teksPoll
+        // (JSONObject) tak pernah dipanggil tes mana pun; tiap
+        // kasus di bawah mengunci ekstraksi (string eksak) dan
+        // ujungnya (pesanPerluHapus true bila ada PIN).
+        assertEquals("q\nPIN 123456", TgBot.teksPoll(
+                new JSONObject("{\"poll\":{\"question\":\"q\",\"options\":[],"
+                        + "\"explanation\":\"PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"poll\":{\"question\":\"q\",\"options\":[],"
+                                + "\"explanation\":\"PIN 123456\"}}"))));
+        assertEquals("PIN 123456\nJl. Merdeka", TgBot.teksPoll(
+                new JSONObject("{\"venue\":{\"title\":\"PIN 123456\","
+                        + "\"address\":\"Jl. Merdeka\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"venue\":{\"title\":\"PIN 123456\","
+                                + "\"address\":\"Jl. Merdeka\"}}"))));
+        assertEquals("Kuis 123456\nmain", TgBot.teksPoll(
+                new JSONObject("{\"game\":{\"title\":\"Kuis 123456\","
+                        + "\"description\":\"main\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"game\":{\"title\":\"Kuis 123456\","
+                                + "\"description\":\"main\"}}"))));
+        assertEquals("Tagihan\nPIN 123456", TgBot.teksPoll(
+                new JSONObject("{\"invoice\":{\"title\":\"Tagihan\","
+                        + "\"description\":\"PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"invoice\":{\"title\":\"Tagihan\","
+                                + "\"description\":\"PIN 123456\"}}"))));
+        assertEquals("Budi\n123456", TgBot.teksPoll(
+                new JSONObject("{\"contact\":{\"first_name\":\"Budi\","
+                        + "\"last_name\":\"123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"contact\":{\"first_name\":\"Budi\","
+                                + "\"last_name\":\"123456\"}}"))));
+        assertEquals("Hadiah PIN 123456", TgBot.teksPoll(
+                new JSONObject("{\"giveaway\":{\"prize_description\":"
+                        + "\"Hadiah PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"giveaway\":{\"prize_description\":"
+                                + "\"Hadiah PIN 123456\"}}"))));
+        assertEquals("Belanja\nbeli 123456", TgBot.teksPoll(
+                new JSONObject("{\"checklist\":{\"title\":\"Belanja\","
+                        + "\"tasks\":[{\"text\":\"beli 123456\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"checklist\":{\"title\":\"Belanja\","
+                                + "\"tasks\":[{\"text\":\"beli 123456\"}]}}"))));
+        // Audit 3295: kontrol tanpa PIN - ekstraksi jalan tapi
+        // pesan tak terhapus; null/kosong tetap "".
+        assertEquals("Taman\nJl. Merdeka", TgBot.teksPoll(
+                new JSONObject("{\"venue\":{\"title\":\"Taman\","
+                        + "\"address\":\"Jl. Merdeka\"}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(new JSONObject(
+                        "{\"venue\":{\"title\":\"Taman\","
+                                + "\"address\":\"Jl. Merdeka\"}}"))));
+        assertEquals("", TgBot.teksPoll(null));
+        assertEquals("", TgBot.teksPoll(new JSONObject("{}")));
     }
 
     @Test

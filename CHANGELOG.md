@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes pengunci teksPoll: explanation + 6 objek pesan (Audit 3295)
+
+- `teksPoll(JSONObject)` tak pernah dipanggil tes mana pun (grep `teksPoll` di `app/src/test` hanya nama tes) — perluasan pemindai Audit 3274 (explanation) + 3275 (venue/game/invoice/contact/giveaway/checklist) tak terkunci. Kini `pesanPerluHapus_teksPollDanGabungnya` ditambah 7 kasus (explanation + satu per objek, termasuk `checklist.tasks[].text`) — tiap kasus mengunci ekstraksi (string eksak) dan ujungnya (`pesanPerluHapus` true bila ada PIN) — plus kontrol tanpa PIN, null, dan `{}`. Verifikasi: simulasi gabung `teksPoll`/`teksObjekLain` — 10/10 string eksak cocok; `adaTokenPin` membelah token di `\s+` (PIN baris sendiri terpicu). Tes Java jalan di CI (aturan repo: tanpa build lokal).
+
 ## [Belum rilis] — Tes pengunci symlink-ke-luar untuk folderBytesWalk (Audit 3294)
 
 - `folderBytesWalk_symlinkMelingkarTakMeledak` hanya mengunci siklus (symlink loop ke akar yang sama) — perbaikan Audit 3272 (penjaga kanonik akar walk) tak terkunci untuk symlink ke luar. Kini metode baru `folderBytesWalk_symlinkKeLuarTakDihitung` (cermin tes siklus, pola `Assume` yang sama): `attachments` = symlink ke dir luar berisi `data.bin` 100 byte → total 0. Penyimpangan skenario (dicatat): penjaga 3272 berbasis kanon INDUK akar walk, bukan akar sendiri — jadi `dasar` sengaja bersarang satu tingkat di bawah temp `induk` dan target di luar `induk`; dua temp dir sejajar di `/tmp` berbagi induk `/tmp` dan penjaga (sesuai maksud Audit 1540) membiarkannya. Verifikasi: simulasi filesystem setia-Java — kode baru total 0, kode lama (pra-3272) 100 (tes gagal tanpa perbaikan); kontrol symlink ke dir di dalam induk tetap dihitung (50). Tes Java jalan di CI (aturan repo: tanpa build lokal).
