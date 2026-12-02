@@ -13668,8 +13668,15 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
                     and k_hm + 1 < len(mentah)
                     and mentah[k_hm + 1] == "-"):
                 return True
-            if t_hm in ("--values=-", "-f=-"):
+            if t_hm in ("--values=-", "-f=-",
+                         "-f-"):
                 return True
+            # Audit 3218: bentuk merekat -f- (nilai
+            # '-' menempel pada -f, pflag cobra:
+            # -fvalue sama sahnya dengan -f=value)
+            # - sama dengan '-f -' pisah; nilai
+            # lain yang merekat (-fvalues.yaml)
+            # tetap berkas, bukan stdin.
             # Audit 3103: --set-file memuat isi berkas
             # lewat readFile yang sama dengan -f -
             # path '-' (bentuk kunci=- atau --set-file=

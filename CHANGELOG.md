@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: helm — bentuk -f- merekat tak dikenali (Audit 3218)
+
+- Cabang `helm` kini mengenali bentuk merekat `-f-` (nilai `-` menempel pada `-f`, pflag cobra: `-fvalue` sama sahnya dengan `-f=value`) — pemicu `helm template x -f-` kini divonis menguras (dulu False); berlaku untuk semua subperintah (`install`/`upgrade` ikut benar). Nilai lain yang merekat (`-fvalues.yaml`) tetap berkas, bukan stdin. 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3218`–`sub3218f`, lolos repro jalur workflow); probe in-process 12 perintah: 12 benar.
+
 ## [Belum rilis] — Gerbang: nix — bentuk -f- merekat tak dikenali (Audit 3217)
 
 - Cabang `nix` kini mengenali bentuk merekat `-f-` (nilai `-` menempel pada `-f`, sama dengan `-f -` pisah; man nix3-repl: file `-` = ekspresi dibaca dari stdin) — pemicu `nix repl -f-` kini divonis menguras (dulu False); berlaku untuk semua subperintah (`nix eval -f-` ikut benar). `-f=-` SENGAJA tak dimodelkan — perluasan terpisah, issue #3254 (skenario pengunci `sub3217f` mengunci vonis lamanya, False). 6 skenario pengunci di `tools/uji-verifikasi.py` (`sub3217`–`sub3217f`, lolos repro jalur workflow); probe in-process 11 perintah: 11 benar.

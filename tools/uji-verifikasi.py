@@ -9680,6 +9680,30 @@ def _bagian_akhir(tmp):
                         '> >(helm install x repo/c -f -; cat >> "$GITHUB_OUTPUT")',
                         "helm values '-' dari stdin: gerbang gagal (Audit 2056)", False)
 
+    skenario_substitusi(tmp, 'sub3218',
+                        '> >(helm template x -f-; cat >> "$GITHUB_OUTPUT")',
+                        "helm -f- merekat: values '-' dari stdin: gerbang gagal (Audit 3218)", False)
+
+    skenario_substitusi(tmp, 'sub3218b',
+                        '> >(helm template x -f -; cat >> "$GITHUB_OUTPUT")',
+                        "helm -f - pisah (kontrol): values '-' dari stdin: gerbang gagal (Audit 3218)", False)
+
+    skenario_substitusi(tmp, 'sub3218c',
+                        '> >(helm install x y -f-; cat >> "$GITHUB_OUTPUT")',
+                        "helm install -f- merekat: values '-' dari stdin: gerbang gagal (Audit 3218)", False)
+
+    skenario_substitusi(tmp, 'sub3218d',
+                        '> >(helm template x -f values.yaml; cat >> "$GITHUB_OUTPUT")',
+                        'helm -f values.yaml: values dari berkas: gerbang lolos (Audit 3218)', True)
+
+    skenario_substitusi(tmp, 'sub3218e',
+                        '> >(helm template x -fvalues.yaml; cat >> "$GITHUB_OUTPUT")',
+                        'helm -fvalues.yaml merekat (berkas, bukan -): gerbang lolos (Audit 3218)', True)
+
+    skenario_substitusi(tmp, 'sub3218f',
+                        '> >(helm template x -f=-; cat >> "$GITHUB_OUTPUT")',
+                        "helm -f=- (kontrol): values '-' dari stdin: gerbang gagal (Audit 3218)", False)
+
     skenario_substitusi(tmp, 'sub1167',
                         '> >(sbcl; cat >> "$GITHUB_OUTPUT")',
                         'REPL sbcl berjalan di stdin: gerbang gagal (Audit 2057)', False)
