@@ -13528,6 +13528,28 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # membaca dari stdin secara bawaan
         # (manual Guix); --listen menggantikannya
         # dengan server (tepat False).
+        # Audit 3212: -l/--load SENGAJA tak masuk
+        # himpunan - keduanya TAK ADA di upstream:
+        # tak ada di %options guix/scripts/repl.scm
+        # (hanya -h/-V/-t/--listen/-q/-L), tak ada
+        # di manual Guix 1.5.0 maupun man page
+        # (1.3.0/1.4.0/1.5.0rc1). -l adalah opsi
+        # GUILE (-l berkas = muat lalu REPL),
+        # bukan opsi guix repl; parse-command-line
+        # Guix menolak opsi tak dikenal (galat +
+        # keluar 1) sehingga `guix repl -l berkas`
+        # tak pernah membaca stdin - vonis False
+        # yang ada kini BENAR. Menambah -l justru
+        # membalik jadi True (FP). Jangan samakan
+        # pula dengan -L/--load-path (sudah di
+        # himpunan - itu jalur pencarian modul).
+        # RESIDU (bukan lingkup issue ini, perlu
+        # issue lanjutan): -i/--interactive (manual
+        # 1.5.0: luncurkan REPL sesudah berkas
+        # dieksekusi - `guix repl -i f.scm` harus
+        # True tapi kini False) dan --list-types
+        # (cetak tipe lalu keluar - harus False
+        # tapi kini True).
         if any(t_gx.startswith("--listen")
                for t_gx in mentah):
             return False

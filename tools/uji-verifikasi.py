@@ -9584,6 +9584,26 @@ def _bagian_akhir(tmp):
                         '> >(guix repl -t machine; cat >> "$GITHUB_OUTPUT")',
                         '-t guix repl bernilai: gerbang gagal (Audit 2047)', False)
 
+    skenario_substitusi(tmp, 'sub3212',
+                        '> >(guix repl -l /tmp/f.scm; cat >> "$GITHUB_OUTPUT")',
+                        'guix repl -l bukan opsi (galat, tak baca stdin): gerbang lolos (Audit 3212)', True)
+
+    skenario_substitusi(tmp, 'sub3212b',
+                        '> >(guix repl --load /tmp/f.scm; cat >> "$GITHUB_OUTPUT")',
+                        'guix repl --load bukan opsi (galat, tak baca stdin): gerbang lolos (Audit 3212)', True)
+
+    skenario_substitusi(tmp, 'sub3212c',
+                        '> >(guix repl -L /tmp; cat >> "$GITHUB_OUTPUT")',
+                        'guix repl -L bernilai: REPL baca stdin: gerbang gagal (Audit 3212)', False)
+
+    skenario_substitusi(tmp, 'sub3212d',
+                        '> >(guix repl -L /tmp -l /tmp/f.scm; cat >> "$GITHUB_OUTPUT")',
+                        'guix repl -l tetap bukan opsi walau sesudah -L: gerbang lolos (Audit 3212)', True)
+
+    skenario_substitusi(tmp, 'sub3212e',
+                        '> >(guix repl f.scm; cat >> "$GITHUB_OUTPUT")',
+                        'guix repl berkas skrip tanpa -i: tak baca stdin: gerbang lolos (Audit 3212)', True)
+
     skenario_substitusi(tmp, 'sub1162',
                         '> >(irb; cat >> "$GITHUB_OUTPUT")',
                         'irb membaca ekspresi dari stdin: gerbang gagal (Audit 2052)', False)
