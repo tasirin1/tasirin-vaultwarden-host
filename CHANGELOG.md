@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Dokumen: AGENTS.md tertulis 24 kelas test, nyatanya 25 (Audit 3239)
+
+- Dua tempat di `AGENTS.md` (struktur repo + "Yang sering membingungkan AI") menulis "24 kelas test" — yang benar 25 (`ls app/src/test/... | wc -l` = 25); `RahasiaKriptoTest` tak ada di daftar nama mana pun. Keduanya diperbaiki: "25 kelas test" + `RahasiaKripto` masuk daftar.
+
 ## [Belum rilis] — Gerbang: nix-env -f- tanpa bukti + tanpa skenario (Tindak lanjut #3237 R4)
 
 - Komentar cabang `berkas_opt` kini mengutip konvensi fileish (bukan lagi "parser gaya getopt" tanpa bukti): `-f`/`--file` nix-env menerima *fileish* (man Lix nix-env) dan fileish `-` = ekspresi dibaca dari stdin (man Lix nix-instantiate L26). Pemodelannya sendiri TERBUKTI benar (skenario membuktikan, bukan hanya komentar): 2 skenario pengunci baru di `tools/uji-verifikasi.py` (`sub3237zzb`–`sub3237zzc`, lolos repro jalur workflow) — `nix-env -f-` dan `nix-env -f- -i hello` divonis menguras, kontrol `nix-env -ffile.nix` tetap lolos; probe in-process 3 perintah: 3 benar.

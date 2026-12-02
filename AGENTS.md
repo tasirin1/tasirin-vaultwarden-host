@@ -70,13 +70,13 @@ Riwayat perubahan dicatat di `CHANGELOG.md` (update manual per commit penting).
 │       ├── BootReceiver.java / AlarmReceiver.java           # auto-start boot & jadwal backup
 │       ├── MemoVersiCocok.java       # pencocokan versi murni (dipakai Updater; diuji MemoVersiCocokTest)
 │       └── FileShareProvider.java    # content provider (install cert / restore file)
-├── app/src/test/                     # 24 kelas test JVM (junit4): Updater, ServerService,
+├── app/src/test/                     # 25 kelas test JVM (junit4): Updater, ServerService,
                                       # TgBot, TgBackup, PinCrypto, PinGate, KernelCompat, Util,
                                       # TlsCert, StoragePerm, LogActivity, FileShareProvider,
                                       # SettingsActivity, PinActivity, AlarmReceiver,
                                       # BootReceiver, AutoUpdate, HttpsCompat, MainActivity,
                                       # AboutDialog, DialogAman, LogExport, TgBotReceiver,
-                                      # MemoVersiCocok
+                                      # MemoVersiCocok, RahasiaKripto
                                       # — jalan di CI
 └── gradle wrapper                    # HANYA dipakai CI; AI dilarang menjalankannya (lihat Aturan No. 1)
 ```
@@ -423,11 +423,11 @@ sengaja dibuat ulang, perbarui konstanta itu di commit yang sama.
   gangguan mesin, BUKAN vonis atas kode. Vonis wajib membaca pesan gagal
   aktual, bukan kode keluar. Bila ini menghalangi push maraton, keputusan
   push-vs-ulang milik owner.
-- **Unit test**: 24 kelas (`Updater`, `ServerService`, `TgBot`, `TgBackup`,
+- **Unit test**: 25 kelas (`Updater`, `ServerService`, `TgBot`, `TgBackup`,
   `PinCrypto`, `PinGate`, `KernelCompat`, `Util`, `TlsCert`, `StoragePerm`,
   `LogActivity`, `FileShareProvider`, `SettingsActivity`, `PinActivity`,
   `AlarmReceiver`, `BootReceiver`, `AutoUpdate`, `HttpsCompat`, `MainActivity`,
-  `MemoVersiCocok`,
+  `MemoVersiCocok`, `RahasiaKripto`,
   `AboutDialog`, `DialogAman`, `LogExport`, `TgBotReceiver`)
   menguji logika murni; tambahkan test untuk logika murni baru (versi, path,
   parse, crypto) — jangan test yang butuh Android runtime/network. Test hanya
