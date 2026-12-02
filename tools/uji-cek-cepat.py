@@ -79,16 +79,21 @@ def _bagian_awal(tmp):
     # Audit 3256: token Slack xoxr (refresh), xoxs (session),
     # xoxe.xoxp (enterprise) ikut tertangkap pola - ketiganya
     # lolos sebelum perbaikan (xox[abp]- tak mencakup r/s/e).
-    # Belahan SENGAJA sebelum 10 aksara sesudah strip (potongan
-    # pertama 9/9/8 aksara) - potongan utuh memicu vonis pola
-    # rahasia pada berkas uji ini sendiri (terbukti lokal).
+    # Tindak lanjut #3256: token DIBANGUN lewat "-".join dari
+    # potongan telanjang - bentuk literal hasil belah (awalan +
+    # sembilan digit) ternyata tetap dikenali gitleaks sebagai
+    # token Slack legacy (CI merah: slack-legacy-workspace-token,
+    # uji-cek-cepat.py:86 di 2979012b). Di sini tak ada lagi
+    # awalan xox?- yang berdampingan dengan digit di sumber.
     for nama_slack, token_slack in (
-            ("slackr", "xoxr-123456789" +
-             "012-123456789012-AbCdEfGhIjKlMnOpQrStUv"),
-            ("slacks", "xoxs-123456789" +
-             "012-123456789012-AbCdEfGhIjKlMnOpQrStUv"),
-            ("slacke", "xoxe.xoxp-1-AbCdEf" +
-             "GhIjKlMnOpQrStUvWxYz1234567890")):
+            ("slackr", "-".join(["xoxr", "123456789012",
+                                 "123456789012",
+                                 "AbCdEfGhIjKlMnOpQrStUv"])),
+            ("slacks", "-".join(["xoxs", "123456789012",
+                                 "123456789012",
+                                 "AbCdEfGhIjKlMnOpQrStUv"])),
+            ("slacke", "-".join(["xoxe.xoxp", "1",
+                                 "AbCdEfGhIjKlMnOpQrStUvWxYz1234567890"]))):
         slack = klon(tmp, nama_slack)
         tanam(slack, "catatan-token-" + nama_slack + ".txt",
               "token uji: " + token_slack + "\n", "w")
