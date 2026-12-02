@@ -1103,6 +1103,68 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void pindahLogFile_targetSymlinkTakDitulis() throws Exception {
+        // Audit 3299: mengunci Audit 3266 - vaultwarden.log tanaman
+        // (symlink) wajib dihapus tautannya dan targetnya tak boleh
+        // tertulis; cermin pindahLogFileMenulisBufferKeFileLama.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwlogsym").toFile();
+        java.io.File lama = new java.io.File(dir, "lama.log");
+        java.io.File target = new java.io.File(dir, "target.log");
+        java.io.File baru = new java.io.File(dir, "baru.log");
+        java.io.File lain = new java.io.File(dir, "lain.log");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(baru.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        java.lang.reflect.Field fLog = ServerService.class.getDeclaredField("logFile");
+        fLog.setAccessible(true);
+        java.lang.reflect.Field fBuf = ServerService.class.getDeclaredField("logFileBuf");
+        fBuf.setAccessible(true);
+        Object asliLog = fLog.get(null);
+        StringBuilder buf = (StringBuilder) fBuf.get(null);
+        try {
+            fLog.set(null, lama);
+            buf.append("baris-folder-lama\n");
+            ServerService.pindahLogFile(baru);
+
+            // Audit 3299: tautan dihapus (bukan targetnya), buffer
+            // ter-flush ke berkas lama, target utuh.
+            assertFalse(java.nio.file.Files.isSymbolicLink(baru.toPath()));
+            assertFalse(baru.exists());
+            assertEquals(baru, fLog.get(null));
+            assertEquals(0, buf.length());
+            String isiLama = new String(java.nio.file.Files.readAllBytes(lama.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(isiLama.contains("baris-folder-lama"));
+            String isiTarget = new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("SENTINEL-TARGET\n", isiTarget);
+
+            // Audit 3299: fase kedua - flush berikutnya wajib ke
+            // berkas biasa baru, bukan menembus tautan ke target.
+            buf.append("baris-kedua\n");
+            ServerService.pindahLogFile(lain);
+            assertEquals(lain, fLog.get(null));
+            assertEquals(0, buf.length());
+            String isiBaru = new String(java.nio.file.Files.readAllBytes(baru.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(isiBaru.contains("baris-kedua"));
+            String isiTarget2 = new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("SENTINEL-TARGET\n", isiTarget2);
+        } finally {
+            fLog.set(null, asliLog);
+            buf.setLength(0);
+        }
+    }
+
+    @Test
     public void rotasiRenameGagalMenulisLewatTmp() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot").toFile();
         java.io.File f = new java.io.File(dir, "vaultwarden.log");

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes pengunci pindahLogFile target symlink (Audit 3299)
+
+- `ServerServiceTest` tak punya satu pun tes `pindahLogFile`/`flush` dengan target symlink (grep `flushLogFileLocked` di `app/src/test` = 0) — perbaikan Audit 3266 (penjaga kanonik di `pindahLogFile`) tak terkunci; symlink tanaman bisa kembali merusak target (`db.sqlite3`/`cert.pem`) tanpa ketahuan. Kini metode baru `pindahLogFile_targetSymlinkTakDitulis` (cermin `pindahLogFileMenulisBufferKeFileLama`, pola `Assume` tetangga): fase 1 — `baru.log` = symlink ke `target.log` berisi sentinel; sesudah `pindahLogFile(baru)`, tautan terhapus, buffer ter-flush ke berkas lama, target utuh; fase 2 — flush berikutnya ke berkas biasa baru, target tetap sentinel. Catatan: `flushLogFileLocked` (privat) TIDAK diekstrak jadi seam — issue membuatnya bersyarat, dan perilaku flush sudah terkunci tak langsung lewat dua fase di atas. Verifikasi: simulasi filesystem setia-Java — kode baru lolos semua asersi; kode lama gagal dua arah (tautan tersisa + fase 2 menulis `baris-kedua` ke target). Tes Java jalan di CI.
+
 ## [Belum rilis] — Tes pengunci pasangan sama panjang sidikTokenAdmin (Audit 3298)
 
 - `sidikTokenAdmin_konsistenTanpaPlaintext` hanya memakai token beda panjang (`"rahasia123"` 10 vs `"lain456"` 7) — jalur kunci cache dengan panjang sama tak pernah dieksekusi tes, regresi yang mengubah kunci menjadi panjang-saja (mengabaikan isi) lolos tanpa ketahuan. Kini ditambah asersi pasangan sama panjang `"rahasia123"` vs `"rahasia124"` → sidik berbeda. Catatan jujur (di komentar tes): ini mengunci struktur kunci, bukan ketiadaan tabrakan FNV — pasangan bertabrakan sungguhan butuh pencarian birthday (~2^32 hash FNV-1a 64-bit), belum dilakukan; pasangan itu jadi kasus terpisah bila kelak dihitung. Verifikasi: SHA-256 kedua token dihitung (bee5688a… vs a2bc97f1…) — beda, panjang sama (10). Tes Java jalan di CI.
