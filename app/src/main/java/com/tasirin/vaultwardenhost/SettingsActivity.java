@@ -1166,6 +1166,7 @@ public class SettingsActivity extends Activity {
         simpanPengaturanValid();
         refreshActive = false;
         ui.removeCallbacks(refreshLoop);
+        ui.removeCallbacks(validasiKanonikRunnable);
     }
 
     // Nilai input sebagaimana dimuat terakhir (muatPreferensi) atau
@@ -4478,7 +4479,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void validasiInline() {
-        String gData = galatFolder(dataDirInput.getText().toString(), msgFolderSalah);
+        String gData = galatFolderInline(dataDirInput.getText().toString(), msgFolderSalah);
         // Audit 2781: folder valid tapi di storage bersama tetap
         // diperingatkan keras di UI (bukan cuma log saat Start):
         // database terbaca app lain berizin storage, PIN tidak
@@ -4567,6 +4568,70 @@ public class SettingsActivity extends Activity {
         // kanonik.
         return ServerService.dataDirAman(isi)
                 && ServerService.dataDirKanonisAman(isi) ? null : msgSalah;
+    }
+
+    // Audit 3188: galatFolder (leksikal + kanonik) memanggil
+    // getCanonicalPath - I/O filesystem - sehingga tak boleh
+    // jalan di UI thread tiap ketikan. Varian inline ini
+    // memeriksa leksikal langsung; kanonik memakai vonis
+    // tertunda terakhir untuk teks yang sama, atau dijadwalkan
+    // tertunda di utas latar bila belum ada. galatFolder utuh
+    // tetap dipakai simpanPengaturanValid (onPause) dan Start
+    // (saveAndStart) - di sana kanonik wajib seketat itu.
+    private String galatFolderInline(String folder, String msgSalah) {
+        String isi = folder == null ? "" : folder.trim();
+        if (isi.isEmpty()) {
+            return null;
+        }
+        if (!ServerService.dataDirAman(isi)) {
+            return msgSalah;
+        }
+        if (isi.equals(teksKanonikTerakhir) && kanonikTerakhirSah != null) {
+            return kanonikTerakhirSah ? null : msgSalah;
+        }
+        jadwalValidasiKanonik();
+        return null;
+    }
+
+    private String teksKanonikTerakhir;
+    private Boolean kanonikTerakhirSah;
+
+    private final Runnable validasiKanonikRunnable = () -> {
+        final String isi;
+        try {
+            isi = dataDirInput.getText().toString().trim();
+        } catch (Exception ignored) {
+            return;
+        }
+        if (isi.isEmpty() || !ServerService.dataDirAman(isi)) {
+            return;
+        }
+        Runnable tugas = () -> {
+            final boolean sah = ServerService.dataDirKanonisAman(isi);
+            ui.post(() -> {
+                try {
+                    if (dataDirInput == null || dataDirError == null
+                            || isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (!isi.equals(dataDirInput.getText().toString().trim())) {
+                        return;
+                    }
+                    teksKanonikTerakhir = isi;
+                    kanonikTerakhirSah = sah;
+                    validasiInline();
+                } catch (Exception ignored) {
+                }
+            });
+        };
+        if (!Util.jalankanBg(tugas)) {
+            tugas.run();
+        }
+    };
+
+    private void jadwalValidasiKanonik() {
+        ui.removeCallbacks(validasiKanonikRunnable);
+        ui.postDelayed(validasiKanonikRunnable, 400);
     }
 
     // Audit 2785: token admin adalah kunci panel admin - 8
