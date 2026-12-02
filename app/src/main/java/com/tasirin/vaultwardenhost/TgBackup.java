@@ -6690,11 +6690,25 @@ public final class TgBackup {
     }
 
     static long folderBytesWalk(File file) {
-        return folderBytesWalk(file, 0, new java.util.HashSet<String>());
+        // Audit 3272: teruskan basis kanonik akar walk - cabang yang
+        // kanonnya lolos dari akar (symlink ke luar folder data)
+        // ditolak, seperti penjaga di salinFolderStabil. Basisnya
+        // KANON INDUK (pola Audit 3265), bukan kanon akar sendiri:
+        // bila akar sendiri symlink ke luar, kanonnya = target luar
+        // dan penjaga berbasis akar lolos untuk seluruh sub-pohon
+        // luar. Symlink ke direktori DI DALAM induk tetap diizinkan
+        // (masih dalam pohon, sesuai maksud Audit 1540).
+        String basis = null;
+        try {
+            File induk = file == null ? null : file.getParentFile();
+            basis = induk == null ? null : induk.getCanonicalPath();
+        } catch (Exception ignored) {
+        }
+        return folderBytesWalk(file, 0, new java.util.HashSet<String>(), basis);
     }
 
     private static long folderBytesWalk(File file, int dalam,
-            java.util.Set<String> kunjung) {
+            java.util.Set<String> kunjung, String basis) {
 
         if (dalam > 32) {
             return 0;
@@ -6705,17 +6719,35 @@ public final class TgBackup {
                 if (!kunjung.add(kanon)) {
                     return 0;
                 }
+                // Audit 3272: cabang yang kanonnya lolos dari induk
+                // akar walk (symlink ke luar) tak dihitung - estimasi
+                // ruang dulu berjalan ke pohon luar tanpa batas.
+                if (basis != null
+                        && !kanon.startsWith(basis + File.separator)) {
+                    return 0;
+                }
             } catch (Exception ignored) {
             }
             File[] children = file.listFiles();
             if (children != null) {
                 long sum = 0;
                 for (File c : children) {
-                    sum += folderBytesWalk(c, dalam + 1, kunjung);
+                    sum += folderBytesWalk(c, dalam + 1, kunjung, basis);
                 }
                 return sum;
             }
             return 0;
+        }
+        // Audit 3272: berkas yang kanonnya lolos dari induk akar
+        // walk (symlink ke luar) tak dihitung - zip sendiri melewati
+        // symlink keluar, jadi estimasi harus sepakat dengannya.
+        try {
+            String kanon = file.getCanonicalPath();
+            if (basis != null
+                    && !kanon.startsWith(basis + File.separator)) {
+                return 0;
+            }
+        } catch (Exception ignored) {
         }
         return file.length();
     }

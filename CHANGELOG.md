@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — folderBytesWalk tolak symlink keluar folder data (Audit 3272)
+
+- `folderBytesWalk` kini meneruskan basis kanonik akar walk dan menolak cabang yang kanonnya lolos — baik direktori maupun berkas symlink ke luar tak lagi dihitung estimasi ruang backup. Basisnya KANON INDUK (pola Audit 3265), bukan kanon akar sendiri: bila `attachments`/`sends` sendiri symlink ke luar, kanon akar = target luar dan penjaga berbasis akar lolos untuk seluruh sub-pohon luar. Symlink ke direktori DI DALAM induk tetap dihitung (masih dalam pohon, sesuai maksud Audit 1540). Sebelumnya walk hanya membatasi kedalaman (32) + dedupe kanon, jadi estimasi berjalan ke pohon luar tanpa batas — backup lambat di awal atau ditolak palsu "Storage kurang", padahal zip (`tambahFolderZip`) melewati symlink keluar. Tes pengunci menyusul di Audit 3294.
+
 ## [Belum rilis] — Salinan pendamping -wal/-shm pasca-swap gagal kini dicatat (Audit 3271)
 
 - Salinan pendamping `-wal`/`-shm` pre-backup di `pasangDbDariSalinan` kini dibungkus try/catch per pendamping: bila salin gagal (disk penuh/I-O error), kegagalan dicatat ke log (`catatLog`) dengan nama pendamping + jalan pemulihan manual dari folder `backups/`, lalu pemulihan lanjut — bukan melempar. Sebelumnya lemparan itu ditelan `pulihkanDbLamaAman` sebagai suppressed galat restore asal, jadi DB baru terpasang tanpa `-wal`/`-shm`-nya tanpa ada yang tahu (kehilangan senyap transaksi yang hanya hidup di WAL). Keadaan live tak berubah (DB baru tetap terpasang; `copyFile` atomik jadi tak ada target terpotong) — yang berubah hanya keterlihatannya.
