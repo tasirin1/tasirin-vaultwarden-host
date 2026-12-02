@@ -13164,13 +13164,43 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 1989: polos terpipa membaca
         # pernyataan Cypher dari stdin (manual
         # Neo4j); argumen pernyataan / -f menekan.
+        # Audit 3207: enumerasi lengkap opsi
+        # bernilai dari Operations Manual Neo4j
+        # 5.x: -d (pendek --database, sudah ada
+        # bentuk panjangnya), --sample-rows,
+        # --wrap, --impersonate, --access-mode,
+        # --log (nilai opsional argparse - tetap
+        # menelan token berikut bila ada),
+        # --history, --idle-timeout, --uri (alias
+        # --address). Bool sengaja tak masuk
+        # (--debug, --non-interactive,
+        # --notifications, --enable-autocompletions,
+        # --change-password, --fail-fast,
+        # --fail-at-end).
+        # PENYIMPANGAN: --driver-version yang
+        # ditandai subagen sebagai bernilai ternyata
+        # BUKAN bernilai - manual: "Print version
+        # of the Neo4j Driver used and exit"
+        # (bool informasional, seperti --completion
+        # pandoc di Audit 3204). Memasukkannya ke
+        # himpunan bernilai justru salah; tak
+        # dimasukkan pun vonisnya tetap True (FP
+        # yang sudah ada) karena penjaga
+        # informasional global hanya mengenal
+        # --help/--version - kelas yang sama
+        # dengan Audit 3249, perlu penjaga
+        # informasional per-perintah di sana.
         if "-f" in mentah or "--file" in mentah:
             return False
         ops_cs = _operand_sesudah_opsi(
             toks, awal, {"-a", "--address", "-u",
                          "--username", "-p", "--password",
                          "--database", "--format", "-P",
-                         "--param", "--encryption"})
+                         "--param", "--encryption", "-d",
+                         "--sample-rows", "--wrap",
+                         "--impersonate", "--access-mode",
+                         "--log", "--history",
+                         "--idle-timeout", "--uri"})
         if "\x00gantung" in ops_cs:
             return False
         return not ops_cs

@@ -9244,6 +9244,42 @@ def _bagian_akhir(tmp):
                         '> >(cypher-shell; cat >> "$GITHUB_OUTPUT")',
                         'cypher-shell polos membaca stdin: gerbang gagal (Audit 1989)', False)
 
+    skenario_substitusi(tmp, 'sub3207',
+                        '> >(cypher-shell --sample-rows 100; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --sample-rows tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207b',
+                        '> >(cypher-shell -d mydb; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell -d tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207c',
+                        '> >(cypher-shell --wrap false; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --wrap tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207d',
+                        '> >(cypher-shell --impersonate alice; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --impersonate tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207e',
+                        '> >(cypher-shell --access-mode read; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --access-mode tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207f',
+                        '> >(cypher-shell --sample-rows=100; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --sample-rows bentuk = tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207g',
+                        '> >(cypher-shell --log /tmp/x.log; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --log tanpa skrip membaca stdin: gerbang gagal (Audit 3207)', False)
+
+    skenario_substitusi(tmp, 'sub3207h',
+                        '> >(cypher-shell --sample-rows 100 MATCH (n) RETURN n; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell --sample-rows dengan pernyataan: gerbang lolos (Audit 3207)', True)
+
+    skenario_substitusi(tmp, 'sub3207i',
+                        '> >(cypher-shell -d mydb -f skrip.cypher; cat >> "$GITHUB_OUTPUT")',
+                        'cypher-shell -d dengan berkas: gerbang lolos (Audit 3207)', True)
+
     skenario_substitusi(tmp, 'sub1116',
                         '> >(cqlsh; cat >> "$GITHUB_OUTPUT")',
                         'cqlsh polos membaca stdin: gerbang gagal (Audit 1990)', False)
