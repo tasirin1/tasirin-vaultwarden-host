@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes pengunci pasangan sama panjang sidikTokenAdmin (Audit 3298)
+
+- `sidikTokenAdmin_konsistenTanpaPlaintext` hanya memakai token beda panjang (`"rahasia123"` 10 vs `"lain456"` 7) — jalur kunci cache dengan panjang sama tak pernah dieksekusi tes, regresi yang mengubah kunci menjadi panjang-saja (mengabaikan isi) lolos tanpa ketahuan. Kini ditambah asersi pasangan sama panjang `"rahasia123"` vs `"rahasia124"` → sidik berbeda. Catatan jujur (di komentar tes): ini mengunci struktur kunci, bukan ketiadaan tabrakan FNV — pasangan bertabrakan sungguhan butuh pencarian birthday (~2^32 hash FNV-1a 64-bit), belum dilakukan; pasangan itu jadi kasus terpisah bila kelak dihitung. Verifikasi: SHA-256 kedua token dihitung (bee5688a… vs a2bc97f1…) — beda, panjang sama (10). Tes Java jalan di CI.
+
 ## [Belum rilis] — Predikat TLS restore SENGAJA tetap tiga bentuk (Audit 3297)
 
 - Premis berubah: Audit 3269 memilih opsi LEMPAR (bukan penanda) — `potretTls`-null kini melempar `IOException` di `restoreFromZipIsi`, jadi pesan pembatalan (`"Restore dibatalkan: berkas TLS lama gagal dibaca untuk potret pengaman."`) tak pernah mengalir lewat `pesanRestoreAdaPeringatanTls` sebagai hasil normal. Bentuk keempat TIDAK ditambahkan; sebaliknya `pesanRestoreAdaPeringatanTls_kenaliTigaBentuk` ditambah asersi `false` untuk pesan pembatalan + komentar keputusan — mengunci bahwa predikat tetap tiga bentuk dan bentuk keempat dilarang diam-diam. Kunci JVM untuk lemparan itu butuh `Context` — terikat #3067 (menunggu keputusan pemilik).

@@ -69,6 +69,13 @@ public class ServerServiceTest {
         assertFalse(a.isEmpty());
         assertFalse(a.contains("rahasia123"));
         assertFalse(a.equals(ServerService.sidikTokenAdmin("lain456")));
+        // Audit 3298: pasangan sama panjang (beda isi) - mengunci
+        // struktur kunci: regresi yang mengubah kunci menjadi
+        // panjang-saja (mengabaikan isi) lolos tanpa pasangan ini.
+        // Catatan jujur: ini mengunci struktur kunci, bukan
+        // ketiadaan tabrakan FNV - pasangan bertabrakan sungguhan
+        // butuh pencarian birthday (~2^32), belum dilakukan.
+        assertFalse(a.equals(ServerService.sidikTokenAdmin("rahasia124")));
         assertEquals("", ServerService.sidikTokenAdmin(""));
         assertEquals("", ServerService.sidikTokenAdmin(null));
     }
