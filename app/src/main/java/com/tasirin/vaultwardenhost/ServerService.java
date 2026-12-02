@@ -969,6 +969,22 @@ public class ServerService extends Service {
         } catch (Exception e) {
             return;
         }
+        // Audit 3265: akar sendiri symlink ke luar induk (basis =
+        // target luar) membuat penjaga rekursif lolos untuk seluruh
+        // sub-pohon luar - sapuan ditolak (fail-closed), penanda
+        // dibiarkan agar Start berikut mencoba lagi.
+        try {
+            File induk = akar.getParentFile();
+            if (induk == null
+                    || !basis.startsWith(induk.getCanonicalPath()
+                            + File.separator)) {
+                catatLog("[app] Sapuan .bak ditolak - akar pohon"
+                        + " symlink ke luar folder data.");
+                return;
+            }
+        } catch (Exception e) {
+            return;
+        }
         // Audit 3134: penanda hanya dihapus bila sapuan
         // sukses penuh - bila ada .bak yang gagal
         // dipulihkan, penanda dibiarkan agar Start berikut

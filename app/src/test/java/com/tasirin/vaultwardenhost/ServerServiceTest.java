@@ -1770,6 +1770,43 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void pulihkanBakTersisa_akarSymlinkKeluarSapuanDitolak()
+            throws Exception {
+        // Audit 3265: attachments SENDIRI symlink ke luar folder data
+        // (basis = kanon target luar) dulu membuat sapuan jalan ke
+        // luar - kini sapuan ditolak (fail-closed): .bak di luar tak
+        // tersentuh dan penanda di luar tak terhapus.
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("vwbakakar").toFile();
+        java.io.File luar = java.nio.file.Files
+                .createTempDirectory("vwbakakarluar").toFile();
+        java.io.File att = new java.io.File(dir, "attachments");
+        boolean tautDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(att.toPath(),
+                    luar.toPath());
+            tautDibuat = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            tautDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini",
+                tautDibuat);
+        java.io.File bakLuar = new java.io.File(luar, "f.bin.bak");
+        java.nio.file.Files.write(bakLuar.toPath(), "isi".getBytes("UTF-8"));
+        java.io.File penandaLuar = new java.io.File(luar, ".bak-terbuka");
+        java.nio.file.Files.write(penandaLuar.toPath(), new byte[0]);
+        ServerService.pulihkanBakTersisa(dir);
+        // Audit 3265: sapuan ditolak - .bak dan penanda di luar utuh.
+        assertTrue(bakLuar.exists());
+        assertFalse(new java.io.File(luar, "f.bin").exists());
+        assertTrue(penandaLuar.exists());
+        // Audit 3265: pekerja 1-arg langsung juga menolak.
+        ServerService.pulihkanBakPohon(att);
+        assertTrue(bakLuar.exists());
+        assertTrue(penandaLuar.exists());
+    }
+
+    @Test
     public void pingMilikEpisodeSama_tolakProsesAtauEpisodeBeda() {
         Process a = new ProsesPalsu();
         Process b = new ProsesPalsu();

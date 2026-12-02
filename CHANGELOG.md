@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sapuan .bak menolak akar symlink ke luar folder data (Audit 3265)
+
+- `pulihkanBakPohon` kini fail-closed bila `attachments`/`sends` SENDIRI symlink ke luar folder data: kanon akar wajib berawalan kanon induk + pemisah, kalau tidak sapuan ditolak dan penanda `.bak-terbuka` dibiarkan (Start berikut mencoba lagi). Sebelumnya basis = kanon target luar, jadi penjaga rekursif lolos untuk seluruh sub-pohon luar dan sapuan memulihkan `.bak` + menghapus penanda di target luar. Symlink ke direktori DI DALAM pohon tetap diizinkan (masih dalam pohon, sesuai maksud komentar Audit 1540). Tes pengunci baru `pulihkanBakTersisa_akarSymlinkKeluarSapuanDitolak` (pola `Assume` symlink dari Audit 3261).
+
 ## [Belum rilis] — CI ulang (2): commit hanya-CHANGELOG tak memicu build (Audit 3257)
 
 - Pemicu ulang pertama (`a3923d85`, hanya `CHANGELOG.md`) ternyata TAK menjalankan Build APK sama sekali: daftar `paths` pemicu `build-apk.yml` tak memuat `CHANGELOG.md`, jadi selama 50 menit pemantauan hanya Gitleaks yang jalan dan Assemble APK tak pernah antre (terverifikasi: 1 run untuk head itu). Pelajaran yang sama dengan Audit 3257 (cek-wajib) — kini didokumentasikan sebagai komentar di daftar `paths` workflow itu sendiri, supaya pemicu ulang berikutnya menyentuh jalur pemicu. Commit ini sendiri mengubah `.github/workflows/build-apk.yml` (ada di `paths`), jadi build berjalan. Tak ada perubahan perilaku build.
