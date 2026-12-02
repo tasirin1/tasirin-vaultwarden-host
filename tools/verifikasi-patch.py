@@ -19089,7 +19089,17 @@ def _menguras_khusus_w16(perintah, toks, awal, _ada_informatif):
     if perintah == "cpp":
         ops_cp = _operand_sesudah_opsi(
             toks, awal, {"-I", "-D", "-U", "-o", "-MF", "-MT",
-                         "-MQ", "-include", "-imacros"})
+                         "-MQ", "-include", "-imacros",
+                         "--sysroot", "-isystem"})
+        # Audit 3232: --sysroot/-isystem bernilai -
+        # nilainya kini ditelan (dulu terhitung
+        # operand sehingga 'cpp --sysroot /opt'
+        # divonis tak menguras padahal tanpa berkas
+        # cpp membaca stdin; sebaliknya '-' sebagai
+        # nilai kini tak lagi terhitung operand
+        # stdin - 'cpp --sysroot - foo.c' kini False
+        # benar). Bentuk --sysroot=/opt sudah benar
+        # lewat lewatan '=' helper.
         return (not ops_cp or "-" in ops_cp
                 or "/dev/stdin" in ops_cp)
     if perintah in ("gcc", "g++", "cc", "c++"):

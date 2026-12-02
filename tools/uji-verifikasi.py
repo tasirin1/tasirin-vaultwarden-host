@@ -5106,6 +5106,22 @@ def _bagian_awal(tmp):
                         '> >(cpp; cat >> "$GITHUB_OUTPUT")',
                         'cpp: gerbang gagal (Audit 1302)', False)
 
+    skenario_substitusi(tmp, 'sub3232',
+                        '> >(cpp --sysroot /opt; cat >> "$GITHUB_OUTPUT")',
+                        'cpp --sysroot /opt tanpa berkas baca stdin: gerbang gagal (Audit 3232)', False)
+
+    skenario_substitusi(tmp, 'sub3232b',
+                        '> >(cpp -isystem /usr/include; cat >> "$GITHUB_OUTPUT")',
+                        'cpp -isystem tanpa berkas baca stdin: gerbang gagal (Audit 3232)', False)
+
+    skenario_substitusi(tmp, 'sub3232c',
+                        '> >(cpp --sysroot - foo.c; cat >> "$GITHUB_OUTPUT")',
+                        "'-' nilai --sysroot cpp bukan stdin: gerbang lolos (Audit 3232)", True)
+
+    skenario_substitusi(tmp, 'sub3232d',
+                        '> >(cpp --sysroot; cat >> "$GITHUB_OUTPUT")',
+                        'cpp --sysroot menggantung: galat: gerbang lolos (Audit 3232)', True)
+
     skenario_substitusi(tmp, 'sub526',
                         '> >(gcc -x c -E -; cat >> "$GITHUB_OUTPUT")',
                         'gcc -x c -E -: gerbang gagal (Audit 1303)', False)
