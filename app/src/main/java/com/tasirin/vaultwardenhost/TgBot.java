@@ -1962,11 +1962,22 @@ public final class TgBot {
         if (pesan == null) {
             return "";
         }
-        JSONObject dok = pesan.optJSONObject("document");
-        if (dok == null) {
-            return "";
+        // Audit 3185: video/audio/animation juga punya
+        // file_name menurut Bot API - dulu hanya document
+        // yang dibaca sehingga PIN sebagai nama berkas
+        // media itu lolos saringan hapus (celah yang sama
+        // seperti Audit 2967 untuk document).
+        String[] kunciMedia = {"document", "video", "audio", "animation"};
+        for (String kunci : kunciMedia) {
+            JSONObject media = pesan.optJSONObject(kunci);
+            if (media != null) {
+                String nama = media.optString("file_name", "");
+                if (nama != null && !nama.isEmpty()) {
+                    return nama;
+                }
+            }
         }
-        return dok.optString("file_name", "");
+        return "";
     }
 
     static boolean pesanPerluHapus(String teks,

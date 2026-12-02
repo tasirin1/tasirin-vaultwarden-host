@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Nama berkas video/audio/animasi berisi PIN ikut disaring hapus (Audit 3185)
+
+- `namaBerkasDokumen` hanya membaca `document.file_name` — padahal menurut Bot API Telegram, objek `video`, `audio`, dan `animation` juga punya field `file_name`. Keenam jalur saringan (`pesanPerluHapus`) hanya menerima nama berkas dari fungsi ini, jadi video bernama `123456.mp4` (PIN = `123456`, caption kosong) tidak terhapus dan PIN menetap di riwayat chat sebagai nama berkas. Kini fungsi memeriksa keempat objek media itu berurutan (`document`, `video`, `audio`, `animation`) dan mengembalikan `file_name` tak-kosong pertama — `document` tetap didahulukan sehingga perilaku lama untuk dokumen tak berubah. Celah yang sama persis dengan yang ditutup Audit 2967 untuk `document.file_name`, hanya medianya yang belum ikut. Tes pengunci media non-dokumen menyusul di #3259.
+
 ## [Belum rilis] — ambilArgumen lewati spasi eksotis di depan pesan (Audit 3184)
 
 - `ambilArgumen` memangkas teks dengan `text.trim()` — `trim()` hanya membuang karakter ≤ `0x20`. Bila pesan diawali spasi eksotis (U+2003 EM SPACE, U+2028 LINE SEPARATOR — keduanya `isWhitespace == true` tapi tak dibuang `trim()`), loop berhenti di `i = 0` dan fungsi mengembalikan seluruh pesan sebagai "argumen", sementara `namaPerintah` (lewat `awalToken`) melewatinya dengan benar. Akibatnya `/update 1.33.0` yang diawali U+2003 dijawab "Versi tidak valid" dan `/restore YA` tak mengeksekusi. Kini `ambilArgumen` memakai `awalToken`/`akhirToken` yang sama seperti `namaPerintah`, plus pemangkas ekor berbasis `isWhitespace` (bukan `trim()`). Ketujuh asersi tes `ambilArgumen_pisahWhitespaceApapun` yang ada tak berubah hasilnya (disimulasi 12/12: 7 lama + 5 eksotis); tes pengunci spasi eksotis menyusul di #3258.
