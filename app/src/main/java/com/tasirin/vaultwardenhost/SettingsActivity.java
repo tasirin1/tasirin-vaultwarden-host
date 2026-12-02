@@ -4586,7 +4586,9 @@ public class SettingsActivity extends Activity {
         if (!ServerService.dataDirAman(isi)) {
             return msgSalah;
         }
-        if (isi.equals(teksKanonikTerakhir) && kanonikTerakhirSah != null) {
+        if (isi.equals(teksKanonikTerakhir) && kanonikTerakhirSah != null
+                && SystemClock.elapsedRealtime() - vonisKanonikPada
+                <= VONIS_KANONIK_TTL_MS) {
             return kanonikTerakhirSah ? null : msgSalah;
         }
         jadwalValidasiKanonik();
@@ -4595,6 +4597,13 @@ public class SettingsActivity extends Activity {
 
     private String teksKanonikTerakhir;
     private Boolean kanonikTerakhirSah;
+    // Audit 3278: stempel vonis (elapsedRealtime, kebal jam
+    // Audit 3278: mundur) - vonis tanpa TTL bisa basi selamanya
+    // Audit 3278: bila symlink folder ditukar selagi Settings
+    // Audit 3278: terbuka; vonis lebih tua dari TTL divalidasi
+    // Audit 3278: ulang, bukan dipakai.
+    private long vonisKanonikPada;
+    private static final long VONIS_KANONIK_TTL_MS = 5_000;
 
     private final Runnable validasiKanonikRunnable = () -> {
         final String isi;
@@ -4619,6 +4628,7 @@ public class SettingsActivity extends Activity {
                     }
                     teksKanonikTerakhir = isi;
                     kanonikTerakhirSah = sah;
+                    vonisKanonikPada = SystemClock.elapsedRealtime();
                     validasiInline();
                 } catch (Exception ignored) {
                 }

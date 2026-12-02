@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Vonis kanonik folder kini kedaluwarsa 5 detik (Audit 3278)
+
+- Vonis kanonik folder data (`teksKanonikTerakhir`/`kanonikTerakhirSah`) dulu dipakai selamanya selama teksnya sama — bila symlink folder ditukar selagi Settings terbuka, label tetap memakai vonis lama. Kini tiap vonis membawa stempel `elapsedRealtime` (kebal jam mundur) dan hanya dipakai 5 detik (`VONIS_KANONIK_TTL_MS`); sesudah itu divalidasi ulang lewat jalur debounce biasa. Mitigasi tetap: `saveAndStart` memvalidasi penuh sebelum Start, jadi hanya label yang bisa basi — kini paling lama 5 detik.
+
 ## [Belum rilis] — Fallback validasi kanonik tak lagi jalan di UI thread (Audit 3277)
 
 - Bila pool latar menolak tugas validasi kanonik folder data, dulu `tugas.run()` menjalankannya sebaris di UI thread — `dataDirKanonisAman` memanggil `getCanonicalPath()` (I/O) yang bisa macet pada NFS/penyimpanan lambat. Kini dijadwalkan ulang tertunda 400 ms (debounce yang sama; pengulangan berhenti saat `onPause` menghapus callback ini). Label yang tertunda tak berisiko: `saveAndStart` tetap memvalidasi penuh sebelum Start.
