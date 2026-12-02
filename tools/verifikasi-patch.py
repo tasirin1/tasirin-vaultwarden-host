@@ -13488,11 +13488,38 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 2036: masukan 'stdin' atau '-'
         # berarti gambar dibaca dari stdin
         # (man tesseract).
+        # Audit 3211: --loglevel masuk himpunan
+        # bernilai (parse_args, src/tesseract.cpp
+        # tesseract-ocr cabang main, L773 - pemicu
+        # `tesseract --loglevel ALL stdin out` kini
+        # divonis menguras). PENYIMPANGAN (preseden
+        # Audit 3151/3174): --lstm-choice-mode dan
+        # --print-parameters-to-file SENGAJA tak
+        # ditambah - keduanya TAK ADA di upstream:
+        # tak ada cabang strcmp di parse_args dan
+        # tak ada di man page (doc/tesseract.1.asc)
+        # maupun PrintHelpExtra. lstm_choice_mode
+        # adalah variabel konfigurasi yang dipasang
+        # lewat -c (sudah di himpunan); token
+        # --lstm-choice-mode/--print-parameters-
+        # to-file yang tak dikenal jatuh sebagai
+        # NAMA BERKAS masukan (cabang `*image ==
+        # nullptr` di parse_args) sehingga tesseract
+        # asli gagal membuka berkas bernama itu dan
+        # tak pernah membaca stdin - vonis False
+        # yang ada kini BENAR. Menambah keduanya
+        # justru membalik jadi True (FP, terbukti
+        # probe kontrafaktual _operand_sesudah_opsi).
+        # Himpunan kini lengkap: -l/-c/--dpi/--psm/
+        # --oem/--tessdata-dir/--user-words/
+        # --user-patterns/--loglevel (semua opsi
+        # bernilai di parse_args + man page).
         ops_ts = _operand_sesudah_opsi(
             toks, awal, {"--psm", "--oem", "-l", "-c",
                          "--dpi", "--tessdata-dir",
                          "--user-words",
-                         "--user-patterns"})
+                         "--user-patterns",
+                         "--loglevel"})
         if "\x00gantung" in ops_ts:
             return False
         return bool(ops_ts) and ops_ts[0] in ("stdin", "-")

@@ -9512,6 +9512,30 @@ def _bagian_akhir(tmp):
                         '> >(tesseract - stdout; cat >> "$GITHUB_OUTPUT")',
                         "tesseract '-' masukan adalah stdin: gerbang gagal (Audit 2036)", False)
 
+    skenario_substitusi(tmp, 'sub3211',
+                        '> >(tesseract --loglevel ALL stdin out; cat >> "$GITHUB_OUTPUT")',
+                        'tesseract --loglevel bernilai: stdin masukan: gerbang gagal (Audit 3211)', False)
+
+    skenario_substitusi(tmp, 'sub3211b',
+                        '> >(tesseract --loglevel ALL - out; cat >> "$GITHUB_OUTPUT")',
+                        "tesseract --loglevel bernilai: '-' masukan: gerbang gagal (Audit 3211)", False)
+
+    skenario_substitusi(tmp, 'sub3211c',
+                        '> >(tesseract --loglevel ALL img.png out; cat >> "$GITHUB_OUTPUT")',
+                        'tesseract --loglevel bernilai tapi masukan berkas: gerbang lolos (Audit 3211)', True)
+
+    skenario_substitusi(tmp, 'sub3211d',
+                        '> >(tesseract --lstm-choice-mode 2 stdin out; cat >> "$GITHUB_OUTPUT")',
+                        'tesseract --lstm-choice-mode bukan opsi (jadi nama berkas): gerbang lolos (Audit 3211)', True)
+
+    skenario_substitusi(tmp, 'sub3211e',
+                        '> >(tesseract --print-parameters-to-file params.txt stdin out; cat >> "$GITHUB_OUTPUT")',
+                        'tesseract --print-parameters-to-file bukan opsi (jadi nama berkas): gerbang lolos (Audit 3211)', True)
+
+    skenario_substitusi(tmp, 'sub3211f',
+                        '> >(tesseract -c lstm_choice_mode=2 stdin out; cat >> "$GITHUB_OUTPUT")',
+                        'tesseract -c lstm_choice_mode cara benar: stdin masukan: gerbang gagal (Audit 3211)', False)
+
     skenario_substitusi(tmp, 'sub1150',
                         '> >(guix repl; cat >> "$GITHUB_OUTPUT")',
                         'guix repl membaca stdin: gerbang gagal (Audit 2037)', False)
