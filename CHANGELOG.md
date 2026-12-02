@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skenario gensuite patch -p/-F numerik (Audit 3302)
+
+- Tak ada skenario `patch -p abc -` / `-F xyz` / `--strip=abc` (grep `-p abc` hanya mengenai alat lain) — perbaikan Audit 3289 (validasi numerik `-p`/`--strip`/`-F`/`--fuzz`) tak terkunci. Kini 5 skenario baru `sub3302`–`sub3302e` (cermin pola `-p abc` alat lain, arah Audit 931): `patch -p abc -`, `patch -F xyz -`, `patch --strip=abc -`, `patch -p -1 -` → gerbang lolos (True); kontrol `patch -p 1 -` → gerbang gagal (False, tetap menguras). Verifikasi: repro jalur suntikan workflow — 5/5 LOLOS, termasuk kontrol False (mekanisme membedakan arah); probe biner GNU patch 2.7.6 + model 35/35 sebelumnya. Skenario jalan di CI.
+
 ## [Belum rilis] — Skenario gensuite qsv/xsv: opsi tak dikenal + =nilai bool (Audit 3301)
 
 - Satu-satunya skenario opsi-tak-dikenal qsv/xsv adalah `sub3228i` (cat saja) — perbaikan Audit 3287 (penolak generik ~87 subcommand) + 3288 (tolak `=nilai` pada bool) tak terkunci; regresi di satu subcommand lolos harness. Kini 6 skenario baru `sub3301`–`sub3301f` (cermin `sub3228g-l`, arah Audit 931: True = gerbang lolos/tak menguras): `qsv count --bogus -`, `qsv select --bogus 1 -`, `xsv stats --bogus -` (penolak generik), `qsv cat rows --pad=x -`, `xsv cat rows --pad=x -`, `qsv datefmt --no-headers=x col` (bool dengan `=nilai`). Kontrol `--group fname` sudah ada (`sub3228k`). Verifikasi: repro jalur suntikan workflow (klon → suntik ke `action.yml` → gerbang `--hanya-workflow`, mekanisme yang sama dengan CI) — 6/6 LOLOS; model in-process 242/242 + 26/26 sebelumnya. Skenario jalan di CI (paruh uji-diri).

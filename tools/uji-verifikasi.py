@@ -3750,6 +3750,26 @@ def _bagian_awal(tmp):
                         '> >(patch -i berkas2 berkas; cat >> "$GITHUB_OUTPUT")',
                         'patch -i sumber berkas: gerbang lolos (Audit 1093)', True)
 
+    skenario_substitusi(tmp, 'sub3302',
+                        '> >(patch -p abc -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -p abc: strip count bukan angka, galat: gerbang lolos (Audit 3289)', True)
+
+    skenario_substitusi(tmp, 'sub3302b',
+                        '> >(patch -F xyz -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -F xyz: fuzz factor bukan angka, galat: gerbang lolos (Audit 3289)', True)
+
+    skenario_substitusi(tmp, 'sub3302c',
+                        '> >(patch --strip=abc -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --strip=abc: strip count bukan angka, galat: gerbang lolos (Audit 3289)', True)
+
+    skenario_substitusi(tmp, 'sub3302d',
+                        '> >(patch -p -1 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -p -1: strip count negatif, galat: gerbang lolos (Audit 3289)', True)
+
+    skenario_substitusi(tmp, 'sub3302e',
+                        '> >(patch -p 1 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -p 1 -: kontrol, nilai sah tetap menguras (Audit 3289)', False)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)
