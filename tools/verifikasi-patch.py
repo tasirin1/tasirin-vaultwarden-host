@@ -12164,6 +12164,17 @@ def _menguras_khusus_w8(perintah, toks, awal, _ada_informatif):
                     and k_gl + 1 < len(mentah)
                     and "@-" in mentah[k_gl + 1]):
                 return True
+            # Audit 3196: cermin gh Audit 3157 - bentuk '='
+            # (--field=bar=@-) dan merekat (-Fbar=@-)
+            # juga membawa nilai '@-'; tanpa keduanya
+            # gerbang memvonis tak menguras.
+            elif t_gl.startswith("--field="):
+                if "@-" in t_gl.split("=", 1)[1]:
+                    return True
+            elif (t_gl.startswith("-F")
+                    and len(t_gl) > 2
+                    and "@-" in t_gl):
+                return True
         return False
     if perintah == "clickhouse-client":
         # Audit 1933: mode polos terpipa = mode batch

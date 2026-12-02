@@ -8652,6 +8652,30 @@ def _bagian_akhir(tmp):
                         '> >(glab api --input -; cat >> "$GITHUB_OUTPUT")',
                         'glab api --input - membaca badan dari stdin: gerbang gagal (Audit 1932)', False)
 
+    skenario_substitusi(tmp, 'sub3196',
+                        '> >(glab api repos/foo --field=bar=@-; cat >> "$GITHUB_OUTPUT")',
+                        'glab api --field=bar=@- membaca badan dari stdin: gerbang gagal (Audit 3196)', False)
+
+    skenario_substitusi(tmp, 'sub3196b',
+                        '> >(glab api repos/foo -Fbar=@-; cat >> "$GITHUB_OUTPUT")',
+                        'glab api -Fbar=@- merekat membaca badan dari stdin: gerbang gagal (Audit 3196)', False)
+
+    skenario_substitusi(tmp, 'sub3196c',
+                        '> >(glab api repos/foo -F bar=@-; cat >> "$GITHUB_OUTPUT")',
+                        'glab api -F bar=@- bentuk pisah: gerbang gagal (Audit 3196)', False)
+
+    skenario_substitusi(tmp, 'sub3196d',
+                        '> >(glab api --field=foo=@file; cat >> "$GITHUB_OUTPUT")',
+                        'glab api --field=foo=@berkas membaca berkas: gerbang lolos (Audit 3196)', True)
+
+    skenario_substitusi(tmp, 'sub3196e',
+                        '> >(glab api -Ffoo=@file; cat >> "$GITHUB_OUTPUT")',
+                        'glab api -Ffoo=@berkas merekat membaca berkas: gerbang lolos (Audit 3196)', True)
+
+    skenario_substitusi(tmp, 'sub3196f',
+                        '> >(glab api --field foo=bar; cat >> "$GITHUB_OUTPUT")',
+                        'glab api --field nilai biasa: gerbang lolos (Audit 3196)', True)
+
     skenario_substitusi(tmp, 'sub1060',
                         '> >(clickhouse-client; cat >> "$GITHUB_OUTPUT")',
                         'clickhouse-client polos membaca query dari stdin: gerbang gagal (Audit 1933)', False)

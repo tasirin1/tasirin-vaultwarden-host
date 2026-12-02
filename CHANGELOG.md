@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: glab --field= / -F merekat dengan @- dikenali (Audit 3196)
+
+- Cabang `glab` hanya mengenali bentuk pisah `-F`/`--field` diikuti nilai berisi `@-` — bentuk `=` (`glab api repos/foo --field=bar=@-`) dan merekat (`-Fbar=@-`) lolos gerbang padahal nilainya dibaca dari stdin. Kini kedua bentuk ikut dipindai, cermin persis cabang `gh` Audit 3157 (yang menyelesaikan masalah sama, termasuk `--raw-field` yang sengaja tak dipindai karena nilainya literal). Kontrol: `--field=foo=@file`/`-Ffoo=@file` tetap lolos (berkas), `--field foo=bar` tetap lolos. 6 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3196`–`sub3196f`, lolos repro jalur workflow).
+
 ## [Belum rilis] — Gerbang: vault kunci=@- membaca nilai dari stdin (Audit 3195)
 
 - Cabang `vault` hanya mengenali nilai stdin `-` (token sendiri atau sesudah `=` persis) — bentuk `kunci=@-` (dokumentasi HashiCorp: `@-` = stdin, `@berkas` = berkas) lolos: `vault kv put secret/foo bar=@-` divonis tak menguras. Kini nilai sesudah `=` pertama yang persis `@-` ikut dikenali, di samping `-`. Kontrol: `bar=@file.txt` tetap lolos (berkas), `bar=@-file`/`bar=foo-`/`bar=@--` tetap lolos (bukan stdin persis, sesuai Audit 1947), `vault kv get` tetap lolos. 6 skenario keluarga baru di `tools/uji-verifikasi.py` (`sub3195`–`sub3195f`, lolos repro jalur workflow).
