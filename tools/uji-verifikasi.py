@@ -9988,6 +9988,30 @@ def _bagian_akhir(tmp):
                         '> >(qsv cat rows; cat >> "$GITHUB_OUTPUT")',
                         'qsv cat membaca stdin: gerbang gagal (Audit 2098)', False)
 
+    skenario_substitusi(tmp, 'sub3220',
+                        '> >(qsv diff - file.csv; cat >> "$GITHUB_OUTPUT")',
+                        'qsv diff menolak stdin kiri (diff.rs: is_stdin galat): gerbang lolos (Audit 3220)', True)
+
+    skenario_substitusi(tmp, 'sub3220b',
+                        '> >(qsv diff file.csv -; cat >> "$GITHUB_OUTPUT")',
+                        'qsv diff menolak stdin kanan (diff.rs: is_stdin galat): gerbang lolos (Audit 3220)', True)
+
+    skenario_substitusi(tmp, 'sub3220c',
+                        '> >(qsv diff - -; cat >> "$GITHUB_OUTPUT")',
+                        'qsv diff menolak stdin kedua sisi: gerbang lolos (Audit 3220)', True)
+
+    skenario_substitusi(tmp, 'sub3220d',
+                        '> >(qsv diff a.csv b.csv; cat >> "$GITHUB_OUTPUT")',
+                        'qsv diff dua berkas: tak baca stdin: gerbang lolos (Audit 3220)', True)
+
+    skenario_substitusi(tmp, 'sub3220e',
+                        '> >(qsv diff; cat >> "$GITHUB_OUTPUT")',
+                        'qsv diff telanjang (tanpa argumen = stdin = galat): gerbang lolos (Audit 3220)', True)
+
+    skenario_substitusi(tmp, 'sub3220f',
+                        '> >(qsv diff --key 0,1 - b.csv; cat >> "$GITHUB_OUTPUT")',
+                        'qsv diff --key dengan stdin kiri: tetap ditolak: gerbang lolos (Audit 3220)', True)
+
     skenario_substitusi(tmp, 'sub1203',
                         '> >(csvlook; cat >> "$GITHUB_OUTPUT")',
                         'csvlook menerima data terpipa: gerbang gagal (Audit 2099)', False)

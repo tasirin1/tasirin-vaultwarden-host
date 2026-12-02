@@ -14389,6 +14389,7 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
             "dedup": {"--delimiter", "--dupes-output", "--jobs", "--output", "--select", "-D", "-d", "-j", "-o", "-s"},
             "describegpt": {"--addl-cols-list", "--addl-props", "--api-key", "--base-url", "--cache-dir", "--ckan-api", "--ckan-token", "--context-file", "--disk-cache-dir", "--ds-license", "--ds-source", "--ds-updated", "--enum-threshold", "--export-prompt", "--format", "--freq-options", "--language", "--markdown-template", "--max-tokens", "--model", "--num-examples", "--num-tags", "--okf-type", "--output", "--prompt", "--prompt-file", "--sample-size", "--score-max-retries", "--score-threshold", "--session", "--session-len", "--sql-results", "--stats-options", "--tag-vocab", "--timeout", "--tour-audience", "--truncate-str", "--user-agent", "-k", "-m", "-o", "-p", "-t", "-u"},
             "denull": {"--add-vocab", "--delimiter", "--max-distinct", "--output", "--select", "--vocab", "-d", "-o", "-s"},
+            "diff": {"--delimiter-left", "--delimiter-right", "--delimiter-output", "-k", "--key", "--sort-columns", "-j", "--jobs", "-o", "--output", "-d", "--delimiter"},
             "edit": {"--output", "-o"},
             "enum": {"--constant", "--copy", "--delimiter", "--hash", "--increment", "--new-column", "--output", "--start", "-c", "-d", "-o"},
             "excel": {"--cell", "--date-format", "--delimiter", "--error-format", "--header-row", "--jobs", "--metadata", "--output", "--range", "--sheet", "--table", "-d", "-j", "-o", "-s"},
@@ -15960,6 +15961,24 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
             return (ada_qpr != fd_qpr
                     and max(hitung_qpr.values(),
                             default=0) <= 1)
+        # Audit 3220: sub 'diff' SENGAJA tak
+        # dimodelkan sebagai penguras - premis
+        # issue SALAH: qsv MENOLAK stdin untuk
+        # diff (diff.rs USAGE: "diff does not
+        # support stdin. A file path is required
+        # for both arguments."; run(): is_stdin()
+        # kiri/kanan -> fail_incorrectusage -
+        # terverifikasi di master dan tag 1.0.0).
+        # `qsv diff - file.csv`, `qsv diff
+        # file.csv -`, `qsv diff - -`, bahkan
+        # `qsv diff` telanjang semuanya galat
+        # lalu keluar - vonis False yang ada kini
+        # BENAR. Blok ini hanya pengunci
+        # (preseden --provider vagrant Audit 3209
+        # dan --lstm-choice-mode tesseract
+        # Audit 3211).
+        if mentah and mentah[0] == "diff":
+            return False
         return False
     return None
 
