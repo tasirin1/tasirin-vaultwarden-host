@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Skenario gensuite gpg tanpa modus (mode tebak) (Audit 3304)
+
+- Tak ada skenario `gpg` telanjang / `--store` / `--import-ownertrust` (yang ada hanya `gpgv --bogus`, alat lain, dan `gpg --batch` berpasangan `--import`/`--dearmor`) — perbaikan Audit 3286 (satu-satunya FN putaran ini: gpg mode tebak menguras stdin tapi lolos gerbang) tak terkunci; regresi paling berbahaya di antara temuan G karena arahnya FN. Kini 6 skenario baru `sub3304`–`sub3304f` (arah Audit 931, False = gerbang gagal/menguras): `gpg`, `gpg --batch`, `gpg --store`, `gpg --show-session-key`, `gpg --import-ownertrust` → False; kontrol `gpg --list-keys` → True (tak baca stdin). Verifikasi: repro jalur suntikan workflow — 6/6 LOLOS (12 detik, tak ada yang menggantung — stdin EOF langsung, biner mati rc≠0); probe biner 60+ + model 102-kasus 0 salah sebelumnya. Skenario jalan di CI — prioritas pertama di antara skenario G.
+
 ## [Belum rilis] — Skenario gensuite blok nc: -d detach + ncat --exec connect (Audit 3303)
 
 - Tak ada skenario `nc -d` (grep = 0) dan `--exec` yang ada hanya mode listen (`sub3247c-e`) — perbaikan Audit 3290 (`-d` OpenBSD = detach, stdin dilepas) dan 3291 (`--exec`/`--sh-exec`/`-e`/`--lua-exec` mode connect, stdin perintah = soket) tak terkunci. Kini 6 skenario baru `sub3303`–`sub3303f` (cermin `sub3247c-e`, arah Audit 931, semua True): `nc -d 127.0.0.1 8080`, `nc -vd host 8080`, `ncat --exec cat host 8080`, `ncat --sh-exec cat host 8080`, `ncat -e cat host 8080`, `ncat --lua-exec foo host 8080`. Kontrol `nc host 8080` → False sudah ada (`sub3247o`, Audit 3247) — tak diduplikasi. Verifikasi: repro jalur suntikan workflow — 6/6 LOLOS; probe biner nc OpenBSD 1.226 + Ncat Reference Guide 7.94 + model 20/20 dan 24/24 sebelumnya. Skenario jalan di CI.

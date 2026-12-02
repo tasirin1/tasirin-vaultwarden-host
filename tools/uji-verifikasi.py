@@ -3906,6 +3906,30 @@ def _bagian_awal(tmp):
                         '> >(gpg --batch --print-md SHA256; cat >> "$GITHUB_OUTPUT")',
                         'gpg --print-md: gerbang gagal (Audit 1106)', False)
 
+    skenario_substitusi(tmp, 'sub3304',
+                        '> >(gpg; cat >> "$GITHUB_OUTPUT")',
+                        'gpg tanpa modus: mode tebak, baca stdin: gerbang gagal (Audit 3286)', False)
+
+    skenario_substitusi(tmp, 'sub3304b',
+                        '> >(gpg --batch; cat >> "$GITHUB_OUTPUT")',
+                        'gpg --batch tanpa modus: mode tebak, baca stdin: gerbang gagal (Audit 3286)', False)
+
+    skenario_substitusi(tmp, 'sub3304c',
+                        '> >(gpg --store; cat >> "$GITHUB_OUTPUT")',
+                        'gpg --store: mode tebak, baca stdin: gerbang gagal (Audit 3286)', False)
+
+    skenario_substitusi(tmp, 'sub3304d',
+                        '> >(gpg --show-session-key; cat >> "$GITHUB_OUTPUT")',
+                        'gpg --show-session-key: mode tebak, baca stdin: gerbang gagal (Audit 3286)', False)
+
+    skenario_substitusi(tmp, 'sub3304e',
+                        '> >(gpg --import-ownertrust; cat >> "$GITHUB_OUTPUT")',
+                        'gpg --import-ownertrust: mode tebak, baca stdin: gerbang gagal (Audit 3286)', False)
+
+    skenario_substitusi(tmp, 'sub3304f',
+                        '> >(gpg --list-keys; cat >> "$GITHUB_OUTPUT")',
+                        'gpg --list-keys: kontrol, tak baca stdin: gerbang lolos (Audit 3286)', True)
+
     skenario_substitusi(tmp, 'sub220',
                         '> >(strace cat; cat >> "$GITHUB_OUTPUT")',
                         'strace pembungkus: gerbang gagal (Audit 1107)', False)
