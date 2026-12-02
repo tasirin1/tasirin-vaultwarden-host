@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang: keluarga git --stdin ditelan opsi bernilai (Audit 3241)
+
+- Helper baru `_stdin_sadar_nilai` (cermin pemindai `--stdin` format-patch Audit 1416): `--stdin` yang jadi nilai opsi bernilai kini tak lagi dihitung bendera — `git log --author/--format/--diff-filter --stdin`, `rev-list --author --stdin`, `name-rev --refs --stdin`, `check-attr --source --stdin`, `diff-tree --diff-filter --stdin`, `update-ref -m --stdin` kini lolos (dulu FP). Koreksi premis issue (terprobe biner git 2.43): `--source` BUKAN penelan untuk `log` (bendera — `log --source --stdin` membaca stdin, tetap gagal) dan bukan opsi sah untuk `rev-list` (usage error — FP-nya aman, perintahnya sendiri galat); `--pretty`/`--abbrev`/`--notes`/`--decorate` juga bendera (nilai hanya lewat `=`). 17 skenario pengunci di `tools/uji-verifikasi.py` (`sub3241`–`sub3241q`, lolos repro jalur workflow); probe in-process 17 perintah: 17 benar; probe biner git 2.43: 30+ kasus (repo 2 commit, stdin dibedakan dari HEAD).
+
 ## [Belum rilis] — Gerbang: git apply -p / --strip bernilai hilang (Audit 3240)
 
 - `-p`/`--strip` masuk himpunan bernilai cabang `git apply` (+ `bundel_bernilai={"p", "C"}` cermin Audit 2960): `git apply -p 1`, `--strip 1`, `-vp 1`, `-C dir -p 1` kini divonis menguras (dulu False — nilai `1` terhitung operand berkas patch); kontrol `git apply -p1`, `--strip=1` tetap menguras, `file.patch` tetap lolos, `-p` menggantung tetap lolos (galat). 8 skenario pengunci di `tools/uji-verifikasi.py` (`sub3240`–`sub3240h`, lolos repro jalur workflow); probe in-process 8 perintah: 8 benar.

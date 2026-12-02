@@ -4586,6 +4586,39 @@ def _operand_sesudah_opsi(toks, awal, bernilai,
 
 
 
+_GIT_GLOBAL_BERNILAI = frozenset(
+    {"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
+
+
+def _stdin_sadar_nilai(mentah, bernilai):
+    # Audit 3241: cari token --stdin yang BUKAN nilai opsi
+    # bernilai - cermin pemindai --stdin format-patch
+    # (Audit 1416). Opsi bernilai menelan token berikut
+    # sebagai nilainya, jadi `git log --author --stdin`
+    # tak pernah menjadi bendera --stdin (terprobe biner
+    # git 2.43: pola penulis tak cocok / galat usage,
+    # stdin tak dibaca). Bentuk `--opsi=nilai` tak menelan
+    # (tokennya sendiri sudah lengkap); `--` mengakhiri
+    # opsi sehingga --stdin sesudahnya adalah revisi.
+    # Opsi global git yang bernilai ikut ditelan di sini
+    # (nilainya memang bukan bendera; bila muncul sesudah
+    # subcommand, perintahnya sendiri galat - vonis sama).
+    bernilai = frozenset(bernilai) | _GIT_GLOBAL_BERNILAI
+    i = 0
+    n = len(mentah)
+    while i < n:
+        t = mentah[i]
+        if t == "--":
+            break
+        if t == "--stdin":
+            return True
+        if t in bernilai:
+            i += 2
+            continue
+        i += 1
+    return False
+
+
 _CSVKIT_BOOL = {"--verbose", "--no-header-row",
                 "--help", "--version",
                 "--add-bom", "--blanks",
@@ -7167,6 +7200,22 @@ def _menguras_khusus_w2(perintah, toks, awal, _ada_informatif):
             # menolak operandnya.
             if sub == "check-ignore" and "--stdin" in mentah:
                 return not ops_git[1:]
+            # Audit 3241: --stdin sadar-nilai per subcommand
+            # - opsi bernilai menelan --stdin sebagai nilainya
+            # (terprobe biner git 2.43); check-ignore tak
+            # punya opsi bernilai sehingga tetap cek mentah.
+            if sub == "update-ref":
+                return _stdin_sadar_nilai(mentah, {"-m"})
+            if sub == "check-attr":
+                return _stdin_sadar_nilai(mentah, {"--source"})
+            if sub == "diff-tree":
+                return _stdin_sadar_nilai(
+                    mentah, {"--diff-filter", "--format",
+                             "--src-prefix", "--dst-prefix",
+                             "--output", "-O", "--find-object"})
+            if sub == "name-rev":
+                return _stdin_sadar_nilai(
+                    mentah, {"--refs", "--exclude"})
             return "--stdin" in mentah
         # Audit 1207: catatan dari berkas pesan stdin.
         if sub == "notes":
@@ -7186,7 +7235,23 @@ def _menguras_khusus_w2(perintah, toks, awal, _ada_informatif):
             return False
         # Audit 1163: --stdin plumbing & protokol credential.
         if sub in ("rev-list", "log"):
-            return "--stdin" in mentah
+            # Audit 3241: pindai sadar-nilai - --author/
+            # --format/--diff-filter dkk. menelan --stdin
+            # sebagai nilainya (terprobe biner git 2.43).
+            # --source SENGAJA tak masuk: untuk log ia
+            # bendera (log --source --stdin membaca stdin);
+            # untuk rev-list ia bukan opsi sah (usage error
+            # - perintahnya sendiri galat, jadi FP-nya aman).
+            # --pretty/--abbrev/--notes/--decorate juga
+            # bendera (nilainya hanya lewat `=`).
+            return _stdin_sadar_nilai(
+                mentah, {"--author", "--committer", "--grep",
+                         "--since", "--after", "--until",
+                         "--before", "--max-count", "-n",
+                         "--skip", "--date", "--diff-filter",
+                         "--format", "--encoding", "--output",
+                         "--find-object", "--min-parents",
+                         "--max-parents", "--glob", "--exclude"})
         if sub == "check-mailmap":
             # Audit 1185: telanjang = fatal 'no contacts
             # specified' — tak membaca.

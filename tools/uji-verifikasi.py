@@ -10156,6 +10156,74 @@ def _bagian_akhir(tmp):
                         '> >(git apply -p; cat >> "$GITHUB_OUTPUT")',
                         'git apply -p menggantung: galat tanpa jalan: gerbang lolos (Audit 3240)', True)
 
+    skenario_substitusi(tmp, 'sub3241',
+                        '> >(git log --author --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --author --stdin: --stdin ditelan pola penulis: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241b',
+                        '> >(git log --format --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --format --stdin: galat tanpa jalan: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241c',
+                        '> >(git log --diff-filter --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --diff-filter --stdin: --stdin ditelan penyaring: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241d',
+                        '> >(git log --source --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --source --stdin: --source bendera, stdin dibaca: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241e',
+                        '> >(git log --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --stdin: kontrol bendera telanjang: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241f',
+                        '> >(git log --author x --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --author x --stdin: nilai terisi lalu bendera: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241g',
+                        '> >(git log -- --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log -- --stdin: --stdin sesudah -- adalah revisi: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241h',
+                        '> >(git rev-list --author --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git rev-list --author --stdin: sama di rev-list: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241i',
+                        '> >(git rev-list --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git rev-list --stdin: kontrol bendera telanjang: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241j',
+                        '> >(git name-rev --refs --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git name-rev --refs --stdin: --stdin ditelan pola refs: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241k',
+                        '> >(git name-rev --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git name-rev --stdin: kontrol bendera telanjang: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241l',
+                        '> >(git check-attr --source --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git check-attr --source --stdin: --stdin ditelan sumber: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241m',
+                        '> >(git diff-tree --diff-filter --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git diff-tree --diff-filter --stdin: --stdin ditelan penyaring: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241n',
+                        '> >(git update-ref -m --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git update-ref -m --stdin: --stdin ditelan alasan: gerbang lolos (Audit 3241)', True)
+
+    skenario_substitusi(tmp, 'sub3241o',
+                        '> >(git update-ref -m msg --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git update-ref -m msg --stdin: nilai terisi lalu bendera: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241p',
+                        '> >(git log --pretty --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --pretty --stdin: --pretty bendera, stdin dibaca: gerbang gagal (Audit 3241)', False)
+
+    skenario_substitusi(tmp, 'sub3241q',
+                        '> >(git log --max-count=1 --stdin; cat >> "$GITHUB_OUTPUT")',
+                        'git log --max-count=1 --stdin: bentuk = tak menelan: gerbang gagal (Audit 3241)', False)
+
     skenario_substitusi(tmp, 'sub1152',
                         '> >(rlogin host; cat >> "$GITHUB_OUTPUT")',
                         'rlogin sesi interaktif: gerbang gagal (Audit 2039)', False)
