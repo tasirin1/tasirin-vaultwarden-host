@@ -12737,11 +12737,37 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # membaca data dari stdin (sumber Kubo).
         # Audit 1961: opsi global ipfs bernilai
         # (--api/--config) dilompati.
+        # Audit 3202: enumerasi lengkap dari
+        # sumber Kubo cabang main (core/commands/
+        # add.go, dag/dag.go, block.go) - yang
+        # luput: global --timeout; add --cid-version
+        # /--hash/--inline-limit/--pin-name/
+        # --to-files/--max-file-links/
+        # --max-directory-links/--max-hamt-fanout/
+        # --mode/--mtime/--mtime-nsecs/-s (chunker);
+        # dag put --store-codec; block put --mhtype/
+        # --mhlen/--cid-codec/--format (usang tapi
+        # masih diterima); --cid-base di ketiga
+        # perintah. Bool (--pin, --raw-leaves,
+        # --inline, --trickle, --quiet, --wrap,
+        # --allow-big-block, --debug, --local,
+        # --offline, ...) sengaja tak masuk.
         ops_ip = _operand_sesudah_opsi(
             toks, awal, {"--stdin-name", "-f", "--file",
                          "--api", "--config", "-c",
                          "--mount", "-v", "--json",
-                         "--input-codec", "--chunker"})
+                         "--input-codec", "--chunker",
+                         "--timeout", "--cid-version",
+                         "--hash", "--inline-limit",
+                         "--pin-name", "--to-files",
+                         "--max-file-links",
+                         "--max-directory-links",
+                         "--max-hamt-fanout",
+                         "--mode", "--mtime", "--mtime-nsecs",
+                         "-s", "--store-codec",
+                         "--mhtype", "--mhlen",
+                         "--cid-codec", "--format",
+                         "--cid-base"})
         if "\x00gantung" in ops_ip:
             return False
         # Audit 1962/1963: dag put/block put membaca

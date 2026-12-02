@@ -8956,6 +8956,42 @@ def _bagian_akhir(tmp):
                         '> >(ipfs --api /ip4/x add; cat >> "$GITHUB_OUTPUT")',
                         'opsi global ipfs tak merusak sub: gerbang gagal (Audit 1961)', False)
 
+    skenario_substitusi(tmp, 'sub3202',
+                        '> >(ipfs add --cid-version 1; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs add --cid-version tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202b',
+                        '> >(ipfs --timeout 30s add; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs --timeout global sebelum sub tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202c',
+                        '> >(ipfs dag put --store-codec dag-cbor; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs dag put --store-codec tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202d',
+                        '> >(ipfs add --hash sha2-256; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs add --hash tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202e',
+                        '> >(ipfs block put --mhtype sha2-256; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs block put --mhtype tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202f',
+                        '> >(ipfs add --inline-limit 32; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs add --inline-limit tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202g',
+                        '> >(ipfs block put --format raw; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs block put --format tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202h',
+                        '> >(ipfs add -s size-1024; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs add -s chunker tetap membaca stdin: gerbang gagal (Audit 3202)', False)
+
+    skenario_substitusi(tmp, 'sub3202i',
+                        '> >(ipfs add --cid-version 1 file.txt; cat >> "$GITHUB_OUTPUT")',
+                        'ipfs add --cid-version dengan berkas: gerbang lolos (Audit 3202)', True)
+
     skenario_substitusi(tmp, 'sub1089',
                         '> >(ipfs dag put berkas.json; cat >> "$GITHUB_OUTPUT")',
                         'dag put berkas membaca berkas: gerbang lolos (Audit 1962)', True)
