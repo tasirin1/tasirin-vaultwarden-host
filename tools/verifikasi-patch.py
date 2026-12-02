@@ -13444,10 +13444,43 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # sebagai masukan PERTAMA = membaca data
         # audio dari stdin (man sox); '-' di
         # posisi keluaran adalah stdout.
+        # Audit 3210: enumerasi lengkap opsi
+        # bernilai dari long_options + getoptstr
+        # "+b:c:de:hmnpqr:t:v:xBC:DGLMNRSTV::X"
+        # (src/sox.c, chirlu/sox cabang master):
+        # --add-comment/--combine/--comment-file/
+        # --comment/--endian/--plot/--replay-gain/
+        # --output/--effects-file/--temp/
+        # --play-rate-arg/--dft-min/--compression
+        # (-C) - semua lsx_option_arg_required.
+        # SENGAJA tak masuk: --help-effect/
+        # --help-format (bernilai tapi usage_effect/
+        # usage_format mencetak bantuan lalu
+        # exit(1) - nilainya terhitung operand
+        # sehingga vonisnya False, benar, seperti
+        # --completion pandoc Audit 3204);
+        # --norm dan -V (argumen OPSIONAL -
+        # nilai hanya bentuk merekat, token pisah
+        # tak ditelan, seperti OptArg pandoc);
+        # bool (-d/-D/-G/-h/-L/-B/-m/-M/-n/-N/
+        # -p/-q/-R/-S/-T/-x/-X dan --interactive/
+        # --no-glob/--version/--single-threaded/
+        # --ignore-length/--magic/--clobber/
+        # --no-clobber/--multi-threaded).
+        # "-o" bukan opsi sox (tak ada di getoptstr
+        # maupun long_options) tapi dibiarkan di
+        # himpunan - arah gagal-tertutup.
         ops_sx = _operand_sesudah_opsi(
             toks, awal, {"-c", "-r", "-b", "-e", "-t",
-                         "-v", "--buffer",
-                         "--input-buffer", "-o"})
+                         "-v", "-C", "--buffer",
+                         "--input-buffer", "-o",
+                         "--add-comment", "--combine",
+                         "--comment-file", "--comment",
+                         "--endian", "--plot",
+                         "--replay-gain", "--output",
+                         "--effects-file", "--temp",
+                         "--play-rate-arg", "--dft-min",
+                         "--compression"})
         if "\x00gantung" in ops_sx:
             return False
         return bool(ops_sx) and ops_sx[0] == "-"

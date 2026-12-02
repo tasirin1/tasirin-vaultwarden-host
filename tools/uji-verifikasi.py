@@ -9460,6 +9460,54 @@ def _bagian_akhir(tmp):
                         '> >(sox - out.wav; cat >> "$GITHUB_OUTPUT")',
                         "sox '-' masukan adalah stdin: gerbang gagal (Audit 2035)", False)
 
+    skenario_substitusi(tmp, 'sub3210',
+                        '> >(sox --comment x - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --comment bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210b',
+                        '> >(sox --add-comment x - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --add-comment bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210c',
+                        '> >(sox --comment-file f.txt - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --comment-file bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210d',
+                        '> >(sox --replay-gain track - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --replay-gain bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210e',
+                        '> >(sox --temp /tmp - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --temp bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210f',
+                        '> >(sox --combine mix - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --combine bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210g',
+                        '> >(sox --endian little - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --endian bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210h',
+                        '> >(sox --plot octave - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --plot bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210i',
+                        '> >(sox --output out.wav - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --output bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210j',
+                        '> >(sox --effects-file e.txt --play-rate-arg 44100 --dft-min 10 -C 5 - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --effects-file/--play-rate-arg/--dft-min/-C bernilai: stdin masukan: gerbang gagal (Audit 3210)', False)
+
+    skenario_substitusi(tmp, 'sub3210k',
+                        '> >(sox --help-effect tremolo - out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --help-effect keluar sebelum stdin: gerbang lolos (Audit 3210)', True)
+
+    skenario_substitusi(tmp, 'sub3210l',
+                        '> >(sox --comment x in.wav out.wav; cat >> "$GITHUB_OUTPUT")',
+                        'sox --comment bernilai tapi masukan berkas: gerbang lolos (Audit 3210)', True)
+
     skenario_substitusi(tmp, 'sub1149',
                         '> >(tesseract - stdout; cat >> "$GITHUB_OUTPUT")',
                         "tesseract '-' masukan adalah stdin: gerbang gagal (Audit 2036)", False)
