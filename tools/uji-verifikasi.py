@@ -8772,6 +8772,42 @@ def _bagian_akhir(tmp):
                         '> >(skopeo --override-arch amd64 copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
                         'skopeo --override-arch sebelum sub tetap membaca stdin: gerbang gagal (Audit 3126)', False)
 
+    skenario_substitusi(tmp, 'sub3200',
+                        '> >(skopeo --cert-dir /etc/certs copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo --cert-dir sebelum sub tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200b',
+                        '> >(skopeo copy --src-cert-dir /etc/certs docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy --src-cert-dir tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200c',
+                        '> >(skopeo copy --authfile /x docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy --authfile tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200d',
+                        '> >(skopeo copy --src-creds u:p docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy --src-creds tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200e',
+                        '> >(skopeo copy -f oci docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy -f tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200f',
+                        '> >(skopeo copy --sign-by key --multi-arch all docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy --sign-by + --multi-arch tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200g',
+                        '> >(skopeo copy --retry-times 3 --dest-compress-format zstd docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy --retry-times + --dest-compress-format tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200h',
+                        '> >(skopeo --registries-conf /etc/r.conf copy docker-archive:/dev/stdin docker://x; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo --registries-conf sebelum sub tetap membaca stdin: gerbang gagal (Audit 3200)', False)
+
+    skenario_substitusi(tmp, 'sub3200i',
+                        '> >(skopeo copy docker://a docker://b; cat >> "$GITHUB_OUTPUT")',
+                        'skopeo copy sumber biasa tak membaca stdin: gerbang lolos (Audit 3200)', True)
+
     skenario_substitusi(tmp, 'sub1066',
                         '> >(sqlite3 -version; cat >> "$GITHUB_OUTPUT")',
                         '-version sqlite3 informasional strip-tunggal: gerbang lolos (Audit 1939)', True)

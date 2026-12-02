@@ -12429,12 +12429,56 @@ def _menguras_khusus_w9(perintah, toks, awal, _ada_informatif):
         # Audit 3159: --tls-details bendera global
         # bernilai (man page) - nilainya dulu
         # terhitung operand sumber.
+        # Audit 3200: enumerasi lengkap dari
+        # skopeo-copy.1.md + cmd/skopeo/main.go
+        # (cabang main) - semua opsi bernilai
+        # global (--cert-dir, --authfile,
+        # --registries-conf) dan sub copy
+        # (--src-*/--dest-*, penanda, kunci,
+        # kompresi, retry, -f). Bool (--all/-a,
+        # --quiet/-q, --src-tls-verify,
+        # --dest-tls-verify, --tls-verify,
+        # --debug, --insecure-policy,
+        # --require-signed, --src-no-creds,
+        # --dest-no-creds, --preserve-digests,
+        # --remove-signatures, --dest-compress,
+        # --dest-decompress, ...) sengaja tak
+        # masuk - dilewati sebagai satu token.
+        # --cert-dir hanya tercatat bentuk
+        # src-/dest- di man page main, tapi
+        # dimodelkan defensif mengikuti pemicu
+        # issue (arah gagal-tertutup; perintah
+        # yang tak valid lebih aman digagalkan).
         ops_sk = _operand_sesudah_opsi(
-            toks, awal, {"--override-os", "--format",
+            toks, awal, {"--override-os", "--format", "-f",
                          "--override-arch", "--override-variant",
                          "--command-timeout", "--tmpdir",
                          "--policy", "--registries.d",
-                         "--user-agent-prefix", "--tls-details"})
+                         "--user-agent-prefix", "--tls-details",
+                         "--registries-conf",
+                         "--cert-dir", "--authfile",
+                         "--src-authfile", "--dest-authfile",
+                         "--src-cert-dir", "--dest-cert-dir",
+                         "--src-creds", "--dest-creds",
+                         "--src-daemon-host", "--dest-daemon-host",
+                         "--src-registry-token",
+                         "--dest-registry-token",
+                         "--src-username", "--src-password",
+                         "--dest-username", "--dest-password",
+                         "--src-shared-blob-dir",
+                         "--dest-shared-blob-dir",
+                         "--additional-tag", "--digestfile",
+                         "--encrypt-layer", "--multi-arch",
+                         "--sign-by", "--sign-by-sigstore",
+                         "--sign-by-sigstore-private-key",
+                         "--sign-by-sq-fingerprint",
+                         "--sign-passphrase-file",
+                         "--sign-identity",
+                         "--encryption-key", "--decryption-key",
+                         "--dest-compress-format",
+                         "--dest-compress-level",
+                         "--retry-times", "--retry-delay",
+                         "--image-parallel-copies"})
         if "\x00gantung" in ops_sk:
             return False
         return (len(ops_sk) >= 2 and ops_sk[0] == "copy"
