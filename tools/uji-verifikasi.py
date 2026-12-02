@@ -5646,6 +5646,30 @@ def _bagian_awal(tmp):
                         '> >(npm --loglevel warn init; cat >> "$GITHUB_OUTPUT")',
                         'npm --loglevel warn init: gerbang gagal (Audit 1421)', False)
 
+    skenario_substitusi(tmp, 'sub3233',
+                        '> >(npm --omit dev init; cat >> "$GITHUB_OUTPUT")',
+                        'npm --omit dev init: nilai ditelan, init interaktif: gerbang gagal (Audit 3233)', False)
+
+    skenario_substitusi(tmp, 'sub3233b',
+                        '> >(npm --auth-type legacy init; cat >> "$GITHUB_OUTPUT")',
+                        'npm --auth-type legacy init: gerbang gagal (Audit 3233)', False)
+
+    skenario_substitusi(tmp, 'sub3233c',
+                        '> >(npm --script-shell /bin/sh init; cat >> "$GITHUB_OUTPUT")',
+                        'npm --script-shell init: gerbang gagal (Audit 3233)', False)
+
+    skenario_substitusi(tmp, 'sub3233d',
+                        '> >(npm --viewer browser init; cat >> "$GITHUB_OUTPUT")',
+                        'npm --viewer browser init: gerbang gagal (Audit 3233)', False)
+
+    skenario_substitusi(tmp, 'sub3233e',
+                        '> >(npm --auth-type legacy login; cat >> "$GITHUB_OUTPUT")',
+                        'npm --auth-type legacy login: prompt klasik: gerbang gagal (Audit 3233)', False)
+
+    skenario_substitusi(tmp, 'sub3233f',
+                        '> >(npm --omit dev install -; cat >> "$GITHUB_OUTPUT")',
+                        "npm install '-' adalah paket registry, bukan stdin: gerbang lolos (Audit 3233)", True)
+
     skenario_substitusi(tmp, 'sub648',
                         '> >(python3 -m gzip berkas.gz -; cat >> "$GITHUB_OUTPUT")',
                         'python3 -m gzip berkas.gz -: gerbang gagal (Audit 1422)', False)

@@ -20199,7 +20199,18 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
                          # hilang dari Audit 1421.
                          "--init-module", "--tmp", "--shell",
                          "--node-options", "--ca", "--cert",
-                         "--key"})
+                         "--key",
+                         # Audit 3233: gelombang ketiga -
+                         # --auth-type/--script-shell/
+                         # --viewer/--omit bernilai (dok.
+                         # npm); nilainya dulu terhitung
+                         # operand sehingga subcommand
+                         # sesudahnya bergeser (mis.
+                         # 'npm --omit dev init' vonis
+                         # False padahal init interaktif
+                         # membaca stdin).
+                         "--auth-type", "--script-shell",
+                         "--viewer", "--omit"})
         # Audit 3109: login/adduser --auth-type=legacy
         # memakai prompt klasik Username/Password yang
         # mengonsumsi stdin (terprobe npm 10.9.4);
