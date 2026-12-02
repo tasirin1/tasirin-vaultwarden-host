@@ -9608,6 +9608,38 @@ def _bagian_akhir(tmp):
                         '> >(irb; cat >> "$GITHUB_OUTPUT")',
                         'irb membaca ekspresi dari stdin: gerbang gagal (Audit 2052)', False)
 
+    skenario_substitusi(tmp, 'sub3213',
+                        '> >(irb --prompt-mode simple; cat >> "$GITHUB_OUTPUT")',
+                        'irb --prompt-mode bernilai: baca stdin: gerbang gagal (Audit 3213)', False)
+
+    skenario_substitusi(tmp, 'sub3213b',
+                        '> >(irb --context-mode 0; cat >> "$GITHUB_OUTPUT")',
+                        'irb --context-mode bernilai: baca stdin: gerbang gagal (Audit 3213)', False)
+
+    skenario_substitusi(tmp, 'sub3213c',
+                        '> >(irb --back-trace-limit 5; cat >> "$GITHUB_OUTPUT")',
+                        'irb --back-trace-limit bernilai: baca stdin: gerbang gagal (Audit 3213)', False)
+
+    skenario_substitusi(tmp, 'sub3213d',
+                        '> >(irb --prompt-mode simple script.rb; cat >> "$GITHUB_OUTPUT")',
+                        'irb --prompt-mode bernilai tapi ada skrip: gerbang lolos (Audit 3213)', True)
+
+    skenario_substitusi(tmp, 'sub3213e',
+                        '> >(irb --encoding utf-8 --extra-doc-dir /tmp/docs -W 2; cat >> "$GITHUB_OUTPUT")',
+                        'irb --encoding/--extra-doc-dir/-W bernilai: baca stdin: gerbang gagal (Audit 3213)', False)
+
+    skenario_substitusi(tmp, 'sub3213f',
+                        '> >(irb --echo-limit 5; cat >> "$GITHUB_OUTPUT")',
+                        'irb --echo-limit bukan opsi (UnrecognizedSwitch): gerbang lolos (Audit 3213)', True)
+
+    skenario_substitusi(tmp, 'sub3213g',
+                        '> >(irb --prompt-mode=simple; cat >> "$GITHUB_OUTPUT")',
+                        'irb --prompt-mode bentuk =: baca stdin: gerbang gagal (Audit 3213)', False)
+
+    skenario_substitusi(tmp, 'sub3213h',
+                        '> >(irb --inspect --prompt simple; cat >> "$GITHUB_OUTPUT")',
+                        'irb --inspect tak menelan opsi berikut: baca stdin: gerbang gagal (Audit 3213)', False)
+
     skenario_substitusi(tmp, 'sub1163',
                         '> >(litecli; cat >> "$GITHUB_OUTPUT")',
                         'litecli membaca stdin saat terpipa: gerbang gagal (Audit 2053)', False)

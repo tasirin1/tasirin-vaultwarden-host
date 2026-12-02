@@ -13594,9 +13594,42 @@ def _menguras_khusus_w10(perintah, toks, awal, _ada_informatif):
         # Audit 2052: IRB mengeksekusi ekspresi
         # Ruby yang dibaca dari stdin (RDoc
         # resmi); operand berkas = skrip.
+        # Audit 3213: enumerasi lengkap opsi
+        # bernilai dari IRB.parse_opts
+        # (lib/irb/init.rb, ruby/irb cabang
+        # master, L488-764): --prompt-mode,
+        # --context-mode, --back-trace-limit,
+        # --encoding (-E/--encoding), --extra-doc-
+        # dir, -W (nilai pisah bila tak merekat:
+        # opt = $1 || argv.shift). -r/-I/-E/
+        # --prompt sudah ada.
+        # DIHAPUS dari himpunan: --echo-limit -
+        # BUKAN opsi irb (tak ada cabang di
+        # parse_opts, tak ada di man page irb.1
+        # maupun docs); irb asli melempar
+        # UnrecognizedSwitch lalu keluar sehingga
+        # `irb --echo-limit 5` harus False, tapi
+        # himpunan lama membaliknya jadi True (FP).
+        # SENGAJA tak masuk: --inspect (nilai
+        # OPSIONAL BERSYARAT - hanya ditelan bila
+        # token berikut bukan opsi; himpunan
+        # bernilai polos akan merusak `irb
+        # --inspect --prompt simple`, kini True
+        # benar); bool (-f/-d/-w/-U/--echo/
+        # --noecho/--verbose/--noverbose/dll).
+        # RESIDU (perlu issue lanjutan): -v
+        # (cetak versi lalu keluar - harus False,
+        # kini True; keluarga Audit 3249),
+        # --noscript (operand pertama bukan
+        # skrip - harus True, kini False),
+        # --inspect bersyarat di atas.
         ops_ir = _operand_sesudah_opsi(
-            toks, awal, {"-r", "-I", "-E",
-                         "--prompt", "--echo-limit"})
+            toks, awal, {"-r", "-I", "-E", "-W",
+                         "--prompt", "--prompt-mode",
+                         "--context-mode",
+                         "--back-trace-limit",
+                         "--encoding",
+                         "--extra-doc-dir"})
         if "\x00gantung" in ops_ir:
             return False
         return not ops_ir
