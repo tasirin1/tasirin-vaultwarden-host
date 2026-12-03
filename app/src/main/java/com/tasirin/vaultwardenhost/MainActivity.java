@@ -455,8 +455,9 @@ public class MainActivity extends Activity {
         }
         final String finalDataDir = dataDir;
 
-        final int portFix = Integer.parseInt(
-                ServerService.normalisasiPort(ServerService.effectivePort(sp)));
+        // Audit 3337: baca port prefs lewat helper bersama
+        // (Audit 3335) - komposisi yang sama, tanpa duplikat.
+        final int portFix = ServerService.portPrefsInt(sp);
 
         if (startTertundaPort) {
             return;
@@ -486,6 +487,33 @@ public class MainActivity extends Activity {
                     DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
                             .setTitle(getString(R.string.port_dipakai_judul, portFix))
                             .setMessage(getString(R.string.port_dipakai_pesan, portFix))
+                            .setPositiveButton(R.string.ok, null)
+                            .create());
+                    return;
+                }
+                // Audit 3337: validasi ulang port prefs SAAT INI
+                // sebelum lanjutStart - pola yang sama dengan
+                // Audit 3335 di SettingsActivity: impor/restore
+                // bisa menulis KEY_PORT selama cek latar berjalan,
+                // dan ServerService.start membaca port dari prefs,
+                // bukan portFix. Port berubah atau sibuk tampil
+                // dialog yang sama seperti jalur cek awal.
+                int portUlang = ServerService.portPrefsInt(
+                        getSharedPreferences(ServerService.PREFS, MODE_PRIVATE));
+                boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                boolean rootUlang = sibukUlang && ServerService.portButuhRoot(portUlang);
+                if (ServerService.portUlangPerluBatal(portFix, portUlang, sibukUlang)) {
+                    if (rootUlang) {
+                        DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
+                                .setTitle(getString(R.string.port_root_judul, portUlang))
+                                .setMessage(getString(R.string.port_root_pesan, portUlang))
+                                .setPositiveButton(R.string.ok, null)
+                                .create());
+                        return;
+                    }
+                    DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                            .setMessage(getString(R.string.port_dipakai_pesan, portUlang))
                             .setPositiveButton(R.string.ok, null)
                             .create());
                     return;

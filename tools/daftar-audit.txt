@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 399c20874bb2 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 977f78799c77 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2387,5 +2387,6 @@ Audit 3330 | b5ac3b02bb79 | - | fix(tg): spasiPemisah mengenali sisa karakter fo
 Audit 3331 | 236f135bbab7 | - | fix(tg): teksPoll/teksObjekLain memindai pesan bersarang | 2
 Audit 3333 | 399c20874bb2 | - | fix(tg): schedule() tak lagi crash bila setAndAllowWhileIdle melempar | 1
 Audit 3334 | 5b14031f6eaf | - | fix(restore): rotasi saat dialog restore tampil tak lagi melepas kunci | 1
+Audit 3335 | 977f78799c77 | - | fix(settings): saveAndStart validasi ulang port prefs sebelum start | 4
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3335
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3337
