@@ -543,6 +543,38 @@ public class TgBotTest {
     }
 
     @Test
+    public void pisahkanPin_temukanPinDiPosisiManaPun() {
+        // Audit 3314: PIN di awal - token terakhir versi.
+        assertArrayEquals(new String[]{"1.33.0", "123456"},
+                TgBot.pisahkanPin("123456 1.33.0"));
+        assertArrayEquals(new String[]{"v1.33.0", "123456"},
+                TgBot.pisahkanPin("123456 v1.33.0"));
+        // Audit 3314: PIN di awal - token terakhir "YA".
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("123456 YA"));
+        // Audit 3314: PIN di tengah, sisa digabung dua sisi.
+        assertArrayEquals(new String[]{"restore YA", "123456"},
+                TgBot.pisahkanPin("restore 123456 YA"));
+        // Audit 3314: token terakhir "terbaru" tak lagi menelan PIN.
+        assertArrayEquals(new String[]{"terbaru", "123456"},
+                TgBot.pisahkanPin("123456 terbaru"));
+        // Audit 3314: penjaga tetap - versi saja, tanpa PIN.
+        assertArrayEquals(new String[]{"1.33.0 1.34.0", ""},
+                TgBot.pisahkanPin("1.33.0 1.34.0"));
+        assertArrayEquals(new String[]{"YA webvault", ""},
+                TgBot.pisahkanPin("YA webvault"));
+        assertArrayEquals(new String[]{"foo bar", ""},
+                TgBot.pisahkanPin("foo bar"));
+        // Audit 3314: jejak langsung tokenPinCalon.
+        assertTrue(TgBot.tokenPinCalon("123456"));
+        assertFalse(TgBot.tokenPinCalon("1.33.0"));
+        assertFalse(TgBot.tokenPinCalon("terbaru"));
+        assertFalse(TgBot.tokenPinCalon("PIN:"));
+        assertFalse(TgBot.tokenPinCalon("file.zip"));
+        assertFalse(TgBot.tokenPinCalon("YA"));
+    }
+
+    @Test
     public void pilihTeksSuntingan_captionCadangan() {
         assertEquals("halo",
                 TgBot.pilihTeksSuntingan("halo", "lain"));

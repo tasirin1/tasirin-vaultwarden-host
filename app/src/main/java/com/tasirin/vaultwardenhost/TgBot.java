@@ -4341,26 +4341,56 @@ public final class TgBot {
         }
         String kandidat = t.substring(i + 1);
 
-        if (kandidat.equalsIgnoreCase("terbaru") || kandidat.equalsIgnoreCase("latest")) {
-            return new String[]{t, ""};
-        }
-
-        if (kandidat.equalsIgnoreCase("PIN:")) {
-            return new String[]{t, ""};
-        }
-
-        if (Updater.normalisasiPinVersi(kandidat) != null) {
-            return new String[]{t, ""};
-        }
-
-        if (kandidat.contains(".") || kandidat.contains("/") || kandidat.contains("\\")) {
-            return new String[]{t, ""};
-        }
-        if (Util.pinKataValid(kandidat)) {
-
+        if (tokenPinCalon(kandidat)) {
             return new String[]{rapikanSpasi(t.substring(0, i).trim()), kandidat};
         }
+        // Audit 3314: PIN di posisi mana pun, bukan hanya token
+        // Audit 3314: terakhir - "/update 123456 1.33.0" dulu
+        // Audit 3314: kehilangan PIN karena token terakhir versi,
+        // Audit 3314: "/restore 123456 YA" karena "YA" bukan PIN.
+        // Audit 3314: Pindai token dari kanan (terdekat ke akhir
+        // Audit 3314: dulu) dengan penjaga yang sama seperti token
+        // Audit 3314: terakhir; sisa digabung dari kedua sisi.
+        int akhir = i;
+        while (akhir > 0) {
+            int awal = akhir - 1;
+            while (awal >= 0 && !Character.isWhitespace(t.charAt(awal))) {
+                awal--;
+            }
+            String token = t.substring(awal + 1, akhir);
+            if (tokenPinCalon(token)) {
+                String sebelum = rapikanSpasi(t.substring(0, awal + 1).trim());
+                String sesudah = rapikanSpasi(t.substring(akhir).trim());
+                String sisa = sebelum.isEmpty() ? sesudah
+                        : sesudah.isEmpty() ? sebelum
+                        : rapikanSpasi(sebelum + " " + sesudah);
+                return new String[]{sisa, token};
+            }
+            akhir = awal;
+        }
         return new String[]{t, ""};
+    }
+
+    // Audit 3314: satu penjaga calon PIN untuk semua posisi -
+    // Audit 3314: token versi/"terbaru"/"PIN:"/path bukan PIN,
+    // Audit 3314: begitu pula token yang bukan pinKataValid.
+    static boolean tokenPinCalon(String token) {
+        if (token == null || token.isEmpty()) {
+            return false;
+        }
+        if (token.equalsIgnoreCase("terbaru") || token.equalsIgnoreCase("latest")) {
+            return false;
+        }
+        if (token.equalsIgnoreCase("PIN:")) {
+            return false;
+        }
+        if (Updater.normalisasiPinVersi(token) != null) {
+            return false;
+        }
+        if (token.contains(".") || token.contains("/") || token.contains("\\")) {
+            return false;
+        }
+        return Util.pinKataValid(token);
     }
 
     private static void runBeratDenganKunci(Context ctx, long idRuang, Runnable task) {

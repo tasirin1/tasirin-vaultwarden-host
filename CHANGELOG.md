@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pisahkanPin temukan PIN di posisi mana pun (Audit 3314)
+
+- `pisahkanPin` hanya memeriksa token terakhir — `/update 123456 1.33.0` kehilangan PIN karena token terakhir versi, `/restore 123456 YA` karena `YA` bukan PIN (`pinKataValid`, `Util.java:225-226`, butuh ≥4 karakter) → balasan "Perintah ini butuh PIN app". Kini penjaga token terakhir diekstrak ke helper `tokenPinCalon` (versi/`terbaru`/`PIN:`/path bukan PIN, sisanya `pinKataValid`) dan token-token sebelumnya dipindai dari kanan, dengan sisa digabung dari kedua sisi token PIN. Bentuk `PIN:`/penanda hex tak berubah (ditangani cabang sebelum ini); deteksi versi (`normalisasiPinVersi`, pola `N.N.N`) tetap dijaga per token. Konsekuensi yang disadari, sejalan dengan Audit 3097: token mirip jam (`12:30`) kini juga calon PIN di posisi mana pun. Tes: `pisahkanPin_temukanPinDiPosisiManaPun` (7 kasus pisah + 6 asersi `tokenPinCalon`); tes lama `YA webvault`/`foo bar`/versi-ganda tetap kosong. Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — spasiPemisah kenali karakter format zero-width (Audit 3313)
 
 - Residu #3273: `spasiPemisah` hanya menambah U+00A0/U+2007/U+202F di atas `Character.isWhitespace` — lima karakter format zero-width (U+200B/U+200C/U+200D/U+FEFF/U+2060, kategori Cf) masih bukan pemisah, jadi perintah yang diawali BOM/ZWSP ditolak gerbang `handleCommand` dan diabaikan diam-diam. Kini kelimanya ditambah ke `spasiPemisah`, jadi gerbang, `pangkasSpasi`, dan kedua tokeniser sepakat seperti sebelumnya. Tes: asersi baru di `namaPerintah_duaTokeniserSepakatPadaInputSama`, `awalAkhirToken_pisahSpasiTakPutus`, `pangkasSpasi_kupasSpasiEksotisDiAwal` (kelima karakter; U+0085 NEL tetap bukan pemisah). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
