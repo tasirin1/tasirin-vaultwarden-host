@@ -2621,6 +2621,15 @@ public final class Updater {
     // versiDiBawahLantai - lantai hanya menolak versi
     // yang TERBUKTI di bawahnya.
     static boolean wvPayloadSesuaiLantai(File targetDir) {
+        // Audit 3317: folder web-vault yang berupa symlink tak
+        // Audit 3317: boleh disajikan - isFile() mengikuti tautan,
+        // Audit 3317: jadi payload di luar folder data (atau di
+        // Audit 3317: luar storage app) akan tersaji sebagai
+        // Audit 3317: web-vault. tautanSimbol gagal-tertutup (kanon
+        // Audit 3317: tak terbaca -> true).
+        if (tautanSimbol(targetDir)) {
+            return false;
+        }
         if (!wvPayloadAda(targetDir)) {
             return false;
         }

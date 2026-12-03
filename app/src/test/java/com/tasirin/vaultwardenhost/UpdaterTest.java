@@ -249,6 +249,41 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvPayloadSesuaiLantai_tolakFolderTautan() throws Exception {
+        // Audit 3317: folder web-vault berupa symlink tak boleh
+        // Audit 3317: disajikan - isFile() mengikuti tautan.
+        java.io.File nyata = java.nio.file.Files.createTempDirectory("vwnyata").toFile();
+        java.io.File idx = new java.io.File(nyata, "index.html");
+        try {
+            java.nio.file.Files.write(idx.toPath(),
+                    "<html></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(Updater.wvPayloadSesuaiLantai(nyata));
+            java.nio.file.Path taut = new java.io.File(
+                    System.getProperty("java.io.tmpdir"),
+                    "vw-taut-" + System.nanoTime()).toPath();
+            boolean dibuat = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(taut, nyata.toPath());
+                dibuat = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuat = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuat);
+            try {
+                // Audit 3317: isFile() mengikuti tautan - payload
+                // Audit 3317: "ada", tapi gerbang sajikan menolaknya.
+                assertTrue(Updater.wvPayloadAda(taut.toFile()));
+                assertFalse(Updater.wvPayloadSesuaiLantai(taut.toFile()));
+            } finally {
+                taut.toFile().delete();
+            }
+        } finally {
+            idx.delete();
+            nyata.delete();
+        }
+    }
+
+    @Test
     public void pasangHasilUnduh_verifikasiShaLaluGantiAtomik() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwpasang").toFile();
         java.io.File tmp = new java.io.File(dir, "bin.tmp");
