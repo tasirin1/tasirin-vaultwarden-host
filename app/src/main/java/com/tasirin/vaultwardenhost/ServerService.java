@@ -3732,7 +3732,16 @@ public class ServerService extends Service {
             String harap = induk.getCanonicalPath()
                     + File.separator + f.getName();
             if (f.getCanonicalPath().equals(harap)) {
-                return true;
+                // Audit 3325: kanonik sama belum berarti berkas
+                // biasa - direktori/FIFO/socket bernama
+                // vaultwarden.log lolos tanpa cek ini, lalu
+                // FileOutputStream gagal EISDIR (log berkas mati
+                // diam-diam) atau malah memblokir di FIFO sambil
+                // memegang LOG_FILE_LOCK. Berkas yang belum ada
+                // tetap lolos (dibuat saat tulis pertama); yang
+                // sudah ada tapi bukan berkas biasa ditolak
+                // fail-closed (buffer dipertahankan, pola 2564).
+                return !f.exists() || f.isFile();
             }
             if (!f.delete()) {
                 return false;

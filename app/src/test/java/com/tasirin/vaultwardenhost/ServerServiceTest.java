@@ -1271,6 +1271,38 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void logFileAman_tolakBukanBerkasBiasa() throws Exception {
+        // Audit 3325: kanonik sama belum berarti berkas biasa -
+        // berkas yang belum ada tetap lolos (dibuat saat tulis
+        // pertama), direktori dan FIFO yang sudah ada ditolak
+        // fail-closed. FIFO dibuat via mkfifo bila ada (tak
+        // pernah dibuka - open tulis akan memblokir); bila
+        // mkfifo tak ada, asersi FIFO dilewat, inti tes tetap
+        // jalan (belum-ada lolos, direktori ditolak).
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwlogbiasa").toFile();
+        java.io.File belumAda = new java.io.File(dir, "belum.log");
+        java.io.File biasa = new java.io.File(dir, "biasa.log");
+        java.io.File direktori = new java.io.File(dir, "direktori.log");
+        java.io.File fifo = new java.io.File(dir, "fifo.log");
+        java.nio.file.Files.write(biasa.toPath(),
+                "".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.junit.Assert.assertTrue(direktori.mkdir());
+        assertTrue(ServerService.logFileAman(belumAda));
+        assertTrue(ServerService.logFileAman(biasa));
+        assertFalse(ServerService.logFileAman(direktori));
+        boolean fifoDibuat = false;
+        try {
+            Process mk = new ProcessBuilder("mkfifo", fifo.getAbsolutePath()).start();
+            fifoDibuat = mk.waitFor() == 0 && fifo.exists();
+        } catch (Exception abaikan) {
+            fifoDibuat = false;
+        }
+        if (fifoDibuat) {
+            assertFalse(ServerService.logFileAman(fifo));
+        }
+    }
+
+    @Test
     public void rotasiRenameGagalMenulisLewatTmp() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot").toFile();
         java.io.File f = new java.io.File(dir, "vaultwarden.log");
