@@ -30173,6 +30173,32 @@ def _semua_nama_terdeklarasi():
 def masih_didefinisikan(nama):
     return nama in _semua_nama_terdeklarasi()
 
+_CACHE_SEMUA_DEKLARASI_UJI = None
+
+def _semua_nama_terdeklarasi_termasuk_uji():
+    # Audit 3320: gabungan nama terdeklarasi di SELURUH app/src
+    # Audit 3320: (main + test) - HANYA untuk cek_metode_hilang.
+    # Audit 3320: _semua_nama_terdeklarasi() sengaja hanya
+    # Audit 3320: app/src/main (Audit 2930: aturan 15 hanya
+    # Audit 3320: melarang definisi di kode produksi, jadi helper
+    # Audit 3320: uji bernama sama tak boleh memicu GAGAL di
+    # Audit 3320: cek_daftar_hapusan) - jangan ubah cakupan
+    # Audit 3320: globalnya. Tapi cek_metode_hilang membandingkan
+    # Audit 3320: nama itu dengan pemanggil() yang memindai
+    # Audit 3320: SELURUH app (termasuk test) dan menghitung baris
+    # Audit 3320: definisi sendiri sebagai pemanggil: edit
+    # Audit 3320: signatur metode UJI (mis. tambah `throws
+    # Audit 3320: Exception`, insiden Maraton 29) dulu divonis
+    # Audit 3320: "dihapus tapi masih dipanggil" padahal metodenya
+    # Audit 3320: masih ada. Samakan cakupan untuk cek ini saja.
+    global _CACHE_SEMUA_DEKLARASI_UJI
+    if _CACHE_SEMUA_DEKLARASI_UJI is None:
+        semua = set()
+        for path in jalan_repo(os.path.join("app", "src")):
+            semua |= nama_terdeklarasi(path)
+        _CACHE_SEMUA_DEKLARASI_UJI = semua
+    return _CACHE_SEMUA_DEKLARASI_UJI
+
 _POLA_KANDIDAT_PEMANGGIL = re.compile(r"(\w+)\s*\(|::\s*(\w+)")
 _PETA_PEMANGGIL = []
 
@@ -30519,7 +30545,11 @@ def cek_gradle_akar(gagal):
 def cek_metode_hilang(gagal, peringatan, diff, hapus=()):
     lewati_berkas = set(hapus)
     for nama in sorted(nama_metode_hilang(diff, lewati_berkas)):
-        if masih_didefinisikan(nama):
+        # Audit 3320: cakupan disamakan dengan pemanggil() -
+        # Audit 3320: nama yang masih terdeklarasi di test ikut
+        # Audit 3320: dihitung "masih ada" (lihat
+        # Audit 3320: _semua_nama_terdeklarasi_termasuk_uji).
+        if nama in _semua_nama_terdeklarasi_termasuk_uji():
             continue
         siapa = pemanggil(nama)
         if not siapa:
@@ -30657,7 +30687,13 @@ def cek_hapusan_belum_tercatat(peringatan, diff):
     if not tercatat:
         return
     for nama in sorted(set(nama_metode_hilang(diff))):
-        if nama in tercatat or masih_didefinisikan(nama):
+        # Audit 3320: cakupan disamakan dengan cek_metode_hilang -
+        # Audit 3320: edit signatur (nama dipertahankan) BUKAN
+        # Audit 3320: penghapusan (aturan 15, perbaikan 2877),
+        # Audit 3320: termasuk metode uji - tanpa ini repro
+        # Audit 3320: insiden Maraton 29 tetap GAGAL di sini
+        # Audit 3320: walau cek_metode_hilang sudah dibetulkan.
+        if nama in tercatat or nama in _semua_nama_terdeklarasi_termasuk_uji():
             continue
         peringatan.append(
             "Metode %s() dihapus tapi belum di tools/bekas-hapusan.txt — "
