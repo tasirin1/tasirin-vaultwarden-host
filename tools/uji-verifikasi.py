@@ -7001,6 +7001,108 @@ def _bagian_awal(tmp):
             "" if rc == 0 else out[-400:])
     shutil.rmtree(_ganda_saja_3338, ignore_errors=True)
 
+    # Audit 3339: guard --exec nc/ncat buta terhadap nilai
+    # Audit 3339: opsi - `ncat --output -ce host 8080` dulu
+    # Audit 3339: divonis tak menguras (nilai -ce dibaca flag
+    # Audit 3339: --exec) padahal menguras. Racun = suntik
+    # Audit 3339: perintah ke baris tag_mentah action
+    # Audit 3339: resolve-vw (pola skenario_substitusi),
+    # Audit 3339: gerbang --rentang menilai kontrak action.
+    def _diff3339_suntik(klon_d, perintah):
+        p = os.path.join(klon_d, ".github", "actions",
+                         "resolve-vw", "action.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        baris = [b for b in isi.splitlines()
+                 if "tag_mentah" in b and "GITHUB_OUTPUT" in b][0]
+        ganti = '> >(%s; cat >> "$GITHUB_OUTPUT")' % perintah
+        isi_baru = isi.replace(
+            baris,
+            baris.replace('>> "$GITHUB_OUTPUT"', ganti), 1)
+        assert isi_baru != isi, \
+            "suntikan diff3339 tidak menembak"
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi_baru)
+        _sentuh_changelog(klon_d)
+
+    def _diff3339_output_ce(klon_d):
+        _diff3339_suntik(klon_d, "ncat --output -ce host 8080")
+    racun_diff("diff3339outputCe", _diff3339_output_ce,
+               "ncat --output -ce: nilai -ce bukan flag exec, "
+               "perintah menguras: gerbang gagal (Audit 3339)",
+               "yang tak pernah ditulis")
+
+    def _diff3339_output_exec(klon_d):
+        _diff3339_suntik(klon_d,
+                         "ncat --output --exec host 8080")
+    racun_diff("diff3339outputExec", _diff3339_output_exec,
+               "ncat --output --exec: nilai --exec bukan flag, "
+               "perintah menguras: gerbang gagal (Audit 3339)",
+               "yang tak pernah ditulis")
+
+    def _diff3339_output_c(klon_d):
+        _diff3339_suntik(klon_d, "ncat --output -c host 8080")
+    racun_diff("diff3339outputC", _diff3339_output_c,
+               "ncat --output -c: nilai -c bukan flag sh-exec, "
+               "perintah menguras: gerbang gagal (Audit 3339)",
+               "yang tak pernah ditulis")
+
+    def _diff3339_output_kutip(klon_d):
+        _diff3339_suntik(klon_d,
+                         'ncat --output "-ce" host 8080')
+    racun_diff("diff3339outputKutip", _diff3339_output_kutip,
+               "ncat --output \"-ce\": kutip dikupas, nilai "
+               "tetap bukan flag: gerbang gagal (Audit 3339)",
+               "yang tak pernah ditulis")
+
+    # Audit 3339: regresi - --exec ASLI tetap tertangkap
+    # Audit 3339: guard (gerbang lolos karena perintah tak
+    # Audit 3339: menguras), walau nilainya kini ditelan.
+    def _diff3339_exec_asli(klon_d):
+        _diff3339_suntik(klon_d, "ncat --exec cat host 8080")
+    racun_diff("diff3339execAsli", _diff3339_exec_asli,
+               "ncat --exec asli: guard tetap menangkap, "
+               "gerbang lolos (Audit 3339)",
+               "Hasil: LOLOS", harus_rc=0)
+
+    def _diff3339_exec_asli_nc(klon_d):
+        _diff3339_suntik(klon_d, "nc --exec cat host 8080")
+    racun_diff("diff3339execAsliNc", _diff3339_exec_asli_nc,
+               "nc --exec asli: opsi tak dikenal OpenBSD, "
+               "gerbang lolos (Audit 3339)",
+               "Hasil: LOLOS", harus_rc=0)
+
+    def _diff3339_e_pendek(klon_d):
+        _diff3339_suntik(klon_d, "ncat -e cat host 8080")
+    racun_diff("diff3339ePendek", _diff3339_e_pendek,
+               "ncat -e asli: -e tetap terlihat walau nilainya "
+               "ditelan, gerbang lolos (Audit 3339)",
+               "Hasil: LOLOS", harus_rc=0)
+
+    # Audit 3339: --exec sesudah `--` tetap benign (residu
+    # Audit 3339: Audit 3319) - operand sesudah `--` selalu
+    # Audit 3339: berujung galat, gerbang lolos.
+    def _diff3339_dd_exec(klon_d):
+        _diff3339_suntik(klon_d, "nc -- --exec cat host 8080")
+    racun_diff("diff3339ddExec", _diff3339_dd_exec,
+               "nc -- --exec: operand sesudah -- bukan opsi, "
+               "gerbang lolos (Audit 3339)",
+               "Hasil: LOLOS", harus_rc=0)
+
+    def _diff3339_dd_exec_ncat(klon_d):
+        _diff3339_suntik(klon_d, "ncat -- --exec cat host 8080")
+    racun_diff("diff3339ddExecNcat", _diff3339_dd_exec_ncat,
+               "ncat -- --exec: operand sesudah -- bukan opsi, "
+               "gerbang lolos (Audit 3339)",
+               "Hasil: LOLOS", harus_rc=0)
+
+    def _diff3339_dd_ce(klon_d):
+        _diff3339_suntik(klon_d, "nc -- -ce host 8080")
+    racun_diff("diff3339ddCe", _diff3339_dd_ce,
+               "nc -- -ce: >2 operand sesudah -- galat, gerbang "
+               "lolos (Audit 3339)",
+               "Hasil: LOLOS", harus_rc=0)
+
     def racun_pohon(nama, ubah, label, frag):
         klon_p = klon(tmp, nama)
         ubah(klon_p)
