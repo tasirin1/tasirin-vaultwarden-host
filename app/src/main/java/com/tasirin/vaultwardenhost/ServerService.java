@@ -4648,7 +4648,10 @@ public class ServerService extends Service {
             java.io.File target = new java.io.File(dataDir, "web-vault");
             java.io.File bak = new java.io.File(dataDir, "web-vault.bak");
             if (bak.exists()) {
-                boolean aktifSehat = Updater.wvPayloadAda(target);
+                // Audit 3336: target tautan BUKAN sehat - dulu
+                // Audit 3336: wvPayloadAda mengikuti tautan lalu
+                // Audit 3336: .bak baik terakhir ikut terhapus.
+                boolean aktifSehat = Updater.wvPayloadBukanTautan(target);
                 if (!aktifSehat) {
                     // Audit 3087: kesehatan .bak sendiri
                     // tak pernah dicek - sisa .bak.lama
@@ -4659,7 +4662,14 @@ public class ServerService extends Service {
                     // ulang hasil pulihnya; yang tak lolos
                     // dibuang agar jalur unduh mengambil
                     // alih, bukan vault cacat tersaji.
-                    if (!Updater.wvPayloadAda(bak)) {
+                    // Audit 3336: .bak tautan DITOLAK meski
+                    // Audit 3336: payload di ujungnya utuh -
+                    // Audit 3336: promosi via renameTo hanya
+                    // Audit 3336: memindah tautan; hapus tautan
+                    // Audit 3336: (deleteRecursive tak pernah
+                    // Audit 3336: mengikuti tautan) lalu unduh
+                    // Audit 3336: ulang, bukan promosikan.
+                    if (!Updater.wvPayloadBukanTautan(bak)) {
                         Updater.deleteRecursive(bak);
                         catatLog("[app] Salinan web-vault.bak"
                                 + " tak utuh - dibuang, web-vault"
@@ -4675,7 +4685,7 @@ public class ServerService extends Service {
                             catatLog("[app] Pemulihan web-vault dari .bak"
                                     + " gagal (rename) - salinan .bak"
                                     + " dipertahankan.");
-                        } else if (!Updater.wvPayloadAda(target)) {
+                        } else if (!Updater.wvPayloadBukanTautan(target)) {
                             Updater.deleteRecursive(target);
                             catatLog("[app] Hasil pulih web-vault"
                                     + " tak lolos cek payload -"

@@ -2548,7 +2548,11 @@ public final class Updater {
                     new File(ctx.getFilesDir(), "web-vault")};
             boolean adaPayload = false;
             for (File folder : calon) {
-                if (wvPayloadAda(folder)) {
+                // Audit 3336: folder tautan tak menyumbang
+                // Audit 3336: versi-di-disk - vw-version.json
+                // Audit 3336: di ujung tautan akan berbohong
+                // Audit 3336: ke /status dan auto-update.
+                if (wvPayloadBukanTautan(folder)) {
                     adaPayload = true;
                     String diDisk = readWvVersion(
                             new File(folder, "vw-version.json"));
@@ -2597,10 +2601,13 @@ public final class Updater {
 
     public static boolean webVaultReady(Context ctx, String dataDir) {
         try {
-            if (dataDir != null && wvPayloadAda(new File(dataDir, "web-vault"))) {
+            // Audit 3336: folder tautan diperlakukan seolah
+            // Audit 3336: web-vault tak terpasang - keenam situs
+            // Audit 3336: pemanggil lalu menawarkan unduh.
+            if (dataDir != null && wvPayloadBukanTautan(new File(dataDir, "web-vault"))) {
                 return true;
             }
-            return ctx != null && wvPayloadAda(new File(ctx.getFilesDir(), "web-vault"));
+            return ctx != null && wvPayloadBukanTautan(new File(ctx.getFilesDir(), "web-vault"));
         } catch (Exception e) {
             return false;
         }
@@ -2635,6 +2642,20 @@ public final class Updater {
         }
         String v = readWvVersion(new File(targetDir, "vw-version.json"));
         return !versiDiBawahLantai(v);
+    }
+
+    // Audit 3336: payload dihitung "ada" hanya bila
+    // Audit 3336: foldernya BUKAN tautan simbol - isFile()
+    // Audit 3336: mengikuti tautan, jadi wvPayloadAda saja
+    // Audit 3336: membohongi jalur keputusan (versi-di-disk,
+    // Audit 3336: webVaultReady, pemulihan .bak saat Start).
+    // Audit 3336: Beda dengan wvPayloadSesuaiLantai: lantai
+    // Audit 3336: versi SENGAJA tak dicek di sini - payload
+    // Audit 3336: nyata di bawah lantai tetap "ada", supaya
+    // Audit 3336: logika versi-di-disk (Audit 978/3190) tak
+    // Audit 3336: berubah; yang ditolak hanya tautan.
+    static boolean wvPayloadBukanTautan(File targetDir) {
+        return !tautanSimbol(targetDir) && wvPayloadAda(targetDir);
     }
 
     public static String updateWebVault(Context ctx) throws Exception {
@@ -2797,7 +2818,13 @@ public final class Updater {
 
         sapuTmpUnduhBasi(dataFolder, "web-vault.zip", tmpZip);
 
-        boolean wvExists = wvPayloadAda(targetDir);
+        // Audit 3336: folder tautan diperlakukan seolah
+        // Audit 3336: web-vault tak terpasang - wvExists false
+        // Audit 3336: menghalau "sudah versi terbaru" dan
+        // Audit 3336: vw-version.json tautan tak menimpa
+        // Audit 3336: penanda; update berjalan dan swap
+        // Audit 3336: mengganti tautan dengan berkas nyata.
+        boolean wvExists = wvPayloadBukanTautan(targetDir);
         String installed = TgBackup.amanString(sp, KEY_WV_FROM, "");
         // Audit 978: penanda bersifat global dan bisa tak selaras
         // dengan folder data aktif (folder diganti pengguna, atau

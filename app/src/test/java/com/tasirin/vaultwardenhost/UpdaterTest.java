@@ -284,6 +284,92 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvPayloadBukanTautan_tolakTautanBukanLantai() throws Exception {
+        // Audit 3336: helper keputusan menolak tautan saja -
+        // Audit 3336: lantai versi SENGAJA tak dicek di sini.
+        java.io.File nyata = java.nio.file.Files.createTempDirectory("vwnyata3336").toFile();
+        java.io.File idx = new java.io.File(nyata, "index.html");
+        java.io.File kosong = java.nio.file.Files.createTempDirectory("vwkosong3336").toFile();
+        try {
+            assertFalse(Updater.wvPayloadBukanTautan(null));
+            assertFalse(Updater.wvPayloadBukanTautan(kosong));
+            java.nio.file.Files.write(idx.toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            assertTrue(Updater.wvPayloadBukanTautan(nyata));
+            java.io.File ver = new java.io.File(nyata, "vw-version.json");
+            try {
+                java.nio.file.Files.write(ver.toPath(),
+                        "{\"version\": \"1.32.0\"}".getBytes(StandardCharsets.UTF_8));
+                assertTrue(Updater.wvPayloadBukanTautan(nyata));
+            } finally {
+                ver.delete();
+            }
+            java.nio.file.Path taut = new java.io.File(
+                    System.getProperty("java.io.tmpdir"),
+                    "vw-taut3336-" + System.nanoTime()).toPath();
+            boolean dibuat = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(taut, nyata.toPath());
+                dibuat = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuat = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuat);
+            try {
+                assertTrue(Updater.wvPayloadAda(taut.toFile()));
+                assertFalse(Updater.wvPayloadBukanTautan(taut.toFile()));
+            } finally {
+                taut.toFile().delete();
+            }
+        } finally {
+            idx.delete();
+            nyata.delete();
+            kosong.delete();
+        }
+    }
+
+    @Test
+    public void webVaultReady_tolakFolderTautan() throws Exception {
+        // Audit 3336: web-vault tautan = belum terpasang,
+        // Audit 3336: situs pemanggil lalu menawarkan unduh.
+        java.io.File data = java.nio.file.Files.createTempDirectory("vwsiap3336").toFile();
+        java.io.File nyata = java.nio.file.Files.createTempDirectory("vwsiapnyata3336").toFile();
+        java.io.File idxNyata = new java.io.File(nyata, "index.html");
+        try {
+            assertFalse(Updater.webVaultReady(null, data.getAbsolutePath()));
+            assertFalse(Updater.webVaultReady(null, null));
+            java.nio.file.Files.write(idxNyata.toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            java.io.File wv = new java.io.File(data, "web-vault");
+            assertTrue(wv.mkdirs());
+            java.io.File idx = new java.io.File(wv, "index.html");
+            java.nio.file.Files.write(idx.toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            assertTrue(Updater.webVaultReady(null, data.getAbsolutePath()));
+            assertTrue(idx.delete());
+            assertTrue(wv.delete());
+            java.nio.file.Path taut = wv.toPath();
+            boolean dibuat = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(taut, nyata.toPath());
+                dibuat = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuat = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuat);
+            try {
+                assertFalse(Updater.webVaultReady(null, data.getAbsolutePath()));
+            } finally {
+                taut.toFile().delete();
+            }
+        } finally {
+            idxNyata.delete();
+            nyata.delete();
+            data.delete();
+        }
+    }
+
+    @Test
     public void pasangHasilUnduh_verifikasiShaLaluGantiAtomik() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwpasang").toFile();
         java.io.File tmp = new java.io.File(dir, "bin.tmp");
