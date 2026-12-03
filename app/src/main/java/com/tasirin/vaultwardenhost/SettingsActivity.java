@@ -1194,7 +1194,16 @@ public class SettingsActivity extends Activity {
                     ServerService.amankanDataDir(dataDir));
         }
         String port = portInput.getText().toString();
-        if (berubahDariDasar(port, dasarPort)
+        // Audit 3315: saat cek port latar berjalan, port di prefs
+        // Audit 3315: adalah port YANG DICEK - jangan timpa dengan
+        // Audit 3315: edit field yang belum dicek; ServerService.start
+        // Audit 3315: di ujung cek membaca prefs, jadi edit itu akan
+        // Audit 3315: menjalankan server di port yang tak dicek.
+        // Audit 3315: dasarPort juga tak disegarkan, supaya edit
+        // Audit 3315: tersimpan di jeda berikutnya sesudah cek selesai
+        // Audit 3315: (bendera dibersihkan di semua ujung cek).
+        if (!startTertundaPort
+                && berubahDariDasar(port, dasarPort)
                 && galatPort(port, msgPortSalah) == null) {
             String p = port.trim();
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_PORT,
@@ -1221,7 +1230,12 @@ public class SettingsActivity extends Activity {
             paksaCacheUbah = true;
         }
         dasarDataDir = dataDir;
-        dasarPort = port;
+        // Audit 3315: dasarPort tak disegarkan saat cek port
+        // Audit 3315: berjalan - bila disegarkan, edit field yang
+        // Audit 3315: ditahan di atas takkan pernah tersimpan.
+        if (!startTertundaPort) {
+            dasarPort = port;
+        }
         dasarAdmin = admin;
         dasarDatabaseUrl = databaseUrl;
         dasarSandiBackup = sandiBackup;
