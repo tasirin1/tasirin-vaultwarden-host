@@ -6831,11 +6831,35 @@ def _bagian_awal(tmp):
                 "public final class Util {\n"
                 "    // Audit " + "99" + "99: penanda skenario "
                 "jejak audit", 1))
+        # Audit 3321: nomor baru wajib masuk daftar-audit.txt
+        # Audit 3321: di commit yang sama (gerbang kesegaran
+        # Audit 3321: gagal keras bila tidak) - regenerasi di
+        # Audit 3321: sini agar yang diuji tetap hanya
+        # Audit 3321: PERINGATAN 2836, bukan kebasian daftar.
+        jalan(klon_d, [sys.executable, "tools/daftar-audit.py"])
     racun_diff("diff2836audit", _diff2836_audit_baru,
                "nomor Audit baru tak disebut commit: "
                "PERINGATAN terbit, gerbang tetap lolos "
                "(Audit 2836)", "tak disebut di pesan commit",
                harus_rc=0)
+
+    def _diff3321_daftar_basi(klon_d):
+        _sentuh_changelog(klon_d)
+        p = _jalur_util(klon_d)
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "public final class Util {",
+                "public final class Util {\n"
+                "    // Audit " + "99" + "99: penanda skenario "
+                "jejak audit", 1))
+        # Audit 3321: sengaja TANPA regenerasi daftar -
+        # Audit 3321: gerbang kesegaran harus gagal keras.
+    racun_diff("diff3321daftar", _diff3321_daftar_basi,
+               "daftar audit basi: gerbang gagal "
+               "(Audit 3321)", "daftar-audit.txt basi",
+               harus_rc=1)
 
     def racun_pohon(nama, ubah, label, frag):
         klon_p = klon(tmp, nama)
