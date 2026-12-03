@@ -704,6 +704,68 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void portUlangPerluBatal_hanyaBilaPortSamaDanBebas() {
+        // Audit 3335: start hanya bila port prefs saat ini
+        // sama dengan port yang dicek DAN port itu bebas.
+        assertFalse(ServerService.portUlangPerluBatal(8088, 8088, false));
+        assertTrue(ServerService.portUlangPerluBatal(8088, 9090, false));
+        assertTrue(ServerService.portUlangPerluBatal(8088, 8088, true));
+        assertTrue(ServerService.portUlangPerluBatal(8088, 9090, true));
+    }
+
+    @Test
+    public void portUlangPerluBatal_komposisiDenganIsPortBusy() throws Exception {
+        // Audit 3335: komposisi yang dipakai ui.post -
+        // port ditahan terbaca sibuk lalu batal, port bebas
+        // yang tak berubah lolos.
+        java.net.ServerSocket tahan = new java.net.ServerSocket(0);
+        try {
+            int portDitahan = tahan.getLocalPort();
+            assertTrue(ServerService.portUlangPerluBatal(portDitahan, portDitahan,
+                    ServerService.isPortBusy(portDitahan)));
+        } finally {
+            tahan.close();
+        }
+        int bebas;
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0)) {
+            bebas = s.getLocalPort();
+        }
+        assertFalse(ServerService.portUlangPerluBatal(bebas, bebas,
+                ServerService.isPortBusy(bebas)));
+    }
+
+    @Test
+    public void portPrefsInt_bacaPrefsSaatIni() {
+        // Audit 3335: helper bersama baca port prefs saat
+        // ini - SharedPreferences dipalsukan lewat Proxy
+        // (antarmuka Android; pemanggilan dicegat handler,
+        // kode stub tak pernah tersentuh).
+        assertEquals(9090, ServerService.portPrefsInt(prefsDenganPort("9090")));
+        assertEquals(8088, ServerService.portPrefsInt(prefsDenganPort("abc")));
+        assertEquals(8088, ServerService.portPrefsInt(prefsDenganPort("80")));
+        assertEquals(8088, ServerService.portPrefsInt(prefsDenganPort(null)));
+        assertEquals(8088, ServerService.portPrefsInt(null));
+    }
+
+    private static android.content.SharedPreferences prefsDenganPort(final String port) {
+        return (android.content.SharedPreferences) java.lang.reflect.Proxy.newProxyInstance(
+                ServerServiceTest.class.getClassLoader(),
+                new Class[]{android.content.SharedPreferences.class},
+                (proxy, method, args) -> {
+                    if ("getString".equals(method.getName())) {
+                        return port;
+                    }
+                    if ("contains".equals(method.getName())) {
+                        return true;
+                    }
+                    if ("getAll".equals(method.getName())) {
+                        return java.util.Collections.emptyMap();
+                    }
+                    return null;
+                });
+    }
+
+    @Test
     public void portDirebut_kenaliBindGagal() {
         assertTrue(ServerService.portDirebut("Rocket failed to bind: Address already in use (os error 98)"));
         assertTrue(ServerService.portDirebut("ERROR: bind 0.0.0.0:8088: EADDRINUSE"));

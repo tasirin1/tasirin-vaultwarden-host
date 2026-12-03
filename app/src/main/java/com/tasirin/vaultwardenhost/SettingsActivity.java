@@ -1400,6 +1400,32 @@ public class SettingsActivity extends Activity {
                     return;
                 }
 
+                // Audit 3335: validasi ulang port prefs SAAT INI
+                // sebelum start - impor/restore (applyPrefsFromJson)
+                // bisa menulis KEY_PORT selama cek latar berjalan,
+                // dan ServerService.start membaca port dari prefs,
+                // bukan portCekPort. Port berubah atau sibuk tampil
+                // dialog yang sama seperti jalur cek awal.
+                int portUlang = ServerService.portPrefsInt(
+                        getSharedPreferences(ServerService.PREFS, MODE_PRIVATE));
+                boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                if (ServerService.portUlangPerluBatal(portCekPort, portUlang, sibukUlang)) {
+                    if (sibukUlang && ServerService.portButuhRoot(portUlang)) {
+                        DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                .setTitle(getString(R.string.port_root_judul, portUlang))
+                                .setMessage(getString(R.string.port_root_pesan_setelan, portUlang))
+                                .setPositiveButton(R.string.ok, null)
+                                .create());
+                        return;
+                    }
+                    DialogAman.tampil(this, new AlertDialog.Builder(this)
+                            .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                            .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlang))
+                            .setPositiveButton(R.string.ok, null)
+                            .create());
+                    return;
+                }
+
                 if (!Updater.webVaultReady(this, dirCekPort)) {
 
                     DialogAman.tampil(this, new AlertDialog.Builder(this)

@@ -1977,6 +1977,26 @@ public class ServerService extends Service {
         return DEFAULT_PORT;
     }
 
+    // Audit 3335: port prefs saat ini sebagai angka -
+    // effectivePort sudah menormalisasi (angka valid atau
+    // DEFAULT_PORT), jadi parse aman; tangkapan hanya
+    // jaga-jaga bila DEFAULT_PORT berubah.
+    static int portPrefsInt(SharedPreferences sp) {
+        try {
+            return Integer.parseInt(effectivePort(sp));
+        } catch (Exception ignored) {
+            return Integer.parseInt(DEFAULT_PORT);
+        }
+    }
+
+    // Audit 3335: start batal bila port prefs saat ini
+    // berbeda dari port yang dicek, atau port saat ini
+    // sibuk - cek pertama tak lagi menjamin port yang
+    // akan dipakai ServerService.start.
+    static boolean portUlangPerluBatal(int portCek, int portSaatIni, boolean sibukUlang) {
+        return portSaatIni != portCek || sibukUlang;
+    }
+
     static boolean portTampakAngka(String t) {
         if (t == null || t.isEmpty() || t.length() > 6) {
             return false;
