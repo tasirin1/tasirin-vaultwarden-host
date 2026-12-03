@@ -30080,8 +30080,14 @@ def _nama_dari_kandidat_signatur(baris):
     return cocok.group(1)
 
 
-def nama_metode_hilang(diff, lewati_berkas=()):
-    hilang = []
+def nama_metode_hilang_berasal(diff, lewati_berkas=()):
+    # Audit 3338: seperti nama_metode_hilang, tapi tiap nama
+    # Audit 3338: membawa asal pohonnya ("main"/"uji") - cakupan
+    # Audit 3338: per-pohon cek_metode_hilang butuh tahu baris
+    # Audit 3338: terhapus itu dari berkas produksi atau uji.
+    # Audit 3338: Klasifikasi mengikuti Audit 2930:
+    # Audit 3338: app/src/test/* = uji, sisanya produksi.
+    asal = {}
     # Audit 2903: nilai juga sambungan 2-3 baris berurutan -
     # signatur terbelah (tipe balik di baris sendiri, nama di
     # baris berikut) dulu tak terlihat penilaian per baris.
@@ -30091,6 +30097,8 @@ def nama_metode_hilang(diff, lewati_berkas=()):
     for path, daftar in per_berkas.items():
         if path in lewati_berkas or not os.path.isfile(os.path.join(AKAR, path)):
             continue
+        pohon = "uji" if path.startswith(
+            os.path.join("app", "src", "test")) else "main"
         for i, (nomor, baris) in enumerate(daftar):
             kandidat = [baris]
             # Audit 3096: sambungan hanya bila nomor baris
@@ -30105,10 +30113,23 @@ def nama_metode_hilang(diff, lewati_berkas=()):
                                     + daftar[i + 2][1].strip())
             for teks in kandidat:
                 nama = _nama_dari_kandidat_signatur(teks)
-                if nama and nama not in hilang:
-                    hilang.append(nama)
+                if nama and nama not in asal:
+                    asal[nama] = {pohon}
                     break
-    return hilang
+                if nama:
+                    # Audit 3338: nama sudah dikenal dari pohon
+                    # Audit 3338: lain - catat pohon ini juga,
+                    # Audit 3338: lalu coba kandidat sambungan
+                    # Audit 3338: seperti semula (tanpa break).
+                    asal[nama].add(pohon)
+    return asal
+
+
+def nama_metode_hilang(diff, lewati_berkas=()):
+    # Audit 3338: selubung nama saja di atas
+    # Audit 3338: nama_metode_hilang_berasal - dipakai
+    # Audit 3338: cek_hapusan_belum_tercatat yang tak butuh asal.
+    return list(nama_metode_hilang_berasal(diff, lewati_berkas))
 
 _CACHE_BARIS = {}
 
@@ -30235,6 +30256,22 @@ def _semua_nama_terdeklarasi_termasuk_uji():
             semua |= nama_terdeklarasi(path)
         _CACHE_SEMUA_DEKLARASI_UJI = semua
     return _CACHE_SEMUA_DEKLARASI_UJI
+
+_CACHE_SEMUA_DEKLARASI_UJI_SAJA = None
+
+def _semua_nama_terdeklarasi_uji():
+    # Audit 3338: nama terdeklarasi di app/src/test saja -
+    # Audit 3338: pasangan _semua_nama_terdeklarasi() (main
+    # Audit 3338: saja) untuk cakupan per-pohon: nama yang
+    # Audit 3338: dihapus dari berkas uji dinilai terhadap
+    # Audit 3338: pohon uji, bukan gabungan main+uji.
+    global _CACHE_SEMUA_DEKLARASI_UJI_SAJA
+    if _CACHE_SEMUA_DEKLARASI_UJI_SAJA is None:
+        semua = set()
+        for path in jalan_repo(os.path.join("app", "src", "test")):
+            semua |= nama_terdeklarasi(path)
+        _CACHE_SEMUA_DEKLARASI_UJI_SAJA = semua
+    return _CACHE_SEMUA_DEKLARASI_UJI_SAJA
 
 _POLA_KANDIDAT_PEMANGGIL = re.compile(r"(\w+)\s*\(|::\s*(\w+)")
 _PETA_PEMANGGIL = []
@@ -30581,14 +30618,34 @@ def cek_gradle_akar(gagal):
 
 def cek_metode_hilang(gagal, peringatan, diff, hapus=()):
     lewati_berkas = set(hapus)
-    for nama in sorted(nama_metode_hilang(diff, lewati_berkas)):
-        # Audit 3320: cakupan disamakan dengan pemanggil() -
-        # Audit 3320: nama yang masih terdeklarasi di test ikut
-        # Audit 3320: dihitung "masih ada" (lihat
-        # Audit 3320: _semua_nama_terdeklarasi_termasuk_uji).
-        if nama in _semua_nama_terdeklarasi_termasuk_uji():
+    # Audit 3338: cakupan per-pohon (regresi #3320) - nama yang
+    # Audit 3338: dihapus dari produksi dinilai terhadap main
+    # Audit 3338: saja, yang dari uji terhadap uji saja; gabungan
+    # Audit 3338: main+uji (#3320) membuat ganda uji menutupi
+    # Audit 3338: penghapusan produksi (modeDari). Nama masih ada
+    # Audit 3338: hanya bila di tiap pohon asal ia masih
+    # Audit 3338: terdeklarasi - hapus dari main DAN uji harus
+    # Audit 3338: bertahan di kedua pohon. Pemanggil ikut
+    # Audit 3338: per-pohon: hapus dari uji saja hanya peduli
+    # Audit 3338: pemanggil uji (produksi tak bisa memanggil
+    # Audit 3338: metode uji - pola Audit 2930); hapus dari
+    # Audit 3338: produksi peduli seluruh app karena uji bisa
+    # Audit 3338: memanggil produksi.
+    utama = _semua_nama_terdeklarasi()
+    uji = _semua_nama_terdeklarasi_uji()
+    for nama, asal in sorted(nama_metode_hilang_berasal(
+            diff, lewati_berkas).items()):
+        masih = True
+        if "main" in asal and nama not in utama:
+            masih = False
+        if "uji" in asal and nama not in uji:
+            masih = False
+        if masih:
             continue
         siapa = pemanggil(nama)
+        if "main" not in asal:
+            siapa = [s for s in siapa if s.startswith(
+                os.path.join("app", "src", "test"))]
         if not siapa:
             continue
         pesan = "Metode %s() dihapus tapi masih dipanggil: %s" % (nama, ", ".join(siapa))

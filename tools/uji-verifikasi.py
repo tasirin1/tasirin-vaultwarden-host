@@ -6861,6 +6861,146 @@ def _bagian_awal(tmp):
                "(Audit 3321)", "daftar-audit.txt basi",
                harus_rc=1)
 
+    # Audit 3338: cakupan per-pohon cek_metode_hilang - hapus
+    # Audit 3338: produksi yang namanya dipakai ganda uji dulu
+    # Audit 3338: lolos diam-diam (regresi #3320).
+    def _hapus_metode(klon_d, rel, sig):
+        # Hapus metode UTUH (signatur + tubuh, termasuk
+        # @Override di atasnya) - hapus signatur saja membuat
+        # kurung tak seimbang dan gerbang gagal lewat cek
+        # kurung, bukan lewat cek_metode_hilang yang diuji.
+        p = os.path.join(klon_d, *rel)
+        with open(p, encoding="utf-8") as f:
+            baris = f.read().splitlines(keepends=True)
+        temu = [i for i, b in enumerate(baris)
+                if b.strip() == sig]
+        assert temu, "signatur tak ketemu: " + sig
+        buang = set()
+        for i in temu:
+            awal = i - 1 if i > 0 and baris[i - 1].strip() \
+                == "@Override" else i
+            dalam = 0
+            akhir = None
+            for k in range(i, len(baris)):
+                dalam += baris[k].count("{") - baris[k].count("}")
+                if dalam == 0 and k > i:
+                    akhir = k
+                    break
+            assert akhir is not None, \
+                "ujung metode tak ketemu: " + sig
+            buang.update(range(awal, akhir + 1))
+        sisa = [b for j, b in enumerate(baris) if j not in buang]
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("".join(sisa))
+        return len(temu)
+
+    def _hapus_deklarasi_modeDari(klon_d, produksi, ganda_uji):
+        # Hapus modeDari UTUH (pola probe issue: antarmuka
+        # :260 + implementasi :312 produksi, ganda uji
+        # :118/:133) - pemanggil :270 dipertahankan.
+        utama = ("app", "src", "main", "java", "com",
+                 "tasirin", "vaultwardenhost",
+                 "FileShareProvider.java")
+        uji = ("app", "src", "test", "java", "com",
+               "tasirin", "vaultwardenhost",
+               "FileShareProviderTest.java")
+        if produksi:
+            p = os.path.join(klon_d, *utama)
+            with open(p, encoding="utf-8") as f:
+                baris = f.read().splitlines(keepends=True)
+            sisa = [b for b in baris
+                    if b.strip() != "Integer modeDari(String path);"]
+            assert len(baris) - len(sisa) == 1, \
+                "antarmuka modeDari tak ketemu"
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("".join(sisa))
+            _hapus_metode(klon_d, utama,
+                          "public Integer modeDari(String path) {")
+        if ganda_uji:
+            assert _hapus_metode(
+                klon_d, uji,
+                "public Integer modeDari(String path) {") == 2, \
+                "ganda uji modeDari tak ketemu"
+
+    def _diff3338_modeDari(klon_d):
+        _hapus_deklarasi_modeDari(klon_d, True, False)
+        _sentuh_changelog(klon_d)
+    racun_diff("diff3338modeDari", _diff3338_modeDari,
+               "hapus modeDari produksi, ganda uji dipertahankan: "
+               "gerbang gagal (Audit 3338)",
+               "Metode modeDari() dihapus tapi masih dipanggil")
+
+    def _diff3338_modeDari_tanpa_ganda(klon_d):
+        _hapus_deklarasi_modeDari(klon_d, True, True)
+        _sentuh_changelog(klon_d)
+    racun_diff("diff3338modeDariTanpaGanda",
+               _diff3338_modeDari_tanpa_ganda,
+               "hapus modeDari produksi + ganda uji: gerbang "
+               "tetap gagal (Audit 3338)",
+               "Metode modeDari() dihapus tapi masih dipanggil")
+
+    def _diff3338_pisahkanPin(klon_d):
+        assert _hapus_metode(
+            klon_d,
+            ("app", "src", "main", "java", "com",
+             "tasirin", "vaultwardenhost", "TgBot.java"),
+            "static String[] pisahkanPin(String arg) {") == 1, \
+            "deklarasi pisahkanPin tak ketemu"
+        _sentuh_changelog(klon_d)
+    racun_diff("diff3338pisahkanPin", _diff3338_pisahkanPin,
+               "hapus pisahkanPin tanpa tabrakan: gerbang gagal "
+               "(Audit 3338)",
+               "Metode pisahkanPin() dihapus tapi masih dipanggil")
+
+    # Audit 3320: kunci insiden Maraton 29 - edit signatur
+    # Audit 3320: metode UJI (tambah throws Exception) BUKAN
+    # Audit 3320: penghapusan; gerbang harus lolos.
+    _tanda_tangan_3320 = klon(tmp, "diff3320tandaTanganUji")
+    _p_3320 = os.path.join(
+        _tanda_tangan_3320, "app", "src", "test", "java", "com",
+        "tasirin", "vaultwardenhost", "TgBotTest.java")
+    with open(_p_3320, encoding="utf-8") as f:
+        _isi_3320 = f.read()
+    _lama_3320 = ("    public void "
+                  "pesanPerluHapus_teksPollDanGabungnya() {")
+    _baru_3320 = ("    public void "
+                  "pesanPerluHapus_teksPollDanGabungnya() "
+                  "throws Exception {")
+    assert _lama_3320 in _isi_3320, \
+        "metode insiden 3320 tak ketemu"
+    with open(_p_3320, "w", encoding="utf-8") as f:
+        f.write(_isi_3320.replace(_lama_3320, _baru_3320, 1))
+    _sentuh_changelog(_tanda_tangan_3320)
+    git(_tanda_tangan_3320, "add", "-A")
+    git(_tanda_tangan_3320, "commit", "-qm", "test: racun diff uji")
+    rc, out = jalan(_tanda_tangan_3320,
+                    [sys.executable, GERBANG,
+                     "--rentang", "HEAD~1..HEAD"])
+    periksa("edit signatur metode UJI: gerbang lolos "
+            "(Audit 3320)",
+            rc == 0 and rc != 124
+            and "dihapus tapi masih dipanggil" not in out,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(_tanda_tangan_3320, ignore_errors=True)
+
+    # Audit 3338: kunci cermin - hapus ganda uji saja sementara
+    # Audit 3338: produksi bertahan: pemanggil produksi bukan
+    # Audit 3338: pemanggil metode uji, gerbang harus lolos.
+    _ganda_saja_3338 = klon(tmp, "diff3338gandaUjiSaja")
+    _hapus_deklarasi_modeDari(_ganda_saja_3338, False, True)
+    _sentuh_changelog(_ganda_saja_3338)
+    git(_ganda_saja_3338, "add", "-A")
+    git(_ganda_saja_3338, "commit", "-qm", "test: racun diff uji")
+    rc, out = jalan(_ganda_saja_3338,
+                    [sys.executable, GERBANG,
+                     "--rentang", "HEAD~1..HEAD"])
+    periksa("hapus ganda uji modeDari saja: gerbang lolos "
+            "(Audit 3338)",
+            rc == 0 and rc != 124
+            and "dihapus tapi masih dipanggil" not in out,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(_ganda_saja_3338, ignore_errors=True)
+
     def racun_pohon(nama, ubah, label, frag):
         klon_p = klon(tmp, nama)
         ubah(klon_p)
