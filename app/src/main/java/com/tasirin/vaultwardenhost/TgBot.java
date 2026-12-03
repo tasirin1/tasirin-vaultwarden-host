@@ -1165,9 +1165,22 @@ public final class TgBot {
     // U+FEFF/U+2060, kategori Cf) - bukan whitespace menurut JDK,
     // tapi muncul di awal/tempelan perintah (BOM dari editor, ZWSP
     // dari autocorrect) dan harus diperlakukan sebagai pemisah juga.
+    // Audit 3330: sisa karakter format (kategori Cf, kecuali
+    // Audit 3330: U+0085 yang Cc) - bukan whitespace menurut JDK
+    // Audit 3330: (di luar cakupan Javadoc isWhitespace: hanya Zs
+    // Audit 3330: kecuali U+00A0/U+2007/U+202F + Zl/Zp + kontrol
+    // Audit 3330: 0009-000D/001C-001F), tapi menempel dari
+    // Audit 3330: salin-tempel (LRM/RLM, soft hyphen, kontrol bidi,
+    // Audit 3330: operator invisible, U+061C, U+180E, NEL) dan harus
+    // Audit 3330: diperlakukan sebagai pemisah juga. U+2028 (Zl)
+    // Audit 3330: SENGAJA tak ditambah: itu whitespace JDK.
     static boolean spasiPemisah(char c) {
         return Character.isWhitespace(c) || c == '\u00A0' || c == '\u2007' || c == '\u202F'
-                || c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' || c == '\u2060';
+                || c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' || c == '\u2060'
+                || c == '\u200E' || c == '\u200F' || c == '\u00AD'
+                || (c >= '\u2061' && c <= '\u2064') || c == '\u180E'
+                || (c >= '\u202A' && c <= '\u202E') || (c >= '\u2066' && c <= '\u2069')
+                || c == '\u061C' || c == '\u0085';
     }
 
     // Audit 3273: trim() hanya membuang <= U+0020, jadi spasi

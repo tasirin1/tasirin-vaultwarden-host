@@ -373,11 +373,13 @@ public class TgBotTest {
         assertEquals("start", TgBot.namaPerintah("/start@BotKu"));
         assertEquals("start",
                 TgBot.namaPerintahUntukBot("/start@BotKu", "BotKu"));
-        // Audit 3144: NEL bukan pemisah bagi keduanya -
-        // keduanya sepakat tokennya utuh.
-        assertEquals("status\u0085arg",
+        // Audit 3330: NEL kini pemisah bagi keduanya - invarian
+        // Audit 3330: Audit 3144 (keduanya SEPAKAT) tetap terjaga:
+        // Audit 3330: dulu sepakat tokennya utuh, kini sepakat
+        // Audit 3330: terpisah di NEL.
+        assertEquals("status",
                 TgBot.namaPerintah("/status\u0085arg"));
-        assertEquals("status\u0085arg",
+        assertEquals("status",
                 TgBot.namaPerintahUntukBot("/status\u0085arg", "BotKu"));
         // Audit 3258: spasi tak-putus U+00A0 pemisah bagi keduanya -
         // keduanya memakai helper spasiPemisah yang sama.
@@ -408,11 +410,12 @@ public class TgBotTest {
     public void awalAkhirToken_pisahSpasiTakPutus() {
         // Audit 3258: awalToken/akhirToken memakai spasiPemisah -
         // spasi tak-putus kini pemisah, U+0085 bukan.
+        // Audit 3330: U+0085 kini pemisah juga (NEL, Cc).
         assertEquals(0, TgBot.awalToken("/stop\u00A0123456"));
         assertEquals(5, TgBot.akhirToken("/stop\u00A0123456", 0));
         assertEquals(1, TgBot.awalToken("\u00A0/stop"));
         assertEquals(5, TgBot.akhirToken("/stop\u2028123456", 0));
-        assertEquals(11, TgBot.akhirToken("/status\u0085arg", 0));
+        assertEquals(7, TgBot.akhirToken("/status\u0085arg", 0));
         // Audit 3313: zero-width di awal dan di tengah token.
         assertEquals(1, TgBot.awalToken("\u200B/stop"));
         assertEquals(1, TgBot.awalToken("\uFEFF/stop"));
@@ -593,6 +596,35 @@ public class TgBotTest {
                 TgBot.pisahkanPin("123456\u200BYA"));
         assertArrayEquals(new String[]{"YA", "123456"},
                 TgBot.pisahkanPin("YA\u200B123456"));
+    }
+
+    @Test
+    public void spasiPemisah_kenaliSisaKarakterFormat() {
+        // Audit 3330: LRM/RLM, soft hyphen, kontrol bidi, operator
+        // Audit 3330: invisible, U+061C, U+180E, NEL kini pemisah -
+        // Audit 3330: semuanya Cf (NEL Cc), bukan whitespace JDK.
+        // Audit 3330: U+2028 SENGAJA tak ditambah (itu Zl, sudah
+        // Audit 3330: whitespace JDK) - tes lamanya tetap hijau.
+        assertEquals("stop", TgBot.namaPerintah("/stop\u200E123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u200F123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u00AD123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u2061123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u2064123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u180E123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u202A123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u202E123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u2066123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u2069123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u061C123456"));
+        assertEquals("stop", TgBot.namaPerintah("/stop\u0085123456"));
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u200E123456"));
+        assertEquals("123456", TgBot.ambilArgumen("/stop\u202E123456"));
+        // Audit 3330: LRM di awal tak lagi membuang perintah diam-diam.
+        assertEquals("stop", TgBot.namaPerintah("\u200E/stop 123456"));
+        assertEquals("/stop 123456", TgBot.pangkasSpasi("\u200E/stop 123456"));
+        // Audit 3330: gabung dengan #3329 - PIN di balik LRM ditemukan.
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("123456\u200EYA"));
     }
 
     @Test
