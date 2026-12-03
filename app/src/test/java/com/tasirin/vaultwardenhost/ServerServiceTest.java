@@ -1419,6 +1419,118 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void rotasiLewatTmp_tautanTmpDihapusTargetUtuh() throws Exception {
+        // Audit 3324: tmp tanaman (symlink ke target) wajib
+        // dihapus logFileAman sebelum dibuka truncate - target
+        // tak boleh tertimpa teks log, rotasi tetap berhasil.
+        // Throttle flush catatLog ditekan supaya flush bersarang
+        // tak mengosongkan buffer di tengah rotasi; baris catatLog
+        // ikut tertulis ke tmp, jadi isi dicek awalan + penanda.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot6").toFile();
+        java.io.File f = new java.io.File(dir, "vaultwarden.log");
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tmp = new java.io.File(dir, "vaultwarden.log.tmp");
+        java.nio.file.Files.write(f.toPath(),
+                "ISI-LAMA".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tmp.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        java.lang.reflect.Field fLog = ServerService.class.getDeclaredField("logFile");
+        fLog.setAccessible(true);
+        java.lang.reflect.Field fBuf = ServerService.class.getDeclaredField("logFileBuf");
+        fBuf.setAccessible(true);
+        java.lang.reflect.Field fThrottle =
+                ServerService.class.getDeclaredField("flushCatatTerakhirMs");
+        fThrottle.setAccessible(true);
+        Object asliLog = fLog.get(null);
+        long asliThrottle = (Long) fThrottle.get(null);
+        StringBuilder buf = (StringBuilder) fBuf.get(null);
+        try {
+            fLog.set(null, f);
+            fThrottle.set(null, System.currentTimeMillis());
+            buf.append("ISI-BARU\n");
+            org.junit.Assert.assertTrue(ServerService.rotasiLewatTmp(f));
+            String isi = new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            org.junit.Assert.assertTrue(isi.startsWith("ISI-BARU\n"));
+            org.junit.Assert.assertTrue(isi.contains("vaultwarden.log.tmp tanaman"));
+            assertEquals(0, buf.length());
+            String isiTarget = new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("SENTINEL-TARGET\n", isiTarget);
+            org.junit.Assert.assertFalse(
+                    java.nio.file.Files.isSymbolicLink(tmp.toPath()));
+        } finally {
+            fLog.set(null, asliLog);
+            fThrottle.set(null, asliThrottle);
+            buf.setLength(0);
+        }
+    }
+
+    @Test
+    public void rotasiLewatTmp_tautanTmp2DihapusTargetUtuh() throws Exception {
+        // Audit 3324: tmp2 tanaman (symlink ke target) wajib
+        // dihapus sebelum salinan kedua dibuka truncate - target
+        // tak boleh tertimpa; f direktori membuat kedua tukar
+        // gagal, rotasi gagal-tertutup dan buffer dipertahankan.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot7").toFile();
+        java.io.File f = new java.io.File(dir, "vaultwarden.log");
+        org.junit.Assert.assertTrue(f.mkdir());
+        java.nio.file.Files.write(new java.io.File(f, "penanda").toPath(),
+                "ISI-LAMA".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tmp2 = new java.io.File(dir, "vaultwarden.log.tmp2");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tmp2.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        java.lang.reflect.Field fLog = ServerService.class.getDeclaredField("logFile");
+        fLog.setAccessible(true);
+        java.lang.reflect.Field fBuf = ServerService.class.getDeclaredField("logFileBuf");
+        fBuf.setAccessible(true);
+        java.lang.reflect.Field fThrottle =
+                ServerService.class.getDeclaredField("flushCatatTerakhirMs");
+        fThrottle.setAccessible(true);
+        Object asliLog = fLog.get(null);
+        long asliThrottle = (Long) fThrottle.get(null);
+        StringBuilder buf = (StringBuilder) fBuf.get(null);
+        try {
+            fLog.set(null, f);
+            fThrottle.set(null, System.currentTimeMillis());
+            buf.append("ISI-BARU\n");
+            org.junit.Assert.assertFalse(ServerService.rotasiLewatTmp(f));
+            String isiTarget = new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("SENTINEL-TARGET\n", isiTarget);
+            org.junit.Assert.assertTrue(buf.toString().contains("ISI-BARU"));
+            org.junit.Assert.assertTrue(buf.toString().contains("vaultwarden.log.tmp2 tanaman"));
+            org.junit.Assert.assertFalse(
+                    java.nio.file.Files.isSymbolicLink(tmp2.toPath()));
+            String isi = new String(java.nio.file.Files.readAllBytes(
+                    new java.io.File(f, "penanda").toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("ISI-LAMA", isi);
+        } finally {
+            fLog.set(null, asliLog);
+            fThrottle.set(null, asliThrottle);
+            buf.setLength(0);
+        }
+    }
+
+    @Test
     public void rotasiTukarGagalBerkasLiveUtuh() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot5").toFile();
         java.io.File f = new java.io.File(dir, "vaultwarden.log");

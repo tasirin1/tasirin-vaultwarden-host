@@ -3737,7 +3737,10 @@ public class ServerService extends Service {
             if (!f.delete()) {
                 return false;
             }
-            catatLog("[app] Tautan vaultwarden.log tanaman"
+            // Audit 3324: penjaga dipakai ulang untuk .tmp/.tmp2
+            // di rotasiLewatTmp - nama berkas di baris log wajib
+            // nama yang dihapus, bukan selalu vaultwarden.log.
+            catatLog("[app] Tautan " + f.getName() + " tanaman"
                     + " dihapus - log ditulis ke berkas biasa.");
             return true;
         } catch (Exception e) {
@@ -3916,6 +3919,16 @@ public class ServerService extends Service {
 
     static boolean rotasiLewatTmp(File f) {
         File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+        // Audit 3324: tmp dibuka truncate (FileOutputStream
+        // mengikuti symlink) tanpa cek kanonik - tautan tanaman
+        // ke db.sqlite3 akan tertimpa teks log. Cek logFileAman
+        // dulu seperti f di flushLogFileLocked: tautan dihapus
+        // lalu lanjut sebagai berkas biasa, tmp yang belum ada
+        // tetap lolos; bila tak aman, gagal-tertutup dan buffer
+        // dipertahankan (pola Audit 2564).
+        if (!logFileAman(tmp)) {
+            return false;
+        }
         try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
                 new FileOutputStream(tmp, false), StandardCharsets.UTF_8)) {
             w.write(logFileBuf.toString());
@@ -3933,6 +3946,13 @@ public class ServerService extends Service {
             // seluruh buffer pada flush berikutnya.
             File tmp2 = new File(f.getParentFile(),
                     f.getName() + ".tmp2");
+            // Audit 3324: salinan kedua juga dibuka truncate -
+            // cek kanonik yang sama sebelum dibuka; gagal
+            // tertutup bila tmp2 tak aman.
+            if (!logFileAman(tmp2)) {
+                tmp2.delete();
+                return false;
+            }
             try (java.io.InputStream in = new java.io.FileInputStream(tmp);
                     java.io.OutputStream out = new FileOutputStream(tmp2, false)) {
                 byte[] b = new byte[64 * 1024];
@@ -3962,6 +3982,11 @@ public class ServerService extends Service {
                 }
                 File tmp3 = new File(f.getParentFile(),
                         f.getName() + ".tmp3");
+                // Audit 3324: tmp3 sengaja tak dicek logFileAman -
+                // ia tak pernah dibuka tulis, hanya target
+                // renameTo (rename mengganti tautan tujuan itu
+                // sendiri tanpa mengikuti targetnya); delete()
+                // di bawah hanya menghapus tautan, bukan target.
                 tmp3.delete();
                 if (!f.renameTo(tmp3)) {
                     tmp2.delete();
