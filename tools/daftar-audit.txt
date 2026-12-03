@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 9306332fa6cc - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada c98fc47f3bc7 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2365,7 +2365,7 @@ Audit 3299 | 600a6c9c9e20 | - | fix(tes): kunci pindahLogFile target symlink | 1
 Audit 3300 | 3148e94fc8fb | - | fix(tes): kunci penolakan pool cobaJalankanBg | 1
 Audit 3308 | 844d7c997478 | - | fix(log): cek ulang symlink vaultwarden.log tiap flush | 2
 Audit 3309 | de58208f7703 | - | fix(tls): prepareTls tak lagi NPE diam-diam bila kanon tak terbaca | 2
-Audit 3310 | 9478814f55f7 | - | fix(unduh): bolehCobaUnduhLagi fail-closed bila jam mundur | 2
+Audit 3310 | 9478814f55f7 | - | fix(unduh): bolehCobaUnduhLagi fail-closed bila jam mundur | 3
 Audit 3311 | a8e51c0bb946 | - | fix(restore): abort potret TLS kedua kini pulihkan DB lama | 1
 Audit 3312 | ff8bccc268d5 | - | fix(bot): teksObjekLain baca 4 objek Bot API lagi | 2
 Audit 3313 | c36465ab1f5e | - | fix(bot): spasiPemisah kenali karakter format zero-width | 2
@@ -2376,5 +2376,6 @@ Audit 3317 | a027e0526815 | - | fix(webvault): web-vault symlink tak lagi disaji
 Audit 3318 | 424375b1433c | - | docs(gerbang): komentar --group-by dibetulkan - opsi GNU parallel, bukan qsv stats | 1
 Audit 3319 | 62d894885873 | - | fix(gerbang): nc --exec bentuk panjang tak lagi divonis menguras | 2
 Audit 3320 | 9306332fa6cc | - | fix(gerbang): cek_metode_hilang samakan cakupan dengan pemanggil | 1
+Audit 3321 | c98fc47f3bc7 | - | fix(tools): daftar-audit.txt diregenerasi + gerbang kesegaran | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3321
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3322

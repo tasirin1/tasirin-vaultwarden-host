@@ -1871,7 +1871,9 @@ public class UpdaterTest {
         assertTrue(Updater.dalamJedaCek(sekarang - Updater.JEDA_CEK_GANGGUAN_MS + 1, sekarang));
         assertFalse(Updater.dalamJedaCek(sekarang - Updater.JEDA_CEK_GANGGUAN_MS, sekarang));
 
-        assertFalse(Updater.dalamJedaCek(sekarang + 60_000, sekarang));
+        // Audit 3322: jam mundur - dulu False (jeda lolos, cek
+        // Audit 3322: langsung diulang); kini True (fail-closed).
+        assertTrue(Updater.dalamJedaCek(sekarang + 60_000, sekarang));
     }
 
     @Test

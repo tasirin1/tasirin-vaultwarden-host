@@ -3835,8 +3835,22 @@ public final class Updater {
     static final String KEY_CEK_GANGGUAN_AT = "cek_gangguan_at";
 
     static boolean dalamJedaCek(long terakhirGagal, long sekarang) {
-        return terakhirGagal > 0 && sekarang >= terakhirGagal
-                && sekarang - terakhirGagal < JEDA_CEK_GANGGUAN_MS;
+        // Audit 3322: jam mundur (sekarang < terakhirGagal) dulu
+        // Audit 3322: lolos dari jeda - `sekarang >= terakhirGagal`
+        // Audit 3322: gugur sehingga cek jaringan langsung diulang,
+        // Audit 3322: padahal stempel gangguan baru ditulis dan jam
+        // Audit 3322: dinding tak bisa dipercaya. Fail-closed: jam
+        // Audit 3322: mundur tetap di dalam jeda (hemat request);
+        // Audit 3322: jeda berakhir dengan sendirinya saat jam maju
+        // Audit 3322: melewati stempel. Simetris dengan
+        // Audit 3322: bolehCobaUnduhLagi (Audit 3310).
+        if (terakhirGagal <= 0) {
+            return false;
+        }
+        if (sekarang < terakhirGagal) {
+            return true;
+        }
+        return sekarang - terakhirGagal < JEDA_CEK_GANGGUAN_MS;
     }
 
     static String pindaiHexDariBaris(java.util.List<String> baris, String namaAsset) {
