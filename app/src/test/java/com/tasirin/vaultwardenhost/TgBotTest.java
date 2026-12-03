@@ -384,6 +384,18 @@ public class TgBotTest {
         assertEquals("stop", TgBot.namaPerintah("/stop\u00A0123456"));
         assertEquals("stop",
                 TgBot.namaPerintahUntukBot("/stop\u00A0123456", "BotKu"));
+        // Audit 3313: karakter format zero-width pemisah bagi
+        // Audit 3313: keduanya - BOM di awal, ZWSP/ZWJ/ZWNJ/WORD
+        // Audit 3313: JOINER di tengah perintah.
+        assertEquals("stop", TgBot.namaPerintah("/stop\u200B123456"));
+        assertEquals("stop",
+                TgBot.namaPerintahUntukBot("/stop\u200B123456", "BotKu"));
+        assertEquals("stop", TgBot.namaPerintah("\uFEFF/stop"));
+        assertEquals("stop",
+                TgBot.namaPerintahUntukBot("\uFEFF/stop", "BotKu"));
+        assertEquals("status", TgBot.namaPerintah("/status\u200Darg"));
+        assertEquals("status",
+                TgBot.namaPerintahUntukBot("/status\u200Darg", "BotKu"));
         // Audit 3144: perbedaan yang SENGAJA
         // dipertahankan - sufiks bot lain tetap
         // ditolak verifikasi.
@@ -401,6 +413,11 @@ public class TgBotTest {
         assertEquals(1, TgBot.awalToken("\u00A0/stop"));
         assertEquals(5, TgBot.akhirToken("/stop\u2028123456", 0));
         assertEquals(11, TgBot.akhirToken("/status\u0085arg", 0));
+        // Audit 3313: zero-width di awal dan di tengah token.
+        assertEquals(1, TgBot.awalToken("\u200B/stop"));
+        assertEquals(1, TgBot.awalToken("\uFEFF/stop"));
+        assertEquals(5, TgBot.akhirToken("/stop\u200C123456", 0));
+        assertEquals(7, TgBot.akhirToken("/status\u2060arg", 0));
     }
 
     @Test
@@ -413,6 +430,11 @@ public class TgBotTest {
         assertEquals("/status", TgBot.pangkasSpasi("\u2007/status  "));
         assertEquals("/status", TgBot.pangkasSpasi("  /status  "));
         assertEquals("", TgBot.pangkasSpasi("\u2003\u00A0"));
+        // Audit 3313: zero-width di awal/akhir dipangkas juga.
+        assertEquals("/status", TgBot.pangkasSpasi("\u200B/status"));
+        assertEquals("/status", TgBot.pangkasSpasi("\uFEFF/status"));
+        assertEquals("/status", TgBot.pangkasSpasi("/status\u2060"));
+        assertEquals("", TgBot.pangkasSpasi("\u200B\u200C\u200D\uFEFF\u2060"));
         assertEquals("", TgBot.pangkasSpasi(null));
         assertEquals("/stop 123456", TgBot.pangkasSpasi("/stop 123456"));
     }

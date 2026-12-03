@@ -1161,8 +1161,13 @@ public final class TgBot {
     // bisa mengetiknya sebagai pemisah (autocorrect/salin-tempel).
     // Tanpa ini "/stop\u00A0123456" ditokenisasi jadi satu token
     // utuh dan ambilArgumen mengembalikan "" (bukan "123456").
+    // Audit 3313: karakter format zero-width (U+200B/U+200C/U+200D/
+    // U+FEFF/U+2060, kategori Cf) - bukan whitespace menurut JDK,
+    // tapi muncul di awal/tempelan perintah (BOM dari editor, ZWSP
+    // dari autocorrect) dan harus diperlakukan sebagai pemisah juga.
     static boolean spasiPemisah(char c) {
-        return Character.isWhitespace(c) || c == '\u00A0' || c == '\u2007' || c == '\u202F';
+        return Character.isWhitespace(c) || c == '\u00A0' || c == '\u2007' || c == '\u202F'
+                || c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' || c == '\u2060';
     }
 
     // Audit 3273: trim() hanya membuang <= U+0020, jadi spasi

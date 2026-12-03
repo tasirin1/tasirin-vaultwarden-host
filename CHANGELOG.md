@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — spasiPemisah kenali karakter format zero-width (Audit 3313)
+
+- Residu #3273: `spasiPemisah` hanya menambah U+00A0/U+2007/U+202F di atas `Character.isWhitespace` — lima karakter format zero-width (U+200B/U+200C/U+200D/U+FEFF/U+2060, kategori Cf) masih bukan pemisah, jadi perintah yang diawali BOM/ZWSP ditolak gerbang `handleCommand` dan diabaikan diam-diam. Kini kelimanya ditambah ke `spasiPemisah`, jadi gerbang, `pangkasSpasi`, dan kedua tokeniser sepakat seperti sebelumnya. Tes: asersi baru di `namaPerintah_duaTokeniserSepakatPadaInputSama`, `awalAkhirToken_pisahSpasiTakPutus`, `pangkasSpasi_kupasSpasiEksotisDiAwal` (kelima karakter; U+0085 NEL tetap bukan pemisah). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — teksObjekLain baca 4 objek Bot API lagi (Audit 3312)
 
 - Residu #3275: `teksObjekLain` tak memindai `giveaway_winners.prize_description`, `forum_topic_created.name`, `forum_topic_edited.name`, dan `checklist_tasks_added.tasks[].text` — PIN di keempat field itu lolos dari semua jalur hapus. Kini ketiganya ditambah ke tabel `objekField`, dan blok larik tugas digeneralisasi ke `checklist` + `checklist_tasks_added`. Tes: 4 pasangan asersi baru di `pesanPerluHapus_teksPollDanGabungnya` (ekstraksi + `pesanPerluHapus` true). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
