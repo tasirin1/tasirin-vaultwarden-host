@@ -10632,6 +10632,30 @@ def _bagian_akhir(tmp):
                         '> >(ncat --lua-exec foo host 8080; cat >> "$GITHUB_OUTPUT")',
                         'ncat --lua-exec foo mode connect: stdin skrip = soket: gerbang lolos (Audit 3291)', True)
 
+    skenario_substitusi(tmp, 'sub3319',
+                        '> >(nc --exec cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc --exec cat: OpenBSD nc tak punya opsi ini, galat sebelum baca stdin: gerbang lolos (Audit 3319)', True)
+
+    skenario_substitusi(tmp, 'sub3319b',
+                        '> >(nc --sh-exec cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc --sh-exec cat: opsi tak dikenal OpenBSD nc: gerbang lolos (Audit 3319)', True)
+
+    skenario_substitusi(tmp, 'sub3319c',
+                        '> >(nc --lua-exec foo host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc --lua-exec foo: opsi tak dikenal OpenBSD nc: gerbang lolos (Audit 3319)', True)
+
+    skenario_substitusi(tmp, 'sub3319d',
+                        '> >(netcat --exec cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'netcat --exec cat: alias nc, opsi tak dikenal: gerbang lolos (Audit 3319)', True)
+
+    skenario_substitusi(tmp, 'sub3319e',
+                        '> >(nc.openbsd --exec cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc.openbsd --exec cat: opsi tak dikenal: gerbang lolos (Audit 3319)', True)
+
+    skenario_substitusi(tmp, 'sub3319f',
+                        '> >(nc --exec=cat host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc --exec=cat: bentuk = opsi tak dikenal: gerbang lolos (Audit 3319)', True)
+
     skenario_substitusi(tmp, 'sub3248',
                         '> >(nft; cat >> "$GITHUB_OUTPUT")',
                         'nft telanjang: tanpa -f/-i/perintah membaca stdin: gerbang gagal (Audit 3248)', False)

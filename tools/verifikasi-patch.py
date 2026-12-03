@@ -11523,6 +11523,24 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
                                 t)
                 for t in mentah):
             return False
+        # Audit 3319: bentuk PANJANG --exec/--sh-exec/--lua-exec
+        # Audit 3319: pada nc/netcat/nc.openbsd (BUKAN ncat) -
+        # Audit 3319: OpenBSD nc tak punya opsi ini, jadi biner
+        # Audit 3319: galat "opsi tak dikenal" sebelum membaca
+        # Audit 3319: stdin. Sebelum ini ketiganya duduk di
+        # Audit 3319: himpunan opsi bernilai ops_nc di bawah, jadi
+        # Audit 3319: nilai sesudahnya (mis. `cat`) ditelan dan
+        # Audit 3319: perintah divonis menguras (True) - padahal
+        # Audit 3319: `nc --exec cat host 8080` mati duluan.
+        # Audit 3319: Bentuk pendek -e/-c DIKECUALIKAN (ambigu:
+        # Audit 3319: -e bernilai di kedua implementasi, -c
+        # Audit 3319: bendera TLS vs --sh-exec ncat).
+        if perintah != "ncat" and any(
+                t in ("--exec", "--sh-exec", "--lua-exec")
+                or t.startswith((
+                    "--exec=", "--sh-exec=", "--lua-exec="))
+                for t in mentah):
+            return False
         # Audit 3290: -d pendek OpenBSD nc = detach (stdin
         # dilepas, tak pernah dibaca) - bentuk `-d` sendiri
         # atau di bundel (`-vd`). BUKAN -d ncat: di ncat,
