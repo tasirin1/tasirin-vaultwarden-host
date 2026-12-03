@@ -1962,8 +1962,17 @@ public final class TgBot {
                 || "uptime".equals(cmd) || "alive".equals(cmd) || "versi".equals(cmd);
     }
 
+    // Audit 3332: perintah ber-PIN-gate saja tak lagi
+    // wajib hapus - pemilik memutuskan perintah telanjang
+    // dari pengguna yang sudah login (mis. "/status")
+    // TIDAK dihapus; hapus hanya bila pesan itu benar-benar
+    // membawa PIN (tebakan argumen, balasan PIN utuh, atau
+    // token PIN di tengah pesan).
     static boolean pesanPinWajibHapus(String text) {
-        return perintahPerluPin(text);
+        return perintahPerluPin(text)
+                && (pinTebakan(text) != null
+                || pinDariBalasan(text) != null
+                || adaTokenPin(text));
     }
 
     static boolean perintahKomitDini(String text) {
@@ -2009,6 +2018,11 @@ public final class TgBot {
         if (adaTokenPin(text)) {
             return true;
         }
+        // Audit 3332: cabang akhir ini dulu menghapus
+        // perintah ber-PIN-gate telanjang dari pengguna
+        // yang sudah login - kini pesanPinWajibHapus
+        // mensyaratkan PIN di pesan itu, jadi perintah
+        // telanjang lolos dan riwayatnya tetap ada.
         return terotorisasi && (pinPending || pesanPinWajibHapus(text));
     }
 

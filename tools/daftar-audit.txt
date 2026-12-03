@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada b12efbb887a3 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 211d30a5c2ed - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2390,5 +2390,6 @@ Audit 3334 | 5b14031f6eaf | - | fix(restore): rotasi saat dialog restore tampil 
 Audit 3335 | 977f78799c77 | - | fix(settings): saveAndStart validasi ulang port prefs sebelum start | 4
 Audit 3336 | b12efbb887a3 | - | fix(webvault): jalur keputusan tak lagi percaya folder tautan | 3
 Audit 3337 | 24fa154f4c4d | - | fix(home): MainActivity.saveAndStart validasi ulang port prefs sebelum start | 1
+Audit 3338 | 211d30a5c2ed | - | fix(gerbang): cek_metode_hilang memakai cakupan per-pohon | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3338
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3332

@@ -1369,12 +1369,46 @@ public class TgBotTest {
         assertFalse(TgBot.wajibHapusPesanPin(false, false, true, true, false, "halo"));
         assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, false, "/stop 123457"));
         assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, false, "/stop"));
-        assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/stop"));
+        // Audit 3332: perintah telanjang dari pengguna yang
+        // sudah login TIDAK dihapus (dulu assertTrue - arah
+        // lama dibalik di commit yang sama, aturan #17).
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/stop"));
         assertTrue(TgBot.wajibHapusPesanPin(true, false, false, false, false, "apa pun"));
         assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, false, "/status"));
         // Audit 2868: PIN telanjang tanpa pending pun dihapus.
         assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, false, "123456"));
         assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, false, "halo"));
+    }
+
+    @Test
+    public void wajibHapusPesanPin_perintahTelanjangLoginTakDihapus() {
+        // Audit 3332: perintah telanjang dari pengguna yang
+        // sudah login TIDAK dihapus - hapus hanya bila pesan
+        // benar-benar membawa PIN (tiga assertTrue di bawah
+        // mengunci perintah ber-PIN tetap dihapus, tiga
+        // terakhir mengunci predikatnya sendiri).
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/status"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/log"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/uptime"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/alive"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/versi"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/crashlog"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/ca"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/cabackup"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/start"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/stop"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/restart"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/backup"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/restore"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/update"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/webvault"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/careset"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/status 123456"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/stop 123456"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/restore 123456 YA"));
+        assertFalse(TgBot.pesanPinWajibHapus("/status"));
+        assertFalse(TgBot.pesanPinWajibHapus("/stop"));
+        assertTrue(TgBot.pesanPinWajibHapus("/status 123456"));
     }
 
     @Test
