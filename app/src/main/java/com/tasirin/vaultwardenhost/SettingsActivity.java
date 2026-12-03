@@ -2594,9 +2594,19 @@ public class SettingsActivity extends Activity {
                         tlsAsal = TgBackup.potretTls(new File(dataFolder, "tls"));
                     }
                     if (tlsAsal == null) {
+                        // Audit 3311: abort ini terjadi SESUDAH
+                        // Audit 3311: hapusWalShm - return melewati catch
+                        // Audit 3311: luar, jadi pulihkan DB lama di sini
+                        // Audit 3311: langsung, simetris dengan blok
+                        // Audit 3311: !restored (Audit 3086) dan galatDb
+                        // Audit 3311: (Audit 3136). Belum ada staging
+                        // Audit 3311: yang perlu dibersihkan di titik ini.
+                        TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
+                                dbAdaSebelum);
                         toast(getString(R.string.restore_tls_potret_gagal));
                         appendUiLog("[app] Restore dibatalkan: potret TLS"
-                                + " lama gagal dibaca.");
+                                + " lama gagal dibaca - database lama"
+                                + " dikembalikan.");
                         return;
                     }
                     String canonBase = dataFolder.getCanonicalPath();

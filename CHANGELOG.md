@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Abort potret TLS kedua kini pulihkan DB lama (Audit 3311)
+
+- `restoreDatabaseIsi`: abort potret TLS kedua (jaring pengaman bila intip awal gagal) terjadi SESUDAH `hapusWalShm`, tapi hanya `toast` + `return` — `return` di dalam `try` melewati `catch` luar yang memanggil `pulihkanDbLama`, jadi WAL live yang terhapus tak dipulihkan dan transaksi yang hanya ada di WAL hilang dari DB live. Kini blok itu memanggil `pulihkanDbLama` langsung, simetris dengan blok `!restored` (Audit 3086) dan `galatDb` (Audit 3136); log mencatat database lama dikembalikan. Belum ada staging yang perlu dibersihkan di titik ini. Jalur ini butuh Activity, tak bisa diuji JVM. Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — bolehCobaUnduhLagi fail-closed bila jam mundur (Audit 3310)
 
 - `bolehCobaUnduhLagi`: `gagalAt > sekarang` (jam mundur) dulu fail-open — throttle unduh 6 jam dilewati tiap start/reboot sampai jam menyusul. Kini fail-closed: tunggu sampai jam menyusul stempel gagal, sejalan dengan `kiniSoak` dan `sesiLoginSegar`. Penundaan berbatas (jam berjalan maju dalam waktu nyata), bukan blokir selamanya. Tes pengunci dibalik di commit yang sama (aturan #17): `unduhBolehDicobaBilaJamMundur` → `unduhDitundaBilaJamMundur`, `assertTrue` → `assertFalse`. Sapu dulu: satu-satunya tes yang mengunci arah lama adalah metode itu (pemakaian lain: `gagalAt <= 0` dan throttle normal, tak berubah). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
