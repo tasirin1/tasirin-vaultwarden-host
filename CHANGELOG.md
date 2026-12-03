@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Komentar --group-by dibetulkan: opsi GNU parallel, bukan qsv stats (Audit 3318)
+
+- Komentar gerbang (`verifikasi-patch.py`, blok cat qsv) menyebut `--group-by` "milik stats" — salah: `qsv stats` tak punya opsi itu (daftar opsinya: `--select/--everything/--typesonly/--infer-dates/--dates-whitelist/--mode/--cardinality/--jobs/...`, `stats.rs` qsv 0.87.0), dan `--group-by` adalah opsi GNU parallel (`parallel(1)`: `--group-by val`, gabung masukan bernilai sama dengan `--pipe/--pipe-part`). Komentar dibetulkan; vonis kode tak berubah (`--group-by` tetap bukan opsi cat, tetap galat docopt → gerbang lolos) dan himpunan opsi parallel di gerbang sudah benar menampungnya sejak Audit 3219. Hanya komentar — tak ada perubahan perilaku, tak ada skenario baru. Verifikasi: man parallel(1) + `stats.rs` qsv 0.87.0; gerbang rentang LOLOS.
+
 ## [Belum rilis] — web-vault symlink tak lagi disajikan (Audit 3317)
 
 - `wvPayloadAda` memakai `isFile()` yang mengikuti symlink — folder `web-vault` berupa tautan ke luar folder data (atau luar storage app) lolos semua cek payload dan disajikan lewat `WEB_VAULT_FOLDER` sebagai web-vault. Kini gerbang sajikan `wvPayloadSesuaiLantai` (dipakai kedua jalur sajikan: folder data di `bangunEnv` dan salinan internal di `extractWebVault`) menolak folder yang `Updater.tautanSimbol` nyatakan tautan; `tautanSimbol` gagal-tertutup (kanon tak terbaca → true). Bila ditolak, alur jatuh ke salinan internal/lalu `WEB_VAULT_ENABLED=false` seperti payload di bawah lantai — aman, walau pesan log "di bawah lantai aman" belum membedakan penyebabnya. Tes: `wvPayloadSesuaiLantai_tolakFolderTautan` (payload nyata lolos; lewat tautan `wvPayloadAda` tetap true, gerbang false). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).

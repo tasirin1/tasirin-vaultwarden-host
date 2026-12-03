@@ -17897,13 +17897,16 @@ def _menguras_khusus_w12(perintah, toks, awal, _ada_informatif):
             # --help) adalah galat docopt -
             # qsv mati sebelum membaca stdin,
             # walau operand '-' ikut serta
-            # (Audit 2240: --group-by milik
-            # stats, bukan cat; 1b1e1ca2
-            # membalik vonisnya lewat '-' in
-            # ops). Sadar nilai seperti
-            # penjaga datefmt (Audit 3221):
-            # nilai sesudah opsi bernilai
-            # dilewati, bukan dinilai.
+            # (Audit 2240: --group-by BUKAN
+            # Audit 3318: opsi qsv sama sekali -
+            # Audit 3318: ia milik GNU parallel
+            # Audit 3318: (parallel(1), --pipe/
+            # Audit 3318: --pipe-part), bukan stats;
+            # Audit 3318: 1b1e1ca2 membalik vonisnya
+            # Audit 3318: lewat '-' in ops). Sadar nilai
+            # Audit 3318: seperti penjaga datefmt
+            # Audit 3318: (Audit 3221): nilai sesudah opsi
+            # Audit 3318: bernilai dilewati, bukan dinilai.
             i_qc = 2
             while i_qc < len(mentah):
                 t_qc = mentah[i_qc]
