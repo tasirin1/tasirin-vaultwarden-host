@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada bfd15ae63409 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 9306332fa6cc - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -772,7 +772,7 @@ Audit 1536 | e2ddb10f5490 | - | fix: sapuan staging yatim mengikuti symlink dire
 Audit 1537 | 45fcde7d5cca | - | docs: peringatan Audit 1531 menyebut batas umur staging yang dibiarkan (Audit 1537) | 1
 Audit 1538 | 16e4e4f5e4ef | - | fix: entri zip bernama *.restore-tmp dipasang sebagai berkas akhir (Audit 1538) | 2
 Audit 1539 | e1395d9c23b1 | - | fix: pencacah barisLogBeranda terinflasi baris parsial (Audit 1539) | 2
-Audit 1540 | e34b7d1ce40b | - | fix: berkas .bak yatim gantiAtomik untuk rsa_key/lampiran tak pernah dipulihkan (Audit 1540) | 3
+Audit 1540 | e34b7d1ce40b | - | fix: berkas .bak yatim gantiAtomik untuk rsa_key/lampiran tak pernah dipulihkan (Audit 1540) | 4
 Audit 1541 | 8e3226ed0fe5 | - | fix: jalur pasang binary manual tak ikut KUNCI_PASANG_GLOBAL (Audit 1541) | 3
 Audit 1542 | 0e541d0eda14 | - | fix: fallback URL cadangan tak pernah ditawarkan untuk respons kedua sesudah reset-resume (Audit 1542) | 1
 Audit 1543 | 42f19ae6bd52 | - | fix: cek-cepat: sela campuran alfanumerik+simbol mematahkan kedua pola bungkus (Audit 1543) | 2
@@ -1432,7 +1432,7 @@ Audit 2236 | 6520532b85b8 | - | fix: xsv frequency kini bercabang sadar stdin (A
 Audit 2237 | 6350ff69007a | - | fix: qsv geocode kini bercabang sadar sub dan stdin (Audit 143) | 2
 Audit 2238 | 6350ff69007a | - | fix: qsv geocode kini bercabang sadar sub dan stdin (Audit 143) | 2
 Audit 2239 | 705826dea65c | - | fix: csvjson dan csvclean kini dikenal gerbang (Audit 143) | 2
-Audit 2240 | af1a4d20099e | - | fix: qsv cat: --group-by hantu diganti --group/--group-name (Audit 143) | 1
+Audit 2240 | af1a4d20099e | - | fix: qsv cat: --group-by hantu diganti --group/--group-name (Audit 143) | 2
 Audit 2241 | 6350ff69007a | - | fix: qsv geocode kini bercabang sadar sub dan stdin (Audit 143) | 2
 Audit 2242 | 705826dea65c | - | fix: csvjson dan csvclean kini dikenal gerbang (Audit 143) | 2
 Audit 2243 | 271bc87095c7 | - | fix: qsv describegpt: himpunan bernilai dikoreksi (Audit 144) | 1
@@ -2240,6 +2240,7 @@ Audit 3164 | 59ebfda793c5 | - | fix(gerbang): rclone pakai pelompati generik pra
 Audit 3165 | d188c2858ad4 | - | fix(gerbang): websocat tambah 20 opsi bernilai, potong --exec-args | 2
 Audit 3166 | 05f3666936d8 | - | fix(gerbang): restic tambah 4 bendera global bernilai | 2
 Audit 3170 | 750877dc6830 | - | fix(tes): kunci janji database lama dipertahankan di JVM | 2
+Audit 3174 | 33a01011f22a | - | fix(daftar-audit): daftar-audit.txt basi, 3170/3174/3176 tak tercatat | 1
 Audit 3176 | 12c587e74104 | - | fix(kripto): enkripsi rahasia prefs pakai IV dari cipher | 1
 Audit 3177 | f82531cd2f36 | - | fix(server): pulihkanBakPohon lapor gagal bila sub-pohon tak disapu | 1
 Audit 3178 | 0658905e4c77 | - | fix(server): start tertunda habis tak lagi masuk mesin crash-restart | 1
@@ -2250,7 +2251,7 @@ Audit 3182 | 781d7431fafb | - | fix(kripto): rahasia non-String disembuhkan lang
 Audit 3183 | 0ab91f62feee | - | fix(backup): format chat ID divalidasi sebelum zip dibuat | 1
 Audit 3184 | 8b7384c70f73 | - | fix(bot): ambilArgumen lewati spasi eksotis di depan pesan | 2
 Audit 3185 | b18e61678188 | - | fix(bot): nama berkas video/audio/animasi berisi PIN ikut disaring hapus | 2
-Audit 3186 | d3e953c03124 | - | fix(bot): jawabCallback jatuh sebaris bila pool latar penuh | 1
+Audit 3186 | d3e953c03124 | - | fix(bot): jawabCallback jatuh sebaris bila pool latar penuh | 2
 Audit 3187 | 22d95cf3db53 | - | fix(settings): restore-dari-Telegram tak lagi menyimpan folder symlink ke prefs | 1
 Audit 3188 | 5c6107760dd8 | - | fix(settings): cek kanonik folder tak lagi jalan di UI thread tiap ketikan | 1
 Audit 3189 | 273c99a7ee4c | - | fix(updater): pin web-vault basi diabaikan seperti pin binary | 1
@@ -2319,12 +2320,61 @@ Audit 3253 | e87e59952f28 | - | fix(gerbang): in2csv --datetime-format hilang | 
 Audit 3254 | 96d3fc5a1ebf | #26 | fix(gerbang): nix repl -f=- - perluasan temuan #26 | 2
 Audit 3255 | 2d5b23035890 | - | fix(gerbang): openssl enc -k menelan -in sebagai sandi | 2
 Audit 3256 | 2979012b01ab | - | fix(cek-cepat): pola Slack tak mencakup xoxr / xoxs / xoxe | 2
-Audit 3257 | 7ea1170809ec | - | fix(workflow): push hanya-daftar-audit tak memicu apa pun | 1
+Audit 3257 | 7ea1170809ec | - | fix(workflow): push hanya-daftar-audit tak memicu apa pun | 2
 Audit 3258 | 9cf7c0d3238e | - | fix(TgBot): spasi tak-putus U+00A0 bukan pemisah perintah-argumen | 2
 Audit 3259 | e6f2b475ac7e | - | fix(test): namaBerkasDokumen video/audio/animasi tak pernah diuji | 1
 Audit 3260 | 67c8de29b61c | - | fix(test): teksNotifikasi emoji di titik potong tak diuji | 1
 Audit 3261 | 250a2bf7b1e5 | - | fix(test): pulihkanBakTersisa symlink keluar tak diuji penanda bertahan | 1
 Audit 3262 | 9bd074746e56 | - | fix(updater): pin web-vault di bawah lantai tak punya tes pengunci | 2
 Audit 3263 | bfd15ae63409 | - | fix(test): samaranJsonTanpaEquals hanya uji token, alarm_secret tak diuji | 1
+Audit 3265 | be59e576181d | - | fix(sapuan-bak): akar symlink ke luar folder data ditolak | 3
+Audit 3266 | 127e1fbc125b | - | fix(log): pindahLogFile hapus tautan vaultwarden.log tanaman | 2
+Audit 3267 | 1ae069e42d09 | - | fix(token): sidikTokenAdmin tanpa cache FNV-1a | 1
+Audit 3268 | 3b62fe27fd4d | - | fix(startup): sapuan plaintext onCreate jatuh sebaris bila antrean penuh | 1
+Audit 3269 | ad2cfdea7b79 | - | fix(restore): batal potret TLS kini melempar, bukan string sukses | 2
+Audit 3270 | dd152a96b431 | - | fix(teks): labelPesan + redaksiDetailGalat tak lagi belah surrogate | 2
+Audit 3271 | 9947849c2460 | - | fix(restore): salinan pendamping -wal/-shm pasca-swap gagal kini dicatat | 1
+Audit 3272 | 640c28c1ee01 | - | fix(backup): folderBytesWalk tolak symlink keluar folder data | 2
+Audit 3273 | ae9c71aef3c6 | - | fix(bot): perintah berawalan spasi eksotis tak lagi diabaikan diam-diam | 2
+Audit 3274 | ea6ddd37bf6e | - | fix(bot): teksPoll ikut membaca explanation kuis | 2
+Audit 3275 | 1adc5c800a5b | - | fix(bot): pemindai teks pesan perluas ke 6 objek Bot API | 1
+Audit 3276 | 4d60641f609c | - | fix(bot): tombol Segarkan tak lagi diam di konfigurasi grup+privat | 1
+Audit 3277 | 88f0f9554cad | - | fix(settings): fallback validasi kanonik tak lagi jalan di UI thread | 1
+Audit 3278 | 38ab7eac2818 | - | fix(settings): vonis kanonik folder kini kedaluwarsa 5 detik | 1
+Audit 3279 | 9414efd92012 | - | fix(settings): tombol Start mati selama cek port berjalan | 1
+Audit 3280 | c3ec4f841bed | - | fix(updater): Terbaru tak lagi downgrade web-vault | 1
+Audit 3281 | f11284f1a58a | - | fix(updater): pesan gagal web-vault kini menyarankan versi stabil | 1
+Audit 3282 | aa3de907b4aa | - | fix(updater): webVaultFromVersion kini mencoba folder kedua | 1
+Audit 3283 | 47cc3cf195ce | - | fix(updater): teks tunggu web-vault pindah ke slotnya sendiri | 1
+Audit 3284 | 6b07b0f7f867 | - | fix(log): tg_last_file + DOMAIN kini disamarkan di log JSON | 2
+Audit 3285 | b5205147f0ab | - | fix(log): backstop nilai rahasia kini mengikuti perubahan prefs | 1
+Audit 3286 | 609ab6f448dd | - | fix(gerbang): gerbang kini memodelkan guess-mode gpg | 2
+Audit 3287 | e20b46f6e466 | - | fix(gerbang): penolak opsi tak dikenal generik untuk qsv/xsv | 2
+Audit 3288 | b18d44f3054c | - | fix(gerbang): bendera bool dengan =nilai kini ditolak | 2
+Audit 3289 | 658c6e39c794 | - | fix(gerbang): patch -p/-F kini divalidasi numerik | 2
+Audit 3290 | f746554b3b23 | - | fix(gerbang): nc -d OpenBSD kini dimodelkan sebagai detach | 2
+Audit 3291 | 508f54e69f86 | - | fix(gerbang): ncat --exec sekeluarga mode connect kini tak menguras | 2
+Audit 3292 | 584383643d35 | - | fix(gerbang): nft opsi tak dikenal kini ditolak + nilai -d divalidasi | 2
+Audit 3293 | 33086d402d8b | - | fix(tes): kunci surrogate labelPesan + redaksiDetailGalat | 1
+Audit 3294 | 0bddb1b46ca6 | - | fix(tes): kunci symlink-ke-luar folderBytesWalk | 1
+Audit 3295 | 3e958849b84b | - | fix(tes): kunci teksPoll explanation + 6 objek pesan | 1
+Audit 3296 | c9f9f8cc6b38 | - | fix(tes): kunci samarkanLog tg_last_file + DOMAIN JSON | 1
+Audit 3297 | 275a3465439e | - | fix(tes): kunci predikat TLS restore tetap tiga bentuk | 1
+Audit 3298 | cd66389ddcb0 | - | fix(tes): kunci pasangan sama panjang sidikTokenAdmin | 1
+Audit 3299 | 600a6c9c9e20 | - | fix(tes): kunci pindahLogFile target symlink | 1
+Audit 3300 | 3148e94fc8fb | - | fix(tes): kunci penolakan pool cobaJalankanBg | 1
+Audit 3308 | 844d7c997478 | - | fix(log): cek ulang symlink vaultwarden.log tiap flush | 2
+Audit 3309 | de58208f7703 | - | fix(tls): prepareTls tak lagi NPE diam-diam bila kanon tak terbaca | 2
+Audit 3310 | 9478814f55f7 | - | fix(unduh): bolehCobaUnduhLagi fail-closed bila jam mundur | 2
+Audit 3311 | a8e51c0bb946 | - | fix(restore): abort potret TLS kedua kini pulihkan DB lama | 1
+Audit 3312 | ff8bccc268d5 | - | fix(bot): teksObjekLain baca 4 objek Bot API lagi | 2
+Audit 3313 | c36465ab1f5e | - | fix(bot): spasiPemisah kenali karakter format zero-width | 2
+Audit 3314 | 4cc8d92d0eb9 | - | fix(bot): pisahkanPin temukan PIN di posisi mana pun | 2
+Audit 3315 | fa77bcb1c043 | - | fix(setelan): simpanPengaturanValid tahan tulis KEY_PORT saat cek port jalan | 1
+Audit 3316 | 35029c7e2bc5 | - | fix(restore): kunci restore diambil di dalam tugas runBusy | 1
+Audit 3317 | a027e0526815 | - | fix(webvault): web-vault symlink tak lagi disajikan | 2
+Audit 3318 | 424375b1433c | - | docs(gerbang): komentar --group-by dibetulkan - opsi GNU parallel, bukan qsv stats | 1
+Audit 3319 | 62d894885873 | - | fix(gerbang): nc --exec bentuk panjang tak lagi divonis menguras | 2
+Audit 3320 | 9306332fa6cc | - | fix(gerbang): cek_metode_hilang samakan cakupan dengan pemanggil | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3174
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3321

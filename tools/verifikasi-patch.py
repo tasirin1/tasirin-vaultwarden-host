@@ -181,6 +181,43 @@ def cek_daftar_hapusan(gagal):
         if JENIS_HAPUSAN["field"] or JENIS_HAPUSAN["python"]:
             _cek_bekas_berjenis(gagal, JENIS_HAPUSAN, isi_java)
 
+def cek_daftar_audit_segara(gagal):
+    # Audit 3321: tools/daftar-audit.txt basi - terakhir
+    # Audit 3321: dibangkitkan pada bfd15ae63409 (#3263), 36
+    # Audit 3321: nomor Maraton 29 (3265-3300) + 13 nomor
+    # Audit 3321: Maraton 30 tak tercantum; tak ada gerbang
+    # Audit 3321: yang menegakkan kesegarannya (cek-wajib.yml
+    # Audit 3321: hanya mencatat akar #3238). Cek murah: banding
+    # Audit 3321: nomor Audit di pohon (pindai berkas, tanpa
+    # Audit 3321: git log - regenerasi penuh butuh ~40 dtk pickaxe)
+    # Audit 3321: dengan nomor yang tercantum di daftar (termasuk
+    # Audit 3321: ekor tak-terlacak). Nomor di pohon tapi tak ada
+    # Audit 3321: di daftar = daftar basi - jalankan
+    # Audit 3321: python3 tools/daftar-audit.py lalu commit hasilnya
+    # Audit 3321: di commit yang sama dengan nomor barunya.
+    isi = baca("tools/daftar-audit.txt")
+    if not isi.strip():
+        gagal.append("tools/daftar-audit.txt tak terbaca atau kosong — "
+                     "jalankan python3 tools/daftar-audit.py")
+        return
+    tercantum = set(re.findall(r"Audit\s+(\d{3,})", isi))
+    pohon = set()
+    for dasar in ("app", "tools", "scripts", ".github"):
+        for path in jalan_repo(dasar, ext=None):
+            if path == os.path.join("tools", "daftar-audit.txt"):
+                continue
+            pohon |= set(re.findall(r"Audit\s+(\d{3,})", baca(path)))
+    hilang = sorted(pohon - tercantum, key=int)
+    if hilang:
+        tampil = hilang[:10]
+        lebih = len(hilang) - len(tampil)
+        gagal.append(
+            "tools/daftar-audit.txt basi: nomor Audit di pohon tapi "
+            "tak tercantum: %s%s — jalankan "
+            "python3 tools/daftar-audit.py lalu commit hasilnya"
+            % (", ".join("Audit " + n for n in tampil),
+               (" dan %d lagi" % lebih) if lebih else ""))
+
 def _impor_yaml(gagal):
     """PyYAML wajib ada: tanpa itu validasi YAML mati diam-diam sementara
     gerbang tetap LOLOS (Audit 758) — gagal keras adalah satu-satunya sikap
@@ -31387,6 +31424,7 @@ def utama():
     cek_acuan_agents(gagal)
     cek_paritas_resource(gagal)
     cek_daftar_hapusan(gagal)
+    cek_daftar_audit_segara(gagal)
     cek_workflow_yaml(gagal, peringatan)
     cek_selarasan_workflow(gagal, peringatan)
     cek_gradle_akar(gagal)
