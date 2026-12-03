@@ -30708,6 +30708,18 @@ def cek_metode_hilang(gagal, peringatan, diff, hapus=()):
             masih = False
         if "uji" in asal and nama not in uji:
             masih = False
+        # Audit 3338 tindak lanjut (verifikasi parent Maraton 31):
+        # hapus dari uji SAJA yang namanya masih hidup di main tak
+        # boleh gagal - pencocokan nama tak bisa bedakan panggilan
+        # ke ganda uji dari panggilan ke metode produksi bernama
+        # sama (getDefaultCipherSuites dipanggil lewat
+        # SSLSocketFactory di uji, padahal yang dihapus ganda
+        # PabrikPalsu); cakupan gabungan #3320 dipertahankan
+        # untuk kasus ambigu ini. Hapus dari produksi tetap
+        # per-pohon ketat (modeDari) - itu arah issue yang
+        # dibuktikan probe dua sisi.
+        if asal == {"uji"} and nama in utama:
+            masih = True
         if masih:
             continue
         siapa = pemanggil(nama)

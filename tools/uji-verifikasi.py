@@ -7001,6 +7001,51 @@ def _bagian_awal(tmp):
             "" if rc == 0 else out[-400:])
     shutil.rmtree(_ganda_saja_3338, ignore_errors=True)
 
+    # Audit 3338 tindak lanjut (verifikasi parent Maraton 31):
+    # hapus ganda uji SAJA yang namanya tabrakan dengan produksi
+    # dan dipanggil lewat supertipe bersama di uji (PabrikPalsu.
+    # getDefaultCipherSuites, pemanggil :200/:201 memanggil
+    # metode produksi/JDK lewat SSLSocketFactory, bukan ganda)
+    # tak boleh gagal - pencocokan nama tak bisa membedakan
+    # keduanya; cakupan gabungan #3320 dipertahankan untuk
+    # kasus ambigu ini.
+    _ganda_cipher_3338 = klon(tmp, "diff3338gandaCipherSaja")
+    assert _hapus_metode(
+        _ganda_cipher_3338,
+        ("app", "src", "test", "java", "com",
+         "tasirin", "vaultwardenhost", "HttpsCompatTest.java"),
+        "public String[] getDefaultCipherSuites() {") == 1, \
+        "ganda uji getDefaultCipherSuites tak ketemu"
+    _sentuh_changelog(_ganda_cipher_3338)
+    git(_ganda_cipher_3338, "add", "-A")
+    git(_ganda_cipher_3338, "commit", "-qm", "test: racun diff uji")
+    rc, out = jalan(_ganda_cipher_3338,
+                    [sys.executable, GERBANG,
+                     "--rentang", "HEAD~1..HEAD"])
+    periksa("hapus ganda uji getDefaultCipherSuites saja: "
+            "gerbang lolos (Audit 3338)",
+            rc == 0 and rc != 124
+            and "dihapus tapi masih dipanggil" not in out,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(_ganda_cipher_3338, ignore_errors=True)
+
+    # Audit 3338 tindak lanjut: kebalikan yang harus tetap
+    # gagal - hapus helper MURNI uji (tak ada di main) yang
+    # masih dipanggil dari uji: gerbang wajib gagal.
+    def _diff3338_helper_uji_murni(klon_d):
+        assert _hapus_metode(
+            klon_d,
+            ("app", "src", "test", "java", "com",
+             "tasirin", "vaultwardenhost", "TgBackupTest.java"),
+            "private static void hapusPohonUji(java.io.File f) {"
+            ) == 1, "helper hapusPohonUji tak ketemu"
+        _sentuh_changelog(klon_d)
+    racun_diff("diff3338helperUjiMurni",
+               _diff3338_helper_uji_murni,
+               "hapus helper murni uji yang masih dipanggil: "
+               "gerbang gagal (Audit 3338)",
+               "Metode hapusPohonUji() dihapus tapi masih dipanggil")
+
     # Audit 3339: guard --exec nc/ncat buta terhadap nilai
     # Audit 3339: opsi - `ncat --output -ce host 8080` dulu
     # Audit 3339: divonis tak menguras (nilai -ce dibaca flag
