@@ -2467,10 +2467,17 @@ public final class TgBackup {
                         // folder tls terisi lagi, dan bila
                         // salin pun gagal bak dibiarkan untuk
                         // rekonsiliasi berikutnya.
+                        // Audit 3328: ca.pem saja tak cukup
+                        // sebagai vonis pulih - salinan
+                        // parsial (mis. tanpa cert.pem /
+                        // key.pem) lolos lalu bak yang jadi
+                        // satu-satunya salinan lain ikut
+                        // terhapus; vonis pakai tlsLengkap
+                        // seperti sinkron (Audit 2884).
                         boolean pulih = false;
                         try {
                             salinTls(cadangan, tujuan);
-                            pulih = new File(tujuan, "ca.pem").isFile();
+                            pulih = tlsLengkap(cadangan, tujuan);
                         } catch (Exception ignored) {
                         }
                         if (pulih) {

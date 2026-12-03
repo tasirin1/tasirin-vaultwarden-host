@@ -2169,6 +2169,53 @@ public class TgBackupTest {
     }
 
     @Test
+    public void pulihkanSisaSinkronTls_renameBerhasilCadanganLengkapDipindah() throws Exception {
+        // Audit 3328: jalur rename-berhasil tak berubah.
+        java.io.File dir = java.nio.file.Files.createTempDirectory(
+                "pulih-tls").toFile();
+        try {
+            java.io.File cadangan = new java.io.File(dir, "tls-sinkron-bak");
+            assertTrue(cadangan.mkdir());
+            for (String nama : new String[]{"ca.pem", "ca-key.pem", "cert.pem",
+                    "key.pem", "ips.txt", "version.txt"}) {
+                assertTrue(new java.io.File(cadangan, nama).createNewFile());
+            }
+            TgBackup.pulihkanSisaSinkronTls(dir);
+            java.io.File tujuan = new java.io.File(dir, "tls");
+            assertTrue(tujuan.isDirectory());
+            for (String nama : new String[]{"ca.pem", "cert.pem", "key.pem"}) {
+                assertTrue(new java.io.File(tujuan, nama).isFile());
+            }
+            assertFalse(cadangan.exists());
+        } finally {
+            TgBackup.hapusPohon(dir);
+        }
+    }
+
+    @Test
+    public void pulihkanSisaSinkronTls_cadanganParsialDipertahankanBilaRenameGagal() throws Exception {
+        // Audit 3328: cadangan parsial (hanya ca.pem) dan rename
+        // gagal (tujuan berupa berkas, bukan direktori) - salin
+        // tak bisa pulih, jadi cadangan dipertahankan untuk
+        // rekonsiliasi berikutnya, bukan dihapus.
+        java.io.File dir = java.nio.file.Files.createTempDirectory(
+                "pulih-tls-parsial").toFile();
+        try {
+            java.io.File cadangan = new java.io.File(dir, "tls-sinkron-bak");
+            assertTrue(cadangan.mkdir());
+            assertTrue(new java.io.File(cadangan, "ca.pem").createNewFile());
+            java.io.File tujuan = new java.io.File(dir, "tls");
+            assertTrue(tujuan.createNewFile());
+            TgBackup.pulihkanSisaSinkronTls(dir);
+            assertTrue(cadangan.isDirectory());
+            assertTrue(new java.io.File(cadangan, "ca.pem").isFile());
+            assertTrue(tujuan.isFile());
+        } finally {
+            TgBackup.hapusPohon(dir);
+        }
+    }
+
+    @Test
     public void labelPesan_cuplikSatuBarisMaks60() {
         // Audit 2879.
         assertEquals("(pesan kosong)", TgBackup.labelPesan(null));
