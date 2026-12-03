@@ -1010,6 +1010,17 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void kunciLamaBedaFolder_hanyaBilaBedaTerbukti() {
+        // Audit 3309: beda folder harus TERBUKTI - kanon null
+        // Audit 3309: (tak terbaca) berarti jangan hapus.
+        assertFalse(ServerService.kunciLamaBedaFolder(null, "/data/tls"));
+        assertFalse(ServerService.kunciLamaBedaFolder("/sdcard/tls", null));
+        assertFalse(ServerService.kunciLamaBedaFolder(null, null));
+        assertFalse(ServerService.kunciLamaBedaFolder("/data/tls", "/data/tls"));
+        assertTrue(ServerService.kunciLamaBedaFolder("/sdcard/tls", "/data/tls"));
+    }
+
+    @Test
     public void fallbackTlsTakMenulisKunciKeStoragePublik() {
 
         assertTrue(ServerService.diStoragePublik("/sdcard/vaultwarden/tls"));

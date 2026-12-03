@@ -5339,6 +5339,15 @@ public class ServerService extends Service {
         return internalPunyaCaKey && internalPunyaKey;
     }
 
+    // Audit 3309: beda folder harus TERBUKTI - kanon null (jalur
+    // Audit 3309: tak terbaca) berarti jangan hapus, karena kunci
+    // Audit 3309: yang dihapus bisa jadi satu-satunya salinan di
+    // Audit 3309: folder internal.
+    static boolean kunciLamaBedaFolder(String kanonLama, String kanonInternal) {
+        return kanonLama != null && kanonInternal != null
+                && !kanonLama.equals(kanonInternal);
+    }
+
     private File prepareTls(File dataFolder) {
         try {
             List<String> ips = new ArrayList<>(collectIps());
@@ -5372,7 +5381,23 @@ public class ServerService extends Service {
                 // itu murni paparan tanpa batas waktu.
                 try {
                     String kanonLamaGagal = kanonAman(tlsLama);
-                    if (!kanonLamaGagal.equals(kanonAman(internal))) {
+                    String kanonInternalGagal = kanonAman(internal);
+                    // Audit 3309: kanonAman null bila getCanonicalPath
+                    // Audit 3309: melempar - equals di null NPE dan
+                    // Audit 3309: ditelan catch bisu di bawah; pembersihan
+                    // Audit 3309: batal tanpa jejak. Bila salah satu
+                    // Audit 3309: kanon tak terbaca, beda folder tak
+                    // Audit 3309: terbukti - JANGAN hapus, tapi beri
+                    // Audit 3309: peringatan agar paparan kunci lama tak
+                    // Audit 3309: bertahan diam-diam.
+                    if (kanonLamaGagal == null || kanonInternalGagal == null) {
+                        appendLog("[app] PERINGATAN: kunci privat"
+                                + " lama di storage publik TIDAK"
+                                + " dibersihkan - jalur kanoniknya tak"
+                                + " terbaca, jadi tak terbukti beda"
+                                + " dari folder internal. Periksa"
+                                + " storage lalu Start ulang.");
+                    } else if (kunciLamaBedaFolder(kanonLamaGagal, kanonInternalGagal)) {
                         // Audit 3035: hapus hanya bila salinan
                         // internal kedua kunci terbukti ada;
                         // selain itu kunci publik dipertahankan
@@ -5393,7 +5418,13 @@ public class ServerService extends Service {
                                     + " selesai.");
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    // Audit 3309: catch bisu membuat pembersihan yang
+                    // Audit 3309: gagal di tengah hilang tanpa jejak -
+                    // Audit 3309: catat agar paparan tak diam-diam.
+                    appendLog("[app] PERINGATAN: pembersihan kunci"
+                            + " privat lama gagal (" + e + ") - kunci"
+                            + " di storage publik mungkin masih ada.");
                 }
             }
             if (dir != null) {

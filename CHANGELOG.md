@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — prepareTls tak lagi NPE diam-diam bila kanon tak terbaca (Audit 3309)
+
+- `prepareTls`: `kanonAman(tlsLama)` null (jalur kanonik tak terbaca) membuat `kanonLamaGagal.equals(...)` NPE, ditelan `catch (Exception ignored)` kosong — pembersihan kunci privat lama di storage publik (maksud Audit 2850) batal tanpa jejak. Kini: bila salah satu kanon null, jangan hapus (beda folder tak terbukti — kunci yang dihapus bisa jadi satu-satunya salinan) tapi beri peringatan log; `catch` kini mencatat kegagalan pembersihan, bukan diam. Keputusan "beda folder" diekstrak ke helper murni `kunciLamaBedaFolder` (teruji: null di sisi mana pun → false; sama → false; beda → true). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — Cek ulang symlink vaultwarden.log tiap flush (Audit 3308)
 
 - Residu #3266: penjaga symlink di `pindahLogFile` hanya jalan sekali saat start; symlink yang ditanam sesudah server jalan diikuti tiap flush (`flushLogFileLocked` membuka `FileOutputStream` tanpa cek ulang) sehingga baris log menambahi target (mis. `db.sqlite3`). Kini cek kanonik diekstrak ke `logFileAman` dan dipanggil tiap flush: tautan tanaman dihapus (`delete()` pada symlink hanya menghapus tautan), bila hapus gagal atau kanon tak terbaca fail-closed (jangan tulis, buffer dipertahankan pola Audit 2564). `pindahLogFile` memakai helper yang sama, perilaku start tak berubah. Tes baru `flushLogFile_symlinkDitanamSesudahStartTakDitulis` — symlink ditanam sesudah `logFile` ditetapkan; flush via `pindahLogFile`: tautan dihapus, baris masuk ke berkas biasa, target SENTINEL utuh. Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
