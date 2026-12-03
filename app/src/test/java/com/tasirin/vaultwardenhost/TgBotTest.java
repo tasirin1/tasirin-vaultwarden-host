@@ -575,6 +575,27 @@ public class TgBotTest {
     }
 
     @Test
+    public void pisahkanPin_pemisahTakPutusDanZeroWidth() {
+        // Audit 3329: pisahkanPin memakai spasiPemisah, bukan
+        // Audit 3329: isWhitespace mentah - NBSP/ZWSP di TENGAH
+        // Audit 3329: argumen kini pemisah; sisa ikut bersih dari
+        // Audit 3329: NBSP di tepinya supaya isRestoreConfirm dan
+        // Audit 3329: argumenVersiValid (yang hanya trim()) tak gagal.
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("123456\u00A0YA"));
+        assertArrayEquals(new String[]{"1.33.0", "123456"},
+                TgBot.pisahkanPin("123456\u00A01.33.0"));
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("YA\u00A0123456"));
+        assertArrayEquals(new String[]{"restore YA", "123456"},
+                TgBot.pisahkanPin("restore 123456\u00A0YA"));
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("123456\u200BYA"));
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("YA\u200B123456"));
+    }
+
+    @Test
     public void pilihTeksSuntingan_captionCadangan() {
         assertEquals("halo",
                 TgBot.pilihTeksSuntingan("halo", "lain"));

@@ -4322,8 +4322,11 @@ public final class TgBot {
         }
 
         int i = -1;
+        // Audit 3329: pindaian token terakhir memakai spasiPemisah,
+        // Audit 3329: bukan isWhitespace mentah - NBSP/ZWSP bukan
+        // Audit 3329: whitespace JDK tapi pemisah bagi tokeniser lain.
         for (int k = t.length() - 1; k >= 0; k--) {
-            if (Character.isWhitespace(t.charAt(k))) {
+            if (spasiPemisah(t.charAt(k))) {
                 i = k;
                 break;
             }
@@ -4342,7 +4345,11 @@ public final class TgBot {
         String kandidat = t.substring(i + 1);
 
         if (tokenPinCalon(kandidat)) {
-            return new String[]{rapikanSpasi(t.substring(0, i).trim()), kandidat};
+            // Audit 3329: tepi sisa dipangkas dengan spasiPemisah,
+            // Audit 3329: bukan trim() - NBSP di tepi (pemisah ganda)
+            // Audit 3329: akan lolos ke isRestoreConfirm dan
+            // Audit 3329: argumenVersiValid yang hanya trim().
+            return new String[]{rapikanSpasi(pangkasSpasi(t.substring(0, i))), kandidat};
         }
         // Audit 3314: PIN di posisi mana pun, bukan hanya token
         // Audit 3314: terakhir - "/update 123456 1.33.0" dulu
@@ -4351,16 +4358,19 @@ public final class TgBot {
         // Audit 3314: Pindai token dari kanan (terdekat ke akhir
         // Audit 3314: dulu) dengan penjaga yang sama seperti token
         // Audit 3314: terakhir; sisa digabung dari kedua sisi.
+        // Audit 3329: pindaian kanan-ke-kiri memakai spasiPemisah,
+        // Audit 3329: bukan isWhitespace mentah (alasan sama seperti
+        // Audit 3329: pindaian token terakhir di atas).
         int akhir = i;
         while (akhir > 0) {
             int awal = akhir - 1;
-            while (awal >= 0 && !Character.isWhitespace(t.charAt(awal))) {
+            while (awal >= 0 && !spasiPemisah(t.charAt(awal))) {
                 awal--;
             }
             String token = t.substring(awal + 1, akhir);
             if (tokenPinCalon(token)) {
-                String sebelum = rapikanSpasi(t.substring(0, awal + 1).trim());
-                String sesudah = rapikanSpasi(t.substring(akhir).trim());
+                String sebelum = rapikanSpasi(pangkasSpasi(t.substring(0, awal + 1)));
+                String sesudah = rapikanSpasi(pangkasSpasi(t.substring(akhir)));
                 String sisa = sebelum.isEmpty() ? sesudah
                         : sesudah.isEmpty() ? sebelum
                         : rapikanSpasi(sebelum + " " + sesudah);
