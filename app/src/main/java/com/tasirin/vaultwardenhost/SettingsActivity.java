@@ -3050,14 +3050,23 @@ public class SettingsActivity extends Activity {
         // mendarat di tengah jalan dan membuat
         // pengguna memulihkan berkas yang lebih lama
         // dari yang ia kira (paritas jalur bot).
-        if (!TgBackup.kunciRestore()) {
-            toast(getString(R.string.tugas_lain_jalan));
-            appendUiLog("[app] Restore ditolak: tugas backup/restore"
-                    + " lain sedang berjalan.");
-            return;
-        }
-        restoreTgKunciDipegang = true;
+        // Audit 3316: kunci diambil DI DALAM tugas, bukan
+        // Audit 3316: sebelumnya (pola Audit 1042) - runBusy
+        // Audit 3316: yang menolak (CAS tugasBerjalan gagal)
+        // Audit 3316: tak pernah menjalankan tugas, jadi kunci
+        // Audit 3316: yang diambil di luar akan bocor selamanya:
+        // Audit 3316: tak ada jalur lepas (onDestroy hanya
+        // Audit 3316: melepas bila restoreTgTertundaFile != null,
+        // Audit 3316: di jalur ini null) dan TUGAS_DATA_JALAN
+        // Audit 3316: yang sama dipakai kunciBackup ikut terkunci.
         runBusy(() -> {
+            if (!TgBackup.kunciRestore()) {
+                toast(getString(R.string.tugas_lain_jalan));
+                appendUiLog("[app] Restore ditolak: tugas backup/restore"
+                        + " lain sedang berjalan.");
+                return;
+            }
+            restoreTgKunciDipegang = true;
 
             File tmp = new File(getCacheDir(),
                     "vwtg-restore-" + TgBackup.stempelUnik() + ".zip");
