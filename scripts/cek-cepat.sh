@@ -26,14 +26,19 @@ fi
 
 if rg --version >/dev/null 2>&1; then ADA_RG=1; else ADA_RG=0; fi
 
-if [ "$ADA_RG" = 1 ] && rg --follow --pcre2 -n '' app/src/main/res >/dev/null 2>&1; then
+# Audit 3340: tanpa --follow (rg) dan -r (bukan -R,
+# grep) - symlink di res/ tak diikuti ke luar repo;
+# cek hanya perlu isi repo, dan tautan tanaman yang
+# menunjuk XML berisi pola .9 dulu membuat cek gagal
+# dengan pesan menyesatkan.
+if [ "$ADA_RG" = 1 ] && rg --pcre2 -n '' app/src/main/res >/dev/null 2>&1; then
 
-  TEMUAN="$(rg --follow -n --pcre2 -g '*.xml' '(?<![0-9])\.-?[0-9]' app/src/main/res 2>/dev/null || true)"
+  TEMUAN="$(rg -n --pcre2 -g '*.xml' '(?<![0-9])\.-?[0-9]' app/src/main/res 2>/dev/null || true)"
   if [ -n "$TEMUAN" ]; then
     gagal_msg "path vektor tanpa nol depan (pakai 0.9 bukan .9)";
   fi
 elif grep -R -P '' . >/dev/null 2>&1; then
-  TEMUAN="$(grep -R -n -P --include='*.xml' '(?<![0-9])\.-?[0-9]' app/src/main/res 2>/dev/null || true)"
+  TEMUAN="$(grep -r -n -P --include='*.xml' '(?<![0-9])\.-?[0-9]' app/src/main/res 2>/dev/null || true)"
   if [ -n "$TEMUAN" ]; then
     gagal_msg "path vektor tanpa nol depan (pakai 0.9 bukan .9)";
   fi
@@ -41,7 +46,7 @@ else
   # Audit 2932: cabang cadangan diselaraskan - dulu tanpa
   # --include, berkas biner di res/ ikut terpindai dan bisa
   # gagal-palsu oleh byte .9 di dalamnya.
-  TEMUAN="$(grep -R -E -n --include='*.xml' '(^|[^0-9])\.-?[0-9]' app/src/main/res 2>/dev/null || true)"
+  TEMUAN="$(grep -r -E -n --include='*.xml' '(^|[^0-9])\.-?[0-9]' app/src/main/res 2>/dev/null || true)"
   if [ -n "$TEMUAN" ]; then
     gagal_msg "path vektor tanpa nol depan (pakai 0.9 bukan .9)";
   fi
@@ -53,7 +58,7 @@ fi
 # menuntut bukan-digit sebelum titik) tak melihatnya.
 # Dibatasi ke baris pathData: pola yang sama di teks biasa
 # adalah versi/IP yang sah (mis. 1.32.0, 127.0.0.1).
-TEMUAN_GANDA="$(grep -R -E -n --include='*.xml' 'pathData' app/src/main/res 2>/dev/null | grep -E '[0-9]\.[0-9]+\.[0-9]' || true)"
+TEMUAN_GANDA="$(grep -r -E -n --include='*.xml' 'pathData' app/src/main/res 2>/dev/null | grep -E '[0-9]\.[0-9]+\.[0-9]' || true)"
 if [ -n "$TEMUAN_GANDA" ]; then
   gagal_msg "path vektor tanpa nol depan (angka kedua sesudah titik, mis. 10.9.5 - pakai 0.5)";
 fi

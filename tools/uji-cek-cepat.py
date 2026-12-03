@@ -1296,10 +1296,14 @@ def _bagian_akhir(tmp):
     git(pautan, "add", "-A")
     git(pautan, "commit", "-qm", "pautan")
     rc, out = jalan(pautan, ["bash", SKRIP])
+    # Audit 3340: arah dibalik - cek hanya perlu isi
+    # repo, jadi pola .9 di target tautan di luar repo
+    # diabaikan (dulu --follow membuatnya tertangkap
+    # dan cek gagal dengan pesan menyesatkan).
     periksa("symlink vektor di res/: pola .9 di target "
-            "tertangkap (Audit 2128)",
-            rc != 0 and rc != 124
-            and "path vektor tanpa nol depan" in out)
+            "di luar repo diabaikan (Audit 2128, "
+            "Audit 3340)",
+            rc == 0)
     shutil.rmtree(pautan, ignore_errors=True)
     stripganda = klon(tmp, "stripganda")
     with open(stripganda + "/-", "w") as fh:
