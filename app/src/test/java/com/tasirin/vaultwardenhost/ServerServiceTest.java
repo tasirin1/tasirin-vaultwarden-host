@@ -1165,6 +1165,101 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void flushLogFile_symlinkDitanamSesudahStartTakDitulis() throws Exception {
+        // Audit 3308: residu #3266 - symlink yang ditanam SESUDAH
+        // Audit 3308: start wajib dicek ulang tiap flush; target tak
+        // Audit 3308: boleh tertulis, tautan dihapus, baris masuk ke
+        // Audit 3308: berkas biasa.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwlogflush").toFile();
+        java.io.File target = new java.io.File(dir, "target.log");
+        java.io.File log = new java.io.File(dir, "vaultwarden.log");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(log.toPath(),
+                "".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.lang.reflect.Field fLog = ServerService.class.getDeclaredField("logFile");
+        fLog.setAccessible(true);
+        java.lang.reflect.Field fBuf = ServerService.class.getDeclaredField("logFileBuf");
+        fBuf.setAccessible(true);
+        Object asliLog = fLog.get(null);
+        StringBuilder buf = (StringBuilder) fBuf.get(null);
+        boolean tautanDibuat = false;
+        try {
+            fLog.set(null, log);
+            buf.append("baris-sesudah-tanam\n");
+            // Audit 3308: tanam SESUDAH logFile ditetapkan - ganti
+            // Audit 3308: berkas biasa dengan tautan ke target.
+            java.nio.file.Files.delete(log.toPath());
+            java.nio.file.Files.createSymbolicLink(log.toPath(), target.toPath());
+            tautanDibuat = true;
+            // Audit 3308: flush lewat flushLogFile() - di dalamnya
+            // Audit 3308: flushLogFileLocked() cek ulang kanonik.
+            java.lang.reflect.Method mFlush =
+                    ServerService.class.getDeclaredMethod("flushLogFile");
+            mFlush.setAccessible(true);
+            mFlush.invoke(null);
+
+            assertFalse(java.nio.file.Files.isSymbolicLink(log.toPath()));
+            assertEquals(log, fLog.get(null));
+            assertEquals(0, buf.length());
+            String isiLog = new String(java.nio.file.Files.readAllBytes(log.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(isiLog.contains("baris-sesudah-tanam"));
+            String isiTarget = new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("SENTINEL-TARGET\n", isiTarget);
+        } finally {
+            if (!tautanDibuat) {
+                org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", false);
+            }
+            fLog.set(null, asliLog);
+            buf.setLength(0);
+        }
+    }
+
+    @Test
+    public void logFileAman_hapusTautanTanaman() throws Exception {
+        // Audit 3308: penjaga kanonik dipakai ulang tiap flush -
+        // Audit 3308: berkas biasa lolos, tautan tanaman dihapus
+        // Audit 3308: lalu lolos sebagai berkas biasa, null gagal.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwlogaman").toFile();
+        java.io.File target = new java.io.File(dir, "target.log");
+        java.io.File biasa = new java.io.File(dir, "biasa.log");
+        java.io.File tautan = new java.io.File(dir, "tautan.log");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(biasa.toPath(),
+                "".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        java.lang.reflect.Field fLog = ServerService.class.getDeclaredField("logFile");
+        fLog.setAccessible(true);
+        java.lang.reflect.Field fBuf = ServerService.class.getDeclaredField("logFileBuf");
+        fBuf.setAccessible(true);
+        Object asliLog = fLog.get(null);
+        StringBuilder buf = (StringBuilder) fBuf.get(null);
+        try {
+            fLog.set(null, biasa);
+            assertTrue(ServerService.logFileAman(biasa));
+            assertTrue(ServerService.logFileAman(tautan));
+            assertFalse(java.nio.file.Files.isSymbolicLink(tautan.toPath()));
+            assertFalse(ServerService.logFileAman(null));
+            String isiTarget = new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals("SENTINEL-TARGET\n", isiTarget);
+        } finally {
+            fLog.set(null, asliLog);
+            buf.setLength(0);
+        }
+    }
+
+    @Test
     public void rotasiRenameGagalMenulisLewatTmp() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot").toFile();
         java.io.File f = new java.io.File(dir, "vaultwarden.log");

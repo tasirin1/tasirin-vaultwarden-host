@@ -3706,6 +3706,39 @@ public class ServerService extends Service {
         }
     }
 
+    // Audit 3308: penjaga #3266 hanya jalan saat start - symlink
+    // yang ditanam sesudah start diikuti tiap flush. Cek ulang
+    // kanonik di tiap flush lewat logFileAman: kanon wajib sama
+    // dengan (kanon induk + nama berkas); tautan tanaman dihapus
+    // (delete() pada symlink hanya menghapus tautan, bukan target)
+    // lalu lanjut sebagai berkas biasa. Bila kanon tak bisa dibaca
+    // atau hapus gagal, fail-closed: jangan tulis (buffer
+    // dipertahankan untuk flush berikut, pola Audit 2564).
+    static boolean logFileAman(File f) {
+        if (f == null) {
+            return false;
+        }
+        try {
+            File induk = f.getParentFile();
+            if (induk == null) {
+                return true;
+            }
+            String harap = induk.getCanonicalPath()
+                    + File.separator + f.getName();
+            if (f.getCanonicalPath().equals(harap)) {
+                return true;
+            }
+            if (!f.delete()) {
+                return false;
+            }
+            catatLog("[app] Tautan vaultwarden.log tanaman"
+                    + " dihapus - log ditulis ke berkas biasa.");
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static void pindahLogFile(File baru) {
         // Audit 3266: vaultwarden.log tanaman (symlink) membuat tiap
         // flush menambahi berkas target + ekor target terbaca ke
@@ -3717,29 +3750,11 @@ public class ServerService extends Service {
         // tak salah vonis. Bila kanon tak bisa dibaca atau hapus
         // gagal, fail-closed: pindah dibatalkan (logFile lama
         // dipertahankan, seperti pola Audit 3265).
-        if (baru != null) {
-            try {
-                File induk = baru.getParentFile();
-                if (induk != null) {
-                    String harap = induk.getCanonicalPath()
-                            + File.separator + baru.getName();
-                    if (!baru.getCanonicalPath().equals(harap)) {
-                        if (!baru.delete()) {
-                            synchronized (LOG_FILE_LOCK) {
-                                flushLogFileLocked();
-                            }
-                            return;
-                        }
-                        catatLog("[app] Tautan vaultwarden.log tanaman"
-                                + " dihapus - log ditulis ke berkas biasa.");
-                    }
-                }
-            } catch (Exception e) {
-                synchronized (LOG_FILE_LOCK) {
-                    flushLogFileLocked();
-                }
-                return;
+        if (baru != null && !logFileAman(baru)) {
+            synchronized (LOG_FILE_LOCK) {
+                flushLogFileLocked();
             }
+            return;
         }
         synchronized (LOG_FILE_LOCK) {
             File lama = logFile;
@@ -3825,6 +3840,12 @@ public class ServerService extends Service {
         File f = logFile;
         if (f == null) {
             logFileBuf.setLength(0);
+            return;
+        }
+        // Audit 3308: cek ulang kanonik tiap flush - symlink yang
+        // ditanam sesudah start tak boleh diikuti; bila tak aman,
+        // jangan tulis (buffer dipertahankan, pola Audit 2564).
+        if (!logFileAman(f)) {
             return;
         }
 
