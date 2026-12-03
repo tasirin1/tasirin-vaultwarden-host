@@ -2057,6 +2057,8 @@ public final class TgBot {
         // invoice/contact/giveaway/checklist) - dulu tak satu pun
         // dibaca. Dilipat ke sini supaya keenam situs hapus yang
         // memakai teksPoll ikut tercakup tanpa ubah pemanggil.
+        // Audit 3312: ditambah giveaway_winners, forum_topic
+        // Audit 3312: (created/edited), checklist_tasks_added.
         // (Bukan return-awal saat poll null: pesan venue/game/dll.
         // justru tak punya poll.)
         String lain = teksObjekLain(pesan);
@@ -2081,6 +2083,12 @@ public final class TgBot {
                 {"invoice", "title", "description"},
                 {"contact", "first_name", "last_name"},
                 {"giveaway", "prize_description"},
+                // Audit 3312: pemenang giveaway (objek berbeda dari
+                // Audit 3312: giveaway) + nama topik forum (dibuat/
+                // Audit 3312: diedit) - ketiganya teks bebas Bot API.
+                {"giveaway_winners", "prize_description"},
+                {"forum_topic_created", "name"},
+                {"forum_topic_edited", "name"},
                 {"checklist", "title"},
         };
         StringBuilder sb = new StringBuilder();
@@ -2101,8 +2109,14 @@ public final class TgBot {
         }
         // Audit 3275: checklist.tasks[].text - satu-satunya field
         // Audit 3275: larik di keenam objek di atas.
-        JSONObject ceklis = pesan.optJSONObject("checklist");
-        if (ceklis != null) {
+        // Audit 3312: checklist_tasks_added.tasks[].text - objek
+        // Audit 3312: layanan yang sama bentuknya dengan checklist.
+        String[] objekTugas = {"checklist", "checklist_tasks_added"};
+        for (String namaObjek : objekTugas) {
+            JSONObject ceklis = pesan.optJSONObject(namaObjek);
+            if (ceklis == null) {
+                continue;
+            }
             org.json.JSONArray tugas = ceklis.optJSONArray("tasks");
             int n = tugas == null ? 0 : tugas.length();
             for (int i = 0; i < n; i++) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — teksObjekLain baca 4 objek Bot API lagi (Audit 3312)
+
+- Residu #3275: `teksObjekLain` tak memindai `giveaway_winners.prize_description`, `forum_topic_created.name`, `forum_topic_edited.name`, dan `checklist_tasks_added.tasks[].text` — PIN di keempat field itu lolos dari semua jalur hapus. Kini ketiganya ditambah ke tabel `objekField`, dan blok larik tugas digeneralisasi ke `checklist` + `checklist_tasks_added`. Tes: 4 pasangan asersi baru di `pesanPerluHapus_teksPollDanGabungnya` (ekstraksi + `pesanPerluHapus` true). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — Abort potret TLS kedua kini pulihkan DB lama (Audit 3311)
 
 - `restoreDatabaseIsi`: abort potret TLS kedua (jaring pengaman bila intip awal gagal) terjadi SESUDAH `hapusWalShm`, tapi hanya `toast` + `return` — `return` di dalam `try` melewati `catch` luar yang memanggil `pulihkanDbLama`, jadi WAL live yang terhapus tak dipulihkan dan transaksi yang hanya ada di WAL hilang dari DB live. Kini blok itu memanggil `pulihkanDbLama` langsung, simetris dengan blok `!restored` (Audit 3086) dan `galatDb` (Audit 3136); log mencatat database lama dikembalikan. Belum ada staging yang perlu dibersihkan di titik ini. Jalur ini butuh Activity, tak bisa diuji JVM. Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).

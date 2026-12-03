@@ -701,6 +701,42 @@ public class TgBotTest {
                 TgBot.teksPoll(jsonDariTeks(
                         "{\"checklist\":{\"title\":\"Belanja\","
                                 + "\"tasks\":[{\"text\":\"beli 123456\"}]}}"))));
+        // Audit 3312: keempat objek baru - pemenang giveaway, nama
+        // Audit 3312: topik forum (dibuat/diedit), tugas checklist
+        // Audit 3312: yang ditambahkan.
+        assertEquals("Pemenang PIN 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"giveaway_winners\":{\"prize_description\":"
+                        + "\"Pemenang PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"giveaway_winners\":{\"prize_description\":"
+                                + "\"Pemenang PIN 123456\"}}"))));
+        assertEquals("Topik PIN 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"forum_topic_created\":{\"name\":"
+                        + "\"Topik PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"forum_topic_created\":{\"name\":"
+                                + "\"Topik PIN 123456\"}}"))));
+        assertEquals("Topik PIN 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"forum_topic_edited\":{\"name\":"
+                        + "\"Topik PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"forum_topic_edited\":{\"name\":"
+                                + "\"Topik PIN 123456\"}}"))));
+        assertEquals("tugas 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"checklist_tasks_added\":{"
+                        + "\"tasks\":[{\"text\":\"tugas 123456\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"checklist_tasks_added\":{"
+                                + "\"tasks\":[{\"text\":\"tugas 123456\"}]}}"))));
+        // Audit 3312: jejak langsung teksObjekLain (di atas dipakai
+        // Audit 3312: lewat teksPoll).
+        assertEquals("Pemenang PIN 123456", TgBot.teksObjekLain(
+                jsonDariTeks("{\"giveaway_winners\":{\"prize_description\":"
+                        + "\"Pemenang PIN 123456\"}}")));
         // Audit 3295: kontrol tanpa PIN - ekstraksi jalan tapi
         // pesan tak terhapus; null/kosong tetap "".
         assertEquals("Taman\nJl. Merdeka", TgBot.teksPoll(
