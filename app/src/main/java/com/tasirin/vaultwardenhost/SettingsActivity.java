@@ -99,6 +99,7 @@ public class SettingsActivity extends Activity {
     private static final String STATE_IMPOR_SIDIK = "impor_sidik";
     private static final String STATE_RESTORE_TG_PATH = "restore_tg_path";
     private static final String STATE_RESTORE_TG_NAMA = "restore_tg_nama";
+    private static final String STATE_RESTORE_TG_KUNCI = "restore_tg_kunci";
     private static final String STATE_RESTORE_PILIH_PATH = "restore_pilih_path";
     private static final String STATE_KONFIRMASI_KUNCI = "konfirmasi_kunci";
     private static final String STATE_KONFIRMASI_JUDUL = "konfirmasi_judul";
@@ -459,6 +460,14 @@ public class SettingsActivity extends Activity {
             if (pathRestoreTg != null) {
                 restoreTgTertundaFile = new File(pathRestoreTg);
                 restoreTgTertundaNama = savedInstanceState.getString(STATE_RESTORE_TG_NAMA);
+                // Audit 3334: flag kepemilikan kunci ikut selamat -
+                // Audit 3334: tanpa ini instance baru mengira kunci
+                // Audit 3334: bebas padahal kunci statis masih dipegang
+                // Audit 3334: "kepemilikan lama", dan konfirmasi lalu
+                // Audit 3334: gagal CAS selamanya (guard onDestroy saja
+                // Audit 3334: tak cukup).
+                restoreTgKunciDipegang = savedInstanceState.getBoolean(
+                        STATE_RESTORE_TG_KUNCI, false);
             }
             // Audit 1003: pengecualian penyapu salinan restore-pilih
             // ikut disimpan seperti keadaan tertunda lainnya (Audit
@@ -1142,6 +1151,7 @@ public class SettingsActivity extends Activity {
             outState.putString(STATE_RESTORE_TG_PATH,
                     restoreTgTertundaFile.getAbsolutePath());
             outState.putString(STATE_RESTORE_TG_NAMA, restoreTgTertundaNama);
+            outState.putBoolean(STATE_RESTORE_TG_KUNCI, restoreTgKunciDipegang);
         }
         File salinanAktif = salinanRestorePilihAktif;
         if (salinanAktif != null) {
@@ -3127,7 +3137,13 @@ public class SettingsActivity extends Activity {
         // Audit 3017: kepemilikan kunci dari
         // restoreFromTelegram diambil alih di sini dan
         // dilepas di finally, apa pun hasil restorenya.
-        boolean dipegang = restoreTgKunciDipegang;
+        // Audit 3334: flag dari Bundle bisa lebih tua dari
+        // Audit 3334: proses - mati proses membuat kunci statis
+        // Audit 3334: hilang sementara flag tersimpan; percaya
+        // Audit 3334: flag hanya bila kunci statis sungguh dipegang,
+        // Audit 3334: kalau tidak ambil segar lewat restoreFromZip
+        // Audit 3334: (fail-closed, seperti perilaku lama).
+        boolean dipegang = restoreTgKunciDipegang && TgBackup.restoreJalan();
         restoreTgKunciDipegang = false;
 
         File plain = new File(getCacheDir(),
@@ -5432,12 +5448,18 @@ public class SettingsActivity extends Activity {
     protected void onDestroy() {
 
         DialogAman.tutup(this);
-        // Audit 3017: aktivitas mati saat dialog restore
-        // Telegram masih tertunda - kunci yang dipegang
-        // alur itu dilepas agar tak bocor selamanya.
-        // Berkas tertunda tampil lagi sebagai dialog dan
-        // mengambil kunci segar saat dikonfirmasi.
-        if (restoreTgKunciDipegang && restoreTgTertundaFile != null) {
+        // Audit 3334: rotasi menghancurkan activity tapi kunci
+        // Audit 3334: harus tetap dipegang sampai dialog hasil
+        // Audit 3334: rotasi dikonfirmasi/dibatalkan - lepas hanya
+        // Audit 3334: bila activity benar-benar mati; flag
+        // Audit 3334: kepemilikan ikut selamat lewat Bundle
+        // Audit 3334: (STATE_RESTORE_TG_KUNCI) supaya instance baru
+        // Audit 3334: tahu kuncilah yang dipegangnya. Dulu kunci
+        // Audit 3334: dilepas di tiap onDestroy dan jendela rotasi
+        // Audit 3334: ke konfirmasi berjalan tanpa kunci (backup baru
+        // Audit 3334: bisa mendarat di tengah jalan, bahaya #3316).
+        if (!isChangingConfigurations()
+                && restoreTgKunciDipegang && restoreTgTertundaFile != null) {
             restoreTgKunciDipegang = false;
             TgBackup.lepasRestore();
         }
