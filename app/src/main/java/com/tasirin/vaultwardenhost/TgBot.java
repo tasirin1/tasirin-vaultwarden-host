@@ -178,8 +178,33 @@ public final class TgBot {
         // poll berjam-jam seperti setInexactRepeating.
         // API < 23 belum punya AllowWhileIdle: pola lama.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                    trigger, pi);
+            // Audit 3333: setAndAllowWhileIdle dibungkus try/catch
+            // dengan fallback ke set() biasa (inexact) - dulu tanpa
+            // pelindung, jadi bila platform melempar (mis. izin
+            // dicabut / perilaku OEM) situs pemanggil tak terjaga
+            // (MainActivity onCreate, SettingsActivity onCreate &
+            // Runnable) ikut crash. Alarm tetap terpasang -
+            // inexact lebih baik daripada tak ada alarm; rantai
+            // dipasang ulang tiap poll berbunyi. refreshMenuAsync
+            // tetap jalan di semua jalur (juga bila fallback
+            // ikut gagal). SENGAJA tak dicek
+            // canScheduleExactAlarms(): setAndAllowWhileIdle
+            // BUKAN exact alarm - dokumen Android menuntut izin
+            // itu hanya untuk setExact, setExactAndAllowWhileIdle
+            // dan setAlarmClock, dan merekomendasikan
+            // setAndAllowWhileIdle justru sebagai alarm inexact
+            // yang tak butuh izin itu. Cek itu akan menurunkan
+            // semua pengguna tanpa izin ke set() biasa yang
+            // ditunda Doze - mengulang Audit 2842. Aplikasi ini
+            // targetSdk 28 pula, jadi penegakan izin exact
+            // (target 31+) tak berlaku; crash persis issue ini
+            // belum dibuktikan di perangkat.
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        trigger, pi);
+            } catch (Exception ignored) {
+                pasangAlarmInexact(am, trigger, pi);
+            }
         } else {
             am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger,
                     POLL_INTERVAL_MS, pi);
@@ -205,9 +230,23 @@ public final class TgBot {
             if (token.isEmpty() || chat.isEmpty()) {
                 return;
             }
-            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                    SystemClock.elapsedRealtime() + POLL_INTERVAL_MS,
-                    pendingIntent(ctx));
+            // Audit 3333: seperti schedule() - bila
+            // setAndAllowWhileIdle melempar, rantai poll putus
+            // diam-diam (catch luar Audit 3140 hanya mencatat).
+            // Fallback inexact supaya rantai tetap jalan; bila
+            // fallback ikut gagal, lempar galat asal ke catch
+            // luar supaya tercatat sekali per jenis galat.
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        SystemClock.elapsedRealtime() + POLL_INTERVAL_MS,
+                        pendingIntent(ctx));
+            } catch (Exception eSet) {
+                if (!pasangAlarmInexact(am,
+                        SystemClock.elapsedRealtime() + POLL_INTERVAL_MS,
+                        pendingIntent(ctx))) {
+                    throw eSet;
+                }
+            }
         } catch (Exception e) {
             // Audit 3140: catch kosong menelan kegagalan pasang
             // alarm - rantai poll putus diam-diam. Catat sekali
@@ -472,6 +511,35 @@ public final class TgBot {
     // ulang jalan tiap alarm poll, galat yang sama tak
     // boleh membanjiri log.
     private static volatile String galatJadwalPollTercatat = "";
+    // Audit 3333: dedup seperti galatJadwalPollTercatat - fallback
+    // inexact jalan tiap schedule() bila platform melempar, kabar
+    // yang sama tak boleh membanjiri log.
+    private static volatile boolean kabarAlarmInexactTercatat = false;
+
+    // Audit 3333: pasang alarm poll inexact (set() biasa, tanpa
+    // exact-alarm) bila setAndAllowWhileIdle melempar - menelan
+    // galat supaya pemanggil tak terjaga tak crash; mengembalikan
+    // false bila fallback ikut gagal, supaya pemanggil bisa
+    // memutuskan (jadwalUlangPoll melempar galat asal ke catch
+    // luar Audit 3140). Kabar degradasi dicatat sekali per proses.
+    private static boolean pasangAlarmInexact(AlarmManager am, long trigger, PendingIntent pi) {
+        boolean ok = false;
+        try {
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pi);
+            ok = true;
+        } catch (Exception ignored) {
+        }
+        if (!kabarAlarmInexactTercatat) {
+            kabarAlarmInexactTercatat = true;
+            try {
+                ServerService.catatLog(ok
+                        ? "[tg] setAndAllowWhileIdle gagal - alarm poll dipasang inexact."
+                        : "[tg] setAndAllowWhileIdle gagal - alarm poll inexact ikut gagal.");
+            } catch (Exception ignored2) {
+            }
+        }
+        return ok;
+    }
     // Audit 3141: sama untuk jawabCallback - jalan tiap
     // penekanan tombol.
     private static volatile String galatJawabCallbackTercatat = "";
