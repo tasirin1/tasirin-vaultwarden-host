@@ -3007,7 +3007,25 @@ public class SettingsActivity extends Activity {
                     dialogRestoreTgTampil = false;
                     restoreTgTertundaFile = null;
                     restoreTgTertundaNama = null;
-                    runBusy(() -> restoreTelegramTerkonfirmasi(tmp));
+                    // Audit 3327: runBusy bisa menolak (tugas lain
+                    // Audit 3327: berjalan / antrean penuh) - bila
+                    // Audit 3327: ditolak, restoreTelegramTerkonfirmasi
+                    // Audit 3327: tak pernah jalan dan finally pelepas
+                    // Audit 3327: kuncinya tak pernah jalan; lepas di
+                    // Audit 3327: sini dan buang unduhan yang tak jadi
+                    // Audit 3327: dipulihkan, kalau tidak kunci bocor
+                    // Audit 3327: selamanya (onDestroy tak bisa menolong:
+                    // Audit 3327: berkas tertunda sudah dinolkan di atas).
+                    if (!runBusy(() -> restoreTelegramTerkonfirmasi(tmp))) {
+                        if (restoreTgKunciDipegang) {
+                            restoreTgKunciDipegang = false;
+                            TgBackup.lepasRestore();
+                        }
+                        try {
+                            tmp.delete();
+                        } catch (Exception ignored) {
+                        }
+                    }
                 },
                 () -> {
                     dialogRestoreTgTampil = false;
@@ -5137,10 +5155,15 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    private void runBusy(final Runnable task) {
+    // Audit 3327: mengembalikan false bila tugas ditolak
+    // Audit 3327: (tugas lain berjalan / antrean penuh) supaya
+    // Audit 3327: pemanggil yang memegang kunci melewati runBusy
+    // Audit 3327: bisa melepasnya sendiri di jalur tolak; pemanggil
+    // Audit 3327: lain boleh mengabaikan nilai baliknya.
+    private boolean runBusy(final Runnable task) {
         if (!tugasBerjalan.compareAndSet(false, true)) {
             toast(getString(R.string.masih_bekerja));
-            return;
+            return false;
         }
         setBusy(true);
 
@@ -5174,7 +5197,9 @@ public class SettingsActivity extends Activity {
             tugasBerjalan.set(false);
             setBusy(false);
             toast(getString(R.string.antrean_penuh));
+            return false;
         }
+        return true;
     }
 
     private void appendUiLog(String line) {
