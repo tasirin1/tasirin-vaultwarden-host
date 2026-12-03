@@ -2048,6 +2048,14 @@ public final class TgBot {
     // dan disaring dengan predikat yang sama di semua
     // jalur, seperti nama berkas pada 2967.
     static String teksPoll(JSONObject pesan) {
+        // Audit 3331: pesan bersarang dipindai sampai 3 lapis di bawah
+        // Audit 3331: pesan ini (balasan/pin/kutipan) - JSON tak bersiklus
+        // Audit 3331: tapi bisa dalam, jadi rekursi dibatasi supaya tak
+        // Audit 3331: menguras stack.
+        return teksPollDalam(pesan, 3);
+    }
+
+    static String teksPollDalam(JSONObject pesan, int sisa) {
         if (pesan == null) {
             return "";
         }
@@ -2083,7 +2091,71 @@ public final class TgBot {
         if (!lain.isEmpty()) {
             hasil = hasil.isEmpty() ? lain : hasil + '\n' + lain;
         }
+        // Audit 3331: pesan bersarang - balasan, pesan yang dipin,
+        // Audit 3331: dan pesan checklist yang tugasnya ditandai
+        // Audit 3331: selesai - membawa teks/caption/poll sendiri;
+        // Audit 3331: kutipan balasan hanya membawa teksnya.
+        if (sisa > 0) {
+            String bersarang = teksPesanBersarang(pesan, sisa);
+            if (!bersarang.isEmpty()) {
+                hasil = hasil.isEmpty() ? bersarang : hasil + '\n' + bersarang;
+            }
+        }
         return hasil;
+    }
+
+    // Audit 3331: pemindai pesan bersarang - tiap pesan dibaca utuh
+    // Audit 3331: (teks/caption/nama berkas/poll/objeknya) lalu turun
+    // Audit 3331: satu lapis lagi lewat teksPollDalam; id-id tugas
+    // Audit 3331: checklist_tasks_done SENGAJA tak dibaca (bukan teks).
+    static String teksPesanBersarang(JSONObject pesan, int sisa) {
+        if (pesan == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        String[] kunciPesan = {"reply_to_message", "pinned_message"};
+        for (String kunci : kunciPesan) {
+            JSONObject dalam = pesan.optJSONObject(kunci);
+            if (dalam == null) {
+                continue;
+            }
+            tambahTeksPesanBersarang(sb, dalam, sisa);
+        }
+        JSONObject selesai = pesan.optJSONObject("checklist_tasks_done");
+        if (selesai != null) {
+            JSONObject dalam = selesai.optJSONObject("checklist_message");
+            if (dalam != null) {
+                tambahTeksPesanBersarang(sb, dalam, sisa);
+            }
+        }
+        JSONObject kutip = pesan.optJSONObject("quote");
+        if (kutip != null) {
+            tambahTeks(sb, kutip.optString("text", ""));
+        }
+        return sb.toString();
+    }
+
+    // Audit 3331: satu pesan bersarang ke penampung - teks/caption/
+    // Audit 3331: nama berkas lalu poll + objeknya (yang di dalamnya
+    // Audit 3331: memindai lapis bersarang berikutnya).
+    static void tambahTeksPesanBersarang(StringBuilder sb,
+                                         JSONObject dalam, int sisa) {
+        tambahTeks(sb, dalam.optString("text", ""));
+        tambahTeks(sb, dalam.optString("caption", ""));
+        tambahTeks(sb, namaBerkasDokumen(dalam));
+        tambahTeks(sb, teksPollDalam(dalam, sisa - 1));
+    }
+
+    // Audit 3331: penambah satu potong teks ke penampung, dipisah
+    // Audit 3331: baris baru bila penampung sudah berisi.
+    static void tambahTeks(StringBuilder sb, String v) {
+        if (v == null || v.isEmpty()) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append('\n');
+        }
+        sb.append(v);
     }
 
     // Audit 3275: pemindai generik berbasis daftar field - saringan
@@ -2099,7 +2171,9 @@ public final class TgBot {
                 {"venue", "title", "address"},
                 {"game", "title", "description"},
                 {"invoice", "title", "description"},
-                {"contact", "first_name", "last_name"},
+                // Audit 3331: contact.phone_number - digit, objeknya
+                // Audit 3331: sudah dipindai tapi field ini tidak.
+                {"contact", "first_name", "last_name", "phone_number"},
                 {"giveaway", "prize_description"},
                 // Audit 3312: pemenang giveaway (objek berbeda dari
                 // Audit 3312: giveaway) + nama topik forum (dibuat/
@@ -2108,6 +2182,8 @@ public final class TgBot {
                 {"forum_topic_created", "name"},
                 {"forum_topic_edited", "name"},
                 {"checklist", "title"},
+                // Audit 3331: nama set stiker - teks bebas Bot API.
+                {"sticker", "set_name"},
         };
         StringBuilder sb = new StringBuilder();
         for (String[] entri : objekField) {
@@ -2148,7 +2224,33 @@ public final class TgBot {
                 }
             }
         }
+        // Audit 3331: nama User di undangan video chat dan pemicu
+        // Audit 3331: proximity alert - bentuk yang sama dengan
+        // Audit 3331: contact yang sudah dipindai (first/last name).
+        JSONObject diundang = pesan.optJSONObject(
+                "video_chat_participants_invited");
+        if (diundang != null) {
+            org.json.JSONArray pengguna = diundang.optJSONArray("users");
+            int n = pengguna == null ? 0 : pengguna.length();
+            for (int i = 0; i < n; i++) {
+                tambahNamaPengguna(sb, pengguna.optJSONObject(i));
+            }
+        }
+        JSONObject dekat = pesan.optJSONObject("proximity_alert_triggered");
+        if (dekat != null) {
+            tambahNamaPengguna(sb, dekat.optJSONObject("traveler"));
+            tambahNamaPengguna(sb, dekat.optJSONObject("watcher"));
+        }
         return sb.toString();
+    }
+
+    // Audit 3331: nama satu User (first_name/last_name) ke penampung.
+    static void tambahNamaPengguna(StringBuilder sb, JSONObject pengguna) {
+        if (pengguna == null) {
+            return;
+        }
+        tambahTeks(sb, pengguna.optString("first_name", ""));
+        tambahTeks(sb, pengguna.optString("last_name", ""));
     }
 
     static String gabungTeksPoll(String pertanyaan, String[] opsi) {

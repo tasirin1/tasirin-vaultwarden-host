@@ -855,6 +855,183 @@ public class TgBotTest {
                                 + "\"address\":\"Jl. Merdeka\"}}"))));
         assertEquals("", TgBot.teksPoll(null));
         assertEquals("", TgBot.teksPoll(jsonDariTeks("{}")));
+        // Audit 3331: pesan bersarang - balasan, pesan yang dipin,
+        // Audit 3331: kutipan, dan pesan checklist yang tugasnya
+        // Audit 3331: ditandai selesai dipindai rekursif (teks/caption/
+        // Audit 3331: nama berkas/poll-nya); tiap kasus mengunci
+        // Audit 3331: ekstraksi (string eksak) dan ujungnya
+        // Audit 3331: (pesanPerluHapus true bila ada PIN).
+        assertEquals("123456", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":"
+                        + "{\"text\":\"123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":"
+                                + "{\"text\":\"123456\"}}"))));
+        assertEquals("q 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":{\"poll\":"
+                        + "{\"question\":\"q 123456\",\"options\":[]}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":{\"poll\":"
+                                + "{\"question\":\"q 123456\","
+                                + "\"options\":[]}}}"))));
+        assertEquals("halo\n123456", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":{\"text\":\"halo\","
+                        + "\"reply_to_message\":{\"text\":\"123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":{\"text\":\"halo\","
+                                + "\"reply_to_message\":"
+                                + "{\"text\":\"123456\"}}}"))));
+        // Audit 3331: batas kedalaman - lapis bersarang keempat
+        // Audit 3331: (PIN di sana) SENGAJA tak dipindai; tiga lapis
+        // Audit 3331: pertama tetap terbaca.
+        assertEquals("satu\ndua\ntiga", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":{\"text\":\"satu\","
+                        + "\"reply_to_message\":{\"text\":\"dua\","
+                        + "\"reply_to_message\":{\"text\":\"tiga\","
+                        + "\"reply_to_message\":"
+                        + "{\"text\":\"123456\"}}}}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":{\"text\":\"satu\","
+                                + "\"reply_to_message\":{\"text\":\"dua\","
+                                + "\"reply_to_message\":{\"text\":\"tiga\","
+                                + "\"reply_to_message\":"
+                                + "{\"text\":\"123456\"}}}}}"))));
+        assertEquals("PIN 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"pinned_message\":"
+                        + "{\"text\":\"PIN 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"pinned_message\":"
+                                + "{\"text\":\"PIN 123456\"}}"))));
+        assertEquals("kutipan 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"text\":\"balasan\",\"quote\":"
+                        + "{\"text\":\"kutipan 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"text\":\"balasan\",\"quote\":"
+                                + "{\"text\":\"kutipan 123456\"}}"))));
+        assertEquals("daftar 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"checklist_tasks_done\":"
+                        + "{\"checklist_message\":"
+                        + "{\"text\":\"daftar 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"checklist_tasks_done\":"
+                                + "{\"checklist_message\":"
+                                + "{\"text\":\"daftar 123456\"}}}"))));
+        // Audit 3331: id-id tugas checklist_tasks_done BUKAN teks -
+        // Audit 3331: tak dibaca walau berisi angka.
+        assertEquals("", TgBot.teksPoll(
+                jsonDariTeks("{\"checklist_tasks_done\":"
+                        + "{\"marked_as_done_task_ids\":[1,2],"
+                        + "\"marked_as_not_done_task_ids\":[3]}}")));
+        // Audit 3331: field sebaris kelas yang sama - nomor telepon
+        // Audit 3331: kontak, nama set stiker, nama User undangan
+        // Audit 3331: video chat dan pemicu proximity alert.
+        assertEquals("Budi\n123456", TgBot.teksPoll(
+                jsonDariTeks("{\"contact\":{\"first_name\":\"Budi\","
+                        + "\"phone_number\":\"123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"contact\":{\"first_name\":\"Budi\","
+                                + "\"phone_number\":\"123456\"}}"))));
+        assertEquals("Budi\n123456", TgBot.teksObjekLain(
+                jsonDariTeks("{\"contact\":{\"first_name\":\"Budi\","
+                        + "\"phone_number\":\"123456\"}}")));
+        assertEquals("stiker 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"sticker\":{\"set_name\":"
+                        + "\"stiker 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"sticker\":{\"set_name\":"
+                                + "\"stiker 123456\"}}"))));
+        assertEquals("Ani\n123456\nBudi", TgBot.teksPoll(
+                jsonDariTeks("{\"video_chat_participants_invited\":"
+                        + "{\"users\":[{\"first_name\":\"Ani\","
+                        + "\"last_name\":\"123456\"},"
+                        + "{\"first_name\":\"Budi\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"video_chat_participants_invited\":"
+                                + "{\"users\":[{\"first_name\":\"Ani\","
+                                + "\"last_name\":\"123456\"},"
+                                + "{\"first_name\":\"Budi\"}]}}"))));
+        assertEquals("123456\nBudi", TgBot.teksPoll(
+                jsonDariTeks("{\"proximity_alert_triggered\":"
+                        + "{\"traveler\":{\"first_name\":\"123456\"},"
+                        + "\"watcher\":{\"first_name\":\"Budi\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"proximity_alert_triggered\":"
+                                + "{\"traveler\":"
+                                + "{\"first_name\":\"123456\"},"
+                                + "\"watcher\":"
+                                + "{\"first_name\":\"Budi\"}}}"))));
+        // Audit 3331: caption dan nama berkas pesan bersarang ikut
+        // Audit 3331: dipindai; kontrol tanpa PIN dan objek bersarang
+        // Audit 3331: kosong tetap aman.
+        assertEquals("cap 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":"
+                        + "{\"caption\":\"cap 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":"
+                                + "{\"caption\":\"cap 123456\"}}"))));
+        assertEquals("123456.pdf", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":{\"document\":"
+                        + "{\"file_name\":\"123456.pdf\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":{\"document\":"
+                                + "{\"file_name\":\"123456.pdf\"}}}"))));
+        assertEquals("halo", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":"
+                        + "{\"text\":\"halo\"}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":"
+                                + "{\"text\":\"halo\"}}"))));
+        assertEquals("", TgBot.teksPoll(jsonDariTeks(
+                "{\"reply_to_message\":{},\"pinned_message\":{},"
+                        + "\"quote\":{},\"checklist_tasks_done\":{}}")));
+    }
+
+    @Test
+    public void teksBersarang_helperLangsungDanBatasSisa() {
+        // Audit 3331: jejak langsung helper baru (gerbang menuduh
+        // Audit 3331: metode baru tanpa jejak di tes) + kunci batas
+        // Audit 3331: sisa di teksPollDalam.
+        assertEquals("123456", TgBot.teksPesanBersarang(
+                jsonDariTeks("{\"reply_to_message\":"
+                        + "{\"text\":\"123456\"}}"), 3));
+        assertEquals("", TgBot.teksPollDalam(
+                jsonDariTeks("{\"reply_to_message\":"
+                        + "{\"text\":\"123456\"}}"), 0));
+        assertEquals("q 123456", TgBot.teksPollDalam(
+                jsonDariTeks("{\"reply_to_message\":{\"poll\":"
+                        + "{\"question\":\"q 123456\",\"options\":[]}}}"), 3));
+        StringBuilder sb = new StringBuilder();
+        TgBot.tambahTeks(sb, "a");
+        TgBot.tambahTeks(sb, "");
+        TgBot.tambahTeks(sb, null);
+        TgBot.tambahTeks(sb, "b");
+        assertEquals("a\nb", sb.toString());
+        StringBuilder sbNama = new StringBuilder();
+        TgBot.tambahNamaPengguna(sbNama,
+                jsonDariTeks("{\"first_name\":\"Ani\","
+                        + "\"last_name\":\"123456\"}"));
+        TgBot.tambahNamaPengguna(sbNama, null);
+        TgBot.tambahNamaPengguna(sbNama,
+                jsonDariTeks("{\"first_name\":\"Budi\"}"));
+        assertEquals("Ani\n123456\nBudi", sbNama.toString());
+        StringBuilder sbPesan = new StringBuilder();
+        TgBot.tambahTeksPesanBersarang(sbPesan,
+                jsonDariTeks("{\"text\":\"t\",\"caption\":\"c\"}"), 3);
+        assertEquals("t\nc", sbPesan.toString());
     }
 
     @Test
