@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — bolehCobaUnduhLagi fail-closed bila jam mundur (Audit 3310)
+
+- `bolehCobaUnduhLagi`: `gagalAt > sekarang` (jam mundur) dulu fail-open — throttle unduh 6 jam dilewati tiap start/reboot sampai jam menyusul. Kini fail-closed: tunggu sampai jam menyusul stempel gagal, sejalan dengan `kiniSoak` dan `sesiLoginSegar`. Penundaan berbatas (jam berjalan maju dalam waktu nyata), bukan blokir selamanya. Tes pengunci dibalik di commit yang sama (aturan #17): `unduhBolehDicobaBilaJamMundur` → `unduhDitundaBilaJamMundur`, `assertTrue` → `assertFalse`. Sapu dulu: satu-satunya tes yang mengunci arah lama adalah metode itu (pemakaian lain: `gagalAt <= 0` dan throttle normal, tak berubah). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — prepareTls tak lagi NPE diam-diam bila kanon tak terbaca (Audit 3309)
 
 - `prepareTls`: `kanonAman(tlsLama)` null (jalur kanonik tak terbaca) membuat `kanonLamaGagal.equals(...)` NPE, ditelan `catch (Exception ignored)` kosong — pembersihan kunci privat lama di storage publik (maksud Audit 2850) batal tanpa jejak. Kini: bila salah satu kanon null, jangan hapus (beda folder tak terbukti — kunci yang dihapus bisa jadi satu-satunya salinan) tapi beri peringatan log; `catch` kini mencatat kegagalan pembersihan, bukan diam. Keputusan "beda folder" diekstrak ke helper murni `kunciLamaBedaFolder` (teruji: null di sisi mana pun → false; sama → false; beda → true). Verifikasi: gerbang rentang LOLOS. Kompilasi Java hanya di CI (aturan repo #1).

@@ -1593,9 +1593,11 @@ public class ServerServiceTest {
     }
 
     @Test
-    public void unduhBolehDicobaBilaJamMundur() {
-
-        assertTrue(ServerService.bolehCobaUnduhLagi(10_000_000L, 1000));
+    public void unduhDitundaBilaJamMundur() {
+        // Audit 3310: jam mundur (gagalAt di masa depan) kini
+        // Audit 3310: fail-closed - throttle tetap berlaku sampai
+        // Audit 3310: jam menyusul stempel gagal.
+        assertFalse(ServerService.bolehCobaUnduhLagi(10_000_000L, 1000));
     }
 
     @Test

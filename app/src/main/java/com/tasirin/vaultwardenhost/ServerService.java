@@ -215,9 +215,15 @@ public class ServerService extends Service {
         if (gagalAt <= 0) {
             return true;
         }
+        // Audit 3310: jam mundur (gagalAt di masa depan) dulu
+        // Audit 3310: fail-open - throttle 6 jam dilewati tiap start.
+        // Audit 3310: Kini fail-closed: tunggu sampai jam menyusul
+        // Audit 3310: stempel gagal, sejalan dengan kiniSoak dan
+        // Audit 3310: sesiLoginSegar. Jam berjalan maju dalam waktu
+        // Audit 3310: nyata, jadi penundaan ini berbatas (bukan blokir
+        // Audit 3310: selamanya).
         if (gagalAt > sekarang) {
-
-            return true;
+            return false;
         }
         return sekarang - gagalAt >= TUNDA_ULANG_UNDUH_MS;
     }
