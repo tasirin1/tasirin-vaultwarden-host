@@ -518,7 +518,7 @@ public class MainActivity extends Activity {
                             .create());
                     return;
                 }
-                lanjutStart(finalDataDir);
+                lanjutStart(finalDataDir, portFix);
             });
           } catch (Exception eCek) {
             ui.post(() -> {
@@ -539,7 +539,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void lanjutStart(String dataDir) {
+    private void lanjutStart(String dataDir, int portCekPort) {
         final String finalDataDir = dataDir;
         if (!Updater.webVaultReady(this, finalDataDir)) {
 
@@ -563,8 +563,54 @@ public class MainActivity extends Activity {
                             final boolean gagalFinal = gagal;
 
                             if (!gagal) {
-                                ServerService.start(appCtx);
-                                maybeAutoBackup();
+                                // Audit 3355: validasi ulang port prefs
+                                // SAAT INI sebelum start pasca-unduh -
+                                // pola yang sama dengan Audit 3335/#3337:
+                                // impor/restore (applyPrefsFromJson)
+                                // bisa menulis KEY_PORT selama unduhan
+                                // (bermenit-menit), dan
+                                // ServerService.start membaca port dari
+                                // prefs, bukan portCekPort. Vonis
+                                // dihitung di utas latar (jalankanLama),
+                                // dialog dipos ke ui - DialogAman
+                                // memanggil show() yang wajib utas UI.
+                                // Tanpa early-return seperti Audit 3352:
+                                // ui.post akhir di bawah (setBusy(false)
+                                // + log + toast gagal) wajib tetap jalan
+                                // bila unduhan gagal.
+                                int portUlang = ServerService.portPrefsInt(
+                                        appCtx.getSharedPreferences(
+                                                ServerService.PREFS, MODE_PRIVATE));
+                                boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                                if (ServerService.portUlangPerluBatal(portCekPort, portUlang,
+                                        sibukUlang)) {
+                                    boolean rootUlang = sibukUlang
+                                            && ServerService.portButuhRoot(portUlang);
+                                    appendUiLog("[app] Start pasca-unduh dibatalkan: port "
+                                            + "prefs saat ini " + portUlang
+                                            + " berubah/sibuk.");
+                                    ui.post(() -> {
+                                        if (isFinishing() || isDestroyed()) {
+                                            return;
+                                        }
+                                        if (rootUlang) {
+                                            DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                                    .setTitle(getString(R.string.port_root_judul, portUlang))
+                                                    .setMessage(getString(R.string.port_root_pesan, portUlang))
+                                                    .setPositiveButton(R.string.ok, null)
+                                                    .create());
+                                            return;
+                                        }
+                                        DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                                .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                                                .setMessage(getString(R.string.port_dipakai_pesan, portUlang))
+                                                .setPositiveButton(R.string.ok, null)
+                                                .create());
+                                    });
+                                } else {
+                                    ServerService.start(appCtx);
+                                    maybeAutoBackup();
+                                }
                             }
                             ui.post(() -> {
 
@@ -585,6 +631,34 @@ public class MainActivity extends Activity {
                         }
                     })
                     .setNegativeButton(R.string.wv_mulai_tanpa, (d, w) -> {
+                        // Audit 3355: validasi ulang port prefs
+                        // SAAT INI sebelum start tanpa web-vault -
+                        // pola yang sama dengan Audit 3335/#3337: port
+                        // bisa berubah selama dialog terbuka
+                        // (impor/restore menulis KEY_PORT), dan
+                        // ServerService.start membaca port dari
+                        // prefs, bukan portCekPort. Callback dialog
+                        // jalan di utas UI, jadi tampil langsung.
+                        int portUlang = ServerService.portPrefsInt(
+                                getSharedPreferences(ServerService.PREFS, MODE_PRIVATE));
+                        boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                        if (ServerService.portUlangPerluBatal(portCekPort, portUlang,
+                                sibukUlang)) {
+                            if (sibukUlang && ServerService.portButuhRoot(portUlang)) {
+                                DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                        .setTitle(getString(R.string.port_root_judul, portUlang))
+                                        .setMessage(getString(R.string.port_root_pesan, portUlang))
+                                        .setPositiveButton(R.string.ok, null)
+                                        .create());
+                                return;
+                            }
+                            DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                    .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                                    .setMessage(getString(R.string.port_dipakai_pesan, portUlang))
+                                    .setPositiveButton(R.string.ok, null)
+                                    .create());
+                            return;
+                        }
                         ServerService.start(this);
                         maybeAutoBackup();
                     })
