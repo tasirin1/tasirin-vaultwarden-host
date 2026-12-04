@@ -2053,7 +2053,13 @@ public final class Updater {
                 ServerService.catatLog("[app] Cek ruang storage dilewati:"
                         + " sisa ruang tak bisa diukur (StatFs gagal).");
             }
-            if (bebas > 0 && bebas < 50L * 1024 * 1024) {
+            // Audit 3377: 0 byte tersedia kini ikut ditolak
+            // Audit 3377: (dulu `bebas > 0` meloloskan tepat 0) -
+            // Audit 3377: simetris dengan jalur web-vault
+            // Audit 3377: `free >= 0` (:3004); -1 tetap lolos
+            // Audit 3377: ke log Audit 2855 di atas (gagal ukur,
+            // Audit 3377: bukan 0 byte yang terukur).
+            if (bebas >= 0 && bebas < 50L * 1024 * 1024) {
                 throw new IOException("Ruang storage kurang dari 50 MB"
                         + " - kosongkan dulu lalu tekan Start lagi.");
             }
