@@ -3172,4 +3172,46 @@ public class ServerServiceTest {
         }
         assertTrue(gagalHilang);
     }
+
+    @Test
+    public void pilihHostLan_ipv4MenangTanpaIpv4Loopback() {
+        // Audit 3368: IPv4 pertama menang (walau bukan pertama di
+        // daftar); tanpa IPv4 - daftar kosong, null, atau hanya
+        // IPv6 - jatuh ke 127.0.0.1, bukan IPv6 pertama.
+        assertEquals("127.0.0.1", ServerService.pilihHostLan(null));
+        assertEquals("127.0.0.1", ServerService.pilihHostLan(
+                new java.util.ArrayList<String>()));
+        assertEquals("192.168.1.5", ServerService.pilihHostLan(
+                java.util.Arrays.asList("192.168.1.5", "2001:db8::1")));
+        assertEquals("192.168.1.5", ServerService.pilihHostLan(
+                java.util.Arrays.asList("2001:db8::1", "192.168.1.5")));
+        assertEquals("10.0.0.2", ServerService.pilihHostLan(
+                java.util.Arrays.asList("10.0.0.2", "10.0.0.3")));
+        assertEquals("127.0.0.1", ServerService.pilihHostLan(
+                java.util.Arrays.asList("2001:db8::1", "fe80::1")));
+        assertEquals("10.0.0.2", ServerService.pilihHostLan(
+                java.util.Arrays.asList(null, "", "10.0.0.2")));
+        assertEquals("127.0.0.1", ServerService.pilihHostLan(
+                java.util.Arrays.asList("", null)));
+    }
+
+    @Test
+    public void lanHanyaIpv6_hanyaBilaAdaIpv6TanpaIpv4() {
+        // Audit 3368: benar hanya bila ada IPv6 dan tak ada IPv4.
+        assertFalse(ServerService.lanHanyaIpv6(null));
+        assertFalse(ServerService.lanHanyaIpv6(
+                new java.util.ArrayList<String>()));
+        assertFalse(ServerService.lanHanyaIpv6(
+                java.util.Arrays.asList("192.168.1.5")));
+        assertFalse(ServerService.lanHanyaIpv6(
+                java.util.Arrays.asList("2001:db8::1", "192.168.1.5")));
+        assertFalse(ServerService.lanHanyaIpv6(
+                java.util.Arrays.asList(null, "")));
+        assertTrue(ServerService.lanHanyaIpv6(
+                java.util.Arrays.asList("2001:db8::1")));
+        assertTrue(ServerService.lanHanyaIpv6(
+                java.util.Arrays.asList("2001:db8::1", "fe80::1")));
+        assertTrue(ServerService.lanHanyaIpv6(
+                java.util.Arrays.asList(null, "2001:db8::1")));
+    }
 }

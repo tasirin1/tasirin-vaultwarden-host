@@ -2780,6 +2780,15 @@ public class ServerService extends Service {
         }
 
         sesi.hostSegar = lanHost();
+        // Audit 3368: LAN hanya-IPv6 - DOMAIN/URL jatuh ke loopback
+        // (server bind 0.0.0.0 saja); jangan diam-diam menunjuk
+        // alamat IPv6 yang tak tersambung. Catatan sekali per
+        // start, di sini - bukan di lanHost() yang dipanggil tiap
+        // health tick.
+        if (lanHanyaIpv6(collectIps())) {
+            appendLog("[app] LAN hanya-IPv6 (tak ada alamat IPv4) - DOMAIN memakai 127.0.0.1;"
+                    + " server hanya bind IPv4, jadi buka dari perangkat ini saja.");
+        }
         sesi.domain = "https://" + formatHostUntukUrl(sesi.hostSegar) + ":" + sesi.port;
         pb.environment().put("DOMAIN", sesi.domain);
         pb.redirectErrorStream(true);
@@ -5711,17 +5720,42 @@ public class ServerService extends Service {
     }
 
     private static String lanHost() {
-        List<String> ips = collectIps();
-        if (ips.isEmpty()) {
-            return "127.0.0.1";
-        }
+        return pilihHostLan(collectIps());
+    }
 
-        for (String ip : ips) {
-            if (ip != null && !ip.isEmpty() && ip.indexOf(':') < 0) {
-                return ip;
+    // Audit 3368: pilih host LAN murni - IPv4 pertama menang;
+    // tanpa IPv4, 127.0.0.1 (server hanya bind 0.0.0.0, jadi
+    // IPv6 tak pernah tersambung untuk DOMAIN/URL status).
+    // Dulu: ips.get(0) bila tak ada IPv4, bisa IPv6 global.
+    static String pilihHostLan(List<String> ips) {
+        if (ips != null) {
+            for (String ip : ips) {
+                if (ip != null && !ip.isEmpty() && ip.indexOf(':') < 0) {
+                    return ip;
+                }
             }
         }
-        return ips.get(0);
+        return "127.0.0.1";
+    }
+
+    // Audit 3368: benar bila ada alamat tapi semuanya IPv6 -
+    // pemakaian lanHost() untuk DOMAIN/URL lalu jatuh ke loopback
+    // dengan catatan jujur di bangunEnv, bukan alamat mati.
+    static boolean lanHanyaIpv6(List<String> ips) {
+        if (ips == null) {
+            return false;
+        }
+        boolean adaIpv6 = false;
+        for (String ip : ips) {
+            if (ip == null || ip.isEmpty()) {
+                continue;
+            }
+            if (ip.indexOf(':') < 0) {
+                return false;
+            }
+            adaIpv6 = true;
+        }
+        return adaIpv6;
     }
 
     static String formatHostUntukUrl(String host) {
