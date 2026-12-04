@@ -3067,4 +3067,109 @@ public class ServerServiceTest {
                 lama.substring(0, ServerService.BATAS_BARIS_LOG - 1)));
         assertTrue(baru.endsWith(ServerService.PENANDA_BARIS_DIPOTONG));
     }
+
+    @Test
+    public void tulisCrashLogKeBerkas_tautanTanamanDihapusTargetUtuh() throws Exception {
+        // Audit 3367: crash-last.log berupa tautan tanaman - tautan
+        // dihapus (logFileAman, seperti flushLogFileLocked), target
+        // utuh, crash log baru tertulis sebagai berkas biasa.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3367a").toFile();
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "crash-last.log");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        ServerService.tulisCrashLogKeBerkas(tautan, "ISI-CRASH\n");
+        assertEquals("SENTINEL-TARGET\n", new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertFalse(java.nio.file.Files.isSymbolicLink(tautan.toPath()));
+        assertTrue(tautan.isFile());
+        assertEquals("ISI-CRASH\n", new String(java.nio.file.Files.readAllBytes(tautan.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void tulisCrashLogKeBerkas_biasaDitulisUlangDirektoriDitolak() throws Exception {
+        // Audit 3367: berkas biasa ditimpa utuh (isi basi terpotong),
+        // berkas yang belum ada dibuat, direktori bernama
+        // crash-last.log ditolak fail-closed.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3367b").toFile();
+        java.io.File biasa = new java.io.File(dir, "crash-last.log");
+        java.nio.file.Files.write(biasa.toPath(),
+                "ISI-BASI-PANJANG\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        ServerService.tulisCrashLogKeBerkas(biasa, "BARU\n");
+        assertEquals("BARU\n", new String(java.nio.file.Files.readAllBytes(biasa.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        java.io.File belumAda = new java.io.File(dir, "belum.log");
+        ServerService.tulisCrashLogKeBerkas(belumAda, "X\n");
+        assertTrue(belumAda.isFile());
+        java.io.File direktori = new java.io.File(dir, "folder.log");
+        assertTrue(direktori.mkdir());
+        boolean gagal = false;
+        try {
+            ServerService.tulisCrashLogKeBerkas(direktori, "X\n");
+        } catch (java.io.IOException e) {
+            gagal = true;
+        }
+        assertTrue(gagal);
+        boolean gagalNull = false;
+        try {
+            ServerService.tulisCrashLogKeBerkas(null, "X\n");
+        } catch (java.io.IOException e) {
+            gagalNull = true;
+        }
+        assertTrue(gagalNull);
+    }
+
+    @Test
+    public void bacaCrashLogDariBerkas_biasaTerbacaTautanDitolak() throws Exception {
+        // Audit 3367: berkas biasa terbaca utuh (UTF-8 multibita +
+        // normalisasi CRLF dan newline akhir sama seperti dulu);
+        // tautan tanaman ke /proc/version ditolak - padahal baca
+        // mentah lewat tautan itu akan mengembalikan isi /proc.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3367c").toFile();
+        java.io.File biasa = new java.io.File(dir, "crash-last.log");
+        java.nio.file.Files.write(biasa.toPath(),
+                "baris satu\r\nbaris dua \u2026 \u00e9".getBytes(
+                        java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals("baris satu\nbaris dua \u2026 \u00e9\n",
+                ServerService.bacaCrashLogDariBerkas(biasa));
+        java.io.File tautan = new java.io.File(dir, "tautan.log");
+        java.io.File proc = new java.io.File("/proc/version");
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), proc.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        // Audit 3367: fixture pembeda - target mentah memang
+        // terbaca, jadi penolakan di bawah terbukti dari
+        // validasi, bukan dari berkas yang tak bisa dibaca.
+        assertTrue(new String(java.nio.file.Files.readAllBytes(proc.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8).length() > 0);
+        boolean gagal = false;
+        try {
+            ServerService.bacaCrashLogDariBerkas(tautan);
+        } catch (java.io.IOException e) {
+            gagal = true;
+        }
+        assertTrue(gagal);
+        java.io.File hilang = new java.io.File(dir, "hilang.log");
+        boolean gagalHilang = false;
+        try {
+            ServerService.bacaCrashLogDariBerkas(hilang);
+        } catch (java.io.IOException e) {
+            gagalHilang = true;
+        }
+        assertTrue(gagalHilang);
+    }
 }

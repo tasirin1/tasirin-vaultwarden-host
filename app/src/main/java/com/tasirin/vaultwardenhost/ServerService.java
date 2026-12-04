@@ -3670,20 +3670,52 @@ public class ServerService extends Service {
         if (!f.exists()) {
             return null;
         }
-        try (BufferedReader r = new BufferedReader(
-                new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = r.readLine()) != null) {
-                sb.append(line).append('\n');
-            }
-            return sb.toString();
+        try {
+            return bacaCrashLogDariBerkas(f);
         } catch (Exception e) {
             // Audit 2995: gagal baca dibedakan dari
             // tak-ada-berkas lewat jejak di log.
             catatLog("[app] Gagal membaca crash log: "
                     + e.getClass().getSimpleName());
             return null;
+        }
+    }
+
+    // Audit 3367: baca isi crash log lewat bukaan tervalidasi
+    // (pola #3342, seperti semaikanLogDariBerkas) - isi target
+    // tautan tanaman tak boleh tersedot ke /crashlog atau
+    // Telegram. Aliran dibaca dari fd yang sudah tervalidasi
+    // (bukaBacaAman), jadi loop readLine yang sama seperti dulu
+    // - keluaran (termasuk normalisasi CRLF dan newline akhir)
+    // identik dengan dulu; yang berubah hanya bukaannya.
+    static String bacaCrashLogDariBerkas(File f) throws java.io.IOException {
+        try (java.io.RandomAccessFile raf = bukaBacaAman(f);
+                java.io.BufferedReader r = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(
+                                new java.io.FileInputStream(raf.getFD()),
+                                StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = r.readLine()) != null) {
+                sb.append(line).append('\n');
+            }
+            return sb.toString();
+        }
+    }
+
+    // Audit 3367: tulis crash log lewat jalur tervalidasi pola
+    // #3342 - logFileAman dulu (tautan tanaman dihapus, seperti
+    // flushLogFileLocked), lalu bukaTulisAman (validasi bukaan +
+    // potong sesudah validasi). Tautan yang ditanam ulang di
+    // antara keduanya tetap tertangkap bukaanCocok, target utuh.
+    static void tulisCrashLogKeBerkas(File f, String body)
+            throws java.io.IOException {
+        if (!logFileAman(f)) {
+            throw new java.io.IOException(
+                    "Crash log tak aman - tautan tanaman?");
+        }
+        try (java.io.RandomAccessFile raf = bukaTulisAman(f)) {
+            raf.write(body.getBytes(StandardCharsets.UTF_8));
         }
     }
 
@@ -3695,11 +3727,10 @@ public class ServerService extends Service {
             String ekor = tailLog(100);
             String body = "=== " + stamp + " [" + reason + "] ===\n"
                     + (LogActivity.butuhSamaran(ekor) ? LogActivity.samarkanLog(ekor) : ekor) + "\n";
-            try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
-                    new FileOutputStream(new File(getFilesDir(), CRASH_LOG_NAME), false),
-                    StandardCharsets.UTF_8)) {
-                w.write(body);
-            }
+            // Audit 3367: tulis lewat jalur tervalidasi pola #3342 -
+            // FileOutputStream(..., false) mentah memotong target
+            // tautan tanaman di getFilesDir()/crash-last.log.
+            tulisCrashLogKeBerkas(new File(getFilesDir(), CRASH_LOG_NAME), body);
         } catch (Exception e) {
             // Audit 2995: kegagalan menulis crash log
             // tak lagi senyap - crash-nya nyata, yang
