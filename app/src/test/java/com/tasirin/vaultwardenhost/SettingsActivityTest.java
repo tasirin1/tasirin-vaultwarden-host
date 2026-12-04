@@ -96,6 +96,30 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void portTertundaPerluDisimpan_hanyaBackDiTengahCek() {
+        // Audit 3353: edit port yang ditahan #3315 hanya
+        // ditulis ke prefs bila cek berjalan DAN activity
+        // benar-benar mati (Back) - rotasi bukan mati, edit
+        // diulang lewat startTertundaDariPutaran di onResume.
+        assertTrue(SettingsActivity.portTertundaPerluDisimpan(
+                true, true, false, "9090", "8088", null));
+        assertTrue(SettingsActivity.portTertundaPerluDisimpan(
+                true, true, false, "", "8088", null));
+        assertTrue(SettingsActivity.portTertundaPerluDisimpan(
+                true, true, false, "9090", null, null));
+        assertFalse(SettingsActivity.portTertundaPerluDisimpan(
+                true, false, false, "9090", "8088", null));
+        assertFalse(SettingsActivity.portTertundaPerluDisimpan(
+                false, true, false, "9090", "8088", null));
+        assertFalse(SettingsActivity.portTertundaPerluDisimpan(
+                true, true, true, "9090", "8088", null));
+        assertFalse(SettingsActivity.portTertundaPerluDisimpan(
+                true, true, false, "8088", "8088", null));
+        assertFalse(SettingsActivity.portTertundaPerluDisimpan(
+                true, true, false, "9090", "8088", "SALAH"));
+    }
+
+    @Test
     public void batasExportBuangTerlamaDulu() {
         java.util.Map<String, Long> peta = new java.util.HashMap<>();
         peta.put("app-config-1.json", 1000L);

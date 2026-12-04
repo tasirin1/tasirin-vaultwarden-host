@@ -1174,6 +1174,7 @@ public class SettingsActivity extends Activity {
         siramTulisTertunda();
 
         simpanPengaturanValid();
+        simpanPortTertundaBilaSelesai();
         refreshActive = false;
         ui.removeCallbacks(refreshLoop);
         ui.removeCallbacks(validasiKanonikRunnable);
@@ -1189,6 +1190,23 @@ public class SettingsActivity extends Activity {
 
     static boolean berubahDariDasar(String teks, String dasar) {
         return dasar == null || !teks.equals(dasar);
+    }
+
+    // Audit 3353: edit port yang ditahan #3315 hanya boleh
+    // Audit 3353: ditulis ke prefs bila activity benar-benar
+    // Audit 3353: mati: ui.post penyelesaian cek kembali dini
+    // Audit 3353: (isFinishing) tanpa start, jadi tak ada Start
+    // Audit 3353: yang akan memakai port setengah jalan.
+    // Audit 3353: Rotasi bukan mati (finishing false) - edit
+    // Audit 3353: diulang lewat startTertundaDariPutaran di
+    // Audit 3353: onResume. Restore yang mendarat di tengah cek
+    // Audit 3353: dihormati seperti simpanPengaturanValid -
+    // Audit 3353: port hasil restore tak ditimpa edit ketikan
+    // Audit 3353: yang sudah basi.
+    static boolean portTertundaPerluDisimpan(boolean cekBerjalan, boolean finishing,
+            boolean restoreJalan, String port, String dasarPort, String galat) {
+        return cekBerjalan && finishing && !restoreJalan && galat == null
+                && berubahDariDasar(port, dasarPort);
     }
 
     private void simpanPengaturanValid() {
@@ -1249,6 +1267,31 @@ public class SettingsActivity extends Activity {
         dasarAdmin = admin;
         dasarDatabaseUrl = databaseUrl;
         dasarSandiBackup = sandiBackup;
+    }
+
+    // Audit 3353: Back di tengah cek port - onPause menahan
+    // Audit 3353: tulis port (#3315) dan ui.post penyelesaian
+    // Audit 3353: cek kembali dini tanpa start dan tanpa
+    // Audit 3353: menyimpan, jadi edit yang ditahan hilang
+    // Audit 3353: diam-diam. Saat activity benar-benar mati,
+    // Audit 3353: tulis edit yang ditahan ke prefs di sini -
+    // Audit 3353: sama seperti field lain yang disimpan
+    // Audit 3353: simpanPengaturanValid saat jeda.
+    private void simpanPortTertundaBilaSelesai() {
+        String port = portInput.getText().toString();
+        if (!portTertundaPerluDisimpan(startTertundaPort, isFinishing(),
+                TgBackup.restoreJalan(), port, dasarPort,
+                galatPort(port, msgPortSalah))) {
+            return;
+        }
+        SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
+        String p = port.trim();
+        SharedPreferences.Editor ed = tulisBilaBeda(null, sp, ServerService.KEY_PORT,
+                p.isEmpty() ? DEFAULT_PORT : p);
+        if (ed != null) {
+            ed.apply();
+            paksaCacheUbah = true;
+        }
     }
 
     private SharedPreferences.Editor tulisBilaBeda(SharedPreferences.Editor ed,
