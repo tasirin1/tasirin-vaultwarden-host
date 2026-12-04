@@ -274,20 +274,25 @@ public class MainActivity extends Activity {
             }
         }
 
-        if (TgBackup.amanBoolean(sp, ServerService.KEY_START_TERTUNDA, false)) {
-            if (TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_START, false)
-                    && !ServerService.running) {
-                appendUiLog("[app] Auto-start susulan: start background sempat ditolak sistem.");
-                // Audit 3356: cek port + validasi ulang sebelum
-                // start susulan - pola #3337, bukan start
-                // langsung seperti baseline.
-                startSusulanTertunda();
-            } else {
+        // Audit 3357: gerbang auto-start DICABUT - penanda tak
+        // Audit 3357: lagi hanya milik auto-start (lihat
+        // Audit 3357: startSusulanPerluJalan). Cabang else tetap
+        // Audit 3357: membersihkan penanda bila server sudah
+        // Audit 3357: jalan (Audit 1026), seperti dulu.
+        boolean startTertunda = TgBackup.amanBoolean(sp,
+                ServerService.KEY_START_TERTUNDA, false);
+        if (startSusulanPerluJalan(startTertunda, ServerService.running)) {
+            appendUiLog("[app] Start tertunda: start sebelumnya tak selesai"
+                    + " - dicoba lagi dengan cek port.");
+            // Audit 3356: cek port + validasi ulang sebelum
+            // Audit 3356: start susulan - pola #3337, bukan start
+            // Audit 3356: langsung seperti baseline.
+            startSusulanTertunda();
+        } else if (startTertunda) {
 
-                try {
-                    sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
-                } catch (Exception ignored) {
-                }
+            try {
+                sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
+            } catch (Exception ignored) {
             }
         }
     }
@@ -329,6 +334,35 @@ public class MainActivity extends Activity {
             return true;
         }
         return pinAktif && !dalamGrace;
+    }
+
+    // Audit 3357: Start manual yang gugur di tengah cek port
+    // Audit 3357: dicatat sebagai tertunda HANYA bila activity
+    // Audit 3357: benar-benar finish (Back) - rotasi
+    // Audit 3357: menghancurkan activity tanpa finish, dan
+    // Audit 3357: retry-nya sudah ditangani
+    // Audit 3357: startTertundaDariPutaran di onResume;
+    // Audit 3357: mencatat di sana membuat dua jalur start
+    // Audit 3357: jalan bersamaan (startSusulanTertunda di
+    // Audit 3357: onCreate + saveAndStart di onResume).
+    static boolean startGugurPerluDicatat(boolean finishing) {
+        return finishing;
+    }
+
+    // Audit 3357: susulan start tertunda jalan bila penanda
+    // Audit 3357: terpasang dan server belum jalan - auto-start
+    // Audit 3357: SENGAJA bukan syarat. Situs tulis penanda
+    // Audit 3357: (mulaiService, ServerService.java:706)
+    // Audit 3357: memasangnya untuk SEMUA start ACTION_START
+    // Audit 3357: yang ditolak sistem, dan saveAndStart kini
+    // Audit 3357: memasangnya juga bila Start manual gugur
+    // Audit 3357: karena activity ditutup di tengah cek;
+    // Audit 3357: gerbang lama yang mensyaratkan auto-start
+    // Audit 3357: menghapus diam-diam penanda pengguna yang
+    // Audit 3357: auto-start-nya mati (default) - persis kelas
+    // Audit 3357: bug yang diperbaiki di sini.
+    static boolean startSusulanPerluJalan(boolean penanda, boolean serverJalan) {
+        return penanda && !serverJalan;
     }
 
     private boolean pinMenahanKonten() {
@@ -467,6 +501,33 @@ public class MainActivity extends Activity {
                 startTertundaPort = false;
                 setBusy(false);
                 if (isFinishing() || isDestroyed()) {
+                    // Audit 3357: Start manual yang gugur karena
+                    // Audit 3357: activity ditutup di tengah cek
+                    // Audit 3357: port dicatat sebagai start
+                    // Audit 3357: tertunda, bukan dibuang diam-diam
+                    // Audit 3357: - buka berikut menjalankan
+                    // Audit 3357: startSusulanTertunda() (#3356)
+                    // Audit 3357: yang sudah punya cek port +
+                    // Audit 3357: validasi ulang. Hanya bila
+                    // Audit 3357: benar-benar finish (Back): rotasi
+                    // Audit 3357: ditangani startTertundaDariPutaran
+                    // Audit 3357: di onResume (lihat
+                    // Audit 3357: startGugurPerluDicatat).
+                    // Audit 3357: SharedPreferences bertahan bila
+                    // Audit 3357: proses mati; catatLog (bukan
+                    // Audit 3357: appendUiLog/toast) karena activity
+                    // Audit 3357: sudah mati - jejak tetap ada di
+                    // Audit 3357: berkas log.
+                    if (startGugurPerluDicatat(isFinishing())) {
+                        try {
+                            sp.edit().putBoolean(ServerService.KEY_START_TERTUNDA,
+                                    true).commit();
+                        } catch (Exception ignored) {
+                        }
+                        ServerService.catatLog("[app] Start tertunda: activity"
+                                + " ditutup di tengah cek port - dicoba lagi"
+                                + " saat aplikasi dibuka berikutnya.");
+                    }
                     return;
                 }
                 if (butuhRoot) {
@@ -521,6 +582,20 @@ public class MainActivity extends Activity {
                 if (!isFinishing() && !isDestroyed()) {
                     appendUiLog("[app] Cek port gagal: " + eCek
                             + " - Start dibatalkan, coba lagi.");
+                } else if (startGugurPerluDicatat(isFinishing())) {
+                    // Audit 3357: kelas yang sama - cek gagal +
+                    // Audit 3357: activity ditutup = Start hilang
+                    // Audit 3357: diam-diam; catat sebagai tertunda
+                    // Audit 3357: supaya buka berikut mengulang
+                    // Audit 3357: lewat startSusulanTertunda().
+                    try {
+                        sp.edit().putBoolean(ServerService.KEY_START_TERTUNDA,
+                                true).commit();
+                    } catch (Exception ignored) {
+                    }
+                    ServerService.catatLog("[app] Start tertunda: cek port"
+                            + " gagal (" + eCek + ") saat activity ditutup"
+                            + " - dicoba lagi saat aplikasi dibuka berikutnya.");
                 }
             });
           }

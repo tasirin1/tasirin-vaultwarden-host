@@ -114,4 +114,29 @@ public class MainActivityTest {
         assertFalse(MainActivity.pinMenahanKonten(false, true, true));
         assertFalse(MainActivity.pinMenahanKonten(false, false, false));
     }
+
+    @Test
+    public void startGugurPerluDicatat_hanyaFinishBukanRotasi() {
+        // Audit 3357: Back (finishing) dicatat sebagai start
+        // tertunda - rotasi menghancurkan activity tanpa finish
+        // dan retry-nya sudah ditangani startTertundaDariPutaran
+        // di onResume; mencatat di sana membuat dua jalur start
+        // jalan bersamaan (startSusulanTertunda di onCreate +
+        // saveAndStart di onResume).
+        assertTrue(MainActivity.startGugurPerluDicatat(true));
+        assertFalse(MainActivity.startGugurPerluDicatat(false));
+    }
+
+    @Test
+    public void startSusulanPerluJalan_penandaTanpaSyaratAutoStart() {
+        // Audit 3357: susulan jalan bila penanda terpasang dan
+        // server belum jalan - auto-start SENGAJA bukan syarat
+        // (default mati; gerbang lama menghapus diam-diam penanda
+        // pengguna auto-start mati). Server yang sudah jalan
+        // membatalkan susulan (Audit 1026).
+        assertTrue(MainActivity.startSusulanPerluJalan(true, false));
+        assertFalse(MainActivity.startSusulanPerluJalan(true, true));
+        assertFalse(MainActivity.startSusulanPerluJalan(false, false));
+        assertFalse(MainActivity.startSusulanPerluJalan(false, true));
+    }
 }
