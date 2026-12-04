@@ -4630,9 +4630,9 @@ public class ServerService extends Service {
                 ipBaruSejak = 0;
                 if (!ipMatiDiperingatkan) {
                     ipMatiDiperingatkan = true;
-                    appendLog("[app] Jaringan LAN tidak terdeteksi (semua"
-                            + " antarmuka turun) - server TIDAK di-restart;"
-                            + " menunggu jaringan pulih.");
+                    // Audit 3382: diagnosis jujur - LAN hanya-IPv6
+                    // bukan "semua antarmuka turun" (lihat bangunEnv).
+                    appendLog(pesanLanMati(collectIps()));
                 }
                 return;
             }
@@ -5756,6 +5756,20 @@ public class ServerService extends Service {
             adaIpv6 = true;
         }
         return adaIpv6;
+    }
+
+    // Audit 3382: pesan diagnosis saat LAN jatuh ke loopback -
+    // bedakan LAN hanya-IPv6 (antarmuka sehat, tak ada IPv4)
+    // dari LAN mati total (tak ada alamat sama sekali), supaya
+    // health tick tak menyuruh menunggu jaringan yang sehat.
+    static String pesanLanMati(List<String> ips) {
+        if (lanHanyaIpv6(ips)) {
+            return "[app] LAN hanya-IPv6 (tak ada alamat IPv4) - DOMAIN memakai 127.0.0.1;"
+                    + " server TIDAK di-restart; buka dari perangkat ini saja.";
+        }
+        return "[app] Jaringan LAN tidak terdeteksi (semua"
+                + " antarmuka turun) - server TIDAK di-restart;"
+                + " menunggu jaringan pulih.";
     }
 
     static String formatHostUntukUrl(String host) {

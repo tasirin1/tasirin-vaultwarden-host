@@ -3214,4 +3214,26 @@ public class ServerServiceTest {
         assertTrue(ServerService.lanHanyaIpv6(
                 java.util.Arrays.asList(null, "2001:db8::1")));
     }
+
+    @Test
+    public void pesanLanMati_ipv6OnlyDiagnosisJujurMatiTotalPesanLama() {
+        // Audit 3382: keputusan diagnosis yang diekstrak dari
+        // peringatkanIpBerubah() - LAN hanya-IPv6: diagnosis jujur
+        // (tak ada IPv4, DOMAIN loopback), bukan "semua antarmuka
+        // turun"; LAN mati total (tak ada alamat) - pesan lama tetap.
+        String ipv6 = ServerService.pesanLanMati(
+                java.util.Arrays.asList("2001:db8::1", "fe80::1"));
+        assertTrue(ipv6.contains("LAN hanya-IPv6"));
+        assertTrue(ipv6.contains("127.0.0.1"));
+        assertTrue(ipv6.contains("TIDAK di-restart"));
+        assertFalse(ipv6.contains("semua antarmuka turun"));
+        String mati = "[app] Jaringan LAN tidak terdeteksi (semua"
+                + " antarmuka turun) - server TIDAK di-restart;"
+                + " menunggu jaringan pulih.";
+        assertEquals(mati, ServerService.pesanLanMati(
+                new java.util.ArrayList<String>()));
+        assertEquals(mati, ServerService.pesanLanMati(null));
+        assertEquals(mati, ServerService.pesanLanMati(
+                java.util.Arrays.asList("", null)));
+    }
 }

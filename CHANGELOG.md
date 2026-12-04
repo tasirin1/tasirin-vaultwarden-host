@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Health tick tak lagi mendiagnosis LAN IPv6-only sebagai "semua antarmuka turun" (Audit 3382)
+
+- `ServerService.java` (`peringatkanIpBerubah`, basis `f36f90b3`): sesudah perbaikan #3368, `pilihHostLan` mengembalikan `127.0.0.1` untuk dua keadaan berbeda — tak ada alamat sama sekali dan LAN hanya-IPv6 — dan health tick menafsirkan keduanya sebagai "semua antarmuka turun", padahal di LAN IPv6-only antarmuka sehat dan server jalan normal dengan DOMAIN loopback. Perbaikan (persis arah issue): cabang `127.0.0.1` kini memanggil helper murni baru `pesanLanMati(collectIps())`, yang membedakan lewat `lanHanyaIpv6` seperti `bangunEnv` — LAN hanya-IPv6 dicatat jujur ("LAN hanya-IPv6 (tak ada alamat IPv4) - DOMAIN memakai 127.0.0.1; server TIDAK di-restart"), LAN mati total tetap memakai pesan lama. Tak ada variabel lokal baru. Tes pengunci baru di `ServerServiceTest` (`pesanLanMati_ipv6OnlyDiagnosisJujurMatiTotalPesanLama`): IPv6-only → diagnosis benar tanpa frasa lama; daftar kosong, null, dan hanya kosong/null → pesan lama byte-per-byte. Verifikasi: probe independen /tmp/probe-3382.py + /tmp/probe-3382b.py LULUS; gerbang rentang LOLOS, gerbang `--semua` LOLOS, cek-cepat RC=0; kompilasi + unit test hanya di CI (aturan repo #1).
+
 ## [Belum rilis] — Pemicu ulang CI sesudah 429 Maven Central (Audit 3257)
 
 - `CI` (head `0f41466f`): job CodeQL `Analyze (java-kotlin)` merah BUKAN karena kode — Gradle gagal resolve `commons-io:commons-io:2.16.1`, `httpmime:4.5.6`, `asm:9.8` (+54 galat sejenis) dengan `Received status code 429 from server: Too Many Requests` dari Maven Central; build tak pernah sampai kompilasi. `Assemble APK` di head yang sama HIJAU (unit test lolos, kode terkompilasi). Perbaikan: pemicu ulang lewat komentar di `.github/workflows/build-apk.yml` (berkas pemicu, pola Audit 3257) — tanpa perubahan perilaku build maupun kode; `tools/daftar-audit.txt` disegarkan di commit yang sama (Audit 3380 kini terlacak).
