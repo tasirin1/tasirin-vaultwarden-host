@@ -2147,9 +2147,18 @@ public final class TgBot {
             org.json.JSONArray opsi = poll.optJSONArray("options");
             int n = opsi == null ? 0 : opsi.length();
             String[] daftar = new String[n];
+            // Audit 3348: penambah opsi - nama User / judul Chat
+            // Audit 3348: yang menambah opsi sesudah poll dibuat.
+            StringBuilder penambahOpsi = new StringBuilder();
             for (int i = 0; i < n; i++) {
                 JSONObject o = opsi.optJSONObject(i);
                 daftar[i] = o == null ? "" : o.optString("text", "");
+                if (o != null) {
+                    tambahNamaPengguna(penambahOpsi,
+                            o.optJSONObject("added_by_user"));
+                    tambahNamaObrolan(penambahOpsi,
+                            o.optJSONObject("added_by_chat"));
+                }
             }
             hasil = gabungTeksPoll(poll.optString("question", ""), daftar);
             // Audit 3274: explanation kuis (Bot API 4.8, 0-200
@@ -2159,6 +2168,24 @@ public final class TgBot {
             String jelas = poll.optString("explanation", "");
             if (jelas != null && !jelas.isEmpty()) {
                 hasil = hasil.isEmpty() ? jelas : hasil + '\n' + jelas;
+            }
+            // Audit 3348: deskripsi poll (Bot API: hanya di poll
+            // Audit 3348: dalam Message) + entitas penjelasan dan
+            // Audit 3348: deskripsi - tautan/nama di sana tampil
+            // Audit 3348: bersama poll; question_entities dan
+            // Audit 3348: text_entities opsi SENGAJA tak dibaca -
+            // Audit 3348: menurut Bot API keduanya hanya boleh
+            // Audit 3348: berisi custom emoji (tanpa teks bebas).
+            StringBuilder tambahPoll = new StringBuilder();
+            tambahTeks(tambahPoll, poll.optString("description", ""));
+            tambahTeksEntitas(tambahPoll,
+                    poll.optJSONArray("explanation_entities"));
+            tambahTeksEntitas(tambahPoll,
+                    poll.optJSONArray("description_entities"));
+            tambahTeks(tambahPoll, penambahOpsi.toString());
+            if (tambahPoll.length() > 0) {
+                hasil = hasil.isEmpty() ? tambahPoll.toString()
+                        : hasil + '\n' + tambahPoll;
             }
         }
         // Audit 3275: objek pesan bertulis bebas lain (venue/game/
@@ -2293,6 +2320,9 @@ public final class TgBot {
             if (ceklis == null) {
                 continue;
             }
+            // Audit 3348: entitas judul checklist - tautan/nama
+            // Audit 3348: di judul tampil bersama daftar.
+            tambahTeksEntitas(sb, ceklis.optJSONArray("title_entities"));
             org.json.JSONArray tugas = ceklis.optJSONArray("tasks");
             int n = tugas == null ? 0 : tugas.length();
             for (int i = 0; i < n; i++) {
@@ -2304,6 +2334,18 @@ public final class TgBot {
                     }
                     sb.append(v);
                 }
+                if (t == null) {
+                    continue;
+                }
+                // Audit 3348: entitas teks tugas + penyelesai
+                // Audit 3348: tugas (nama User / judul Chat yang
+                // Audit 3348: menandai selesai) - keduanya tampil
+                // Audit 3348: di daftar.
+                tambahTeksEntitas(sb, t.optJSONArray("text_entities"));
+                tambahNamaPengguna(sb,
+                        t.optJSONObject("completed_by_user"));
+                tambahNamaObrolan(sb,
+                        t.optJSONObject("completed_by_chat"));
             }
         }
         // Audit 3331: nama User di undangan video chat dan pemicu
@@ -2323,6 +2365,85 @@ public final class TgBot {
             tambahNamaPengguna(sb, dekat.optJSONObject("traveler"));
             tambahNamaPengguna(sb, dekat.optJSONObject("watcher"));
         }
+        // Audit 3348: tanda tangan penulis kanal + pengirim pesan
+        // Audit 3348: (from) + obrolan atas nama (sender_chat) +
+        // Audit 3348: bot bisnis pengirim - nama-nama yang tampil
+        // Audit 3348: di riwayat sebagai pengirim.
+        tambahTeks(sb, pesan.optString("author_signature", ""));
+        tambahNamaPengguna(sb, pesan.optJSONObject("from"));
+        tambahNamaObrolan(sb, pesan.optJSONObject("sender_chat"));
+        tambahNamaPengguna(sb,
+                pesan.optJSONObject("sender_business_bot"));
+        // Audit 3348: field terusan lawas (forward_from dkk.) -
+        // Audit 3348: masih dikirim untuk pesan lama; nama + judul
+        // Audit 3348: + tanda tangan di header terusan.
+        tambahNamaPengguna(sb, pesan.optJSONObject("forward_from"));
+        tambahTeks(sb, pesan.optString("forward_sender_name", ""));
+        tambahTeks(sb, pesan.optString("forward_signature", ""));
+        tambahNamaObrolan(sb, pesan.optJSONObject("forward_from_chat"));
+        // Audit 3348: asal terusan modern (forward_origin).
+        tambahAsalTerusan(sb, pesan.optJSONObject("forward_origin"));
+        // Audit 3348: label tombol markup balasan.
+        tambahTeksMarkup(sb, pesan.optJSONObject("reply_markup"));
+        // Audit 3348: URL pratinjau tautan - tampil walau tak ada
+        // Audit 3348: di teks; bila ada di teks sudah tertangkap.
+        JSONObject pratinjau = pesan.optJSONObject("link_preview_options");
+        if (pratinjau != null) {
+            tambahTeks(sb, pratinjau.optString("url", ""));
+        }
+        // Audit 3348: entitas teks/caption - tautan tersembunyi
+        // Audit 3348: (text_link) + pengguna tanpa username
+        // Audit 3348: (text_mention) + bahasa blok pre.
+        tambahTeksEntitas(sb, pesan.optJSONArray("entities"));
+        tambahTeksEntitas(sb, pesan.optJSONArray("caption_entities"));
+        // Audit 3348: balasan ke pesan dari obrolan lain.
+        tambahBalasanLuar(sb, pesan.optJSONObject("external_reply"));
+        // Audit 3348: anggota masuk/keluar - nama User layanan.
+        org.json.JSONArray anggotaBaru =
+                pesan.optJSONArray("new_chat_members");
+        int nBaru = anggotaBaru == null ? 0 : anggotaBaru.length();
+        for (int i = 0; i < nBaru; i++) {
+            tambahNamaPengguna(sb, anggotaBaru.optJSONObject(i));
+        }
+        tambahNamaPengguna(sb, pesan.optJSONObject("left_chat_member"));
+        // Audit 3348: pengguna/obrolan yang dibagikan - nama di
+        // Audit 3348: SharedUser + judul di ChatShared; klaim #3331
+        // Audit 3348: keduanya "tak punya teks bebas" SALAH (Bot
+        // Audit 3348: API: SharedUser.first_name/last_name,
+        // Audit 3348: ChatShared.title).
+        JSONObject dibagikan = pesan.optJSONObject("users_shared");
+        if (dibagikan != null) {
+            org.json.JSONArray pengguna = dibagikan.optJSONArray("users");
+            int n = pengguna == null ? 0 : pengguna.length();
+            for (int i = 0; i < n; i++) {
+                tambahNamaPengguna(sb, pengguna.optJSONObject(i));
+            }
+        }
+        JSONObject obrolanDibagikan = pesan.optJSONObject("chat_shared");
+        if (obrolanDibagikan != null) {
+            tambahTeks(sb, obrolanDibagikan.optString("title", ""));
+        }
+        // Audit 3348: judul obrolan giveaway + obrolan/nama
+        // Audit 3348: pemenang giveaway_winners - tampil di pesan
+        // Audit 3348: giveaway (objeknya sudah dipindai, nama
+        // Audit 3348: di dalamnya belum).
+        JSONObject undian = pesan.optJSONObject("giveaway");
+        if (undian != null) {
+            org.json.JSONArray obrolan = undian.optJSONArray("chats");
+            int n = obrolan == null ? 0 : obrolan.length();
+            for (int i = 0; i < n; i++) {
+                tambahNamaObrolan(sb, obrolan.optJSONObject(i));
+            }
+        }
+        JSONObject pemenang = pesan.optJSONObject("giveaway_winners");
+        if (pemenang != null) {
+            tambahNamaObrolan(sb, pemenang.optJSONObject("chat"));
+            org.json.JSONArray daftar = pemenang.optJSONArray("winners");
+            int n = daftar == null ? 0 : daftar.length();
+            for (int i = 0; i < n; i++) {
+                tambahNamaPengguna(sb, daftar.optJSONObject(i));
+            }
+        }
         return sb.toString();
     }
 
@@ -2333,6 +2454,102 @@ public final class TgBot {
         }
         tambahTeks(sb, pengguna.optString("first_name", ""));
         tambahTeks(sb, pengguna.optString("last_name", ""));
+    }
+
+    // Audit 3348: nama satu Chat (title grup/kanal, atau
+    // Audit 3348: first/last name obrolan pribadi) ke penampung.
+    static void tambahNamaObrolan(StringBuilder sb, JSONObject obrolan) {
+        if (obrolan == null) {
+            return;
+        }
+        tambahTeks(sb, obrolan.optString("title", ""));
+        tambahTeks(sb, obrolan.optString("first_name", ""));
+        tambahTeks(sb, obrolan.optString("last_name", ""));
+    }
+
+    // Audit 3348: asal terusan (MessageOrigin) - tiap varian
+    // Audit 3348: punya pembawa nama sendiri: sender_user,
+    // Audit 3348: sender_user_name, sender_chat (varian chat) /
+    // Audit 3348: chat (varian channel) + author_signature.
+    static void tambahAsalTerusan(StringBuilder sb, JSONObject asal) {
+        if (asal == null) {
+            return;
+        }
+        tambahNamaPengguna(sb, asal.optJSONObject("sender_user"));
+        tambahTeks(sb, asal.optString("sender_user_name", ""));
+        tambahNamaObrolan(sb, asal.optJSONObject("sender_chat"));
+        tambahNamaObrolan(sb, asal.optJSONObject("chat"));
+        tambahTeks(sb, asal.optString("author_signature", ""));
+    }
+
+    // Audit 3348: teks tombol markup balasan - inline_keyboard
+    // Audit 3348: maupun keyboard biasa: label tombol tampil di
+    // Audit 3348: riwayat; callback_data/url/switch_inline_query
+    // Audit 3348: tak tampil, SENGAJA tak dibaca.
+    static void tambahTeksMarkup(StringBuilder sb, JSONObject markup) {
+        if (markup == null) {
+            return;
+        }
+        String[] kunciBaris = {"inline_keyboard", "keyboard"};
+        for (String kunci : kunciBaris) {
+            org.json.JSONArray baris = markup.optJSONArray(kunci);
+            int n = baris == null ? 0 : baris.length();
+            for (int i = 0; i < n; i++) {
+                org.json.JSONArray tombol = baris.optJSONArray(i);
+                int m = tombol == null ? 0 : tombol.length();
+                for (int j = 0; j < m; j++) {
+                    JSONObject t = tombol.optJSONObject(j);
+                    tambahTeks(sb, t == null ? ""
+                            : t.optString("text", ""));
+                }
+            }
+        }
+    }
+
+    // Audit 3348: satu entitas yang membawa teks bebas -
+    // Audit 3348: text_link (.url), text_mention (.user),
+    // Audit 3348: pre (.language); tipe lain menunjuk teks
+    // Audit 3348: yang sudah dipindai (url/mention di teks,
+    // Audit 3348: hashtag/cashtag/bot_command di teks).
+    static void tambahTeksEntitas(StringBuilder sb,
+                                  org.json.JSONArray entitas) {
+        if (entitas == null) {
+            return;
+        }
+        for (int i = 0; i < entitas.length(); i++) {
+            JSONObject e = entitas.optJSONObject(i);
+            if (e == null) {
+                continue;
+            }
+            String tipe = e.optString("type", "");
+            if ("text_link".equals(tipe)) {
+                tambahTeks(sb, e.optString("url", ""));
+            } else if ("text_mention".equals(tipe)) {
+                tambahNamaPengguna(sb, e.optJSONObject("user"));
+            } else if ("pre".equals(tipe)) {
+                tambahTeks(sb, e.optString("language", ""));
+            }
+        }
+    }
+
+    // Audit 3348: balasan luar (ExternalReplyInfo) - asal +
+    // Audit 3348: obrolan asal + obrolan cerita + nama berkas
+    // Audit 3348: media + isi tertanamnya (poll/objek) lewat
+    // Audit 3348: teksPollDalam sisa 0 (tak ada pesan bersarang
+    // Audit 3348: di dalamnya - url pratinjau + set_name stiker
+    // Audit 3348: ikut lewat pemanggilan itu, sekali saja).
+    static void tambahBalasanLuar(StringBuilder sb, JSONObject luar) {
+        if (luar == null) {
+            return;
+        }
+        tambahAsalTerusan(sb, luar.optJSONObject("origin"));
+        tambahNamaObrolan(sb, luar.optJSONObject("chat"));
+        JSONObject cerita = luar.optJSONObject("story");
+        if (cerita != null) {
+            tambahNamaObrolan(sb, cerita.optJSONObject("chat"));
+        }
+        tambahTeks(sb, namaBerkasDokumen(luar));
+        tambahTeks(sb, teksPollDalam(luar, 0));
     }
 
     static String gabungTeksPoll(String pertanyaan, String[] opsi) {
