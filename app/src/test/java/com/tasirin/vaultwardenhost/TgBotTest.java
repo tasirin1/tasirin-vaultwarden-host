@@ -1562,14 +1562,20 @@ public class TgBotTest {
         assertFalse(TgBot.pesanPerluHapus("", "", "",
                 TgBot.teksPoll(jsonDariTeks(
                         "{\"from\":{\"first_name\":\"Budi\"}}"))));
-        // Audit 3348: quote.entities SENGAJA tak dibaca - Bot API
-        // Audit 3348: hanya mempertahankan entitas format di
-        // Audit 3348: kutipan (tanpa text_link/text_mention/pre).
-        assertEquals("kutip", TgBot.teksPoll(
+        // Audit 3370: quote.entities DIBALIK dari Audit 3348 - issue
+        // Audit 3370: #3370 butir 16 memerintahkan membacanya (tambah
+        // Audit 3370: TeksEntitas); jujur dicatat: dokumen resmi Bot
+        // Audit 3370: API 10.5 hanya mempertahankan entitas format di
+        // Audit 3370: kutipan, jadi text_link/text_mention/pre praktis
+        // Audit 3370: tak pernah muncul di sini - baca ini adalah
+        // Audit 3370: pertahanan berlapis, bukan celah lalu lintas
+        // Audit 3370: nyata; yang benar-benar baru di kutipan adalah
+        // Audit 3370: rich_texts (lihat tes Audit 3370).
+        assertEquals("kutip\nhttps://contoh.invalid/123456", TgBot.teksPoll(
                 jsonDariTeks("{\"text\":\"x\",\"quote\":{\"text\":\"kutip\","
                         + "\"entities\":[{\"type\":\"text_link\",\"url\":"
                         + "\"https://contoh.invalid/123456\"}]}}")));
-        assertFalse(TgBot.pesanPerluHapus("", "", "",
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
                 TgBot.teksPoll(jsonDariTeks(
                         "{\"text\":\"x\",\"quote\":{\"text\":\"kutip\","
                                 + "\"entities\":[{\"type\":\"text_link\","
@@ -1648,6 +1654,608 @@ public class TgBotTest {
                         + "\"document\":{\"file_name\":\"doc.pdf\"}}"));
         TgBot.tambahBalasanLuar(sbLuar, null);
         assertEquals("123456\ndoc.pdf", sbLuar.toString());
+    }
+
+    @Test
+    public void pesanPerluHapus_teksObjekLainAudit3370() {
+        // Audit 3370: residu #3348 - 20 pembawa teks Bot API
+        // Audit 3370: 10.2-10.5; tiap kasus mengunci ekstraksi
+        // Audit 3370: (string eksak) dan ujungnya (pesanPerluHapus
+        // Audit 3370: true bila ada PIN). Nilai eksak diverifikasi
+        // Audit 3370: lewat simulasi Python dari logika yang sama
+        // Audit 3370: sebelum commit (/tmp/probe-3370.py, 61/61).
+        // Audit 3370: butir 1 - koreksi: ChecklistTasksDone (Bot
+        // Audit 3370: API 10.5) TAK PUNYA larik tasks[]; teks tugas
+        // Audit 3370: hidup di checklist_message.checklist.tasks[]
+        // Audit 3370: dan SUDAH dipindai - kasus ini menguncinya,
+        // Audit 3370: dan tes id-id integer di tes 3331 tetap "".
+        assertEquals("Daftar\ntugas 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"checklist_tasks_done\":"
+                        + "{\"checklist_message\":{\"checklist\":"
+                        + "{\"title\":\"Daftar\",\"tasks\":"
+                        + "[{\"text\":\"tugas 123456\"}]}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"checklist_tasks_done\":"
+                                + "{\"checklist_message\":{\"checklist\":"
+                                + "{\"title\":\"Daftar\",\"tasks\":"
+                                + "[{\"text\":\"tugas 123456\"}]}}}}"))));
+        // Audit 3370: checklist_tasks_added.checklist_message -
+        // Audit 3370: bentuk yang sama (di luar daftar issue,
+        // Audit 3370: dicatat sebagai deviasi di pesan commit).
+        assertEquals("daftar 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"checklist_tasks_added\":"
+                        + "{\"checklist_message\":"
+                        + "{\"text\":\"daftar 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"checklist_tasks_added\":"
+                                + "{\"checklist_message\":"
+                                + "{\"text\":\"daftar 123456\"}}}"))));
+        // Audit 3370: butir 2 - opsi poll ditambah/dihapus.
+        assertEquals("opsi 123456\nq", TgBot.teksPoll(
+                jsonDariTeks("{\"poll_option_added\":"
+                        + "{\"option_text\":\"opsi 123456\","
+                        + "\"poll_message\":{\"poll\":{\"question\":\"q\","
+                        + "\"options\":[]}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll_option_added\":"
+                                + "{\"option_text\":\"opsi 123456\","
+                                + "\"poll_message\":{\"poll\":"
+                                + "{\"question\":\"q\","
+                                + "\"options\":[]}}}}"))));
+        assertEquals("opsi\nhttps://contoh.invalid/123456",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll_option_added\":{\"option_text\":\"opsi\","
+                                + "\"option_text_entities\":"
+                                + "[{\"type\":\"text_link\",\"url\":"
+                                + "\"https://contoh.invalid/123456\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll_option_added\":"
+                                + "{\"option_text\":\"opsi\","
+                                + "\"option_text_entities\":"
+                                + "[{\"type\":\"text_link\",\"url\":"
+                                + "\"https://contoh.invalid/"
+                                + "123456\"}]}}"))));
+        assertEquals("hapus 123456\npesan 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"poll_option_deleted\":"
+                        + "{\"option_text\":\"hapus 123456\","
+                        + "\"poll_message\":"
+                        + "{\"text\":\"pesan 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll_option_deleted\":"
+                                + "{\"option_text\":\"hapus 123456\","
+                                + "\"poll_message\":"
+                                + "{\"text\":\"pesan 123456\"}}}"))));
+        // Audit 3370: butir 3 - postingan yang disarankan.
+        assertEquals("tolak 123456\npost 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"suggested_post_declined\":"
+                        + "{\"comment\":\"tolak 123456\","
+                        + "\"suggested_post_message\":"
+                        + "{\"text\":\"post 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"suggested_post_declined\":"
+                                + "{\"comment\":\"tolak 123456\","
+                                + "\"suggested_post_message\":"
+                                + "{\"text\":\"post 123456\"}}}"))));
+        assertEquals("setuju 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"suggested_post_approved\":"
+                        + "{\"suggested_post_message\":"
+                        + "{\"text\":\"setuju 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"suggested_post_approved\":"
+                                + "{\"suggested_post_message\":"
+                                + "{\"text\":\"setuju 123456\"}}}"))));
+        assertEquals("bayar 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"suggested_post_paid\":"
+                        + "{\"suggested_post_message\":"
+                        + "{\"text\":\"bayar 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"suggested_post_paid\":"
+                                + "{\"suggested_post_message\":"
+                                + "{\"text\":\"bayar 123456\"}}}"))));
+        assertEquals("kembali 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"suggested_post_refunded\":"
+                        + "{\"suggested_post_message\":"
+                        + "{\"text\":\"kembali 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"suggested_post_refunded\":"
+                                + "{\"suggested_post_message\":"
+                                + "{\"text\":\"kembali 123456\"}}}"))));
+        assertEquals("gagal 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"suggested_post_approval_failed\":"
+                        + "{\"suggested_post_message\":"
+                        + "{\"text\":\"gagal 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"suggested_post_approval_failed\":"
+                                + "{\"suggested_post_message\":"
+                                + "{\"text\":\"gagal 123456\"}}}"))));
+        // Audit 3370: butir 4 - giveaway selesai.
+        assertEquals("Hadiah 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"giveaway_completed\":"
+                        + "{\"giveaway_message\":{\"giveaway\":"
+                        + "{\"prize_description\":"
+                        + "\"Hadiah 123456\"}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"giveaway_completed\":"
+                                + "{\"giveaway_message\":{\"giveaway\":"
+                                + "{\"prize_description\":"
+                                + "\"Hadiah 123456\"}}}}"))));
+        // Audit 3370: butir 5 - transfer TON.
+        assertEquals("kirim 123456\n1000\nEQabc", TgBot.teksPoll(
+                jsonDariTeks("{\"ton_wallet_transfer\":"
+                        + "{\"comment\":\"kirim 123456\","
+                        + "\"amount\":\"1000\","
+                        + "\"peer_address\":\"EQabc\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"ton_wallet_transfer\":"
+                                + "{\"comment\":\"kirim 123456\","
+                                + "\"amount\":\"1000\","
+                                + "\"peer_address\":\"EQabc\"}}"))));
+        assertEquals("123456", TgBot.teksPoll(
+                jsonDariTeks("{\"ton_wallet_transfer\":"
+                        + "{\"amount\":\"123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"ton_wallet_transfer\":"
+                                + "{\"amount\":\"123456\"}}"))));
+        // Audit 3370: butir 6 - widget HTML.
+        assertEquals("<b>123456</b>\npub\nchat", TgBot.teksPoll(
+                jsonDariTeks("{\"widget\":{\"html\":\"<b>123456</b>\","
+                        + "\"public_data\":\"pub\","
+                        + "\"chat_data\":\"chat\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"widget\":{\"html\":\"<b>123456</b>\","
+                                + "\"public_data\":\"pub\","
+                                + "\"chat_data\":\"chat\"}}"))));
+        // Audit 3370: widget balasan luar - dibaca sekali saja
+        // Audit 3370: (lewat teksPollDalam, bukan dua kali).
+        assertEquals("wid 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"external_reply\":{\"widget\":"
+                        + "{\"html\":\"wid 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"external_reply\":{\"widget\":"
+                                + "{\"html\":\"wid 123456\"}}}"))));
+        // Audit 3370: butir 7 - teks hadiah.
+        assertEquals("hadiah 123456\nhttps://contoh.invalid/x",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift\":{\"text\":\"hadiah 123456\","
+                                + "\"entities\":[{\"type\":\"text_link\","
+                                + "\"url\":\"https://contoh.invalid/x\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift\":{\"text\":\"hadiah 123456\","
+                                + "\"entities\":[{\"type\":\"text_link\","
+                                + "\"url\":\"https://contoh.invalid/"
+                                + "x\"}]}}"))));
+        assertEquals("unik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"unique_gift\":"
+                        + "{\"text\":\"unik 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"unique_gift\":"
+                                + "{\"text\":\"unik 123456\"}}"))));
+        // Audit 3370: butir 8 - data Web App.
+        assertEquals("data 123456\ntombol", TgBot.teksPoll(
+                jsonDariTeks("{\"web_app_data\":"
+                        + "{\"data\":\"data 123456\","
+                        + "\"button_text\":\"tombol\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"web_app_data\":"
+                                + "{\"data\":\"data 123456\","
+                                + "\"button_text\":\"tombol\"}}"))));
+        // Audit 3370: butir 9 - izin tulis + pengundang.
+        assertEquals("Aplikasi 123456\nBudi", TgBot.teksPoll(
+                jsonDariTeks("{\"write_access_allowed\":"
+                        + "{\"web_app_name\":\"Aplikasi 123456\","
+                        + "\"inviter\":{\"first_name\":\"Budi\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"write_access_allowed\":"
+                                + "{\"web_app_name\":\"Aplikasi 123456\","
+                                + "\"inviter\":"
+                                + "{\"first_name\":\"Budi\"}}}"))));
+        // Audit 3370: butir 10 - cerita.
+        assertEquals("Cerita 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"story\":{\"chat\":"
+                        + "{\"title\":\"Cerita 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"story\":{\"chat\":"
+                                + "{\"title\":\"Cerita 123456\"}}}"))));
+        assertEquals("Balas 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_story\":{\"chat\":"
+                        + "{\"title\":\"Balas 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_story\":{\"chat\":"
+                                + "{\"title\":\"Balas 123456\"}}}"))));
+        // Audit 3370: cerita balasan luar tetap sekali saja
+        // Audit 3370: (baca langsung lama dipindah ke teksObjekLain
+        // Audit 3370: supaya tak ganda).
+        assertEquals("123456", TgBot.teksPoll(
+                jsonDariTeks("{\"external_reply\":{\"story\":"
+                        + "{\"chat\":{\"title\":\"123456\"}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"external_reply\":{\"story\":"
+                                + "{\"chat\":{\"title\":\"123456\"}}}}"))));
+        // Audit 3370: butir 11 - via/receiver/tamu.
+        assertEquals("Bot 123456\nTerima\nPemicu\nGrup", TgBot.teksPoll(
+                jsonDariTeks("{\"via_bot\":"
+                        + "{\"first_name\":\"Bot 123456\"},"
+                        + "\"receiver_user\":{\"first_name\":\"Terima\"},"
+                        + "\"guest_bot_caller_user\":"
+                        + "{\"first_name\":\"Pemicu\"},"
+                        + "\"guest_bot_caller_chat\":"
+                        + "{\"title\":\"Grup\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"via_bot\":"
+                                + "{\"first_name\":\"Bot 123456\"},"
+                                + "\"receiver_user\":"
+                                + "{\"first_name\":\"Terima\"},"
+                                + "\"guest_bot_caller_user\":"
+                                + "{\"first_name\":\"Pemicu\"},"
+                                + "\"guest_bot_caller_chat\":"
+                                + "{\"title\":\"Grup\"}}"))));
+        // Audit 3370: butir 12 - topik DM.
+        assertEquals("Topik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"direct_messages_topic\":{\"user\":"
+                        + "{\"first_name\":\"Topik 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"direct_messages_topic\":{\"user\":"
+                                + "{\"first_name\":\"Topik 123456\"}}}"))));
+        // Audit 3370: butir 13 - pemilik baru + bot terkelola.
+        assertEquals("Pemilik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"chat_owner_changed\":{\"new_owner\":"
+                        + "{\"first_name\":\"Pemilik 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"chat_owner_changed\":{\"new_owner\":"
+                                + "{\"first_name\":\"Pemilik 123456\"}}}"))));
+        assertEquals("Kelola 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"managed_bot_created\":{\"bot\":"
+                        + "{\"first_name\":\"Kelola 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"managed_bot_created\":{\"bot\":"
+                                + "{\"first_name\":\"Kelola 123456\"}}}"))));
+        // Audit 3370: butir 14 - komunitas.
+        assertEquals("Komunitas 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"community_chat_added\":{\"community\":"
+                        + "{\"name\":\"Komunitas 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"community_chat_added\":{\"community\":"
+                                + "{\"name\":\"Komunitas 123456\"}}}"))));
+        assertEquals("Gabung 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"community_chat_joined\":{\"community\":"
+                        + "{\"name\":\"Gabung 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"community_chat_joined\":{\"community\":"
+                                + "{\"name\":\"Gabung 123456\"}}}"))));
+        // Audit 3370: butir 15 - judul + tag.
+        assertEquals("Judul 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"new_chat_title\":\"Judul 123456\"}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"new_chat_title\":\"Judul 123456\"}"))));
+        assertEquals("Tag 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"sender_tag\":\"Tag 123456\"}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"sender_tag\":\"Tag 123456\"}"))));
+        // Audit 3370: butir 16 - kutipan dari pesan rich.
+        assertEquals("kaya 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"text\":\"x\",\"quote\":{\"text\":\"\","
+                        + "\"rich_texts\":[\"kaya 123456\"]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"text\":\"x\",\"quote\":{\"text\":\"\","
+                                + "\"rich_texts\":"
+                                + "[\"kaya 123456\"]}}"))));
+        assertEquals("tebal 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"text\":\"x\",\"quote\":{\"text\":\"\","
+                        + "\"rich_texts\":[{\"type\":\"bold\","
+                        + "\"text\":\"tebal 123456\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"text\":\"x\",\"quote\":{\"text\":\"\","
+                                + "\"rich_texts\":[{\"type\":\"bold\","
+                                + "\"text\":\"tebal 123456\"}]}}"))));
+        // Audit 3370: butir 17 - media opsi poll.
+        assertEquals("q\nA\n123456.pdf", TgBot.teksPoll(
+                jsonDariTeks("{\"poll\":{\"question\":\"q\",\"options\":"
+                        + "[{\"text\":\"A\",\"media\":{\"document\":"
+                        + "{\"file_name\":\"123456.pdf\"}}}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":"
+                                + "[{\"text\":\"A\",\"media\":"
+                                + "{\"document\":"
+                                + "{\"file_name\":\"123456.pdf\"}}}]}}"))));
+        assertEquals("q\nA\nhttps://contoh.invalid/123456",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":"
+                                + "[{\"text\":\"A\",\"media\":{\"link\":"
+                                + "{\"url\":\"https://contoh.invalid/"
+                                + "123456\"}}}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":"
+                                + "[{\"text\":\"A\",\"media\":{\"link\":"
+                                + "{\"url\":\"https://contoh.invalid/"
+                                + "123456\"}}}]}}"))));
+        assertEquals("q\nA\nTempat 123456\nJl. X", TgBot.teksPoll(
+                jsonDariTeks("{\"poll\":{\"question\":\"q\",\"options\":"
+                        + "[{\"text\":\"A\",\"media\":{\"venue\":"
+                        + "{\"title\":\"Tempat 123456\","
+                        + "\"address\":\"Jl. X\"}}}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":"
+                                + "[{\"text\":\"A\",\"media\":{\"venue\":"
+                                + "{\"title\":\"Tempat 123456\","
+                                + "\"address\":\"Jl. X\"}}}]}}"))));
+        assertEquals("q\nA\nstiker 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"poll\":{\"question\":\"q\",\"options\":"
+                        + "[{\"text\":\"A\",\"media\":{\"sticker\":"
+                        + "{\"set_name\":\"stiker 123456\"}}}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":"
+                                + "[{\"text\":\"A\",\"media\":{\"sticker\":"
+                                + "{\"set_name\":\"stiker 123456\"}}}]}}"))));
+        assertEquals("q\nvid 123456.mp4", TgBot.teksPoll(
+                jsonDariTeks("{\"poll\":{\"question\":\"q\",\"options\":[],"
+                        + "\"media\":{\"video\":"
+                        + "{\"file_name\":\"vid 123456.mp4\"}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":[],"
+                                + "\"media\":{\"video\":"
+                                + "{\"file_name\":\"vid 123456.mp4\"}}}}"))));
+        assertEquals("q\ne\nanim 123456.gif", TgBot.teksPoll(
+                jsonDariTeks("{\"poll\":{\"question\":\"q\",\"options\":[],"
+                        + "\"explanation\":\"e\","
+                        + "\"explanation_media\":{\"animation\":"
+                        + "{\"file_name\":\"anim 123456.gif\"}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"poll\":{\"question\":\"q\",\"options\":[],"
+                                + "\"explanation\":\"e\","
+                                + "\"explanation_media\":{\"animation\":"
+                                + "{\"file_name\":\"anim 123456.gif\"}}}}"))));
+        // Audit 3370: butir 18 - vcard kontak.
+        assertEquals("Budi\nvcard 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"contact\":{\"first_name\":\"Budi\","
+                        + "\"vcard\":\"vcard 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"contact\":{\"first_name\":\"Budi\","
+                                + "\"vcard\":\"vcard 123456\"}}"))));
+        // Audit 3370: butir 19 - video berbayar; live_photo
+        // Audit 3370: berbayar tetap "" (LivePhoto tak punya
+        // Audit 3370: file_name di Bot API 10.5).
+        assertEquals("bayar 123456.mp4", TgBot.teksPoll(
+                jsonDariTeks("{\"paid_media\":{\"paid_media\":"
+                        + "[{\"type\":\"video\",\"video\":"
+                        + "{\"file_name\":\"bayar 123456.mp4\"}},"
+                        + "{\"type\":\"photo\",\"photo\":[]}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"paid_media\":{\"paid_media\":"
+                                + "[{\"type\":\"video\",\"video\":"
+                                + "{\"file_name\":\"bayar 123456.mp4\"}},"
+                                + "{\"type\":\"photo\",\"photo\":[]}]}}"))));
+        assertEquals("", TgBot.teksPoll(
+                jsonDariTeks("{\"paid_media\":{\"paid_media\":"
+                        + "[{\"type\":\"live_photo\",\"live_photo\":"
+                        + "{\"file_id\":\"abc\"}}]}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"paid_media\":{\"paid_media\":"
+                                + "[{\"type\":\"live_photo\","
+                                + "\"live_photo\":"
+                                + "{\"file_id\":\"abc\"}}]}}"))));
+        // Audit 3370: butir 20 - pesan rich (terverifikasi: Message
+        // Audit 3370: .rich_message adalah field Message di dokumen
+        // Audit 3370: resmi Bot API 10.5, jadi sampai lewat
+        // Audit 3370: getUpdates seperti field Message lain).
+        assertEquals("kaya 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":"
+                        + "[{\"type\":\"paragraph\","
+                        + "\"text\":\"kaya 123456\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"paragraph\","
+                                + "\"text\":\"kaya 123456\"}]}}"))));
+        assertEquals("tebal\n123456", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":"
+                        + "[{\"type\":\"paragraph\",\"text\":"
+                        + "[{\"type\":\"bold\",\"text\":\"tebal\"},"
+                        + "{\"type\":\"italic\",\"text\":\"123456\"}]}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"paragraph\",\"text\":"
+                                + "[{\"type\":\"bold\",\"text\":\"tebal\"},"
+                                + "{\"type\":\"italic\","
+                                + "\"text\":\"123456\"}]}]}}"))));
+        assertEquals("sel 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":"
+                        + "[{\"type\":\"table\",\"rows\":"
+                        + "[[{\"text\":\"sel 123456\"}]]}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"table\",\"rows\":"
+                                + "[[{\"text\":\"sel 123456\"}]]}]}}"))));
+        assertEquals("tombol\nhttps://contoh.invalid/123456",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"buttons\",\"buttons\":"
+                                + "[{\"text\":\"tombol\",\"url\":"
+                                + "\"https://contoh.invalid/123456\"}]}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"buttons\",\"buttons\":"
+                                + "[{\"text\":\"tombol\",\"url\":"
+                                + "\"https://contoh.invalid/"
+                                + "123456\"}]}]}}"))));
+        assertEquals("judul 123456\nisi", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":"
+                        + "[{\"type\":\"details\",\"title\":\"judul 123456\","
+                        + "\"blocks\":[{\"type\":\"paragraph\","
+                        + "\"text\":\"isi\"}]}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"details\","
+                                + "\"title\":\"judul 123456\","
+                                + "\"blocks\":[{\"type\":\"paragraph\","
+                                + "\"text\":\"isi\"}]}]}}"))));
+        assertEquals("dok 123456.pdf", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":"
+                        + "[{\"type\":\"document\",\"document\":"
+                        + "{\"file_name\":\"dok 123456.pdf\"}}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"document\",\"document\":"
+                                + "{\"file_name\":\"dok 123456.pdf\"}}]}}"))));
+        // Audit 3370: negatif - rich tanpa blok, enum type/style
+        // Audit 3370: tak ikut terbaca; batas sisa 0 balasan luar
+        // Audit 3370: (teks opsi dibaca, pesan poll-nya tidak).
+        assertEquals("", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":[]}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":[]}}"))));
+        assertEquals("halo", TgBot.teksPoll(
+                jsonDariTeks("{\"rich_message\":{\"blocks\":"
+                        + "[{\"type\":\"paragraph\",\"text\":\"halo\","
+                        + "\"style\":\"primary\"}]}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"rich_message\":{\"blocks\":"
+                                + "[{\"type\":\"paragraph\","
+                                + "\"text\":\"halo\","
+                                + "\"style\":\"primary\"}]}}"))));
+        assertEquals("opsi 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"external_reply\":{\"poll_option_added\":"
+                        + "{\"option_text\":\"opsi 123456\","
+                        + "\"poll_message\":"
+                        + "{\"text\":\"dalam 123456\"}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"external_reply\":{\"poll_option_added\":"
+                                + "{\"option_text\":\"opsi 123456\","
+                                + "\"poll_message\":"
+                                + "{\"text\":\"dalam 123456\"}}}}"))));
+        // Audit 3370: pesan bersarang di dalam balasan (sisa cukup)
+        // Audit 3370: tetap terbaca sampai kedalaman yang sama.
+        assertEquals("tolak 123456\npost 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"reply_to_message\":"
+                        + "{\"suggested_post_declined\":"
+                        + "{\"comment\":\"tolak 123456\","
+                        + "\"suggested_post_message\":"
+                        + "{\"text\":\"post 123456\"}}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"reply_to_message\":"
+                                + "{\"suggested_post_declined\":"
+                                + "{\"comment\":\"tolak 123456\","
+                                + "\"suggested_post_message\":"
+                                + "{\"text\":\"post 123456\"}}}}"))));
+        // Audit 3370: kontrol tanpa PIN tetap tak terhapus.
+        assertEquals("halo", TgBot.teksPoll(
+                jsonDariTeks("{\"widget\":{\"html\":\"halo\"}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"widget\":{\"html\":\"halo\"}}"))));
+        assertEquals("", TgBot.teksPoll(jsonDariTeks("{}")));
+    }
+
+    @Test
+    public void teksObjekLain3370_helperLangsung() {
+        // Audit 3370: jejak langsung helper baru (gerbang menuduh
+        // Audit 3370: metode baru tanpa jejak di tes).
+        StringBuilder sbWidget = new StringBuilder();
+        TgBot.tambahTeksWidget(sbWidget,
+                jsonDariTeks("{\"html\":\"<b>x</b>\","
+                        + "\"public_data\":\"p\",\"chat_data\":\"c\"}"));
+        TgBot.tambahTeksWidget(sbWidget, null);
+        assertEquals("<b>x</b>\np\nc", sbWidget.toString());
+        StringBuilder sbKaya = new StringBuilder();
+        TgBot.tambahTeksKaya(sbKaya,
+                jsonDariTeks("{\"blocks\":[{\"type\":\"paragraph\","
+                        + "\"text\":\"a\"}]}"));
+        TgBot.tambahTeksKaya(sbKaya, null);
+        TgBot.tambahTeksKaya(sbKaya, jsonDariTeks("{}"));
+        assertEquals("a", sbKaya.toString());
+        // Audit 3370: judul details berupa RichText (objek), bukan
+        // Audit 3370: String polos.
+        StringBuilder sbJudul = new StringBuilder();
+        TgBot.tambahTeksKaya(sbJudul,
+                jsonDariTeks("{\"blocks\":[{\"type\":\"details\","
+                        + "\"title\":{\"type\":\"bold\","
+                        + "\"text\":\"judul 123456\"},\"blocks\":"
+                        + "[{\"type\":\"paragraph\",\"text\":\"isi\"}]}]}"));
+        assertEquals("judul 123456\nisi", sbJudul.toString());
+        // Audit 3370: cap kedalaman - 5 lapis details: 4 judul
+        // Audit 3370: terbaca, paragraf PIN paling dalam tidak.
+        StringBuilder sbCap = new StringBuilder();
+        TgBot.tambahTeksKaya(sbCap,
+                jsonDariTeks("{\"blocks\":[{\"type\":\"details\","
+                        + "\"title\":\"t\",\"blocks\":"
+                        + "[{\"type\":\"details\",\"title\":\"t\",\"blocks\":"
+                        + "[{\"type\":\"details\",\"title\":\"t\",\"blocks\":"
+                        + "[{\"type\":\"details\",\"title\":\"t\",\"blocks\":"
+                        + "[{\"type\":\"details\",\"title\":\"t\",\"blocks\":"
+                        + "[{\"type\":\"paragraph\","
+                        + "\"text\":\"dalam 123456\"}]}]}]}]}]}]}"));
+        assertEquals("t\nt\nt\nt", sbCap.toString());
+        // Audit 3370: nilai kaya langsung - String dibaca, sisa 0 /
+        // Audit 3370: null diam, string di bawah kunci id/format
+        // Audit 3370: (type/style) tak ikut terbaca.
+        StringBuilder sbNilai = new StringBuilder();
+        TgBot.tambahTeksKayaNilai(sbNilai, "langsung", 8);
+        TgBot.tambahTeksKayaNilai(sbNilai, "takTerbaca", 0);
+        TgBot.tambahTeksKayaNilai(sbNilai, null, 8);
+        TgBot.tambahTeksKayaNilai(sbNilai,
+                jsonDariTeks("{\"type\":\"x\",\"style\":\"primary\"}"), 8);
+        assertEquals("langsung", sbNilai.toString());
+        // Audit 3370: media poll langsung - live_photo tak membawa
+        // Audit 3370: teks sehingga tak muncul di hasil.
+        StringBuilder sbMedia = new StringBuilder();
+        TgBot.tambahTeksMediaPoll(sbMedia,
+                jsonDariTeks("{\"document\":{\"file_name\":\"d.pdf\"},"
+                        + "\"link\":{\"url\":\"https://contoh.invalid/u\"},"
+                        + "\"venue\":{\"title\":\"T\",\"address\":\"A\"},"
+                        + "\"sticker\":{\"set_name\":\"S\"},"
+                        + "\"live_photo\":{\"file_id\":\"x\"}}"));
+        TgBot.tambahTeksMediaPoll(sbMedia, null);
+        assertEquals("d.pdf\nhttps://contoh.invalid/u\nT\nA\nS",
+                sbMedia.toString());
     }
 
     @Test
