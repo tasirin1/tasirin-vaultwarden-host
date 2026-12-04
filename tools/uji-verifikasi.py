@@ -6659,6 +6659,58 @@ def _bagian_awal(tmp):
                "terbit, gerbang lolos (Audit 2895)",
                "diubah tapi tanpa jejak", harus_rc=0)
 
+    # Audit 3379: kupas_java membuang newline komentar blok,
+    # Audit 3379: koordinat _peta_metode geser - hunk atas
+    # Audit 3379: cekIntegritasDb (TgBackup :1927-1929, tak
+    # Audit 3379: disebut di uji) dulu salah atribut ke
+    # Audit 3379: cekIntegritasDbSalinan (disebut di uji) dan
+    # Audit 3379: PERINGATAN tak terbit sama sekali.
+    def _diff3379_cekIntegritas(klon_d):
+        p = os.path.join(klon_d, "app", "src", "main", "java",
+                         "com", "tasirin", "vaultwardenhost",
+                         "TgBackup.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        assert "SQLiteDatabase.OPEN_READONLY" in isi, \
+            "cekIntegritasDb tak ketemu"
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "SQLiteDatabase.OPEN_READONLY",
+                "SQLiteDatabase.OPEN_READWRITE", 1))
+        _sentuh_changelog(klon_d)
+    racun_diff("diff3379cekIntegritas", _diff3379_cekIntegritas,
+               "hunk cekIntegritasDb sesudah Javadoc: PERINGATAN "
+               "metode BENAR terbit, gerbang lolos (Audit 3379)",
+               "Metode cekIntegritasDb() diubah", harus_rc=0)
+
+    # Audit 3379: break satu-metode-per-hunk - hunk yang
+    # Audit 3379: merentang rahasiaAlarm + rahasiaAlarmTerkunci
+    # Audit 3379: (keduanya tak disebut di uji) dulu hanya
+    # Audit 3379: memperingatkan yang pertama.
+    def _diff3379_rahasiaAlarm(klon_d):
+        p = os.path.join(klon_d, "app", "src", "main", "java",
+                         "com", "tasirin", "vaultwardenhost",
+                         "TgBackup.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        assert "return rahasiaAlarmTerkunci(ctx);" in isi, \
+            "rahasiaAlarm tak ketemu"
+        assert "private static String rahasiaAlarmTerkunci" in isi, \
+            "rahasiaAlarmTerkunci tak ketemu"
+        isi = isi.replace(
+            "return rahasiaAlarmTerkunci(ctx);",
+            'return rahasiaAlarmTerkunci(ctx) + "";', 1)
+        isi = isi.replace(
+            "private static String rahasiaAlarmTerkunci",
+            "static String rahasiaAlarmTerkunci", 1)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi)
+        _sentuh_changelog(klon_d)
+    racun_diff("diff3379rahasiaAlarm", _diff3379_rahasiaAlarm,
+               "hunk dua metode: PERINGATAN metode KEDUA ikut "
+               "terbit, gerbang lolos (Audit 3379)",
+               "Metode rahasiaAlarmTerkunci() diubah", harus_rc=0)
+
     def _diff2895_definisi(klon_d):
         for folder in ("values", "values-in"):
             p = os.path.join(klon_d, "app", "src", "main",

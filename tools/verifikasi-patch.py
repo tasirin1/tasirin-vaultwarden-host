@@ -29413,8 +29413,17 @@ def _kupas_java_mentah(isi):
                 i += 1
         elif dua == '/*':
             i += 2
+            awal_komentar = i
             while i < n and isi[i:i + 2] != '*/':
                 i += 1
+            # Audit 3379: newline di dalam komentar blok
+            # Audit 3379: dipertahankan - dulu dibuang, jadi
+            # Audit 3379: nomor baris hasil kupas_java geser
+            # Audit 3379: (TgBackup 5, Updater 6, AutoUpdate
+            # Audit 3379: dan TgBot 2) dan _peta_metode salah
+            # Audit 3379: atribut hunk ke metode tetangga.
+            keluar.append(
+                chr(10) * isi[awal_komentar:i].count(chr(10)))
             i += 2
         elif isi[i:i + 3] == kutip_tiga:
             i += 3
@@ -30917,8 +30926,12 @@ def hunk_fungsi(diff):
             ujung = nomor + max(panjang, 1) - 1
             for mulai, akhir, nama in _peta_metode(path):
                 if mulai <= ujung and nomor <= akhir:
+                    # Audit 3379: tanpa break - hunk yang
+                    # Audit 3379: merentang dua metode dulu
+                    # Audit 3379: hanya menghasilkan yang
+                    # Audit 3379: pertama; cek_uji_ubah sudah
+                    # Audit 3379: mendeduplikasi per (path, nama).
                     yield path, nama
-                    break
 
 def cek_uji_ubah(peringatan, diff):
     sudah = set()
