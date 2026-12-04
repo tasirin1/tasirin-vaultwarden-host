@@ -3732,6 +3732,191 @@ public class ServerService extends Service {
         }
     }
 
+    // Audit 3342: kanonik SAJA, tanpa syarat jenis berkas - sama
+    // dengan (kanon induk + nama berkas) berarti komponen akhir
+    // bukan tautan (induk bersymlink sudah dinormalisasi kanon
+    // induk). Dipakai logFileAman untuk membedakan tautan tanaman
+    // (boleh dihapus) dari direktori/FIFO (Audit 3325: gagal
+    // tertutup, tak disentuh).
+    static boolean logFileKanonikSama(File f) {
+        if (f == null) {
+            return false;
+        }
+        try {
+            File induk = f.getParentFile();
+            if (induk == null) {
+                return true;
+            }
+            String harap = induk.getCanonicalPath()
+                    + File.separator + f.getName();
+            return f.getCanonicalPath().equals(harap);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Audit 3342: cek kanonik MURNI (tanpa hapus) - inti
+    // logFileAman yang dipakai ulang validasi bukaan: kanonik wajib
+    // sama dengan (kanon induk + nama berkas); berkas yang belum ada
+    // tetap lolos, yang sudah ada wajib berkas biasa.
+    // Audit 3325: kanonik sama belum berarti berkas biasa -
+    // direktori/FIFO/socket bernama vaultwarden.log lolos tanpa cek
+    // ini, lalu FileOutputStream gagal EISDIR (log berkas mati
+    // diam-diam) atau malah memblokir di FIFO sambil memegang
+    // LOG_FILE_LOCK. Berkas yang sudah ada tapi bukan berkas biasa
+    // ditolak fail-closed (buffer dipertahankan, pola 2564).
+    // Berbeda dari logFileAman, tautan tanaman TIDAK dihapus di sini -
+    // pemanggil pasca-buka tak boleh percaya jalur yang baru
+    // dibersihkan sementara fd-nya sudah terikat ke target tautan.
+    static boolean logFileKanonikCocok(File f) {
+        if (f == null) {
+            return false;
+        }
+        try {
+            File induk = f.getParentFile();
+            if (induk == null) {
+                return true;
+            }
+            return logFileKanonikSama(f)
+                    && (!f.exists() || f.isFile());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Audit 3342: catat identitas (device + inode) jalur SEBELUM
+    // dibuka - pola Audit 2829 (FileShareProvider): stat sebelum buka
+    // dicocokkan dengan fstat fd sesudah buka, jadi penukaran tautan
+    // atau rename di antara cek dan buka tertangkap. Di JVM unit test
+    // (Os stub) dan bila stat gagal, mengembalikan null dan validasi
+    // bukaan jatuh ke cek kanonik murni.
+    static long[] statJalurBukaan(File f) {
+        try {
+            android.system.StructStat s =
+                    android.system.Os.stat(f.getCanonicalPath());
+            return new long[]{s.st_dev, s.st_ino};
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    // Audit 3342: validasi BUKAAN, bukan jalur - fd yang dibuka wajib
+    // tetap menunjuk berkas yang sama dengan yang dicatat sebelum
+    // buka (identitas device+inode, bila stat tersedia) dan jalurnya
+    // wajib tetap kanonik + berkas biasa sesudah buka. Syarat isFile
+    // (bukan !exists) menutup trik cabut-tautan-sesudah-buka: fd yang
+    // dibuka lewat tautan lalu tautannya dicabut tetap fd target.
+    // Hard link ke target tak tertangkap cara ini (inode sama) -
+    // batas yang sama dengan logFileAman; di Android
+    // protected_hardlinks menolak hard link ke berkas yang tak bisa
+    // ditulis penyerang.
+    static boolean bukaanCocok(File f, java.io.FileDescriptor fd,
+            long[] stat) {
+        if (f == null || fd == null) {
+            return false;
+        }
+        try {
+            if (!f.isFile()) {
+                return false;
+            }
+            if (!logFileKanonikSama(f)) {
+                return false;
+            }
+            if (stat != null) {
+                android.system.StructStat sfd =
+                        android.system.Os.fstat(fd);
+                if (sfd.st_dev != stat[0] || sfd.st_ino != stat[1]) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Audit 3342: pastikan berkas tujuan ada sebagai berkas biasa
+    // SEBELUM stat - createNewFile atomik (O_EXCL, tak mengikuti
+    // tautan): tautan yang ditanam ulang sesudah logFileAman membuat
+    // createNewFile gagal, dan stat/bukaan sesudahnya tetap
+    // menangkapnya; berkas segar yang berhasil dibuat dicatat
+    // identitasnya sehingga penukaran sesudahnya pun tertangkap.
+    // Gagal diam-diam bukan vonis - pemanggil tetap lanjut ke buka
+    // dan validasi bukaan yang memutuskan.
+    static void siapkanBukaanAman(File f) {
+        try {
+            f.createNewFile();
+        } catch (Exception ignored) {
+        }
+    }
+
+    // Audit 3342: buka berkas untuk tambah (append) dengan validasi
+    // bukaan - tautan yang ditanam ulang di antara cek dan buka
+    // tertangkap sesudah buka (fd dicek, bukan jalur): bukaan yang
+    // tak cocok ditutup tanpa satu baris pun tertulis ke target
+    // tautan, lalu gagal-tertutup. Append tak memotong isi saat
+    // buka, jadi penundaan validasi sampai sesudah buka aman.
+    static java.io.FileOutputStream bukaAppendAman(File f)
+            throws java.io.IOException {
+        siapkanBukaanAman(f);
+        long[] stat = statJalurBukaan(f);
+        java.io.FileOutputStream fos =
+                new java.io.FileOutputStream(f, true);
+        if (!bukaanCocok(f, fos.getFD(), stat)) {
+            try {
+                fos.close();
+            } catch (Exception ignored) {
+            }
+            throw new java.io.IOException(
+                    "Bukaan log tak cocok - tautan tanaman?");
+        }
+        return fos;
+    }
+
+    // Audit 3342: buka berkas untuk tulis-ulang dengan validasi
+    // bukaan - RandomAccessFile "rw" TAK memotong isi saat buka
+    // (berbeda dari FileOutputStream(false)), jadi pemotongan baru
+    // dilakukan sesudah validasi (setLength(0) pada fd yang sudah
+    // tervalidasi, bukan pada jalur). Tautan tanaman: bukaan ditolak
+    // sebelum setLength, target utuh.
+    static java.io.RandomAccessFile bukaTulisAman(File f)
+            throws java.io.IOException {
+        siapkanBukaanAman(f);
+        long[] stat = statJalurBukaan(f);
+        java.io.RandomAccessFile raf =
+                new java.io.RandomAccessFile(f, "rw");
+        if (!bukaanCocok(f, raf.getFD(), stat)) {
+            try {
+                raf.close();
+            } catch (Exception ignored) {
+            }
+            throw new java.io.IOException(
+                    "Bukaan log tak cocok - tautan tanaman?");
+        }
+        raf.setLength(0);
+        return raf;
+    }
+
+    // Audit 3342: buka berkas untuk baca dengan validasi bukaan -
+    // isi target tautan tak boleh tersedot ke buffer log (semaian)
+    // atau tersalin ke berkas log (rotasi); bukaan yang tak cocok
+    // ditutup sebelum satu bita pun dibaca.
+    static java.io.RandomAccessFile bukaBacaAman(File f)
+            throws java.io.IOException {
+        long[] stat = statJalurBukaan(f);
+        java.io.RandomAccessFile raf =
+                new java.io.RandomAccessFile(f, "r");
+        if (!bukaanCocok(f, raf.getFD(), stat)) {
+            try {
+                raf.close();
+            } catch (Exception ignored) {
+            }
+            throw new java.io.IOException(
+                    "Bukaan log tak cocok - tautan tanaman?");
+        }
+        return raf;
+    }
+
     // Audit 3308: penjaga #3266 hanya jalan saat start - symlink
     // yang ditanam sesudah start diikuti tiap flush. Cek ulang
     // kanonik di tiap flush lewat logFileAman: kanon wajib sama
@@ -3745,33 +3930,26 @@ public class ServerService extends Service {
             return false;
         }
         try {
-            File induk = f.getParentFile();
-            if (induk == null) {
+            if (logFileKanonikCocok(f)) {
                 return true;
             }
-            String harap = induk.getCanonicalPath()
-                    + File.separator + f.getName();
-            if (f.getCanonicalPath().equals(harap)) {
-                // Audit 3325: kanonik sama belum berarti berkas
-                // biasa - direktori/FIFO/socket bernama
-                // vaultwarden.log lolos tanpa cek ini, lalu
-                // FileOutputStream gagal EISDIR (log berkas mati
-                // diam-diam) atau malah memblokir di FIFO sambil
-                // memegang LOG_FILE_LOCK. Berkas yang belum ada
-                // tetap lolos (dibuat saat tulis pertama); yang
-                // sudah ada tapi bukan berkas biasa ditolak
-                // fail-closed (buffer dipertahankan, pola 2564).
-                return !f.exists() || f.isFile();
+            // Audit 3342: hanya tautan yang boleh dihapus - kanonik
+            // tak sama berarti komponen akhir tautan; berkas yang
+            // kanoniknya sama tapi bukan berkas biasa (direktori/
+            // FIFO, Audit 3325) tetap gagal-tertutup dan tak
+            // disentuh, seperti sebelum perbaikan ini.
+            if (!logFileKanonikSama(f)) {
+                if (!f.delete()) {
+                    return false;
+                }
+                // Audit 3324: penjaga dipakai ulang untuk .tmp/.tmp2
+                // di rotasiLewatTmp - nama berkas di baris log wajib
+                // nama yang dihapus, bukan selalu vaultwarden.log.
+                catatLog("[app] Tautan " + f.getName() + " tanaman"
+                        + " dihapus - log ditulis ke berkas biasa.");
+                return true;
             }
-            if (!f.delete()) {
-                return false;
-            }
-            // Audit 3324: penjaga dipakai ulang untuk .tmp/.tmp2
-            // di rotasiLewatTmp - nama berkas di baris log wajib
-            // nama yang dihapus, bukan selalu vaultwarden.log.
-            catatLog("[app] Tautan " + f.getName() + " tanaman"
-                    + " dihapus - log ditulis ke berkas biasa.");
-            return true;
+            return false;
         } catch (Exception e) {
             return false;
         }
@@ -3843,8 +4021,10 @@ public class ServerService extends Service {
             long len = f.length();
             int ambil = (int) Math.min(len, 120_000L);
             byte[] buf = new byte[ambil];
-            try (java.io.RandomAccessFile raf =
-                    new java.io.RandomAccessFile(f, "r")) {
+            // Audit 3342: baca lewat bukaan tervalidasi - tautan
+            // yang ditanam ulang di antara cek dan buka tak boleh
+            // menyedot ekor target ke buffer log.
+            try (java.io.RandomAccessFile raf = bukaBacaAman(f)) {
                 raf.seek(len - ambil);
                 raf.readFully(buf);
             }
@@ -3917,9 +4097,11 @@ public class ServerService extends Service {
                 // ke .1 - tinggalkan baris penanda di
                 // berkas baru agar hilangnya riwayat
                 // tercatat, bukan diam-diam.
+                // Audit 3342: penanda ditulis lewat bukaan
+                // tervalidasi seperti tulis utama di bawah.
                 try (java.io.OutputStreamWriter wp =
                         new java.io.OutputStreamWriter(
-                                new FileOutputStream(f, true),
+                                bukaAppendAman(f),
                                 StandardCharsets.UTF_8)) {
                     wp.write("[app] Rotasi lewat jalur darurat:"
                             + " riwayat log sebelumnya dibuang"
@@ -3928,8 +4110,12 @@ public class ServerService extends Service {
                 }
             }
         }
+        // Audit 3342: tulis lewat bukaan tervalidasi - tautan yang
+        // ditanam ulang di antara cek logFileAman dan buka tertangkap
+        // sesudah buka; bukaan yang tak cocok melempar ke catch
+        // Audit 2564 di bawah dan buffer dipertahankan.
         try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
-                new FileOutputStream(f, true), StandardCharsets.UTF_8)) {
+                bukaAppendAman(f), StandardCharsets.UTF_8)) {
             w.write(logFileBuf.toString());
         } catch (Exception ignored) {
             // Audit 2564: penulisan gagal (disk penuh dsb.) -
@@ -3958,9 +4144,13 @@ public class ServerService extends Service {
         if (!logFileAman(tmp)) {
             return false;
         }
-        try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
-                new FileOutputStream(tmp, false), StandardCharsets.UTF_8)) {
-            w.write(logFileBuf.toString());
+        // Audit 3342: tmp ditulis lewat bukaan tervalidasi
+        // (RandomAccessFile "rw" + setLength(0) sesudah validasi) -
+        // FileOutputStream(false) memotong target tautan SAAT buka,
+        // sebelum validasi apa pun sempat jalan.
+        try (java.io.RandomAccessFile raf = bukaTulisAman(tmp)) {
+            raf.write(logFileBuf.toString().getBytes(
+                    StandardCharsets.UTF_8));
         } catch (Exception e) {
             return false;
         }
@@ -3982,12 +4172,16 @@ public class ServerService extends Service {
                 tmp2.delete();
                 return false;
             }
-            try (java.io.InputStream in = new java.io.FileInputStream(tmp);
-                    java.io.OutputStream out = new FileOutputStream(tmp2, false)) {
+            // Audit 3342: salinan kedua lewat bukaan tervalidasi di
+            // kedua sisi - tmp dibaca dan tmp2 ditulis hanya bila
+            // fd-nya cocok dengan jalur yang dicek.
+            try (java.io.RandomAccessFile asal = bukaBacaAman(tmp);
+                    java.io.RandomAccessFile salin =
+                            bukaTulisAman(tmp2)) {
                 byte[] b = new byte[64 * 1024];
                 int n;
-                while ((n = in.read(b)) != -1) {
-                    out.write(b, 0, n);
+                while ((n = asal.read(b)) != -1) {
+                    salin.write(b, 0, n);
                 }
             } catch (Exception e) {
                 tmp2.delete();
@@ -4038,17 +4232,21 @@ public class ServerService extends Service {
                     // juga gagal.
                     if (!tmp3.renameTo(f)) {
                         boolean pulih = false;
-                        try (java.io.InputStream in =
-                                new java.io.FileInputStream(tmp3);
-                                java.io.OutputStream out =
-                                new FileOutputStream(f,
-                                        false)) {
+                        // Audit 3342: salin pulih lewat bukaan
+                        // tervalidasi di kedua sisi - f dibuka
+                        // tulis-ulang seperti tmp di atas (situs
+                        // sekelas yang tak disebut issue, ditemukan
+                        // saat memperbaiki), tmp3 dibaca tervalidasi.
+                        try (java.io.RandomAccessFile asal =
+                                bukaBacaAman(tmp3);
+                                java.io.RandomAccessFile salin =
+                                bukaTulisAman(f)) {
                             byte[] b =
                                 new byte[64 * 1024];
                             int n;
-                            while ((n = in.read(b))
+                            while ((n = asal.read(b))
                                     != -1) {
-                                out.write(b, 0, n);
+                                salin.write(b, 0, n);
                             }
                             pulih = true;
                         } catch (Exception e) {
@@ -5714,11 +5912,17 @@ public class ServerService extends Service {
             }
         } catch (Exception ignored) {
         }
-        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(baru)) {
-            fos.write(text.getBytes(StandardCharsets.UTF_8));
-            fos.flush();
+        // Audit 3342: .baru dicek ulang kanonik tepat sebelum buka
+        // (tautan tanaman dihapus seperti berkas log) lalu dibuka
+        // lewat bukaan tervalidasi - delete() polos di atas saja
+        // meninggalkan jendela tanam-ulang sampai buka.
+        if (!logFileAman(baru)) {
+            throw new java.io.IOException("Berkas .baru tak aman.");
+        }
+        try (java.io.RandomAccessFile raf = bukaTulisAman(baru)) {
+            raf.write(text.getBytes(StandardCharsets.UTF_8));
             try {
-                fos.getFD().sync();
+                raf.getFD().sync();
             } catch (Exception ignored) {
             }
         }
@@ -5767,20 +5971,21 @@ public class ServerService extends Service {
                         tmpPulih.delete();
                     } catch (Exception ignored) {
                     }
-                    try (java.io.FileInputStream in =
-                            new java.io.FileInputStream(
-                                    lama);
-                            java.io.FileOutputStream out =
-                            new java.io.FileOutputStream(
-                                    tmpPulih, false)) {
+                    // Audit 3342: salin pulih lewat bukaan
+                    // tervalidasi di kedua sisi - .pulih dibuka
+                    // tulis-ulang seperti .baru di atas, .lama
+                    // dibaca hanya bila fd-nya cocok dengan jalurnya.
+                    try (java.io.RandomAccessFile asal =
+                            bukaBacaAman(lama);
+                            java.io.RandomAccessFile salin =
+                            bukaTulisAman(tmpPulih)) {
                         byte[] b = new byte[64 * 1024];
                         int n;
-                        while ((n = in.read(b)) != -1) {
-                            out.write(b, 0, n);
+                        while ((n = asal.read(b)) != -1) {
+                            salin.write(b, 0, n);
                         }
-                        out.flush();
                         try {
-                            out.getFD().sync();
+                            salin.getFD().sync();
                         } catch (Exception ignored) {
                         }
                         pulih = tmpPulih.renameTo(f);

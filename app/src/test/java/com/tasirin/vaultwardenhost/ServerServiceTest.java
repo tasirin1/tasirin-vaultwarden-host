@@ -1625,6 +1625,275 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void logFileKanonikCocok_tautanTakDihapus() throws Exception {
+        // Audit 3342: cek kanonik MURNI - tautan tanaman dinilai
+        // tak cocok TANPA dihapus (beda dari logFileAman); berkas
+        // biasa lolos, yang belum ada lolos, direktori ditolak.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342a").toFile();
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "vaultwarden.log");
+        java.io.File biasa = new java.io.File(dir, "biasa.log");
+        java.io.File belumAda = new java.io.File(dir, "belum.log");
+        java.io.File direktori = new java.io.File(dir, "folder.log");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(biasa.toPath(),
+                "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(direktori.mkdir());
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        assertFalse(ServerService.logFileKanonikCocok(tautan));
+        assertFalse(ServerService.logFileKanonikSama(tautan));
+        // Audit 3342: cek murni tak menghapus - tautan dan target
+        // tetap utuh; penghapusan tetap urusan logFileAman.
+        assertTrue(java.nio.file.Files.isSymbolicLink(tautan.toPath()));
+        assertEquals("SENTINEL-TARGET\n", new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(ServerService.logFileKanonikCocok(biasa));
+        assertTrue(ServerService.logFileKanonikSama(biasa));
+        assertTrue(ServerService.logFileKanonikCocok(belumAda));
+        assertFalse(ServerService.logFileKanonikCocok(direktori));
+        assertFalse(ServerService.logFileKanonikCocok(null));
+        assertFalse(ServerService.logFileKanonikSama(null));
+    }
+
+    @Test
+    public void bukaanCocok_tabelKebenaran() throws Exception {
+        // Audit 3342: validasi bukaan (stat null = jalur JVM, cek
+        // kanonik murni): berkas biasa cocok, tautan/direktori/
+        // hilang/null ditolak; stat yang tak cocok ditolak
+        // fail-closed (di JVM lewat stub Os.fstat, di perangkat
+        // lewat ketidakcocokan device+inode - keduanya gagal).
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342b").toFile();
+        java.io.File biasa = new java.io.File(dir, "vaultwarden.log");
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "tautan.log");
+        java.io.File direktori = new java.io.File(dir, "folder.log");
+        java.io.File hilang = new java.io.File(dir, "hilang.log");
+        java.nio.file.Files.write(biasa.toPath(),
+                "ISI".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(direktori.mkdir());
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        try (java.io.FileInputStream in = new java.io.FileInputStream(biasa)) {
+            java.io.FileDescriptor fd = in.getFD();
+            assertTrue(ServerService.bukaanCocok(biasa, fd, null));
+            // Audit 3342: stat dari jalur yang sama (apa adanya -
+            // null di JVM, [dev, ino] di perangkat) wajib cocok
+            // dengan fd-nya; ini mengunci ujung stat->fstat.
+            long[] stat = ServerService.statJalurBukaan(biasa);
+            assertTrue(ServerService.bukaanCocok(biasa, fd, stat));
+            // Audit 3342: stat yang tak cocok (bukan dari berkas
+            // ini) wajib ditolak.
+            assertFalse(ServerService.bukaanCocok(biasa, fd, new long[]{0L, 0L}));
+            assertFalse(ServerService.bukaanCocok(direktori, fd, null));
+            assertFalse(ServerService.bukaanCocok(hilang, fd, null));
+            assertFalse(ServerService.bukaanCocok(null, fd, null));
+            assertFalse(ServerService.bukaanCocok(biasa, null, null));
+        }
+        try (java.io.FileInputStream in = new java.io.FileInputStream(tautan)) {
+            assertFalse(ServerService.bukaanCocok(tautan, in.getFD(), null));
+        }
+    }
+
+    @Test
+    public void siapkanBukaanAman_buatBiasaTakIkutiTautan() throws Exception {
+        // Audit 3342: createNewFile atomik - berkas yang belum ada
+        // dibuat sebagai berkas biasa; tautan tanaman tak diikuti
+        // (tetap tautan, target utuh).
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342c").toFile();
+        java.io.File baru = new java.io.File(dir, "baru.log");
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "tautan.log");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        ServerService.siapkanBukaanAman(baru);
+        assertTrue(baru.isFile());
+        assertFalse(java.nio.file.Files.isSymbolicLink(baru.toPath()));
+        ServerService.siapkanBukaanAman(tautan);
+        assertTrue(java.nio.file.Files.isSymbolicLink(tautan.toPath()));
+        assertEquals("SENTINEL-TARGET\n", new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void bukaTulisAman_tautanTanamanDitolakTargetUtuh() throws Exception {
+        // Audit 3342: bukaan tulis ke tautan tanaman wajib melempar
+        // SEBELUM setLength - target tak boleh terpotong.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342d").toFile();
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "vaultwarden.log.tmp");
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        boolean gagal = false;
+        try {
+            ServerService.bukaTulisAman(tautan);
+        } catch (java.io.IOException e) {
+            gagal = true;
+        }
+        assertTrue(gagal);
+        assertEquals("SENTINEL-TARGET\n", new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(java.nio.file.Files.isSymbolicLink(tautan.toPath()));
+    }
+
+    @Test
+    public void bukaTulisAman_potongIsiBasiLaluTulis() throws Exception {
+        // Audit 3342: RandomAccessFile "rw" + setLength(0) sesudah
+        // validasi - isi basi yang panjang wajib hilang seluruhnya,
+        // bukan tersisa di ekor; berkas yang belum ada dibuat.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342e").toFile();
+        java.io.File f = new java.io.File(dir, "vaultwarden.log.tmp");
+        java.nio.file.Files.write(f.toPath(),
+                "ISI-BASI-YANG-PANJANG".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        try (java.io.RandomAccessFile raf = ServerService.bukaTulisAman(f)) {
+            raf.write("BARU\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        assertEquals("BARU\n", new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        java.io.File belumAda = new java.io.File(dir, "belum.tmp");
+        try (java.io.RandomAccessFile raf = ServerService.bukaTulisAman(belumAda)) {
+            raf.write("ISI\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        assertEquals("ISI\n", new String(java.nio.file.Files.readAllBytes(belumAda.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void bukaAppendAman_tambahTanpaPotongDanTolakTautan() throws Exception {
+        // Audit 3342: append menambah tanpa memotong isi lama;
+        // tautan tanaman ditolak sebelum satu baris tertulis.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342f").toFile();
+        java.io.File biasa = new java.io.File(dir, "vaultwarden.log");
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "tautan.log");
+        java.nio.file.Files.write(biasa.toPath(),
+                "AWAL\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
+                ServerService.bukaAppendAman(biasa),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            w.write("TAMBAH\n");
+        }
+        assertEquals("AWAL\nTAMBAH\n", new String(java.nio.file.Files.readAllBytes(biasa.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        boolean gagal = false;
+        try {
+            ServerService.bukaAppendAman(tautan);
+        } catch (java.io.IOException e) {
+            gagal = true;
+        }
+        assertTrue(gagal);
+        assertEquals("SENTINEL-TARGET\n", new String(java.nio.file.Files.readAllBytes(target.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void bukaBacaAman_tautanTanamanDitolakBiasaTerbaca() throws Exception {
+        // Audit 3342: baca lewat tautan tanaman wajib melempar
+        // sebelum satu bita dibaca; berkas biasa terbaca utuh.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342g").toFile();
+        java.io.File biasa = new java.io.File(dir, "vaultwarden.log");
+        java.io.File target = new java.io.File(dir, "target.db");
+        java.io.File tautan = new java.io.File(dir, "tautan.log");
+        java.nio.file.Files.write(biasa.toPath(),
+                "ISI-BIASA\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(target.toPath(),
+                "SENTINEL-TARGET\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(tautan.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        try (java.io.RandomAccessFile raf = ServerService.bukaBacaAman(biasa)) {
+            byte[] buf = new byte[(int) raf.length()];
+            raf.readFully(buf);
+            assertEquals("ISI-BIASA\n", new String(buf, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        boolean gagal = false;
+        try {
+            ServerService.bukaBacaAman(tautan);
+        } catch (java.io.IOException e) {
+            gagal = true;
+        }
+        assertTrue(gagal);
+    }
+
+    @Test
+    public void semaikanLogDariBerkas_ekorSesiSebelumnyaMasukBuffer() throws Exception {
+        // Audit 3342: jejak tes semaikanLogDariBerkas (diubah ke
+        // bukaBacaAman) - ekor berkas log sesi sebelumnya masuk
+        // logBuffer saat pindah folder dengan buffer kosong.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3342h").toFile();
+        java.io.File lama = new java.io.File(dir, "lama.log");
+        java.io.File baru = new java.io.File(dir, "vaultwarden.log");
+        java.nio.file.Files.write(baru.toPath(),
+                "baris-lama-1\nbaris-lama-2\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.lang.reflect.Field fLog = ServerService.class.getDeclaredField("logFile");
+        fLog.setAccessible(true);
+        java.lang.reflect.Field fBuf = ServerService.class.getDeclaredField("logFileBuf");
+        fBuf.setAccessible(true);
+        Object asliLog = fLog.get(null);
+        StringBuilder buf = (StringBuilder) fBuf.get(null);
+        StringBuilder isiBuffer = ServerService.logBuffer;
+        try {
+            fLog.set(null, lama);
+            buf.setLength(0);
+            isiBuffer.setLength(0);
+            ServerService.pindahLogFile(baru);
+            assertEquals(baru, fLog.get(null));
+            assertTrue(isiBuffer.toString().contains("baris-lama-2"));
+            assertTrue(isiBuffer.toString().contains("Log sesi sebelumnya"));
+        } finally {
+            fLog.set(null, asliLog);
+            buf.setLength(0);
+            isiBuffer.setLength(0);
+        }
+    }
+
+    @Test
     public void rotasiTukarGagalBerkasLiveUtuh() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("vwrot5").toFile();
         java.io.File f = new java.io.File(dir, "vaultwarden.log");

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 3dbd6737507c - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada a08aaa20ef15 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -1939,7 +1939,7 @@ Audit 2825 | 257964dac777 | - | fix(gerbang): tolak 44 nama terlarang mawk pada 
 Audit 2826 | 5c272c61ae07 | - | fix(gerbang): saklar informasional perl -V/-v/-h tak menguras stdin (Audit 2826) | 3
 Audit 2827 | d648deec4547 | - | fix(gerbang): selesaikan singkatan getopt_long di penjaga informasional (Audit 2827) | 2
 Audit 2828 | f1c41d0dcf0d | - | fix(gerbang): lingkar --max-time curl sadar nilai opsi lain (Audit 2828) | 4
-Audit 2829 | c884f61d2937 | - | fix(gerbang): validasi bentuk merekat -n/-i cmp (Audit 2829) | 4
+Audit 2829 | c884f61d2937 | - | fix(gerbang): validasi bentuk merekat -n/-i cmp (Audit 2829) | 5
 Audit 2830 | 2e6bbfb01c16 | - | fix(bot): catat persisten penghapusan pesan ber-PIN tertunda + coba lagi tiap poll (Audit 2830) | 2
 Audit 2831 | 1cc34f3b4076 | - | fix(settings): chat ID mirip nomor telepon ditolak dengan pesan khusus | 4
 Audit 2832 | fac5a5a1076e | - | fix: gerbang - pagar digit faktor dd dan cek nol tanpa int (Audit 2832) | 4
@@ -2393,5 +2393,6 @@ Audit 3336 | b12efbb887a3 | - | fix(webvault): jalur keputusan tak lagi percaya 
 Audit 3337 | 24fa154f4c4d | - | fix(home): MainActivity.saveAndStart validasi ulang port prefs sebelum start | 1
 Audit 3338 | 211d30a5c2ed | - | fix(gerbang): cek_metode_hilang memakai cakupan per-pohon | 2
 Audit 3339 | 3dbd6737507c | - | fix(gerbang): guard --exec nc/ncat sadar-nilai opsi | 2
+Audit 3340 | 49054319c6e9 | - | fix(cek-cepat): rg dan grep cadangan tak lagi ikuti symlink di res/ | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3340
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3342
