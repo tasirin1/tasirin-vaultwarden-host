@@ -1206,6 +1206,29 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void migrasiGagalGagalkanStart_hanyaBilaGagalDanPasanganBelumLengkap() {
+        // Audit 3361: Start gagal-tertutup hanya bila migrasi
+        // gagal DAN pasangan CA internal belum lengkap - di
+        // situlah ensure akan melahirkan CA baru diam-diam;
+        // bila pasangan sudah lengkap, ensure tak merotasi.
+        assertTrue(ServerService.migrasiGagalGagalkanStart(true, false));
+        assertFalse(ServerService.migrasiGagalGagalkanStart(true, true));
+        assertFalse(ServerService.migrasiGagalGagalkanStart(false, false));
+        assertFalse(ServerService.migrasiGagalGagalkanStart(false, true));
+    }
+
+    @Test
+    public void migrasiBolehLewat_tolakBilaPenandaGagalTerpasang() {
+        // Audit 3361: penjaga pasangan hanya boleh lewat bila
+        // tak ada penanda gagal - penanda terpasang berarti
+        // salinan wajib dicoba lagi walau pasangan sudah ada.
+        assertTrue(ServerService.migrasiBolehLewat(false, true));
+        assertFalse(ServerService.migrasiBolehLewat(true, true));
+        assertFalse(ServerService.migrasiBolehLewat(false, false));
+        assertFalse(ServerService.migrasiBolehLewat(true, false));
+    }
+
+    @Test
     public void fallbackTlsTakMenulisKunciKeStoragePublik() {
 
         assertTrue(ServerService.diStoragePublik("/sdcard/vaultwarden/tls"));

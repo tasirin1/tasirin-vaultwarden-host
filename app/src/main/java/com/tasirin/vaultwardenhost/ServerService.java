@@ -84,6 +84,11 @@ public class ServerService extends Service {
     public static final String ABI = "armeabi-v7a";
     public static final String KEY_DATA_DIR = "data_dir";
     public static final String KEY_TLS_DIR = "tls_dir";
+    // Audit 3361: penanda persisten migrasi TLS ke internal
+    // pernah gagal - Start berikut wajib mencoba migrasi
+    // lagi sebelum CA baru boleh dibuat (ikuti pola
+    // KEY_PORT_MIGRATED).
+    public static final String KEY_TLS_MIGRASI_GAGAL = "tls_migrasi_gagal";
     public static final String KEY_PORT = "port";
     public static final String KEY_AUTO_START = "auto_start";
 
@@ -5727,6 +5732,28 @@ public class ServerService extends Service {
                 && !kanonLama.equals(kanonInternal);
     }
 
+    // Audit 3361: Start jangan membuat CA baru di internal
+    // bila migrasi gagal DAN pasangan CA internal belum
+    // lengkap - ensureCertWithIps akan melahirkan CA baru
+    // diam-diam, lalu bersihKunciTlsLama menghapus kunci
+    // lama (CA lama mati permanen); jalan amannya adalah
+    // fallback folder lama (CA lama tetap dipakai) atau
+    // gagal Start dengan pesan jelas.
+    static boolean migrasiGagalGagalkanStart(boolean migrasiGagal,
+            boolean internalPunyaPasanganCa) {
+        return migrasiGagal && !internalPunyaPasanganCa;
+    }
+
+    // Audit 3361: penjaga pasangan di migrasiTlsKeInternal
+    // hanya boleh lewat bila tak ada penanda gagal - bila
+    // migrasi sebelumnya gagal, salinan wajib dicoba lagi
+    // walau pasangan sudah ada (mis. hanya cert.pem yang
+    // gagal tersalin di Start sebelumnya).
+    static boolean migrasiBolehLewat(boolean penandaGagal,
+            boolean internalPunyaPasanganCa) {
+        return internalPunyaPasanganCa && !penandaGagal;
+    }
+
     private File prepareTls(File dataFolder) {
         try {
             List<String> ips = new ArrayList<>(collectIps());
@@ -5737,9 +5764,27 @@ public class ServerService extends Service {
 
             File internal = new File(getFilesDir(), "tls");
             File tlsLama = new File(dataFolder, "tls");
-            migrasiTlsKeInternal(tlsLama, internal);
+            boolean migrasiGagal = migrasiTlsKeInternal(tlsLama, internal);
             File ipFile = new File(internal, "ips.txt");
-            File dir = ensureCertWithIps(internal, ipFile, ips, cur);
+            // Audit 3361: migrasi gagal + pasangan CA internal
+            // belum lengkap berarti ensure di internal akan
+            // membuat CA BARU diam-diam, lalu
+            // bersihKunciTlsLama menghapus kunci lama (CA
+            // lama mati permanen) - JANGAN panggil ensure
+            // di internal; biarkan fallback folder lama (CA
+            // lama tetap dipakai) atau gagal Start dengan
+            // pesan jelas, dan migrasi dicoba lagi Start
+            // berikut (penanda persisten).
+            boolean internalPunyaCa = new File(internal, "ca.pem").isFile()
+                    && new File(internal, "ca-key.pem").isFile();
+            File dir = null;
+            if (migrasiGagalGagalkanStart(migrasiGagal, internalPunyaCa)) {
+                appendLog("[app] PERINGATAN: migrasi TLS ke internal gagal"
+                        + " - CA baru TIDAK dibuat; CA lama dipertahankan."
+                        + " Periksa storage lalu Start ulang.");
+            } else {
+                dir = ensureCertWithIps(internal, ipFile, ips, cur);
+            }
             if (dir == null) {
 
                 File lama = new File(dataFolder, "tls");
@@ -5828,11 +5873,28 @@ public class ServerService extends Service {
         }
     }
 
-    private void migrasiTlsKeInternal(File lama, File baru) {
+    private boolean migrasiTlsKeInternal(File lama, File baru) {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        // Audit 3361: penanda gagal dibaca di awal - penjaga
+        // pasangan di bawah tak boleh lewat sebelum penanda
+        // ini dibaca, supaya Start berikut mencoba migrasi
+        // lagi walau pasangan CA sudah ada.
+        boolean penandaGagal = TgBackup.amanBoolean(sp, KEY_TLS_MIGRASI_GAGAL, false);
         try {
             if (!new File(lama, "ca.pem").isFile()
                     || !new File(lama, "ca-key.pem").isFile()) {
-                return;
+                // Audit 3361: tak ada yang dimigrasi - penanda
+                // gagal lama (mis. kunci lama sudah dibersihkan
+                // sesudah salinan CA lengkap) dibersihkan agar
+                // tak menempel selamanya; tak ada salinan yang
+                // bisa dicoba lagi di sini.
+                if (penandaGagal) {
+                    try {
+                        sp.edit().remove(KEY_TLS_MIGRASI_GAGAL).apply();
+                    } catch (Exception ignored) {
+                    }
+                }
+                return false;
             }
             // Audit 2810: sisa salinan terpotong warisan
             // salin tak atomik lama (proses mati di tengah
@@ -5867,12 +5929,26 @@ public class ServerService extends Service {
             // terbawa (perbaikan 2730 tak terjangkau), jadi
             // bawa dulu sebelum penjaga itu.
             TlsCert.salinCadanganVersiYatim(lama, baru);
-            if (new File(baru, "ca.pem").isFile()
-                    && new File(baru, "ca-key.pem").isFile()) {
-                return;
+            // Audit 3361: penanda gagal dibaca SEBELUM penjaga
+            // pasangan - bila migrasi sebelumnya gagal, salinan
+            // wajib dicoba lagi walau pasangan sudah ada.
+            if (migrasiBolehLewat(penandaGagal,
+                    new File(baru, "ca.pem").isFile()
+                            && new File(baru, "ca-key.pem").isFile())) {
+                return false;
             }
             if (!baru.exists() && !baru.mkdirs()) {
-                return;
+                // Audit 3361: folder internal tak bisa dibuat
+                // berarti migrasi gagal - catat + pasang
+                // penanda seperti kegagalan salin di bawah.
+                appendLog("[app] PERINGATAN: migrasi TLS ke internal gagal"
+                        + " - folder internal tak bisa dibuat; CA lama"
+                        + " dipertahankan; migrasi dicoba lagi Start berikut.");
+                try {
+                    sp.edit().putBoolean(KEY_TLS_MIGRASI_GAGAL, true).apply();
+                } catch (Exception ignored) {
+                }
+                return true;
             }
             for (String nama : new String[]{"ca.pem", "ca-key.pem", "cert.pem",
                     "key.pem", "ips.txt", "version.txt"}) {
@@ -5885,8 +5961,32 @@ public class ServerService extends Service {
             // Audit 2730: bawa cadangan penanda versi yatim
             // bila version.txt hilang di folder lama.
             TlsCert.salinCadanganVersiYatim(lama, baru);
+            // Audit 3361: salinan lengkap - bersihkan penanda
+            // gagal dari Start sebelumnya, bila ada; penanda
+            // basi ikut dibersihkan di return awal bila folder
+            // lama sudah tak punya pasangan CA (kunci lama
+            // sudah dibersihkan sesudah salinan CA lengkap)
+            // agar tak menempel selamanya.
+            if (penandaGagal) {
+                try {
+                    sp.edit().remove(KEY_TLS_MIGRASI_GAGAL).apply();
+                } catch (Exception ignored) {
+                }
+            }
             appendLog("[app] TLS dimigrasi ke internal (kunci tak lagi di /sdcard).");
-        } catch (Exception ignored) {
+            return false;
+        } catch (Exception e) {
+            // Audit 3361: kegagalan salin JANGAN ditelan
+            // diam-diam - catat + pasang penanda persisten
+            // agar Start berikut mencoba migrasi lagi
+            // sebelum CA baru boleh dibuat; CA lama tetap
+            // di folder lama sampai salinan lengkap.
+            appendLog("[app] PERINGATAN: migrasi TLS ke internal gagal (" + e + ") - CA lama dipertahankan; migrasi dicoba lagi Start berikut.");
+            try {
+                sp.edit().putBoolean(KEY_TLS_MIGRASI_GAGAL, true).apply();
+            } catch (Exception ignored) {
+            }
+            return true;
         }
     }
 
