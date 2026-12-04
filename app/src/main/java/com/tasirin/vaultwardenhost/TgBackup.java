@@ -5919,8 +5919,12 @@ public final class TgBackup {
         return false;
     }
 
-    private static javax.crypto.SecretKey kunciEnkripsiCache;
-    private static boolean kunciEnkripsiGagal;
+    // Audit 3363: ketiga field dibaca di jalur cepat kunciEnkripsi()
+    // di luar synchronized - volatile memberi happens-before edge
+    // antara penulisan di dalam synchronized dan pembacaan cepat,
+    // dan menutup robekan long di ARM 32-bit.
+    private static volatile javax.crypto.SecretKey kunciEnkripsiCache;
+    private static volatile boolean kunciEnkripsiGagal;
 
     // Audit 3040: kegagalan sementara KeyStore (belum
     // siap sesudah boot, galat sesaat) tak boleh dikunci
@@ -5928,7 +5932,9 @@ public final class TgBackup {
     // terakhir (elapsedRealtime) membuka coba lagi
     // sesudah jeda. kunciEnkripsiGagal kini hanya untuk
     // API < 23 yang memang permanen.
-    private static long kunciEnkripsiGagalPada;
+    // Audit 3363: volatile - stempel long non-volatile bisa robek
+    // di ARM 32-bit dan dibaca basi di jalur cepat.
+    private static volatile long kunciEnkripsiGagalPada;
     static final long JEDA_COBA_KUNCI_MS = 5L * 60L * 1000L;
 
     // Audit 3040: jeda coba-lagi kunci enkripsi.
