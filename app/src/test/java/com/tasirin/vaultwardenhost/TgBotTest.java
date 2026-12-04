@@ -754,6 +754,99 @@ public class TgBotTest {
     }
 
     @Test
+    public void adaPinTerpecah_pinDipecahSpasi3350() {
+        // Audit 3350: PIN dipecah spasi ("12 34 56") lolos
+        // Audit 3350: dari ketiga predikat hapus - tiap potongan
+        // Audit 3350: < 4 digit gagal pinKataValid, balasan berisi
+        // Audit 3350: spasi ditolak pinDariBalasan, dan bukan
+        // Audit 3350: perintah (pinTebakan null).
+        // Audit 3350: Skenario issue: balasan prompt PIN.
+        assertTrue(TgBot.adaPinTerpecah("12 34 56"));
+        assertTrue(TgBot.teksSuntinganPerluHapus("12 34 56"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false,
+                true, true, false, "12 34 56"));
+        assertTrue(TgBot.pinBasiPerluHapus("12 34 56", true, false));
+        // Audit 3350: Bentuk pecahan: minimum 4 digit dua
+        // Audit 3350: kelompok, satuan, 3+3, maksimum 8 digit.
+        assertTrue(TgBot.adaPinTerpecah("12 34"));
+        assertTrue(TgBot.adaPinTerpecah("1 2 3 4"));
+        assertTrue(TgBot.adaPinTerpecah("123 456"));
+        assertTrue(TgBot.adaPinTerpecah("12 34 56 78"));
+        // Audit 3350: Spasi ganda, tepi, dalam kalimat.
+        assertTrue(TgBot.adaPinTerpecah("12  34 56"));
+        assertTrue(TgBot.adaPinTerpecah("  12 34 56  "));
+        assertTrue(TgBot.adaPinTerpecah("tolong 12 34 56 ya"));
+        // Audit 3350: Pemisah eksotis (NBSP) juga gabungan -
+        // Audit 3350: pemindai memakai spasiPemisah, bukan
+        // Audit 3350: spasi ASCII saja (arah #3329/#3349).
+        assertTrue(TgBot.adaPinTerpecah("12\u00A034\u00A056"));
+        // Audit 3350: Kelompok >= 4 digit ikut terpindai di
+        // Audit 3350: sini juga (walau adaTokenPin sudah
+        // Audit 3350: menangkapnya sebagai token).
+        assertTrue(TgBot.adaPinTerpecah("1234 56"));
+        assertTrue(TgBot.adaPinTerpecah("12 34 5678"));
+        // Audit 3350: Bentuk dikutip sudah terhapus baseline
+        // Audit 3350: (cabang marker) - pemindai baru konsisten.
+        assertTrue(TgBot.adaPinTerpecah("PIN:\"12 34 56\""));
+        // Audit 3350: PIN terpecah di samping nomor telepon
+        // Audit 3350: (dipisah koma) tetap tertangkap.
+        assertTrue(TgBot.adaPinTerpecah(
+                "12 34 56, hubungi 081 234 567 890"));
+        assertTrue(TgBot.adaPinTerpecah(
+                "081 234 567 890, PIN 12 34 56"));
+        // Audit 3350: Jalur lain yang memakai predikat sama -
+        // Audit 3350: perintah ber-PIN-gate telanjang (#3332),
+        // Audit 3350: cabang "/" basi, dan pesan asing/suntingan.
+        assertTrue(TgBot.wajibHapusPesanPin(false, false,
+                false, false, false, "12 34 56"));
+        assertTrue(TgBot.pesanPinWajibHapus("/status 12 34 56"));
+        assertTrue(TgBot.pinBasiPerluHapus(
+                "/status 12 34 56", false, false));
+        assertTrue(TgBot.pesanPerluHapus("12 34 56", "", ""));
+        // Audit 3350: Negatif - nomor biasa: telepon 12 digit,
+        // Audit 3350: 9/10 digit, tanggal+waktu 12 digit.
+        assertFalse(TgBot.adaPinTerpecah("081 234 567 890"));
+        assertFalse(TgBot.adaPinTerpecah("123 456 789"));
+        assertFalse(TgBot.adaPinTerpecah("12 34 56 78 90"));
+        assertFalse(TgBot.adaPinTerpecah("2026 12 04 10 30"));
+        assertFalse(TgBot.adaPinTerpecah("1 2 3 4 5 6 7 8 9"));
+        // Audit 3350: Negatif - di bawah minimum PIN (3 digit),
+        // Audit 3350: pemisah bukan spasi, satu kelompok saja.
+        assertFalse(TgBot.adaPinTerpecah("12 3"));
+        assertFalse(TgBot.adaPinTerpecah("12-34-56"));
+        assertFalse(TgBot.adaPinTerpecah("12:34:56"));
+        assertFalse(TgBot.adaPinTerpecah("123456"));
+        assertFalse(TgBot.adaPinTerpecah(""));
+        assertFalse(TgBot.adaPinTerpecah(null));
+        // Audit 3350: Negatif komposit - telepon dalam kalimat
+        // Audit 3350: tak memicu SATU pun predikat hapus.
+        assertFalse(TgBot.teksSuntinganPerluHapus(
+                "hubungi 081 234 567 890 ya"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false,
+                false, false, false, "hubungi 081 234 567 890 ya"));
+        assertFalse(TgBot.pinBasiPerluHapus(
+                "hubungi 081 234 567 890 ya", true, false));
+        // Audit 3350: Batas yang disengaja - satu jalinan digit
+        // Audit 3350: utuh tanpa koma di tengahnya dibaca sebagai
+        // Audit 3350: satu angka (18 digit), bukan PIN terpecah.
+        assertFalse(TgBot.adaPinTerpecah("12 34 56 081 234 567 890"));
+        assertFalse(TgBot.teksSuntinganPerluHapus(
+                "12 34 56 081 234 567 890"));
+        // Audit 3350: Gating basi dipertahankan (terkunci juga
+        // Audit 3350: untuk PIN utuh di pinBasiPerluHapus_...):
+        // Audit 3350: teks telanjang tanpa pending/basi tak
+        // Audit 3350: dihapus jalur basi - jalur pesan segar
+        // Audit 3350: (wajibHapusPesanPin di atas) yang menutupnya.
+        assertFalse(TgBot.pinBasiPerluHapus("12 34 56", false, false));
+        // Audit 3350: pinDariBalasan & pinTebakan SENGAJA tak
+        // Audit 3350: berubah - balasan berspasi tetap bukan
+        // Audit 3350: tebakan PIN (arah #3349: tak membakar
+        // Audit 3350: jatah lockout); yang diperbaiki hanya hapus.
+        assertNull(TgBot.pinDariBalasan("12 34 56"));
+        assertNull(TgBot.pinTebakan("/status 12 34 56"));
+    }
+
+    @Test
     public void pesanPerluHapus_namaBerkasDokumen() {
         // Audit 2967: nama berkas adalah teks
         // bebas ketiga yang disaring.

@@ -1986,7 +1986,11 @@ public final class TgBot {
         return perintahPerluPin(text)
                 && (pinTebakan(text) != null
                 || pinDariBalasan(text) != null
-                || adaTokenPin(text));
+                || adaTokenPin(text)
+                // Audit 3350: perintah ber-PIN-gate yang
+                // Audit 3350: membawa PIN terpecah spasi
+                // Audit 3350: ("/status 12 34 56") ikut hapus.
+                || adaPinTerpecah(text));
     }
 
     static boolean perintahKomitDini(String text) {
@@ -2030,6 +2034,16 @@ public final class TgBot {
         // Audit 3097: PIN di tengah pesan ikut dihapus
         // (pindaian token adaTokenPin).
         if (adaTokenPin(text)) {
+            return true;
+        }
+        // Audit 3350: PIN yang dipecah spasi ("12 34 56")
+        // Audit 3350: ikut dihapus - tiap potongan < 4 digit
+        // Audit 3350: sehingga adaTokenPin buta terhadapnya.
+        // Audit 3350: Cabang mandiri (bukan di baris akhir
+        // Audit 3350: bergerbang terotorisasi): balasan prompt
+        // Audit 3350: PIN yang bukan PIN ("Balasan bukan PIN",
+        // Audit 3350: obrolan=true) tetap terhapus.
+        if (adaPinTerpecah(text)) {
             return true;
         }
         // Audit 3332: cabang akhir ini dulu menghapus
@@ -2096,10 +2110,81 @@ public final class TgBot {
         return false;
     }
 
+    // Audit 3350: PIN yang dipecah spasi ("12 34 56") lolos
+    // Audit 3350: dari ketiga predikat hapus - tiap potongan
+    // Audit 3350: < 4 digit gagal pinKataValid, balasan berisi
+    // Audit 3350: spasi ditolak pinDariBalasan, dan bukan
+    // Audit 3350: perintah (pinTebakan null). Pindai gabungan
+    // Audit 3350: digit: dua kelompok digit atau lebih yang
+    // Audit 3350: hanya dipisah spasiPemisah, gabungannya
+    // Audit 3350: 4-8 digit (batas bawah = PIN minimum 4 di
+    // Audit 3350: pinTebakanArgumen; batas atas 8 = nomor
+    // Audit 3350: telepon Indonesia berspasi ("081 234 567
+    // Audit 3350: 890", 12 digit) dan tanggal+waktu ("2026
+    // Audit 3350: 12 04 10 30") tetap lolos dari hapus).
+    // Audit 3350: Kelompok >= 4 digit tak perlu dipindai di
+    // Audit 3350: sini - adaTokenPin sudah menangkapnya
+    // Audit 3350: sebagai token; yang baru di sini hanya
+    // Audit 3350: gabungan kelompok-kelompok kecil.
+    // Audit 3350: Satu jalinan digit utuh yang dipisah spasi
+    // Audit 3350: dibaca sebagai SATU angka (tanpa koma/titik
+    // Audit 3350: pemisah di tengahnya tak ada potongan PIN
+    // Audit 3350: yang berdiri sendiri), jadi "12 34 56 081
+    // Audit 3350: 234 567 890" (18 digit) lolos - sama seperti
+    // Audit 3350: tokeniser yang membaca satu token utuh.
+    // Audit 3350: pinDariBalasan SENGAJA tak diubah: balasan
+    // Audit 3350: berspasi tetap bukan tebakan PIN (arah #3349
+    // Audit 3350: - tak membakar jatah lockout); yang
+    // Audit 3350: diperbaiki hanya penghapusan pesannya.
+    static boolean adaPinTerpecah(String teks) {
+        if (teks == null) {
+            return false;
+        }
+        int n = teks.length();
+        int i = 0;
+        while (i < n) {
+            char c = teks.charAt(i);
+            if (c < '0' || c > '9') {
+                i++;
+                continue;
+            }
+            int gabung = 0;
+            int kelompok = 0;
+            int j = i;
+            while (j < n) {
+                int awal = j;
+                while (j < n && teks.charAt(j) >= '0' && teks.charAt(j) <= '9') {
+                    j++;
+                }
+                gabung += j - awal;
+                kelompok++;
+                int k = j;
+                while (k < n && spasiPemisah(teks.charAt(k))) {
+                    k++;
+                }
+                if (k > j && k < n && teks.charAt(k) >= '0' && teks.charAt(k) <= '9') {
+                    j = k;
+                    continue;
+                }
+                break;
+            }
+            if (kelompok >= 2 && gabung >= 4 && gabung <= 8) {
+                return true;
+            }
+            i = j;
+        }
+        return false;
+    }
+
+    // Audit 3350: PIN terpecah spasi ikut menghapus - tiap
+    // Audit 3350: potongan < 4 digit sehingga adaTokenPin
+    // Audit 3350: buta terhadapnya (suntingan/kanal/nama
+    // Audit 3350: berkas/poll memakai predikat ini).
     static boolean teksSuntinganPerluHapus(String teks) {
         return pinTebakan(teks) != null
                 || pinDariBalasan(teks) != null
-                || adaTokenPin(teks);
+                || adaTokenPin(teks)
+                || adaPinTerpecah(teks);
     }
 
     // Audit 2967: pesan dokumen membawa teks
@@ -3301,12 +3386,15 @@ public final class TgBot {
             return false;
         }
         if (t.startsWith("/")) {
-            return adaTokenPin(t);
+            // Audit 3350: perintah yang membawa PIN terpecah
+            // Audit 3350: spasi ikut hapus (cabang "/" ini tak
+            // Audit 3350: menunggu pending, seperti adaTokenPin).
+            return adaTokenPin(t) || adaPinTerpecah(t);
         }
         if (!adaPending && !pendingBasi) {
             return false;
         }
-        return pinDariBalasan(t) != null || adaTokenPin(t);
+        return pinDariBalasan(t) != null || adaTokenPin(t) || adaPinTerpecah(t);
     }
 
     static boolean perluPinTombol(android.content.Context ctx, String data) {
