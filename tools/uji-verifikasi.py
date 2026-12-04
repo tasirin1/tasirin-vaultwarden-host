@@ -6982,6 +6982,41 @@ def _bagian_awal(tmp):
                "gerbang gagal (Audit 3338)",
                "Metode modeDari() dihapus tapi masih dipanggil")
 
+    # Audit 3380: kunci - hapus modeDari produksi + netralkan
+    # Audit 3380: SATU-SATUNYA situs panggil nyata (:270), ganda
+    # Audit 3380: uji dipertahankan: yang tersisa di pemanggil()
+    # Audit 3380: dulu hanya baris DEFINISI (:118/:133 uji, :260
+    # Audit 3380: antarmuka, :312 override) dan gerbang gagal palsu;
+    # Audit 3380: kini gerbang harus lolos. Kebalikan skenario
+    # Audit 3380: Audit 3338 di atas (:270 dipertahankan) tetap
+    # Audit 3380: gagal - itu yang mengunci keketatan yang disengaja.
+    _tanpa_panggil_3380 = klon(tmp, "diff3380modeDariTanpaPanggil")
+    _hapus_deklarasi_modeDari(_tanpa_panggil_3380, True, False)
+    _p_3380 = os.path.join(
+        _tanpa_panggil_3380, "app", "src", "main", "java", "com",
+        "tasirin", "vaultwardenhost", "FileShareProvider.java")
+    with open(_p_3380, encoding="utf-8") as f:
+        _isi_3380 = f.read()
+    _lama_3380 = ("Integer mode = penyedia.modeDari"
+                  "(induk.getAbsolutePath());")
+    assert _lama_3380 in _isi_3380, \
+        "situs panggil modeDari :270 tak ketemu"
+    with open(_p_3380, "w", encoding="utf-8") as f:
+        f.write(_isi_3380.replace(_lama_3380,
+                                  "Integer mode = null;", 1))
+    _sentuh_changelog(_tanpa_panggil_3380)
+    git(_tanpa_panggil_3380, "add", "-A")
+    git(_tanpa_panggil_3380, "commit", "-qm", "test: racun diff uji")
+    rc, out = jalan(_tanpa_panggil_3380,
+                    [sys.executable, GERBANG,
+                     "--rentang", "HEAD~1..HEAD"])
+    periksa("hapus modeDari produksi + netralkan :270, ganda uji "
+            "dipertahankan: gerbang lolos (Audit 3380)",
+            rc == 0 and rc != 124
+            and "dihapus tapi masih dipanggil" not in out,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(_tanpa_panggil_3380, ignore_errors=True)
+
     def _diff3338_modeDari_tanpa_ganda(klon_d):
         _hapus_deklarasi_modeDari(klon_d, True, True)
         _sentuh_changelog(klon_d)

@@ -30399,8 +30399,10 @@ def _semua_nama_terdeklarasi_termasuk_uji():
     # Audit 3320: globalnya. Tapi cek_metode_hilang membandingkan
     # Audit 3320: nama itu dengan pemanggil() yang memindai
     # Audit 3320: SELURUH app (termasuk test) dan menghitung baris
-    # Audit 3320: definisi sendiri sebagai pemanggil: edit
-    # Audit 3320: signatur metode UJI (mis. tambah `throws
+    # Audit 3320: definisi sendiri sebagai pemanggil (Audit 3380:
+    # Audit 3320: baris deklarasi kini disaring di pemanggil(),
+    # Audit 3320: jadi yang tertinggal hanya panggilan nyata):
+    # Audit 3320: edit signatur metode UJI (mis. tambah `throws
     # Audit 3320: Exception`, insiden Maraton 29) dulu divonis
     # Audit 3320: "dihapus tapi masih dipanggil" padahal metodenya
     # Audit 3320: masih ada. Samakan cakupan untuk cek ini saja.
@@ -30458,6 +30460,20 @@ def pemanggil(nama):
     for path in _peta_pemanggil().get(nama, []):
         for i, baris in baris_tanpa_komentar(baca(path)):
             if pola.search(baris):
+                # Audit 3380: baris deklarasi bukan pemanggil -
+                # Audit 3380: pakai nama_metode_dideklarasikan
+                # Audit 3380: yang sudah ada (POLA_DEKLARASI +
+                # Audit 3380: BUKAN_TIPE). Panggilan nyata
+                # Audit 3380: (x.nama(...), return nama(...))
+                # Audit 3380: tak cocok pola deklarasi, jadi
+                # Audit 3380: tetap terhitung sebagai pemanggil.
+                # Audit 3380: Batas: deklarasi yang terbelah
+                # Audit 3380: dua baris (nama + `(` tak sebaris)
+                # Audit 3380: tetap terhitung - penilai ini per
+                # Audit 3380: baris, seperti pemakai pola yang
+                # Audit 3380: lain di berkas ini.
+                if nama_metode_dideklarasikan(baris) == nama:
+                    continue
                 temu.append("%s:%d" % (path, i))
                 if len(temu) >= 6:
                     return temu
