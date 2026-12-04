@@ -2021,6 +2021,15 @@ public class ServerService extends Service {
         return portSaatIni != portCek || sibukUlang;
     }
 
+    // Audit 3366: vonis cek ulang port tepat sebelum pb.start()
+    // di jalankanProses - port prefs saat ini dibanding port
+    // yang dicek di siapkanProsesDanPort, plus sibuk tidaknya
+    // port saat ini; pemakai pertama helper #3335 di berkas
+    // ini (sebelumnya hanya MainActivity/SettingsActivity).
+    static boolean portStartPerluBatal(int portCek, int portSaatIni, boolean sibukUlang) {
+        return portUlangPerluBatal(portCek, portSaatIni, sibukUlang);
+    }
+
     static boolean portTampakAngka(String t) {
         if (t == null || t.isEmpty() || t.length() > 6) {
             return false;
@@ -2801,6 +2810,29 @@ public class ServerService extends Service {
         if (!dataDirKanonikTetap(sesi.dataDir)) {
             throw new IOException("Folder data berubah/tak valid saat start;"
                     + " dibatalkan agar server tak jalan di folder asing.");
+        }
+
+        // Audit 3366: cek ulang port tepat sebelum pb.start() -
+        // port bisa direbut proses lain atau diganti di Settings
+        // selama siapkanTls/bangunEnv berjalan; jalan di port
+        // lama diam-diam dilarang (pola #3335/#3337: batal +
+        // pesan, bukan jalan di port lama). portCek adalah port
+        // yang dicek di siapkanProsesDanPort (sesi.port).
+        int portCek = Integer.parseInt(sesi.port);
+        int portSaatIni = portPrefsInt(getSharedPreferences(PREFS, MODE_PRIVATE));
+        boolean sibukUlang = isPortBusy(portSaatIni);
+        if (portStartPerluBatal(portCek, portSaatIni, sibukUlang)) {
+            resetPenandaJalan();
+            String sebab = portSaatIni != portCek
+                    ? "port di Settings berubah (dicek " + portCek + ", kini " + portSaatIni + ")"
+                    : "port " + portCek + " direbut proses lain sesudah cek awal";
+            appendLog("[app] Start dibatalkan: " + sebab
+                    + " - server TIDAK jalan di port lama; tekan Start lagi.");
+            if (idEpisoda == startIdTerakhir) {
+                setStatus("Start dibatalkan: " + sebab + ".\nTekan Start lagi.");
+            }
+            TgBackup.sendMessage(this, "Gagal start: " + sebab + ". Tekan Start lagi.");
+            return;
         }
 
         boolean batal;

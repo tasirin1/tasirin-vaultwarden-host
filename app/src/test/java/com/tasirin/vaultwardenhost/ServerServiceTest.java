@@ -778,6 +778,38 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void portStartPerluBatal_vonisCekUlangSebelumPbStart() {
+        // Audit 3366: vonis yang dipakai jalankanProses tepat
+        // sebelum pb.start() - komposisi yang sama dengan
+        // portUlangPerluBatal #3335, kini dipakai di berkas ini.
+        assertFalse(ServerService.portStartPerluBatal(8088, 8088, false));
+        assertTrue(ServerService.portStartPerluBatal(8088, 9090, false));
+        assertTrue(ServerService.portStartPerluBatal(8088, 8088, true));
+        assertTrue(ServerService.portStartPerluBatal(8088, 9090, true));
+    }
+
+    @Test
+    public void portStartPerluBatal_komposisiDenganIsPortBusy() throws Exception {
+        // Audit 3366: komposisi yang dipakai jalankanProses -
+        // port ditahan terbaca sibuk lalu batal, port bebas
+        // yang tak berubah lolos.
+        java.net.ServerSocket tahan = new java.net.ServerSocket(0);
+        try {
+            int portDitahan = tahan.getLocalPort();
+            assertTrue(ServerService.portStartPerluBatal(portDitahan, portDitahan,
+                    ServerService.isPortBusy(portDitahan)));
+        } finally {
+            tahan.close();
+        }
+        int bebas;
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0)) {
+            bebas = s.getLocalPort();
+        }
+        assertFalse(ServerService.portStartPerluBatal(bebas, bebas,
+                ServerService.isPortBusy(bebas)));
+    }
+
+    @Test
     public void portPrefsInt_bacaPrefsSaatIni() {
         // Audit 3335: helper bersama baca port prefs saat
         // ini - SharedPreferences dipalsukan lewat Proxy
