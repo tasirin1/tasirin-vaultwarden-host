@@ -99,6 +99,8 @@ public class MainActivity extends Activity {
 
     private boolean mulaiUlangSetelahIzin = false;
     private boolean startTertundaPort = false;
+    // Audit 3356: cek port auto-start susulan sedang berjalan.
+    private boolean cekStartSusulanBerjalan = false;
     private boolean startTertundaDariPutaran = false;
 
     private static final String STATE_MULAI_ULANG_IZIN = "mulai_ulang_izin";
@@ -276,18 +278,10 @@ public class MainActivity extends Activity {
             if (TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_START, false)
                     && !ServerService.running) {
                 appendUiLog("[app] Auto-start susulan: start background sempat ditolak sistem.");
-
-                boolean diterima = false;
-                try {
-                    diterima = ServerService.start(this);
-                } catch (Exception ignored) {
-                }
-                if (diterima) {
-                    try {
-                        sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
-                    } catch (Exception ignored2) {
-                    }
-                }
+                // Audit 3356: cek port + validasi ulang sebelum
+                // start susulan - pola #3337, bukan start
+                // langsung seperti baseline.
+                startSusulanTertunda();
             } else {
 
                 try {
@@ -536,6 +530,139 @@ public class MainActivity extends Activity {
             startTertundaPort = false;
             setBusy(false);
             toast(getString(R.string.antrean_penuh));
+        }
+    }
+
+    // Audit 3356: auto-start susulan memakai cek port +
+    // validasi ulang yang sama dengan saveAndStart (#3337),
+    // tapi BUKAN saveAndStart utuh. Penjaga tugas-data
+    // saveAndStart membatalkan start bila backup susulan
+    // boot masih berjalan - backupOtomatis menahan
+    // TUGAS_DATA_JALAN selama unduhan (TgBackup.java:730),
+    // dan kedua penanda bisa terpasang bersamaan saat boot,
+    // jadi routing utuh menghilangkan start susulan hanya
+    // dengan toast "masih_bekerja". lanjutStart juga
+    // menampilkan dialog "web-vault belum ada" yang
+    // mengubah start otomatis jadi interaktif. Di sini
+    // hanya cek port + validasi ulang, lalu start langsung
+    // seperti baseline - tanpa penjaga tugas-data, tanpa
+    // dialog web-vault, tanpa reset folder. Penanda
+    // dipertahankan bila cek gagal karena galat atau
+    // antrean penuh (coba lagi saat buka berikut), dan
+    // dibersihkan bila dialog port tampil (pengguna sudah
+    // diberi tahu, Start manual jadi pengulang); start
+    // yang diterima/ditolak sistem mengikuti mulaiService
+    // (bersih bila jalan, pasang ulang bila ditolak -
+    // Audit 1026/2969).
+    private void startSusulanTertunda() {
+        if (cekStartSusulanBerjalan) {
+            return;
+        }
+        cekStartSusulanBerjalan = true;
+        setBusy(true);
+        SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
+        final int portFix = ServerService.portPrefsInt(sp);
+        boolean masuk = Util.jalankanBg(() -> {
+          try {
+            ServerService.bereskanServerYatim();
+            final boolean busy = ServerService.isPortBusy(portFix);
+            final boolean butuhRoot = busy && ServerService.portButuhRoot(portFix);
+            ui.post(() -> {
+                cekStartSusulanBerjalan = false;
+                setBusy(false);
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (butuhRoot) {
+                    DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(getString(R.string.port_root_judul, portFix))
+                            .setMessage(getString(R.string.port_root_pesan, portFix))
+                            .setPositiveButton(R.string.ok, null)
+                            .create());
+                    try {
+                        sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
+                    } catch (Exception ignored) {
+                    }
+                    appendUiLog("[app] Auto-start susulan dibatalkan: port " + portFix
+                            + " butuh root.");
+                    return;
+                }
+                if (busy) {
+                    DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(getString(R.string.port_dipakai_judul, portFix))
+                            .setMessage(getString(R.string.port_dipakai_pesan, portFix))
+                            .setPositiveButton(R.string.ok, null)
+                            .create());
+                    try {
+                        sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
+                    } catch (Exception ignored) {
+                    }
+                    appendUiLog("[app] Auto-start susulan dibatalkan: port " + portFix
+                            + " dipakai.");
+                    return;
+                }
+                // Audit 3356: validasi ulang port prefs SAAT INI
+                // sebelum start - pola yang sama dengan Audit
+                // 3337 di saveAndStart: impor/restore bisa
+                // menulis KEY_PORT selama cek latar berjalan,
+                // dan ServerService.start membaca port dari
+                // prefs, bukan portFix. Port berubah atau sibuk
+                // tampil dialog yang sama seperti jalur cek awal.
+                int portUlang = ServerService.portPrefsInt(
+                        getSharedPreferences(ServerService.PREFS, MODE_PRIVATE));
+                boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                boolean rootUlang = sibukUlang && ServerService.portButuhRoot(portUlang);
+                if (ServerService.portUlangPerluBatal(portFix, portUlang, sibukUlang)) {
+                    if (rootUlang) {
+                        DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
+                                .setTitle(getString(R.string.port_root_judul, portUlang))
+                                .setMessage(getString(R.string.port_root_pesan, portUlang))
+                                .setPositiveButton(R.string.ok, null)
+                                .create());
+                    } else {
+                        DialogAman.tampil(MainActivity.this, new AlertDialog.Builder(MainActivity.this)
+                                .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                                .setMessage(getString(R.string.port_dipakai_pesan, portUlang))
+                                .setPositiveButton(R.string.ok, null)
+                                .create());
+                    }
+                    try {
+                        sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
+                    } catch (Exception ignored) {
+                    }
+                    appendUiLog("[app] Auto-start susulan dibatalkan: port "
+                            + "prefs saat ini " + portUlang + " berubah/sibuk.");
+                    return;
+                }
+                boolean diterima = false;
+                try {
+                    diterima = ServerService.start(this);
+                } catch (Exception ignored) {
+                }
+                if (diterima) {
+                    try {
+                        sp.edit().remove(ServerService.KEY_START_TERTUNDA).apply();
+                    } catch (Exception ignored2) {
+                    }
+                }
+            });
+          } catch (Exception eCek) {
+            ui.post(() -> {
+                cekStartSusulanBerjalan = false;
+                setBusy(false);
+                if (!isFinishing() && !isDestroyed()) {
+                    appendUiLog("[app] Cek port auto-start susulan gagal: " + eCek
+                            + " - start tertunda dipertahankan, coba lagi saat buka berikut.");
+                }
+            });
+          }
+        });
+        if (!masuk) {
+            cekStartSusulanBerjalan = false;
+            setBusy(false);
+            toast(getString(R.string.antrean_penuh));
+            appendUiLog("[app] Auto-start susulan dibatalkan: antrean tugas latar penuh"
+                    + " - start tertunda dipertahankan.");
         }
     }
 

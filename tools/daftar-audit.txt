@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 2674b3b6ead3 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada bcb025210072 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -267,7 +267,7 @@ Audit 1022 | cb08a62a947d | - | fix: gerbang menilai jaringan pipa dari elemen p
 Audit 1023 | ad030f4ec7bf | - | fix: gerbang memodelkan flock -c sebagai perintah string (Audit 1023) | 2
 Audit 1024 | cb08a62a947d | - | fix: gerbang menilai jaringan pipa dari elemen pertamanya (Audit 1022) | 2
 Audit 1025 | 9a818c411514 | - | fix: semaian warisan stempel storage ditulis balik ke prefs (Audit 1025) | 1
-Audit 1026 | 69130f602547 | - | fix: penanda start tertunda dibersihkan start/stop yang berhasil (Audit 1026) | 1
+Audit 1026 | 69130f602547 | - | fix: penanda start tertunda dibersihkan start/stop yang berhasil (Audit 1026) | 2
 Audit 1027 | 4610bad3ce96 | - | fix: pengejaran jalur waktu menolak jam mundur (Audit 1027) | 3
 Audit 1028 | 5916678bcc9c | - | fix: penggantian CA tercatat di log dengan peringatan pasang ulang (Audit 1028) | 1
 Audit 1029 | f045db9de52a | - | fix: rangkaian gagal per tujuan dan log terjadwal tanpa ID mentah (Audit 1029) | 2
@@ -2407,5 +2407,6 @@ Audit 3351 | 03f1a22f256e | - | fix(restore): restore picker pakai pulihkanDbLam
 Audit 3352 | bd5771f3ba08 | - | fix(settings): Start pasca-unduh web-vault validasi ulang port prefs (Audit 3352) | 2
 Audit 3353 | ddc0e7f7605a | - | fix(settings): edit port tertahan tersimpan bila Back di tengah cek port (Audit 3353) | 2
 Audit 3354 | 2674b3b6ead3 | - | fix(webvault): index.html / vw-version.json tautan di dalam web-vault ditolak (Audit 3354) | 2
+Audit 3355 | bcb025210072 | - | fix(main): Start pasca-unduh web-vault validasi ulang port prefs (Audit 3355) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3355
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3356
