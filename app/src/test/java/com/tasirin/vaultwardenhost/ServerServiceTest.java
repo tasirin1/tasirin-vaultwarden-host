@@ -818,6 +818,65 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void barisGemaRequest_kenaliBarisAksesHttp() {
+        // Audit 3365: baris log akses Rocket menggemakan URI -
+        // baris request, baris Matched, dan baris "No matching
+        // routes" semuanya gema; baris panic/bind ASLI bukan.
+        assertTrue(ServerService.barisGemaRequest("GET /eaddrinuse"));
+        assertTrue(ServerService.barisGemaRequest("GET /panicked/getrandom"));
+        assertTrue(ServerService.barisGemaRequest("POST /identity/connect/token => 401"));
+        assertTrue(ServerService.barisGemaRequest("GET /alive 200 OK"));
+        assertTrue(ServerService.barisGemaRequest("   >> Matched: (login) POST /identity/connect/token"));
+        assertTrue(ServerService.barisGemaRequest(">> No matching routes for GET /panicked/getrandom."));
+        assertTrue(ServerService.barisGemaRequest("get /eaddrinuse"));
+        assertFalse(ServerService.barisGemaRequest("thread 'main' panicked at src/random.rs:10:"));
+        assertFalse(ServerService.barisGemaRequest("failed to generate random data: errno=22, flags=1"));
+        assertFalse(ServerService.barisGemaRequest("bad TLS ticketer: failed to get random bytes"));
+        assertFalse(ServerService.barisGemaRequest("Rocket failed to bind: Address already in use (os error 98)"));
+        assertFalse(ServerService.barisGemaRequest("ERROR: bind 0.0.0.0:8088: EADDRINUSE"));
+        assertFalse(ServerService.barisGemaRequest("Running (PID 123)"));
+        assertFalse(ServerService.barisGemaRequest(""));
+        assertFalse(ServerService.barisGemaRequest(null));
+    }
+
+    @Test
+    public void saringBarisGemaRequest_tanamPemicuTakLagiSalahGolong() {
+        // Audit 3365: ekor berisi pemicu TANAMAN saja - tanpa
+        // saring, klasifikasi lama salah golong (assertTrue di
+        // bawah membuktikan umpan memang bekerja); sesudah
+        // saring, tak ada lagi bukti panic/bind.
+        String tanam = "GET /panicked/getrandom\nGET /eaddrinuse\nRunning (PID 123)";
+        assertTrue(ServerService.isKernelRandomPanic(tanam));
+        assertTrue(ServerService.portDirebut(tanam));
+        String saring = ServerService.saringBarisGemaRequest(tanam);
+        assertFalse(ServerService.isKernelRandomPanic(saring));
+        assertFalse(ServerService.portDirebut(saring));
+        assertEquals("Running (PID 123)", saring);
+    }
+
+    @Test
+    public void saringBarisGemaRequest_buktiAsliTetapTerklasifikasi() {
+        // Audit 3365: baris panic/bind ASLI (stderr/panic
+        // runtime, bukan dari path URL) tetap terklasifikasi
+        // benar walau bercampur baris gema request.
+        String campurPanic = "GET /panicked/getrandom\n"
+                + "thread 'main' panicked at src/random.rs:10:\n"
+                + "failed to generate random data: errno=22, flags=1";
+        assertTrue(ServerService.isKernelRandomPanic(
+                ServerService.saringBarisGemaRequest(campurPanic)));
+        String campurBind = "GET /eaddrinuse\n"
+                + "Rocket failed to bind: Address already in use (os error 98)";
+        assertTrue(ServerService.portDirebut(
+                ServerService.saringBarisGemaRequest(campurBind)));
+        String campurMatched = "   >> Matched: (x) GET /panicked/getrandom\n"
+                + "bad TLS ticketer: failed to get random bytes";
+        assertTrue(ServerService.isKernelRandomPanic(
+                ServerService.saringBarisGemaRequest(campurMatched)));
+        assertEquals("", ServerService.saringBarisGemaRequest(null));
+        assertEquals("", ServerService.saringBarisGemaRequest(""));
+    }
+
+    @Test
     public void portBebas_takButuhRoot() throws Exception {
         java.net.ServerSocket s = new java.net.ServerSocket(0);
         int bebas;

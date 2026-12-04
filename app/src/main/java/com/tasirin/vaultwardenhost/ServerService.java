@@ -3058,7 +3058,14 @@ public class ServerService extends Service {
                 // baris terakhir binary; 18 baris membuat
                 // salah golong jadi crash biasa.
                 String tail = tailLog(200);
-                if (isKernelRandomPanic(tail)) {
+                // Audit 3365: klasifikasi membaca ekor TANPA
+                // baris gema request - baris log akses HTTP
+                // menggemakan URI tak tepercaya, pemicu panic/
+                // bind bisa ditanam lewat satu GET /... Ekor
+                // penuh tetap dipakai untuk pesan Telegram /
+                // status di bawah (tampilan saja, bukan bukti).
+                String tailKlasifikasi = saringBarisGemaRequest(tail);
+                if (isKernelRandomPanic(tailKlasifikasi)) {
                     // Audit 2964: catat bukti panic runtime
                     // secara persisten - Start berikutnya
                     // memakainya di siapkanShim walau probe
@@ -3079,7 +3086,7 @@ public class ServerService extends Service {
                     akhiriEpisodeGagal(idEpisodaProsesAktif());
                     return;
                 }
-                if (portDirebut(tail)) {
+                if (portDirebut(tailKlasifikasi)) {
 
                     autoRestart = false;
                     int portNyata = portLoopback();
@@ -3476,6 +3483,60 @@ public class ServerService extends Service {
                 || Util.mengandungAbaikanHuruf(logTail, "address in use")
                 || Util.mengandungAbaikanHuruf(logTail, "eaddrinuse")
                 || Util.mengandungAbaikanHuruf(logTail, "os error 98");
+    }
+
+    // Audit 3365: baris log akses HTTP menggemakan URI request
+    // tak tepercaya - pemicu klasifikasi ("panicked/getrandom",
+    // "eaddrinuse") bisa ditanam lewat satu GET /... Baris yang
+    // memuat gema request ("METHOD /path", termasuk baris
+    // "Matched:" dan "No matching routes" Rocket yang ikut
+    // menggemakan method + path) bukan bukti panic/bind.
+    // Baris panic/bind ASLI (panic runtime, "failed to bind",
+    // "EADDRINUSE") tak memuat pola itu, jadi tetap lolos.
+    static boolean barisGemaRequest(String baris) {
+        if (baris == null || baris.isEmpty()) {
+            return false;
+        }
+        String[] metode = {"GET", "POST", "PUT", "DELETE", "PATCH",
+                "HEAD", "OPTIONS", "TRACE", "CONNECT"};
+        int n = baris.length();
+        for (String m : metode) {
+            int ml = m.length();
+            for (int i = 0; i + ml + 2 <= n; i++) {
+                if (Util.cocokAsciiPada(baris, i, m)
+                        && baris.charAt(i + ml) == ' '
+                        && baris.charAt(i + ml + 1) == '/') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Audit 3365: buang baris gema request dari ekor yang
+    // dipakai klasifikasi crash - hanya bukti internal yang
+    // tersisa. null/ekor kosong dikembalikan sebagai "" agar
+    // klasifikasi tetap false seperti sebelumnya.
+    static String saringBarisGemaRequest(String ekor) {
+        if (ekor == null || ekor.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        int awal = 0;
+        int n = ekor.length();
+        for (int i = 0; i <= n; i++) {
+            if (i == n || ekor.charAt(i) == '\n') {
+                String baris = ekor.substring(awal, i);
+                if (!barisGemaRequest(baris)) {
+                    if (out.length() > 0) {
+                        out.append('\n');
+                    }
+                    out.append(baris);
+                }
+                awal = i + 1;
+            }
+        }
+        return out.toString();
     }
 
     static boolean isNoiseLinker(String baris) {
