@@ -7148,6 +7148,54 @@ def _bagian_awal(tmp):
                "lolos (Audit 3339)",
                "Hasil: LOLOS", harus_rc=0)
 
+    # Audit 3359: residu #3339 - guard -z / --recv-only
+    # Audit 3359: dan nilai di dalam bundel pendek masih
+    # Audit 3359: buta nilai (5 vonis salah, dua arah).
+    # Audit 3359: Suntikan memakai helper diff3339 yang
+    # Audit 3359: sama (racun ke baris tag_mentah action
+    # Audit 3359: resolve-vw); yang baru hanya perintah
+    # Audit 3359: dan arah vonisnya.
+    def _diff3359_output_z(klon_d):
+        _diff3339_suntik(klon_d, "ncat --output -z host 8080")
+    racun_diff("diff3359outputZ", _diff3359_output_z,
+               "ncat --output -z: -z adalah nilai --output, "
+               "bukan flag pindai, perintah menguras: gerbang "
+               "gagal (Audit 3359)",
+               "yang tak pernah ditulis")
+
+    def _diff3359_output_recvonly(klon_d):
+        _diff3339_suntik(klon_d,
+                         "ncat --output --recv-only host 8080")
+    racun_diff("diff3359outputRecvOnly",
+               _diff3359_output_recvonly,
+               "ncat --output --recv-only: --recv-only adalah "
+               "nilai --output, bukan flag, perintah menguras: "
+               "gerbang gagal (Audit 3359)",
+               "yang tak pernah ditulis")
+
+    def _diff3359_bundel_oce(klon_d):
+        _diff3339_suntik(klon_d, "ncat -oce host 8080")
+    racun_diff("diff3359bundelOce", _diff3359_bundel_oce,
+               "ncat -oce: -o menelan ce sebagai nilai, bukan "
+               "flag exec, perintah menguras: gerbang gagal "
+               "(Audit 3359)",
+               "yang tak pernah ditulis")
+
+    def _diff3359_bundel_vo_ce(klon_d):
+        _diff3339_suntik(klon_d, "ncat -vo -ce host 8080")
+    racun_diff("diff3359bundelVoCe", _diff3359_bundel_vo_ce,
+               "ncat -vo -ce: -o di ujung bundel menelan -ce "
+               "sebagai nilai, perintah menguras: gerbang gagal "
+               "(Audit 3359)",
+               "yang tak pernah ditulis")
+
+    def _diff3359_bundel_vz(klon_d):
+        _diff3339_suntik(klon_d, "ncat -vz host 8080")
+    racun_diff("diff3359bundelVz", _diff3359_bundel_vz,
+               "ncat -vz: bundel -v + -z mode pindai, perintah "
+               "tak menguras: gerbang lolos (Audit 3359)",
+               "Hasil: LOLOS", harus_rc=0)
+
     def racun_pohon(nama, ubah, label, frag):
         klon_p = klon(tmp, nama)
         ubah(klon_p)

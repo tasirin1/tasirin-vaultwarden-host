@@ -5924,6 +5924,17 @@ def _pisah_opsi_nilai(mentah, bernilai):
     # `--` yang menjadi NILAI opsi bernilai ikut ditelan
     # (getopt: nilai boleh `--`), bukan pemisah. Cermin
     # _operand_sesudah_opsi untuk pemakaian guard.
+    # Audit 3359: bundel pendek dipecah per huruf -
+    # huruf bernilai menelan sisa bundel sebagai nilai
+    # merekat (mis. `-oce` = `-o` + nilai `ce`) atau,
+    # bila di ujung bundel, token berikut (mis. `-vo`
+    # + `-ce`); huruf sesudahnya bukan lagi opsi
+    # (dulu bundel utuh lolos sebagai satu token, jadi
+    # `-o` di dalamnya tak dikenali dan `-z`/`-c`/`-e`
+    # di dalamnya salah dibaca flag oleh guard).
+    # Hanya bundel huruf ASCII (2+ huruf); token
+    # berangka (`-o5`) dan `-` telanjang tetap lewat
+    # jalur lama seperti dulu.
     opsi = []
     sesudah_dd = []
     i = 0
@@ -5933,6 +5944,19 @@ def _pisah_opsi_nilai(mentah, bernilai):
         if t == "--":
             sesudah_dd = mentah[i + 1:]
             break
+        if re.fullmatch(r"-[a-zA-Z]{2,}", t):
+            # Audit 3359: pecah bundel per huruf.
+            for pos in range(1, len(t)):
+                opsi.append("-" + t[pos])
+                if ("-" + t[pos]) in bernilai:
+                    if pos == len(t) - 1:
+                        i += 2
+                    else:
+                        i += 1
+                    break
+            else:
+                i += 1
+            continue
         opsi.append(t)
         if t.split("=", 1)[0] in bernilai and "=" not in t:
             i += 2
@@ -11553,13 +11577,6 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
     if perintah in ("nc", "netcat", "nc.openbsd", "ncat"):
         # Audit 1068: nc dengan target/port meneruskan stdin ke
         # koneksi (atau pendengar) — tanpa operand ia tak jalan.
-        # Audit 1092: mode pindai -z hanya menguji port terbuka.
-        if "-z" in mentah:
-            return False
-        # Audit 1910: --recv-only ncat hanya menerima -
-        # stdin tak diteruskan (Ncat Reference Guide).
-        if perintah == "ncat" and "--recv-only" in mentah:
-            return False
         # Audit 3339: himpunan opsi bernilai dipindah ke ATAS
         # Audit 3339: guard --exec - guard butuh memakainya
         # Audit 3339: agar sadar-nilai (sebelum ini guard
@@ -11614,6 +11631,21 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # bawah memindai mentah_opsi, bukan mentah.
         mentah_opsi, sesudah_dd = _pisah_opsi_nilai(
             mentah, bernilai_nc)
+        # Audit 1092: mode pindai -z hanya menguji port terbuka.
+        # Audit 3359: guard ini (dan --recv-only) pindah ke
+        # Audit 3359: BAWAH pemisahan - dulu memindai mentah
+        # Audit 3359: SEBELUM _pisah_opsi_nilai, jadi nilai
+        # Audit 3359: --output (`-z`, `--recv-only`) salah
+        # Audit 3359: dibaca flag, dan `-z` dalam bundel
+        # Audit 3359: (`-vz`) tak pernah ketemu; kini
+        # Audit 3359: memindai mentah_opsi yang sadar-nilai
+        # Audit 3359: dan sudah dipecah per huruf.
+        if "-z" in mentah_opsi:
+            return False
+        # Audit 1910: --recv-only ncat hanya menerima -
+        # stdin tak diteruskan (Ncat Reference Guide).
+        if perintah == "ncat" and "--recv-only" in mentah_opsi:
+            return False
         # Audit 3291: --exec/--sh-exec/--lua-exec ncat
         # mode connect tak menguras - stdin perintah yang
         # dieksekusi adalah SOKET, bukan stdin ncat
@@ -11699,7 +11731,20 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
             return False
         if len(sesudah_dd) > 2:
             return False
-        ops_nc = _operand_sesudah_opsi(toks, awal, bernilai_nc)
+        # Audit 3359: hitung operand sadar-bundel - huruf
+        # Audit 3359: bernilai di ujung bundel menelan token
+        # Audit 3359: berikut (mekanisme Audit 2960; mis.
+        # Audit 3359: `-vo out` tak punya operand, `-lp
+        # Audit 3359: 8080` mode listen) - dulu bundel utuh
+        # Audit 3359: dilewati sebagai satu bendera sehingga
+        # Audit 3359: nilainya terhitung operand. Hurufnya
+        # Audit 3359: diturunkan dari bernilai_nc supaya
+        # Audit 3359: keduanya tak pernah berpisah.
+        ops_nc = _operand_sesudah_opsi(
+            toks, awal, bernilai_nc,
+            bundel_bernilai=frozenset(
+                t[1] for t in bernilai_nc
+                if len(t) == 2 and t.startswith("-")))
         # Audit 1096: opsi menggantung = program galat.
         if "\x00gantung" in ops_nc:
             return False
