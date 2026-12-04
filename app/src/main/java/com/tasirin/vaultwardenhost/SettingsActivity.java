@@ -2656,12 +2656,19 @@ public class SettingsActivity extends Activity {
                         // Audit 3311: !restored (Audit 3086) dan galatDb
                         // Audit 3311: (Audit 3136). Belum ada staging
                         // Audit 3311: yang perlu dibersihkan di titik ini.
-                        TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
-                                dbAdaSebelum);
+                        // Audit 3351: varian aman seperti jalur bot -
+                        // galat rollback menempel sebagai suppressed
+                        // pada galat asal, bukan hilang; pesan dipilih
+                        // dari hasil pemulihan.
+                        java.io.IOException asalTls = new java.io.IOException(
+                                "potret TLS lama gagal dibaca");
+                        TgBackup.pulihkanDbLamaAman(new File(dataDir), dbFile, preBackup,
+                                dbAdaSebelum, asalTls);
                         toast(getString(R.string.restore_tls_potret_gagal));
                         appendUiLog("[app] Restore dibatalkan: potret TLS"
-                                + " lama gagal dibaca - database lama"
-                                + " dikembalikan.");
+                                + " lama gagal dibaca - "
+                                + TgBackup.teksHasilRollback(preBackup, asalTls, 0)
+                                + ".");
                         return;
                     }
                     String canonBase = dataFolder.getCanonicalPath();
@@ -2869,10 +2876,18 @@ public class SettingsActivity extends Activity {
                 // staging sendiri tapi dulu tak pernah
                 // memulihkan database lama - WAL live yang
                 // dihapus di awal restore hilang diam-diam.
-                TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
-                        dbAdaSebelum);
+                // Audit 3351: varian aman seperti jalur bot -
+                // galat rollback menempel sebagai suppressed
+                // pada galat asal, bukan hilang; pesan dipilih
+                // dari hasil pemulihan.
+                java.io.IOException asalTanpaDb = new java.io.IOException(
+                        "file zip tanpa db.sqlite3");
+                TgBackup.pulihkanDbLamaAman(new File(dataDir), dbFile, preBackup,
+                        dbAdaSebelum, asalTanpaDb);
                 toast(getString(R.string.restore_tanpa_db));
-                appendUiLog("[app] Restore gagal: file zip tanpa db.sqlite3");
+                appendUiLog("[app] Restore gagal: file zip tanpa db.sqlite3 - "
+                        + TgBackup.teksHasilRollback(preBackup, asalTanpaDb, 0)
+                        + ".");
                 return;
             }
 
@@ -2889,10 +2904,18 @@ public class SettingsActivity extends Activity {
                 // catch luar (yang memanggil pulihkanDbLama)
                 // tak jalan - pulihkan di sini langsung,
                 // simetris dengan blok !restored di atas.
-                TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
-                        dbAdaSebelum);
+                // Audit 3351: varian aman seperti jalur bot -
+                // galat rollback menempel sebagai suppressed
+                // pada galat asal, bukan hilang; pesan dipilih
+                // dari hasil pemulihan.
+                java.io.IOException asalDbRusak = new java.io.IOException(
+                        "Backup rusak (" + galatDb + ")");
+                TgBackup.pulihkanDbLamaAman(new File(dataDir), dbFile, preBackup,
+                        dbAdaSebelum, asalDbRusak);
                 toast(getString(R.string.restore_backup_rusak, galatDb));
-                appendUiLog("[app] Restore gagal: " + galatDb + ", DB lama dipertahankan.");
+                appendUiLog("[app] Restore gagal: " + galatDb + " - "
+                        + TgBackup.teksHasilRollback(preBackup, asalDbRusak, 0)
+                        + ".");
                 TgBackup.tandaiRestoreSelesai(SettingsActivity.this);
                 return;
             }
@@ -3011,21 +3034,32 @@ public class SettingsActivity extends Activity {
             appendUiLog("[app] DB direstore. Ukuran: " + dbFile.length() + " bytes");
         } catch (Exception e) {
 
+            // Audit 3351: pulihkan lewat varian aman
+            // seperti jalur bot - galat rollback menempel
+            // sebagai suppressed pada galat asal (e),
+            // bukan hilang di catch kosong; pesan dipilih
+            // dari hasil pemulihan, bukan dari
+            // preBackup.exists(). Baris pesan keluar dari
+            // try penelan agar selalu tercetak - dulu ia
+            // ada di dalam try yang sama, sehingga
+            // rollback yang melempar menghapus pesannya
+            // sendiri tanpa jejak.
+            int ditekanSebelum = e.getSuppressed().length;
             try {
                 TgBackup.hapusStagingTls(new File(dataDir));
                 TgBackup.hapusStagingLampiran(new File(dataDir),
                         lampTerStaging);
                 TgBackup.kembalikanTls(new File(dataDir, "tls"), tlsAsal);
-                TgBackup.pulihkanDbLama(new File(dataDir), dbFile, preBackup,
-                        dbAdaSebelum);
+                TgBackup.pulihkanDbLamaAman(new File(dataDir), dbFile, preBackup,
+                        dbAdaSebelum, e);
                 if (tandaRestoreSendiri) {
                     TgBackup.tandaiRestoreSelesai(SettingsActivity.this);
                 }
-                appendUiLog(preBackup != null && preBackup.exists()
-                        ? "[app] Restore gagal: database lama dikembalikan."
-                        : "[app] Restore gagal: file parsial dibuang.");
             } catch (Exception ignored) {
             }
+            appendUiLog("[app] Restore gagal: "
+                    + TgBackup.teksHasilRollback(preBackup, e, ditekanSebelum)
+                    + ".");
             toast(getString(R.string.restore_gagal, String.valueOf(e.getMessage())));
             appendUiLog("[app] Restore failed: " + e);
         }

@@ -3704,6 +3704,86 @@ public class TgBackupTest {
     }
 
     @Test
+    public void teksHasilRollback3351_pesanDariHasilBukanExists() throws Exception {
+        // Audit 3351: pesan hasil rollback dipilih dari
+        // HASIL pemulihan (suppressed baru pada galat
+        // asal), bukan dari preBackup.exists() - berkas
+        // pre-backup tetap ada walau rollback gagal.
+        // Mekanisme ujung-ke-ujung lewat pulihkanDbLamaAman
+        // yang asli; restoreDatabaseIsi sendiri tak bisa
+        // diuji JVM (butuh Activity/Context).
+        File dir = java.nio.file.Files.createTempDirectory("vwteks3351").toFile();
+        File db = new File(dir, "db.sqlite3");
+        File salinan = new File(dir, "db-backup-20261204-pre.sqlite3");
+        java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
+        java.nio.file.Files.write(db.toPath(), "DB-BARU".getBytes(utf8));
+        java.nio.file.Files.write(salinan.toPath(), "DB-LAMA".getBytes(utf8));
+
+        // Audit 3351: rollback gagal (salinan bukan SQLite):
+        // galat asal diteruskan, galat pulih menempel sebagai
+        // suppressed, pesan menyebut GAGAL + nama berkas
+        // untuk pemulihan manual - sementara ternary lama
+        // (preBackup.exists()) justru berbohong
+        // "dikembalikan" untuk kasus yang sama.
+        java.io.IOException asal = new java.io.IOException("file zip tanpa db.sqlite3");
+        TgBackup.pulihkanDbLamaAman(dir, db, salinan, true, asal);
+        assertEquals(1, asal.getSuppressed().length);
+        assertEquals("DB-BARU", new String(java.nio.file.Files.readAllBytes(db.toPath()), utf8));
+        String teksGagal = TgBackup.teksHasilRollback(salinan, asal, 0);
+        assertTrue(teksGagal.startsWith("database lama GAGAL dikembalikan ("));
+        assertTrue(teksGagal.contains("Salinan database pengaman bukan SQLite"));
+        assertTrue(teksGagal.contains("pulihkan manual dari "
+                + salinan.getName() + " di folder backups"));
+
+        // Audit 3351: rollback berhasil (tak ada suppressed baru):
+        // preBackup ada -> "dikembalikan".
+        java.io.IOException asalSukses = new java.io.IOException("galat asal");
+        assertEquals("database lama dikembalikan",
+                TgBackup.teksHasilRollback(salinan, asalSukses, 0));
+
+        // Audit 3351: tanpa preBackup: "file parsial dibuang".
+        assertEquals("file parsial dibuang",
+                TgBackup.teksHasilRollback(null, asalSukses, 0));
+
+        // Audit 3351: salinan hilang (Audit 578): Aman tak menempel
+        // apa-apa, DB live dibiarkan - bukan GAGAL.
+        File hilang = new File(dir, "db-backup-hilang.sqlite3");
+        java.io.IOException asalHilang = new java.io.IOException("galat asal");
+        TgBackup.pulihkanDbLamaAman(dir, db, hilang, true, asalHilang);
+        assertEquals(0, asalHilang.getSuppressed().length);
+        assertEquals("file parsial dibuang",
+                TgBackup.teksHasilRollback(hilang, asalHilang, 0));
+
+        // Audit 3351: galat asal SUDAH membawa suppressed lama
+        // (mis. penutup try-with-resources) + rollback
+        // sukses: `sebelum` mencegah salah tuduh.
+        java.io.IOException asalLama = new java.io.IOException("galat unzip");
+        asalLama.addSuppressed(new java.io.IOException("close gagal"));
+        assertEquals("database lama dikembalikan",
+                TgBackup.teksHasilRollback(salinan, asalLama, 1));
+        assertTrue(TgBackup.teksHasilRollback(salinan, asalLama, 0)
+                .startsWith("database lama GAGAL dikembalikan ("));
+
+        // Audit 3351: suppressed lama + rollback gagal: yang
+        // dilaporkan galat PULIH (entri baru), bukan
+        // suppressed lama.
+        java.io.IOException asalCampur = new java.io.IOException("galat unzip");
+        asalCampur.addSuppressed(new java.io.IOException("close gagal"));
+        TgBackup.pulihkanDbLamaAman(dir, db, salinan, true, asalCampur);
+        assertEquals(2, asalCampur.getSuppressed().length);
+        String teksCampur = TgBackup.teksHasilRollback(salinan, asalCampur, 1);
+        assertTrue(teksCampur.contains("Salinan database pengaman bukan SQLite"));
+        assertFalse(teksCampur.contains("close gagal"));
+
+        // Audit 3351: asal null tak melempar: cabang exists()/buang
+        // tetap jalan.
+        assertEquals("database lama dikembalikan",
+                TgBackup.teksHasilRollback(salinan, null, 0));
+        assertEquals("file parsial dibuang",
+                TgBackup.teksHasilRollback(null, null, 0));
+    }
+
+    @Test
     public void rahasiaAlarm_pakaiSesiProsesBilaTersimpanGagal() {
 
         String sesi = "0123456789abcdef0123456789abcdef";

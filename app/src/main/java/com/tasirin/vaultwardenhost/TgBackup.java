@@ -5707,6 +5707,31 @@ public final class TgBackup {
         }
     }
 
+    // Audit 3351: fragmen hasil rollback untuk pesan
+    // log jalur picker - dipilih dari HASIL pemulihan,
+    // bukan dari ada/tidaknya preBackup: berkas
+    // pre-backup tetap ada walau rollback gagal, jadi
+    // exists() berbohong. Galat rollback dibaca dari
+    // suppressed yang ditempel pulihkanDbLamaAman pada
+    // galat asal SESUDAH posisi `sebelum` - galat asal
+    // bisa sudah membawa suppressed lain (mis. dari
+    // penutup try-with-resources), dan yang lama bukan
+    // galat pulih.
+    static String teksHasilRollback(File preBackup, Throwable asal, int sebelum) {
+        if (asal != null && asal.getSuppressed().length > sebelum) {
+            Throwable galatPulih = asal.getSuppressed()[sebelum];
+            String manual = preBackup != null
+                    ? " - pulihkan manual dari " + preBackup.getName()
+                            + " di folder backups"
+                    : "";
+            return "database lama GAGAL dikembalikan (" + galatPulih + ")" + manual;
+        }
+        if (preBackup != null && preBackup.exists()) {
+            return "database lama dikembalikan";
+        }
+        return "file parsial dibuang";
+    }
+
     static void pulihkanDbLama(File dataFolder, File dbFile, File preBackup,
             boolean dbAdaSebelum) throws Exception {
         if (preBackup != null && preBackup.exists()) {
