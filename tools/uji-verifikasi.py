@@ -10889,7 +10889,7 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub3247',
                         '> >(nc --ssl-cert cert.pem -l -p 8080; cat >> "$GITHUB_OUTPUT")',
-                        'nc --ssl-cert cert.pem -l -p 8080: nilai sertifikat, mode listen: gerbang lolos (Audit 3247)', True)
+                        'nc --ssl-cert cert.pem -l -p 8080: opsi panjang tak dikenal 1.226, mode listen: gerbang lolos (Audit 3247)', True)
 
     skenario_substitusi(tmp, 'sub3247b',
                         '> >(nc -l -p 8080; cat >> "$GITHUB_OUTPUT")',
@@ -10949,11 +10949,11 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub3247p',
                         '> >(nc -e name -l -p 8080; cat >> "$GITHUB_OUTPUT")',
-                        'nc -e name -l -p 8080: bentuk pendek exec/nama peer: gerbang lolos (Audit 3247)', True)
+                        'nc -e name -l -p 8080: -e tak dikenal 1.226, mode listen: gerbang lolos (Audit 3247)', True)
 
     skenario_substitusi(tmp, 'sub3247q',
                         '> >(nc -R ca.pem -l -p 8080; cat >> "$GITHUB_OUTPUT")',
-                        'nc -R ca.pem -l -p 8080: CAfile OpenBSD nc: gerbang lolos (Audit 3247)', True)
+                        'nc -R ca.pem -l -p 8080: -R tak dikenal 1.226, mode listen: gerbang lolos (Audit 3247)', True)
 
     skenario_substitusi(tmp, 'sub3247r',
                         '> >(ncat --ssl-alpn h2 -l -p 8080; cat >> "$GITHUB_OUTPUT")',
@@ -10965,7 +10965,7 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub3247t',
                         '> >(nc -o staple.der -l -p 8080; cat >> "$GITHUB_OUTPUT")',
-                        'nc -o staple.der -l -p 8080: bentuk pendek output/staple: gerbang lolos (Audit 3247)', True)
+                        'nc -o staple.der -l -p 8080: -o tak dikenal 1.226, mode listen: gerbang lolos (Audit 3247)', True)
 
     skenario_substitusi(tmp, 'sub3303',
                         '> >(nc -d 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
@@ -11014,6 +11014,56 @@ def _bagian_akhir(tmp):
     skenario_substitusi(tmp, 'sub3319f',
                         '> >(nc --exec=cat host 8080; cat >> "$GITHUB_OUTPUT")',
                         'nc --exec=cat: bentuk = opsi tak dikenal: gerbang lolos (Audit 3319)', True)
+
+    # Audit 3378: model bernilai_nc dipatok ke nc OpenBSD 1.226 -
+    # Audit 3378: -Z bendera DCCP (bukan bernilai), -e/-o/-g/-G/
+    # Audit 3378: -H/-K/-R tak ada di 1.226; guard opsi-tak-dikenal
+    # Audit 3378: baru untuk nc non-ncat. Semua skenario ini
+    # Audit 3378: GAGAL (gerbang gagal) sebelum perbaikan dan
+    # Audit 3378: LOLOS sesudahnya - kecuali dua kontrol di akhir.
+    skenario_substitusi(tmp, 'sub3378',
+                        '> >(nc -Z -z 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -Z -z: -Z bendera DCCP, -z pindai: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378b',
+                        '> >(nc -Z -d 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -Z -d: -Z bendera, -d detach: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378c',
+                        '> >(nc -e /bin/sh 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -e: opsi tak dikenal 1.226, mati sebelum baca stdin: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378d',
+                        '> >(nc -o out 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -o: opsi tak dikenal 1.226: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378e',
+                        '> >(nc -g gw 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -g: opsi tak dikenal 1.226: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378f',
+                        '> >(nc -R ca.pem 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -R: opsi tak dikenal 1.226: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378g',
+                        '> >(nc -H foo 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -H: opsi tak dikenal 1.226: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378h',
+                        '> >(nc -K key 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -K: opsi tak dikenal 1.226: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378i',
+                        '> >(nc -vo out 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -vo: -o tak dikenal di dalam bundel: gerbang lolos (Audit 3378)', True)
+
+    skenario_substitusi(tmp, 'sub3378j',
+                        '> >(ncat -o out host 8080; cat >> "$GITHUB_OUTPUT")',
+                        'ncat -o out host 8080: -o tetap bernilai di ncat, mode connect menguras: gerbang gagal (Audit 3378)', False)
+
+    skenario_substitusi(tmp, 'sub3378k',
+                        '> >(nc -Z 127.0.0.1 8080; cat >> "$GITHUB_OUTPUT")',
+                        'nc -Z host 8080: -Z bendera, tak menelan host: gerbang gagal (Audit 3378)', False)
 
     skenario_substitusi(tmp, 'sub3248',
                         '> >(nft; cat >> "$GITHUB_OUTPUT")',

@@ -11584,40 +11584,48 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # Audit 3339: jadi nilai opsi ikut dipindai sebagai
         # Audit 3339: opsi - `ncat --output -ce host 8080`
         # Audit 3339: divonis tak menguras padahal menguras).
+        # Audit 3378: himpunan dipatok ke nc OpenBSD 1.226
+        # Audit 3378: (Debian 1.226-1ubuntu2, biner yang sama
+        # Audit 3378: dengan runner CI) - `nc -h` di VM ini:
+        # Audit 3378: bernilai hanya -I/-i/-M/-m/-O/-P/-p/
+        # Audit 3378: -q/-s/-T/-V/-W/-w/-X/-x; `-Z` bendera
+        # Audit 3378: DCCP (tanpa nilai) dan -e/-o/-g/-G/
+        # Audit 3378: -H/-K/-R tak ada (biner: invalid
+        # Audit 3378: option). Yang dulu dikira bernilai di
+        # Audit 3378: kedua implementasi itu benar di ncat
+        # Audit 3378: (Ncat Reference Guide: -e/-o/-g/-G)
+        # Audit 3378: dan di OpenBSD nc current (-H/-K/-R/
+        # Audit 3378: -Z bernilai), bukan di 1.226 - jadi
+        # Audit 3378: -e/-o/-g/-G plus opsi panjang ncat
+        # Audit 3378: hanya ditambah bila perintahnya ncat.
         bernilai_nc = {"-p", "-s", "-X", "-x", "-w", "-i", "-q",
-                       "-I", "-M", "-m", "-O", "-P",
-                       "--proxy", "--proxy-auth",
-                       # Audit 3247: opsi bernilai ncat yang
-                       # hilang (Ncat Reference Guide) -
-                       # nilainya dulu terhitung operand
-                       # sehingga mode listen tanpa target
-                       # divonis menguras (FP; `nc
-                       # --ssl-cert cert.pem -l -p 8080`
-                       # sama dengan `nc -l -p 8080` yang
-                       # benar False).
-                       "--ssl-cert", "--ssl-key",
-                       "--ssl-trustfile", "--ssl-ciphers",
-                       "--ssl-servername", "--ssl-alpn",
-                       "--exec", "--sh-exec", "--lua-exec",
-                       "--idle-timeout", "--max-conns",
-                       "--proxy-type", "--proxy-dns",
-                       "--allow", "--allowfile",
-                       "--deny", "--denyfile",
-                       "--delay", "--output",
-                       # Audit 3247: bentuk pendek yang
-                       # bernilai di KEDUA implementasi
-                       # (ncat + OpenBSD nc): -e (--exec /
-                       # nama peer TLS), -o (--output /
-                       # staplefile), -g/-G (source routing
-                       # ncat; -g juga gateway netcat
-                       # tradisional).
-                       "-e", "-o", "-g", "-G",
-                       # Audit 3247: opsi bernilai OpenBSD
-                       # nc(1) yang hilang (hanya ada di
-                       # sana; ncat/GNU menolaknya - vonis
-                       # sama karena perintahnya galat).
-                       "-H", "-K", "-R", "-T", "-V", "-W",
-                       "-Z"}
+                       "-I", "-M", "-m", "-O", "-P", "-T", "-V",
+                       "-W"}
+        if perintah == "ncat":
+            bernilai_nc = bernilai_nc | {
+                # Audit 3247: opsi bernilai ncat yang
+                # hilang (Ncat Reference Guide) -
+                # nilainya dulu terhitung operand
+                # sehingga mode listen tanpa target
+                # divonis menguras (FP; `ncat
+                # --ssl-cert cert.pem -l -p 8080`
+                # sama dengan `ncat -l -p 8080` yang
+                # benar False).
+                "--proxy", "--proxy-auth",
+                "--ssl-cert", "--ssl-key",
+                "--ssl-trustfile", "--ssl-ciphers",
+                "--ssl-servername", "--ssl-alpn",
+                "--exec", "--sh-exec", "--lua-exec",
+                "--idle-timeout", "--max-conns",
+                "--proxy-type", "--proxy-dns",
+                "--allow", "--allowfile",
+                "--deny", "--denyfile",
+                "--delay", "--output",
+                # Audit 3378: bentuk pendek yang
+                # bernilai HANYA di ncat (-e = --exec,
+                # -o = --output, -g/-G source routing)
+                # - di nc 1.226 ketiganya tak ada.
+                "-e", "-o", "-g", "-G"}
         # Audit 3247: yang SENGAJA tak masuk - -c (bendera TLS
         # OpenBSD vs --sh-exec ncat), -C (certfile OpenBSD vs
         # --crlf ncat), -d (detach OpenBSD vs --delay ncat):
@@ -11625,7 +11633,8 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # saja yang dimodelkan (--sh-exec/--delay). --ssl-cafile
         # TIDAK ADA di ncat (man 7.993 tak memuatnya) - opsi
         # berkas CA yang benar adalah --ssl-trustfile (ncat)
-        # dan -R (OpenBSD nc).
+        # dan -R (OpenBSD nc current; Audit 3378: -R tak ada
+        # di 1.226, jadi tak lagi dimodelkan di sini).
         # Audit 3339: daftar opsi ASLI (nilai opsi bernilai
         # dibuang) + operand sesudah `--` - ketiga guard di
         # bawah memindai mentah_opsi, bukan mentah.
@@ -11683,8 +11692,10 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
         # Audit 3319: perintah divonis menguras (True) - padahal
         # Audit 3319: `nc --exec cat host 8080` mati duluan.
         # Audit 3319: Bentuk pendek -e/-c DIKECUALIKAN (ambigu:
-        # Audit 3319: -e bernilai di kedua implementasi, -c
-        # Audit 3319: bendera TLS vs --sh-exec ncat).
+        # Audit 3319: -e bernilai di ncat, -c bendera TLS vs
+        # Audit 3319: --sh-exec ncat; Audit 3378: -e pendek
+        # Audit 3319: pada nc 1.226 kini ditangkap guard
+        # Audit 3319: opsi-tak-dikenal di bawah, bukan di sini).
         if perintah != "ncat" and any(
                 t in ("--exec", "--sh-exec", "--lua-exec")
                 or t.startswith((
@@ -11702,6 +11713,28 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
                 re.fullmatch(r"-[a-zA-Z]*d[a-zA-Z]*", t)
                 for t in mentah_opsi):
             return False
+        # Audit 3378: guard opsi-tak-dikenal nc OpenBSD 1.226
+        # Audit 3378: (BUKAN ncat) - biner 1.226 mati dengan
+        # Audit 3378: "invalid option" sebelum membaca stdin,
+        # Audit 3378: jadi perintahnya tak menguras. Huruf yang
+        # Audit 3378: dikenal dari `nc -h` 1.226 (bendera +
+        # Audit 3378: bernilai di atas, termasuk -b/-t yang
+        # Audit 3378: hanya di Command Summary, bukan usage);
+        # Audit 3378: opsi panjang apa pun tak dikenal (nc
+        # Audit 3378: 1.226 tak punya opsi panjang). Memindai
+        # Audit 3378: mentah_opsi (sadar-nilai + bundel sudah
+        # Audit 3378: dipecah), jadi nilai opsi bernilai dan
+        # Audit 3378: operand sesudah `--` tak ikut dinilai.
+        if perintah != "ncat":
+            dikenal_1226 = frozenset(
+                "46bCDdFhklNnrStUuvZzIiMmOPpqsTVWwXx")
+            for t in mentah_opsi:
+                if t.startswith("--"):
+                    return False
+                if re.fullmatch(r"-[a-zA-Z0-9]+", t) and any(
+                        ch.isalpha() and ch not in dikenal_1226
+                        for ch in t[1:]):
+                    return False
         # Audit 3339: operand sesudah `--` bukan opsi (residu
         # Audit 3339: Audit 3319) - dua vonis benign yang dulu
         # Audit 3339: tertutup kebetulan oleh pindai mentah:
