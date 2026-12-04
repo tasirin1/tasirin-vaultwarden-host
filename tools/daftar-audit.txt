@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada d170ea016add - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada c11038a497bc - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2399,7 +2399,7 @@ Audit 3343 | d113f8e8bac5 | - | fix(log): pesan log penolakan web-vault bedakan 
 Audit 3344 | d06c322a2d4d | - | fix(tls): bersihKunciTlsLama tak lagi menelan gagal baca kanonik diam-diam (Audit 3344) | 2
 Audit 3345 | 7201080dcf96 | - | fix(restore): potretTls lewati satu berkas TLS kebesaran, restore tak lagi batal total (Audit 3345) | 3
 Audit 3346 | aa7d3266d11a | - | fix(restore): downloadLastBackup tolak dest tanpa direktori induk (Audit 3346) | 2
-Audit 3347 | e834c85e1394 | - | fix(backup): backupNowIsi tolak cache null sebelum snapshot (Audit 3347) | 2
+Audit 3347 | e834c85e1394 | - | fix(backup): backupNowIsi tolak cache null sebelum snapshot (Audit 3347) | 3
 Audit 3348 | 22decf27d22a | #3331 | fix(tg): teksPoll/teksObjekLain pindai pembawa teks Bot API residu #3331 (Audit 3348) | 2
 Audit 3349 | 4bcc91012de3 | - | fix(tg): jalur PIN pakai spasiPemisah, bukan trim/isWhitespace mentah (Audit 3349) | 2
 Audit 3350 | c173f2c8c213 | - | fix(tg): PIN dipecah spasi ikut dihapus lewat gabungan digit (Audit 3350) | 2
@@ -2422,5 +2422,6 @@ Audit 3368 | 1ceffdcf2ae7 | - | fix(server): LAN hanya-IPv6 pakai loopback untuk
 Audit 3370 | ca7f0bdb3e86 | - | fix(bot): 20 pembawa teks Bot API 10.2-10.5 dipindai teksPoll (Audit 3370) | 2
 Audit 3371 | 3d8171ccdd3b | - | fix(bot): adaTokenPin belah dengan spasiPemisah, bukan \s+ (Audit 3371) | 2
 Audit 3372 | d170ea016add | - | fix(bot): akhiran YA dikupas sadar-spasiPemisah di perintahUpdate (Audit 3372) | 2
+Audit 3373 | c11038a497bc | - | fix(bot): pesan business_message/edited_business_message ikut disaring hapus di pollOnce (Audit 3373) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3373
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3374

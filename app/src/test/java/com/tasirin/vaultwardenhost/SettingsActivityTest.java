@@ -318,6 +318,23 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void cacheDirAtauGagal3374_tolakNullDenganPesanJelas()
+            throws Exception {
+        assertFalse(SettingsActivity.PESAN_CACHE_TAK_TERSEDIA.isEmpty());
+        try {
+            SettingsActivity.cacheDirAtauGagal(null);
+            fail("null wajib melempar");
+        } catch (java.io.IOException e) {
+            assertEquals(SettingsActivity.PESAN_CACHE_TAK_TERSEDIA,
+                    e.getMessage());
+        }
+        java.io.File cache =
+                new java.io.File("/tmp");
+        assertEquals(cache,
+                SettingsActivity.cacheDirAtauGagal(cache));
+    }
+
+    @Test
     public void imporDiblokirTepatDiBatasPin() {
         assertFalse(SettingsActivity.imporDiblokir(0));
         assertFalse(SettingsActivity.imporDiblokir(4));

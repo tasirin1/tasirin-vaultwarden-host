@@ -2220,6 +2220,25 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    // Audit 3374: pesan jelas saat cache tak tersedia - dipakai
+    // penjaga cacheDirAtauGagal di semua alur cache (pola
+    // direktoriSnapshotBackup di TgBackup, Audit 3347).
+    static final String PESAN_CACHE_TAK_TERSEDIA =
+            "Cache tak tersedia - coba lagi sebentar.";
+
+    // Audit 3374: getCacheDir() boleh null menurut dokumen
+    // Android dan new File((File) null, ...) TIDAK melempar -
+    // tanpa penjaga ini alur cache gagal dengan galat
+    // membingungkan ("Path keluaran tidak valid.",
+    // "restore berkas gagal"). Tolak dini dengan pesan jelas.
+    static File cacheDirAtauGagal(File cacheDir)
+            throws java.io.IOException {
+        if (cacheDir == null) {
+            throw new java.io.IOException(PESAN_CACHE_TAK_TERSEDIA);
+        }
+        return cacheDir;
+    }
+
     private void backupDatabaseIsi(String dataDirMentah) {
         try {
             String dataDir = dataDirMentah == null ? "" : dataDirMentah.trim();
@@ -2275,7 +2294,7 @@ public class SettingsActivity extends Activity {
             // yang sama dengan backup Telegram), bukan dari trio
             // live — trio live bisa berganti generasi di tengah
             // penyalinan saat server sedang menulis.
-            File snapDir = new File(getCacheDir(),
+            File snapDir = new File(cacheDirAtauGagal(getCacheDir()),
                     "vwsnap-" + System.nanoTime());
             TgBackup.sapuSnapshotBasi(getCacheDir());
             try {
@@ -2438,7 +2457,15 @@ public class SettingsActivity extends Activity {
         try {
             salinan = salinUriKeCacheRestore(uri);
         } catch (Exception e) {
-            toast(getString(R.string.restore_berkas_gagal));
+            // Audit 3374: toast bawaan di sini tak membawa
+            // pesan galat - bila cache yang tak tersedia,
+            // tampilkan pesan jelasnya lewat restore_gagal.
+            if (getCacheDir() == null) {
+                toast(getString(R.string.restore_gagal,
+                        PESAN_CACHE_TAK_TERSEDIA));
+            } else {
+                toast(getString(R.string.restore_berkas_gagal));
+            }
             appendUiLog("[app] Restore gagal membaca berkas pilihan: " + e);
             return;
         }
@@ -2463,8 +2490,14 @@ public class SettingsActivity extends Activity {
                         + " terenkripsi, sandi backup belum diisi.");
                 return;
             }
-            polos = new File(getCacheDir(), salinan.getName() + ".dec");
+            // Audit 3374: cache null ditolak di dalam try
+            // yang sama - catch-nya sudah men-toast
+            // restore_gagal beserta pesan galatnya, jadi
+            // pengguna membaca "Cache tak tersedia", bukan
+            // "Path keluaran tidak valid.".
             try {
+                polos = new File(cacheDirAtauGagal(getCacheDir()),
+                        salinan.getName() + ".dec");
                 TgBackup.decryptFile(salinan, polos, passRestore.trim());
             } catch (Exception e) {
                 try {
@@ -2536,7 +2569,7 @@ public class SettingsActivity extends Activity {
     }
 
     private File salinUriKeCacheRestore(Uri uri) throws Exception {
-        File tujuan = new File(getCacheDir(),
+        File tujuan = new File(cacheDirAtauGagal(getCacheDir()),
                 "restore-pilih-" + TgBackup.stempelUnik() + ".bin");
         InputStream inMentah = getContentResolver().openInputStream(uri);
         if (inMentah == null) {
@@ -3334,9 +3367,13 @@ public class SettingsActivity extends Activity {
         boolean dipegang = restoreTgKunciDipegang && TgBackup.restoreJalan();
         restoreTgKunciDipegang = false;
 
-        File plain = new File(getCacheDir(),
-                unduhan.getName().replace(".zip", "-dec.zip"));
+        File plain = null;
         try {
+            // Audit 3374: cache null ditolak di dalam try
+            // yang sama - catch-nya sudah men-toast
+            // restore_gagal beserta pesan galatnya.
+            plain = new File(cacheDirAtauGagal(getCacheDir()),
+                    unduhan.getName().replace(".zip", "-dec.zip"));
             File zip = unduhan;
             SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
             String pass = TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, "");
@@ -3685,7 +3722,8 @@ public class SettingsActivity extends Activity {
             final String mime;
             if (pass != null && !pass.trim().isEmpty()) {
 
-                File plain = new File(getCacheDir(), PREFIX_ENCTMP + ts + ".json");
+                File plain = new File(cacheDirAtauGagal(getCacheDir()),
+                        PREFIX_ENCTMP + ts + ".json");
                 File enc = new File(backupDir, "app-config-" + ts + ".json.enc");
                 try {
                     try (FileOutputStream fos = new FileOutputStream(plain)) {
@@ -3702,7 +3740,8 @@ public class SettingsActivity extends Activity {
                 out = enc;
                 mime = "application/octet-stream";
             } else {
-                out = new File(getCacheDir(), "app-config-" + ts + ".json");
+                out = new File(cacheDirAtauGagal(getCacheDir()),
+                        "app-config-" + ts + ".json");
                 try (FileOutputStream fos = new FileOutputStream(out)) {
                     fos.write(bytes);
                 }
@@ -3759,7 +3798,8 @@ public class SettingsActivity extends Activity {
     private void importConfig(Uri uri) {
         try {
             String capImpor = TgBackup.stempelUnik();
-            File tmp = new File(getCacheDir(), "vwcfg-import-" + capImpor + ".bin");
+            File tmp = new File(cacheDirAtauGagal(getCacheDir()),
+                    "vwcfg-import-" + capImpor + ".bin");
 
             try (InputStream awal = getContentResolver().openInputStream(uri);
                  FileOutputStream fos = new FileOutputStream(tmp)) {
@@ -3801,7 +3841,8 @@ public class SettingsActivity extends Activity {
                             sidikImpor);
                     return;
                 }
-                File plain = new File(getCacheDir(), "vwcfg-import-" + capImpor + "-dec.json");
+                File plain = new File(cacheDirAtauGagal(getCacheDir()),
+                        "vwcfg-import-" + capImpor + "-dec.json");
                 try {
                     TgBackup.decryptFile(tmp, plain, pass0.trim());
                 } catch (Exception e) {
@@ -3942,8 +3983,35 @@ public class SettingsActivity extends Activity {
 
                         v.setEnabled(false);
                         boolean masukImpor = Util.jalankanBg(() -> {
+                            // Audit 3374: cache null WAJIB dicek di
+                            // sini, BUKAN di dalam try di bawah -
+                            // catch di bawah menganggap SEMUA galat
+                            // sebagai sandi salah (menambah hitungan
+                            // gagal + bisa memblokir berkas), padahal
+                            // cache yang tak tersedia bukan salah
+                            // sandi. Cabang ini tak menyentuh hitungan
+                            // gagal dan dialog tetap terbuka untuk
+                            // coba lagi.
+                            File cacheImpor;
                             try {
-                                File plain = new File(getCacheDir(),
+                                cacheImpor = cacheDirAtauGagal(getCacheDir());
+                            } catch (java.io.IOException eCache) {
+                                ui.post(() -> {
+                                    try {
+                                        v.setEnabled(true);
+                                    } catch (Exception ignored) {
+                                    }
+                                    toast(getString(
+                                            R.string.config_impor_gagal,
+                                            String.valueOf(
+                                                    eCache.getMessage())));
+                                    appendUiLog("[app] Import dibatalkan:"
+                                            + " cache tak tersedia.");
+                                });
+                                return;
+                            }
+                            try {
+                                File plain = new File(cacheImpor,
                                         "vwcfg-import-" + capImpor + "-dec.json");
                                 TgBackup.decryptFile(tmpEnkrip, plain, rahasia);
                                 tmpEnkrip.delete();
