@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 771dc8d94e36 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada bcb7522d6cd1 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2424,5 +2424,6 @@ Audit 3371 | 3d8171ccdd3b | - | fix(bot): adaTokenPin belah dengan spasiPemisah,
 Audit 3372 | d170ea016add | - | fix(bot): akhiran YA dikupas sadar-spasiPemisah di perintahUpdate (Audit 3372) | 2
 Audit 3373 | c11038a497bc | - | fix(bot): pesan business_message/edited_business_message ikut disaring hapus di pollOnce (Audit 3373) | 1
 Audit 3374 | 771dc8d94e36 | - | fix(settings): getCacheDir() null ditolak dini dengan pesan jelas di 9 situs (Audit 3374) | 1
+Audit 3375 | bcb7522d6cd1 | - | fix(settings): operasi latar yang selesai saat rotasi diserahkan ke instance baru (Audit 3375) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3375
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3376

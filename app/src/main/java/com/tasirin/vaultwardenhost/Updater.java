@@ -2883,8 +2883,18 @@ public final class Updater {
         // dengan folder data aktif (folder diganti pengguna, atau
         // proses mati antara swap dan commit penanda) — isi disk
         // folder aktif yang menang dan penanda diselaraskan ke sana.
+        // Audit 3376: versi di disk tak terbaca (vw-version.json
+        // Audit 3376: tautan/hilang/rusak) - pref KEY_WV_FROM tak
+        // Audit 3376: boleh dipercaya sebagai "sudah terbaru";
+        // Audit 3376: update tetap dicek ke server (unduhan
+        // Audit 3376: terverifikasi SHA-256), bukan dibatalkan
+        // Audit 3376: diam-diam oleh gerbang di bawah.
+        boolean versiWvTakTerbaca = false;
         if (wvExists) {
             String diDisk = readWvVersion(new File(targetDir, "vw-version.json"));
+            if (diDisk == null) {
+                versiWvTakTerbaca = true;
+            }
             if (diDisk != null && !versiSamaPersis(diDisk, installed)) {
                 installed = diDisk;
                 sp.edit().putString(KEY_WV_FROM, diDisk).apply();
@@ -2892,6 +2902,7 @@ public final class Updater {
         }
 
         if (wvExists && latest != null && !installed.isEmpty()
+                && !versiWvTakTerbaca
                 && versiSamaPersis(installed, latest)) {
             return "Web vault sudah versi terbaru: v" + latest;
         }
@@ -2904,8 +2915,14 @@ public final class Updater {
         // (paksa, seperti binary), dan jalur eksplisit tetap
         // boleh downgrade - varian eksplisit selalu pasang
         // versi diminta termasuk downgrade.
+        // Audit 3376: gerbang anti-downgrade ini ikut dilewati
+        // Audit 3376: bila versi tak terbaca - installed == latest
+        // Audit 3376: memenuhi versiMelebihiAtauPersis, jadi hanya
+        // Audit 3376: melewati gerbang :2896 tak menutup jalur
+        // Audit 3376: non-eksplisit (auto-update/cek berkala).
         if (wvExists && latest != null && !installed.isEmpty()
                 && !eksplisit && !adaKuncianWebVault(ctx)
+                && !versiWvTakTerbaca
                 && versiMelebihiAtauPersis(installed, latest)) {
             return "Web vault sudah versi terbaru: v" + installed;
         }
