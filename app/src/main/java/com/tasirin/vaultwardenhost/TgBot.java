@@ -2092,18 +2092,37 @@ public final class TgBot {
     // token mirip jam ("12:30") di tengah kalimat
     // ikut terhapus - arah aman untuk bot yang
     // berjanji menghapus pesan berisi PIN otomatis.
+    // Audit 3371: belah dengan spasiPemisah, bukan
+    // Audit 3371: \s+ - \s regex Java hanya spasi ASCII,
+    // Audit 3371: jadi token "123456\u001CYA" utuh lalu
+    // Audit 3371: ditolak pinKataValid (karakter <= ' ')
+    // Audit 3371: dan pesan ber-PIN lolos semua predikat
+    // Audit 3371: hapus. Pindai token manual supaya
+    // Audit 3371: pemisah kontrol U+001C-U+001F (dan
+    // Audit 3371: pemisah eksotis lain) ikut membelah.
     static boolean adaTokenPin(String teks) {
         if (teks == null) {
             return false;
         }
-        for (String token : teks.split("\\s+")) {
-            if (!Util.pinKataValid(token)) {
-                continue;
+        int n = teks.length();
+        int i = 0;
+        while (i < n) {
+            while (i < n && spasiPemisah(teks.charAt(i))) {
+                i++;
             }
-            for (int i = 0; i < token.length(); i++) {
-                char c = token.charAt(i);
-                if (c >= '0' && c <= '9') {
-                    return true;
+            int awal = i;
+            while (i < n && !spasiPemisah(teks.charAt(i))) {
+                i++;
+            }
+            if (awal < i) {
+                String token = teks.substring(awal, i);
+                if (Util.pinKataValid(token)) {
+                    for (int j = 0; j < token.length(); j++) {
+                        char c = token.charAt(j);
+                        if (c >= '0' && c <= '9') {
+                            return true;
+                        }
+                    }
                 }
             }
         }

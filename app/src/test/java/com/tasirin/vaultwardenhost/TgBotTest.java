@@ -741,6 +741,44 @@ public class TgBotTest {
     }
 
     @Test
+    public void adaTokenPin_pemisahKontrol3371() {
+        // Audit 3371: PIN + pemisah kontrol U+001C-U+001F
+        // (residu #3349) lolos semua predikat hapus -
+        // \s+ tak membelahnya, pinKataValid menolak token
+        // utuhnya (karakter <= ' '), pinDariBalasan null
+        // (ada spasiPemisah), adaPinTerpecah butuh >= 2
+        // kelompok digit. Skenario issue: balasan prompt
+        // PIN "123456\u001CYA" (obrolan=true).
+        assertTrue(TgBot.adaTokenPin("123456\u001CYA"));
+        assertTrue(TgBot.adaTokenPin("123456\u001DYA"));
+        assertTrue(TgBot.adaTokenPin("123456\u001EYA"));
+        assertTrue(TgBot.adaTokenPin("123456\u001FYA"));
+        assertTrue(TgBot.adaTokenPin("123456\u001C789"));
+        assertTrue(TgBot.adaTokenPin("123456\u001C"));
+        assertTrue(TgBot.adaTokenPin("tolong 123456\u001CYA ya"));
+        // Audit 3371: jalur hapus lengkap skenario issue -
+        // satu-satunya predikat yang berubah adalah
+        // adaTokenPin; dua predikat lain tetap false.
+        assertNull(TgBot.pinDariBalasan("123456\u001CYA"));
+        assertFalse(TgBot.adaPinTerpecah("123456\u001CYA"));
+        assertTrue(TgBot.teksSuntinganPerluHapus("123456\u001CYA"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false,
+                true, true, false, "123456\u001CYA"));
+        // Audit 3371: negatif - satu kelompok < 4 digit
+        // per token tetap bukan PIN; tanpa digit tetap lolos.
+        assertFalse(TgBot.adaTokenPin("12\u001C34"));
+        assertFalse(TgBot.adaTokenPin("halo\u001Capa kabar"));
+        assertFalse(TgBot.adaTokenPin(""));
+        assertFalse(TgBot.adaTokenPin(null));
+        // Audit 3371: regresi - yang sudah tertangkap
+        // dulu (spasi ASCII, NBSP, jam) tak berubah.
+        assertTrue(TgBot.adaTokenPin("123456 ok"));
+        assertTrue(TgBot.adaTokenPin("123456\u00A0YA"));
+        assertTrue(TgBot.adaTokenPin("besok jam 12:30 ya"));
+        assertFalse(TgBot.adaTokenPin("besok jam lima ya"));
+    }
+
+    @Test
     public void teksSuntinganPerluHapus_kenaliBentukPin() {
         assertTrue(TgBot.teksSuntinganPerluHapus("123456"));
         assertTrue(TgBot.teksSuntinganPerluHapus("PIN: 123456"));
