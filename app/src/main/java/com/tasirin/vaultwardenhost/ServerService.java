@@ -1951,6 +1951,25 @@ public class ServerService extends Service {
         }
     }
 
+    // Audit 3364: kanonik saat ini wajib SAMA dengan kanonik
+    // yang dicatat siapkanFolderData - dataDirKanonisAman saja
+    // hanya memvalidasi kanonik BARU, jadi folder yang diganti
+    // symlink ke target lain yang juga aman (selama kunci data
+    // dilepas di pilihBiner) lolos cek ulang di jalankanProses.
+    // Kanonik tercatat sudah bentuk kanonik, jadi ketidaksamaan
+    // berarti folder berpindah target - tolak fail-closed.
+    static boolean dataDirKanonikTetap(String tercatat) {
+        if (tercatat == null) {
+            return false;
+        }
+        try {
+            String kanonBaru = new File(tercatat.trim()).getCanonicalPath();
+            return kanonBaru.equals(tercatat) && dataDirAman(kanonBaru);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static String effectivePort(SharedPreferences sp) {
 
         String p = null;
@@ -2769,7 +2788,12 @@ public class ServerService extends Service {
         ipRestartDiminta = "";
         ipBaruSejak = 0;
 
-        if (!dataDirKanonisAman(sesi.dataDir)) {
+        // Audit 3364: bandingkan kanonik BARU dengan kanonik yang
+        // dicatat di siapkanFolderData - memvalidasi kanonik baru
+        // saja tak cukup, folder yang diganti symlink ke target
+        // lain yang juga aman lolos cek itu (lihat
+        // dataDirKanonikTetap).
+        if (!dataDirKanonikTetap(sesi.dataDir)) {
             throw new IOException("Folder data berubah/tak valid saat start;"
                     + " dibatalkan agar server tak jalan di folder asing.");
         }

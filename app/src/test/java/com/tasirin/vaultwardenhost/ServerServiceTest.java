@@ -561,6 +561,49 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void dataDirKanonikTetap_lolosBilaTakBerubah() throws Exception {
+        // Audit 3364: kanonik tercatat yang tak berubah lolos;
+        // null, jalur sistem, dan catatan bukan-kanonik ditolak
+        // fail-closed (catatan ber-slash akhir bukan bentuk
+        // kanonik - di produksi catatan selalu kanonik).
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3364a").toFile();
+        java.io.File biasa = new java.io.File(dir, "vaultwarden");
+        assertTrue(biasa.mkdir());
+        String kanon = biasa.getCanonicalPath();
+        assertTrue(ServerService.dataDirKanonikTetap(kanon));
+        assertFalse(ServerService.dataDirKanonikTetap(null));
+        assertFalse(ServerService.dataDirKanonikTetap("/data"));
+        assertFalse(ServerService.dataDirKanonikTetap(kanon + "/"));
+    }
+
+    @Test
+    public void dataDirKanonikTetap_tolakBilaFolderDigantiSymlink() throws Exception {
+        // Audit 3364: simulasi serangan issue - folder data
+        // diganti symlink ke target lain selama unduh binary.
+        // Cek lama (dataDirKanonisAman) tetap lolos karena
+        // targetnya juga aman; cek baru menolak karena kanonik
+        // berubah dari yang tercatat.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3364b").toFile();
+        java.io.File asli = new java.io.File(dir, "vaultwarden");
+        java.io.File target = new java.io.File(dir, "target-asing");
+        assertTrue(asli.mkdir());
+        assertTrue(target.mkdir());
+        String tercatat = asli.getCanonicalPath();
+        assertTrue(ServerService.dataDirKanonikTetap(tercatat));
+        assertTrue(asli.delete());
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(asli.toPath(), target.toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        assertTrue(ServerService.dataDirKanonisAman(tercatat));
+        assertFalse(ServerService.dataDirKanonikTetap(tercatat));
+    }
+
+    @Test
     public void saranLoginKredensialSalah() {
         String s = ServerService.saranLoginUntukBaris(
                 "POST /identity/connect/token => 400, Invalid username or password");

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada ac8478116e9e - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 4ec5670b69ae - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2410,5 +2410,6 @@ Audit 3354 | 2674b3b6ead3 | - | fix(webvault): index.html / vw-version.json taut
 Audit 3355 | bcb025210072 | - | fix(main): Start pasca-unduh web-vault validasi ulang port prefs (Audit 3355) | 1
 Audit 3356 | 174abafd4e5a | - | fix(main): auto-start susulan KEY_START_TERTUNDA pakai cek port + validasi ulang (Audit 3356) | 1
 Audit 3357 | ac8478116e9e | - | fix(main): Start gugur karena Back di tengah cek dicatat sebagai start tertunda (Audit 3357) | 2
+Audit 3359 | deb433c6a5d8 | - | fix(tools): guard -z/--recv-only + nilai bundel pendek nc/ncat sadar-nilai (Audit 3359) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3359
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3364
