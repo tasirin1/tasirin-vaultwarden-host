@@ -779,6 +779,54 @@ public class TgBotTest {
     }
 
     @Test
+    public void kupasAkhiranYa_pemisahNonStandar3372() {
+        // Audit 3372: akhiran " YA" dengan pemisah NBSP
+        // tak dikenali perintahUpdate - trim() hanya
+        // buang <= U+0020 dan regionMatches butuh spasi
+        // ASCII persis, jadi "1.33.0\u00A0YA" dijawab
+        // "Versi tidak valid" padahal konfirmasi dimaksud.
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0\u00A0YA"));
+        assertArrayEquals(new String[]{"terbaru", "ya"},
+                TgBot.kupasAkhiranYa("terbaru\u00A0YA"));
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0\u200BYA"));
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0\u2028YA"));
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0\u00A0\u00A0YA"));
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("\u00A01.33.0\u00A0YA\u00A0"));
+        // Audit 3372: regresi - spasi ASCII dan huruf
+        // kecil tetap dikenali seperti dulu.
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0 YA"));
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0 ya"));
+        assertArrayEquals(new String[]{"1.33.0", "ya"},
+                TgBot.kupasAkhiranYa("1.33.0  YA"));
+        // Audit 3372: negatif - tanpa pemisah, tanpa YA,
+        // atau terlalu pendek (" YA" saja) tetap bukan
+        // konfirmasi; kosong/null dipertahankan.
+        assertArrayEquals(new String[]{"1.33.0", ""},
+                TgBot.kupasAkhiranYa("1.33.0"));
+        assertArrayEquals(new String[]{"1.33.0YA", ""},
+                TgBot.kupasAkhiranYa("1.33.0YA"));
+        assertArrayEquals(new String[]{"1.33.0 YAX", ""},
+                TgBot.kupasAkhiranYa("1.33.0 YAX"));
+        assertArrayEquals(new String[]{"1.33.0 Y", ""},
+                TgBot.kupasAkhiranYa("1.33.0 Y"));
+        assertArrayEquals(new String[]{"YA", ""},
+                TgBot.kupasAkhiranYa("YA"));
+        assertArrayEquals(new String[]{"YA", ""},
+                TgBot.kupasAkhiranYa(" YA"));
+        assertArrayEquals(new String[]{"", ""},
+                TgBot.kupasAkhiranYa(""));
+        assertArrayEquals(new String[]{"", ""},
+                TgBot.kupasAkhiranYa(null));
+    }
+
+    @Test
     public void teksSuntinganPerluHapus_kenaliBentukPin() {
         assertTrue(TgBot.teksSuntinganPerluHapus("123456"));
         assertTrue(TgBot.teksSuntinganPerluHapus("PIN: 123456"));

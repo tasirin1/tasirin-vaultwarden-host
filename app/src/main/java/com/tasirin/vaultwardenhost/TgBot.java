@@ -4614,6 +4614,31 @@ public final class TgBot {
         return perluPin;
     }
 
+    // Audit 3372: kupas akhiran " YA" dengan pemindaian
+    // Audit 3372: sadar-spasiPemisah - trim()/regionMatches
+    // Audit 3372: mentah buta NBSP ("1.33.0\u00A0YA" gagal
+    // Audit 3372: dikenali, "Versi tidak valid"). Kembalikan
+    // Audit 3372: [sisa, "ya"] bila ada akhiran YA, [teks
+    // Audit 3372: terpangkas, ""] bila tak ada. Syarat sama
+    // Audit 3372: seperti dulu: panjang > 3 (jadi " YA"
+    // Audit 3372: saja bukan konfirmasi) dan YA dipisah
+    // Audit 3372: dari versi oleh satu spasiPemisah.
+    static String[] kupasAkhiranYa(String arg) {
+        String t = arg == null ? "" : pangkasSpasi(arg);
+        if (t.length() > 3) {
+            int n = t.length();
+            char sebelum = t.charAt(n - 3);
+            char y = t.charAt(n - 2);
+            char a = t.charAt(n - 1);
+            if (spasiPemisah(sebelum)
+                    && (y == 'Y' || y == 'y')
+                    && (a == 'A' || a == 'a')) {
+                return new String[]{pangkasSpasi(t.substring(0, n - 3)), "ya"};
+            }
+        }
+        return new String[]{t, ""};
+    }
+
     private static boolean perintahUpdate(Context ctx, String cmd, String arg, long idRuang) {
         String bersih = authDangerous(ctx, arg, idRuang);
         if (bersih == null) {
@@ -4622,13 +4647,13 @@ public final class TgBot {
         // Audit 2788: akhiran " YA" = konfirmasi
         // eksplisit downgrade (dicek di bawah); kupas
         // lebih dulu agar validasi versi tetap bersih.
-        boolean konfirmasiYa = false;
-        String bersihTrim = bersih.trim();
-        if (bersihTrim.length() > 3
-                && bersihTrim.regionMatches(true,
-                        bersihTrim.length() - 3, " YA", 0, 3)) {
-            konfirmasiYa = true;
-            bersih = bersihTrim.substring(0, bersihTrim.length() - 3).trim();
+        // Audit 3372: kupas lewat kupasAkhiranYa (sadar
+        // Audit 3372: spasiPemisah), bukan trim()/
+        // Audit 3372: regionMatches mentah yang buta NBSP.
+        String[] kupasYa = kupasAkhiranYa(bersih);
+        boolean konfirmasiYa = !kupasYa[1].isEmpty();
+        if (konfirmasiYa) {
+            bersih = kupasYa[0];
         }
         if (!argumenVersiValid(bersih)) {
             balas(ctx, idRuang, "Versi tidak valid."
