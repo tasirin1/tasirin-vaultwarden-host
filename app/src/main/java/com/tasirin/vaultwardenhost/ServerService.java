@@ -2710,10 +2710,18 @@ public class ServerService extends Service {
             pb.environment().put("WEB_VAULT_FOLDER", folderWv);
             appendLog("[app] Web vault (updated): " + folderWv);
         } else {
-            // Audit 3132: payload ada tapi versinya di bawah
-            // lantai aman - jangan sajikan; pengguna
-            // diminta update, bukan disajikan versi lama.
-            if (Updater.wvPayloadAda(localWv)) {
+            // Audit 3343: payload ditolak karena tautan atau
+            // Audit 3343: karena versi di bawah lantai aman -
+            // Audit 3343: bedakan pesannya; tautan tanaman itu
+            // Audit 3343: peristiwa keamanan, bukan versi usang.
+            // Audit 3343: Update mengganti tautan dengan folder
+            // Audit 3343: nyata (Audit 3336), jadi saran tetap
+            // Audit 3343: tekan 'Update Web Vault'.
+            if (Updater.wvDitolakKarenaTautan(localWv)) {
+                appendLog("[app] Web vault berupa tautan simbol - tidak disajikan;"
+                        + " tekan 'Update Web Vault' untuk menggantinya"
+                        + " dengan folder nyata.");
+            } else if (Updater.wvPayloadAda(localWv)) {
                 appendLog("[app] Web vault terpasang di bawah lantai aman v"
                         + Updater.VERSI_MINIMUM_BINARY
                         + " - tidak disajikan; tekan 'Update Web Vault'.");
@@ -5283,9 +5291,15 @@ public class ServerService extends Service {
         if (Updater.wvPayloadSesuaiLantai(dir)) {
             return dir;
         }
-        // Audit 3132: salinan internal di bawah lantai
-        // aman juga tidak disajikan - sama seperti
-        // payload folder data di bangunEnv.
+        // Audit 3343: sama seperti situs bangunEnv - bedakan
+        // Audit 3343: tautan dan lantai di pesan log (Audit 3132
+        // Audit 3343: dulu hanya menyebut alasan versi).
+        if (Updater.wvDitolakKarenaTautan(dir)) {
+            appendLog("[app] Web vault internal berupa tautan simbol - tidak disajikan;"
+                    + " tekan 'Update Web Vault' untuk menggantinya"
+                    + " dengan folder nyata.");
+            return null;
+        }
         if (Updater.wvPayloadAda(dir)) {
             appendLog("[app] Web vault internal di bawah lantai aman v"
                     + Updater.VERSI_MINIMUM_BINARY

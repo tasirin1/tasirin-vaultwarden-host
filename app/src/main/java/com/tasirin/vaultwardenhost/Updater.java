@@ -2658,6 +2658,20 @@ public final class Updater {
         return !tautanSimbol(targetDir) && wvPayloadAda(targetDir);
     }
 
+    // Audit 3343: penilai penyebab penolakan web-vault -
+    // Audit 3343: satu pintu supaya kedua situs log di
+    // Audit 3343: ServerService mendiagnosis sebab yang
+    // Audit 3343: sama: tautan berisi payload vs versi di
+    // Audit 3343: bawah lantai. Tautan didahulukan - versi
+    // Audit 3343: di ujung tautan tak bisa dipercaya, dan
+    // Audit 3343: tautan tanaman itu peristiwa keamanan,
+    // Audit 3343: bukan versi usang. Dipakai hanya untuk
+    // Audit 3343: pesan log; penyajian tetap diputuskan
+    // Audit 3343: wvPayloadSesuaiLantai.
+    static boolean wvDitolakKarenaTautan(File targetDir) {
+        return tautanSimbol(targetDir) && wvPayloadAda(targetDir);
+    }
+
     public static String updateWebVault(Context ctx) throws Exception {
         return updateWebVaultVersiIsi(ctx, versiTargetWebVault(ctx), false);
     }

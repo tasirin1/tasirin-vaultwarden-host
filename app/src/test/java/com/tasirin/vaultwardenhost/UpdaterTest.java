@@ -329,6 +329,68 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvDitolakKarenaTautan_bedakanTautanDanLantai() throws Exception {
+        // Audit 3343: penilai penyebab penolakan - tautan
+        // Audit 3343: berisi payload vs versi di bawah lantai.
+        java.io.File nyata = java.nio.file.Files.createTempDirectory("vwnyata3343").toFile();
+        java.io.File idx = new java.io.File(nyata, "index.html");
+        java.io.File kosong = java.nio.file.Files.createTempDirectory("vwkosong3343").toFile();
+        try {
+            assertFalse(Updater.wvDitolakKarenaTautan(null));
+            assertFalse(Updater.wvDitolakKarenaTautan(kosong));
+            java.nio.file.Files.write(idx.toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            java.io.File ver = new java.io.File(nyata, "vw-version.json");
+            try {
+                java.nio.file.Files.write(ver.toPath(),
+                        "{\"version\": \"1.32.0\"}".getBytes(StandardCharsets.UTF_8));
+                assertFalse(Updater.wvDitolakKarenaTautan(nyata));
+                java.nio.file.Files.write(ver.toPath(),
+                        "{\"version\": \"1.37.3\"}".getBytes(StandardCharsets.UTF_8));
+                assertFalse(Updater.wvDitolakKarenaTautan(nyata));
+            } finally {
+                ver.delete();
+            }
+            java.nio.file.Path taut = new java.io.File(
+                    System.getProperty("java.io.tmpdir"),
+                    "vw-taut3343-" + System.nanoTime()).toPath();
+            boolean dibuat = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(taut, nyata.toPath());
+                dibuat = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuat = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuat);
+            try {
+                assertTrue(Updater.wvDitolakKarenaTautan(taut.toFile()));
+            } finally {
+                taut.toFile().delete();
+            }
+            java.nio.file.Path tautKosong = new java.io.File(
+                    System.getProperty("java.io.tmpdir"),
+                    "vw-tautkosong3343-" + System.nanoTime()).toPath();
+            boolean dibuatKosong = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(tautKosong, kosong.toPath());
+                dibuatKosong = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuatKosong = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuatKosong);
+            try {
+                assertFalse(Updater.wvDitolakKarenaTautan(tautKosong.toFile()));
+            } finally {
+                tautKosong.toFile().delete();
+            }
+        } finally {
+            idx.delete();
+            nyata.delete();
+            kosong.delete();
+        }
+    }
+
+    @Test
     public void webVaultReady_tolakFolderTautan() throws Exception {
         // Audit 3336: web-vault tautan = belum terpasang,
         // Audit 3336: situs pemanggil lalu menawarkan unduh.
