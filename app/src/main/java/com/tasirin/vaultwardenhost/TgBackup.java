@@ -738,6 +738,24 @@ public final class TgBackup {
         }
     }
 
+    // Audit 3347: cache null wajib ditolak di awal dengan
+    // IOException yang jelas - new File((File) null, ...)
+    // TIDAK melempar NPE (javadoc File(File, String):
+    // induk null berarti child dipakai apa adanya,
+    // relatif terhadap direktori kerja), jadi tanpa
+    // penjaga ini snapshot DB mendarat di direktori
+    // kerja proses (atau gagal dengan galat membingungkan
+    // "gagal menyalin berkas database"); :814 sendiri
+    // aman (sapuSnapshotBasi cek null), begitu pula :845
+    // (createBackupZip jatuh ke backupDir bila dir null).
+    static File direktoriSnapshotBackup(File cacheDir) throws IOException {
+        if (cacheDir == null) {
+            throw new IOException("Cache tak tersedia - backup dibatalkan,"
+                    + " coba lagi sebentar.");
+        }
+        return new File(cacheDir, "vwsnap-" + System.nanoTime());
+    }
+
     private static String backupNowIsi(Context ctx) throws Exception {
         SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE);
         String token = Util.amanTrim(amanString(sp, KEY_TG_TOKEN, ""));
@@ -810,8 +828,9 @@ public final class TgBackup {
 
         File zip = null;
 
-        File snapDir = new File(ctx.getCacheDir(), "vwsnap-" + System.nanoTime());
-        sapuSnapshotBasi(ctx.getCacheDir());
+        File cacheDir = ctx.getCacheDir();
+        File snapDir = direktoriSnapshotBackup(cacheDir);
+        sapuSnapshotBasi(cacheDir);
         try {
             for (int percobaan = 1; percobaan <= 2; percobaan++) {
                 if (zip != null) {
@@ -842,7 +861,7 @@ public final class TgBackup {
                 zip = createBackupZip(ctx, dataDir, snapDir, true, configJson(sp),
                         terenkripsi,
 
-                        ctx.getCacheDir());
+                        cacheDir);
 
                 String galat = verifikasiZip(zip);
                 if (galat != null) {
@@ -867,8 +886,8 @@ public final class TgBackup {
             File enc = new File(backupDir,
                     namaBackupUnik(zip.getName() + ".enc", namaFileDi(backupDir)));
 
-            File tmpDec = berkasPlainSementara(ctx.getCacheDir(), "roundtrip", ".zip");
-            sapuTmpPlainBasi(ctx.getCacheDir(), tmpDec.getName());
+            File tmpDec = berkasPlainSementara(cacheDir, "roundtrip", ".zip");
+            sapuTmpPlainBasi(cacheDir, tmpDec.getName());
             boolean sah = false;
             try {
                 encryptFile(zip, enc, pass.trim());

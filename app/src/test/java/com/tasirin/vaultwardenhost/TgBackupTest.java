@@ -1658,6 +1658,22 @@ public class TgBackupTest {
     }
 
     @Test
+    public void direktoriSnapshotBackup_tolakCacheNull() throws Exception {
+        // Audit 3347: cache null wajib ditolak IOException
+        // yang jelas, bukan snapshot relatif di direktori
+        // kerja; cache ada mengembalikan vwsnap-* di dalamnya.
+        try {
+            TgBackup.direktoriSnapshotBackup(null);
+            org.junit.Assert.fail("wajib lempar IOException bila cache null");
+        } catch (java.io.IOException diharapkan) {
+        }
+        File cache = new File("/tmp", "cache-uji-3347");
+        File snap = TgBackup.direktoriSnapshotBackup(cache);
+        assertEquals(cache, snap.getParentFile());
+        assertTrue(snap.getName().startsWith("vwsnap-"));
+    }
+
+    @Test
     public void umurBerkasSapu_stempelMasaDepanBasi() {
         // Audit 2982: berkas berstempel masa depan
         // dihitung basi; umur biasa apa adanya.
