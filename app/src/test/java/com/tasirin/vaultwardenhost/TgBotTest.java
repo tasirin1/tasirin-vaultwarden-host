@@ -1894,9 +1894,32 @@ public class TgBotTest {
             tahan.countDown();
         }
         // Audit 3300: pool pulih sesudah penahan dilepas.
+        // Audit 3300: Tindak lanjut Maraton 32 (CI head 934f423a,
+        // Audit 3300: 1 dari 979 tes gagal di sini): pengajuan
+        // Audit 3300: pemulihan langsung sesudah tahan.countDown()
+        // Audit 3300: BALAPAN dengan pengosongan antrean - 3 penahan
+        // Audit 3300: belum keluar dan 32 pengisi belum terkuras,
+        // Audit 3300: jadi antrean masih penuh 32/32 dan pengajuan
+        // Audit 3300: ditolak. Itu bukan regresi (tes + pool tak
+        // Audit 3300: berubah sejak 3148e94f; lolos CI Maraton
+        // Audit 3300: 29/30/31) - tesnya yang mengasumsikan
+        // Audit 3300: pemulihan instan. Kini tunggu pemulihan NYATA
+        // Audit 3300: dengan coba-ulang sampai 5 detik: sekali
+        // Audit 3300: diterima, tugas pasti jalan; bila pool tak
+        // Audit 3300: pernah pulih, loop habis dan assertTrue
+        // Audit 3300: tetap gagal seperti dulu.
         final java.util.concurrent.CountDownLatch pulih =
                 new java.util.concurrent.CountDownLatch(1);
-        assertTrue(TgBot.cobaJalankanBg(pulih::countDown));
+        boolean pulihMasuk = false;
+        long batasPulih = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < batasPulih) {
+            if (TgBot.cobaJalankanBg(pulih::countDown)) {
+                pulihMasuk = true;
+                break;
+            }
+            Thread.sleep(50);
+        }
+        assertTrue(pulihMasuk);
         assertTrue(pulih.await(5, java.util.concurrent.TimeUnit.SECONDS));
     }
 
