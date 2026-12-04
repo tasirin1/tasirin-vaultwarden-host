@@ -5630,6 +5630,18 @@ public class ServerService extends Service {
                 && !kanonLama.equals(kanonInternal);
     }
 
+    // Audit 3344: pembersihan kunci lama hanya bila TERBUKTI
+    // Audit 3344: aman - dir aktif harus folder internal (bukan
+    // Audit 3344: folder lama yang masih dipakai server) dan
+    // Audit 3344: folder lama harus terbukti beda dari internal;
+    // Audit 3344: kanon null (tak terbaca) berarti jangan hapus.
+    static boolean kunciLamaBolehDibersihkan(String kanonLama,
+            String kanonAktif, String kanonInternal) {
+        return kanonLama != null && kanonAktif != null && kanonInternal != null
+                && kanonAktif.equals(kanonInternal)
+                && !kanonLama.equals(kanonInternal);
+    }
+
     private File prepareTls(File dataFolder) {
         try {
             List<String> ips = new ArrayList<>(collectIps());
@@ -5798,19 +5810,45 @@ public class ServerService extends Service {
             if (lama == null || dirAktif == null || internal == null) {
                 return;
             }
-            String kanonAktif = dirAktif.getCanonicalPath();
-            String kanonInternal = internal.getCanonicalPath();
-
-            if (!kanonAktif.equals(kanonInternal)) {
+            String kanonAktif = kanonAman(dirAktif);
+            String kanonInternal = kanonAman(internal);
+            String kanonLama = kanonAman(lama);
+            // Audit 3344: kanonAman null bila getCanonicalPath
+            // Audit 3344: melempar - dulu ketiga getCanonicalPath
+            // Audit 3344: mentah itu ditelan catch bisu di bawah
+            // Audit 3344: dan kunci lama tertinggal di storage
+            // Audit 3344: publik tanpa jejak (sibling #3309 yang
+            // Audit 3344: terlewat). Bila satu saja tak terbaca,
+            // Audit 3344: beda folder tak terbukti - JANGAN hapus,
+            // Audit 3344: tapi beri peringatan agar paparan kunci
+            // Audit 3344: lama tak bertahan diam-diam. Arahnya
+            // Audit 3344: log + lanjut, bukan gagal-tertutup:
+            // Audit 3344: TLS di internal sudah siap (dir != null)
+            // Audit 3344: dan Start akan jalan; menggagalkan Start
+            // Audit 3344: karena pembersihan (higiene) gagal baca
+            // Audit 3344: akan memblokir server selamanya bila
+            // Audit 3344: galat bacanya menetap, sementara aturan
+            // Audit 3344: keselamatan (jangan hapus salinan yang
+            // Audit 3344: mungkin satu-satunya) tetap dijaga oleh
+            // Audit 3344: "null berarti jangan hapus" - peringatan
+            // Audit 3344: di log dan Start berikutnya mencoba lagi.
+            if (kanonAktif == null || kanonInternal == null || kanonLama == null) {
+                appendLog("[app] PERINGATAN: kunci privat lama di storage"
+                        + " publik TIDAK dibersihkan - jalur kanoniknya tak"
+                        + " terbaca, jadi tak terbukti aman dihapus."
+                        + " Periksa storage lalu Start ulang.");
                 return;
             }
-            String kanonLama = lama.getCanonicalPath();
-
-            if (kanonLama.equals(kanonInternal)) {
-                return;
+            if (kunciLamaBolehDibersihkan(kanonLama, kanonAktif, kanonInternal)) {
+                hapusKunciPrivatDari(lama);
             }
-            hapusKunciPrivatDari(lama);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // Audit 3344: catch bisu membuat pembersihan yang
+            // Audit 3344: gagal di tengah hilang tanpa jejak -
+            // Audit 3344: catat agar paparan tak diam-diam.
+            appendLog("[app] PERINGATAN: pembersihan kunci privat lama"
+                    + " gagal (" + e + ") - kunci di storage publik"
+                    + " mungkin masih ada.");
         }
     }
 
@@ -5827,7 +5865,13 @@ public class ServerService extends Service {
                     appendLog("[app] PERINGATAN: kunci lama " + nama
                             + " tak terhapus dari storage publik - hapus manual.");
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                // Audit 3344: gagal baca/hapus satu kunci jangan
+                // Audit 3344: hilang diam-diam - kunci pasangannya
+                // Audit 3344: tetap dicoba di gelung ini.
+                appendLog("[app] PERINGATAN: kunci lama " + nama
+                        + " tak terhapus dari storage publik (" + e
+                        + ") - hapus manual.");
             }
         }
     }

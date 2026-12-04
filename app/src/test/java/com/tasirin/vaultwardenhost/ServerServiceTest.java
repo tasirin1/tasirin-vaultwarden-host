@@ -1083,6 +1083,27 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void kunciLamaBolehDibersihkan_hanyaBilaAktifInternalDanLamaBeda() {
+        // Audit 3344: hapus hanya bila dir aktif terbukti folder
+        // Audit 3344: internal DAN folder lama terbukti beda;
+        // Audit 3344: kanon null (tak terbaca) berarti jangan hapus.
+        assertFalse(ServerService.kunciLamaBolehDibersihkan(
+                null, "/data/tls", "/data/tls"));
+        assertFalse(ServerService.kunciLamaBolehDibersihkan(
+                "/sdcard/tls", null, "/data/tls"));
+        assertFalse(ServerService.kunciLamaBolehDibersihkan(
+                "/sdcard/tls", "/data/tls", null));
+        assertFalse(ServerService.kunciLamaBolehDibersihkan(
+                null, null, null));
+        assertFalse(ServerService.kunciLamaBolehDibersihkan(
+                "/sdcard/tls", "/sdcard/tls", "/data/tls"));
+        assertFalse(ServerService.kunciLamaBolehDibersihkan(
+                "/data/tls", "/data/tls", "/data/tls"));
+        assertTrue(ServerService.kunciLamaBolehDibersihkan(
+                "/sdcard/tls", "/data/tls", "/data/tls"));
+    }
+
+    @Test
     public void fallbackTlsTakMenulisKunciKeStoragePublik() {
 
         assertTrue(ServerService.diStoragePublik("/sdcard/vaultwarden/tls"));
