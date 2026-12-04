@@ -628,6 +628,89 @@ public class TgBotTest {
     }
 
     @Test
+    public void pisahkanPin_residuTrim3349() {
+        // Audit 3349: residu #3329 - .trim() buta NBSP dan
+        // Audit 3349: \s regex hanya ASCII di jalur PIN.
+        // Audit 3349: Marker: NBSP sesudah titik dua (skenario issue).
+        assertArrayEquals(new String[]{"", "123456"},
+                TgBot.pisahkanPin("PIN:\u00A0123456"));
+        // Audit 3349: Marker: pemisah eksotis SEBELUM titik dua
+        // Audit 3349: (skenario issue) - baseline mengambil
+        // Audit 3349: ":123456" sebagai PIN.
+        assertArrayEquals(new String[]{"", "123456"},
+                TgBot.pisahkanPin("PIN\u00A0:123456"));
+        assertArrayEquals(new String[]{"", "123456"},
+                TgBot.pisahkanPin("PIN\u200B:123456"));
+        assertArrayEquals(new String[]{"", "123456"},
+                TgBot.pisahkanPin("PIN\u200E:123456"));
+        // Audit 3349: U+2028 sudah whitespace JDK (pelajaran
+        // Audit 3349: #3144) tapi BUKAN \s regex - tetap harus
+        // Audit 3349: cocok sebagai celah.
+        assertArrayEquals(new String[]{"", "123456"},
+                TgBot.pisahkanPin("PIN\u2028:123456"));
+        // Audit 3349: Sisa sebelum marker + entri berawalan NBSP.
+        assertArrayEquals(new String[]{"YA", "123456"},
+                TgBot.pisahkanPin("YA\u00A0PIN:123456"));
+        assertArrayEquals(new String[]{"", "123456"},
+                TgBot.pisahkanPin("\u00A0PIN:123456"));
+        // Audit 3349: Kutip: NBSP sebelum kutip buka, NBSP
+        // Audit 3349: sesudah kutip tutup.
+        assertArrayEquals(new String[]{"", "kunci PIN:99"},
+                TgBot.pisahkanPin("PIN:\u00A0\"kunci PIN:99\""));
+        assertArrayEquals(new String[]{"YA", "ab12"},
+                TgBot.pisahkanPin("PIN:\"ab12\"\u00A0YA"));
+        // Audit 3349: Penanda heks berujung NBSP/ZWSP.
+        assertEquals("123456", TgBot.pinDariPenanda(
+                TgBot.pinKePenanda("123456") + "\u00A0"));
+        assertEquals("123456", TgBot.pinDariPenanda(
+                TgBot.pinKePenanda("123456") + "\u200B"));
+        assertArrayEquals(new String[]{"/stop", "123456"},
+                TgBot.pisahkanPin("/stop " + TgBot.pinKePenanda("123456") + "\u00A0"));
+        // Audit 3349: Validator sisa: NBSP di tepi "YA" dan versi.
+        assertTrue(TgBot.isRestoreConfirm("YA\u00A0"));
+        assertTrue(TgBot.argumenVersiValid("1.33.0\u00A0"));
+        assertTrue(TgBot.argumenVersiValid("\u00A01.33.0"));
+        // Audit 3349: Kunci: kelas celah POLA_PIN_MARKER sama
+        // Audit 3349: dengan spasiPemisah - tiap pemisah yang
+        // Audit 3349: dikenal tokeniser harus cocok sebagai celah
+        // Audit 3349: marker (bila spasiPemisah bertambah tanpa
+        // Audit 3349: regex ini, tes ini merah).
+        for (int c = 0; c <= 0xFFFF; c++) {
+            if (!TgBot.spasiPemisah((char) c)) {
+                continue;
+            }
+            assertArrayEquals("celah marker U+" + Integer.toHexString(c),
+                    new String[]{"", "123456"},
+                    TgBot.pisahkanPin("PIN" + (char) c + ":123456"));
+        }
+    }
+
+    @Test
+    public void pinDariBalasan_pemisahEksotis3349() {
+        // Audit 3349: residu #3329 - isWhitespace buta NBSP/
+        // Audit 3349: ZWSP di tengah balasan, trim() buta NBSP di tepi.
+        // Audit 3349: "123456<NBSP>YA" bukan balasan PIN utuh -
+        // Audit 3349: dulu dikembalikan utuh lalu gagal verifikasi
+        // Audit 3349: dan membakar satu jatah lockout (skenario issue).
+        assertNull(TgBot.pinDariBalasan("123456\u00A0YA"));
+        assertNull(TgBot.pinDariBalasan("123456\u200BYA"));
+        // Audit 3349: U+2028 sudah whitespace JDK - kontrol:
+        // Audit 3349: null di kedua sisi (bukan bukti perbaikan,
+        // Audit 3349: pelajaran #3144).
+        assertNull(TgBot.pinDariBalasan("123456\u2028YA"));
+        assertNull(TgBot.pinDariBalasan("123456 YA"));
+        // Audit 3349: NBSP di tepi dikupas, PIN bersih dikembalikan.
+        assertEquals("123456", TgBot.pinDariBalasan("\u00A0123456\u00A0"));
+        // Audit 3349: Marker dengan NBSP di sekitar titik dua.
+        assertEquals("123456", TgBot.pinDariBalasan("PIN:\u00A0123456"));
+        assertEquals("123456", TgBot.pinDariBalasan("PIN\u00A0:123456"));
+        // Audit 3349: Teks berisi spasi eksotis saja dianggap
+        // Audit 3349: kosong, jadi caption yang membawa PIN tetap dibaca.
+        assertEquals("123456", TgBot.pilihTeksSuntingan("\u00A0", "123456"));
+        assertEquals("123456", TgBot.pilihTeksSuntingan("\u200B", "123456"));
+    }
+
+    @Test
     public void pilihTeksSuntingan_captionCadangan() {
         assertEquals("halo",
                 TgBot.pilihTeksSuntingan("halo", "lain"));

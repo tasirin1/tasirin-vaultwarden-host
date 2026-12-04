@@ -325,8 +325,15 @@ public final class TgBot {
         o.append(Util.HEKS[c & 15]);
     }
 
+    // Audit 3349: celah marker harus himpunan spasiPemisah
+    // yang sama - \s regex Java hanya ASCII, jadi NBSP/ZWSP/
+    // LRM di antara PIN dan ':' membuat marker tak cocok dan
+    // pindaian token mengambil ":123456" sebagai PIN. Kelas
+    // di bawah ini WAJIB sama dengan spasiPemisah - bila
+    // spasiPemisah bertambah, tambah di sini juga (tes
+    // pisahkanPin_residuTrim3349 mengunci kesamaannya).
     private static final java.util.regex.Pattern POLA_PIN_MARKER =
-            java.util.regex.Pattern.compile("(?is)\\bPIN\\s*:");
+            java.util.regex.Pattern.compile("(?is)\\bPIN[\\s\\u001C-\\u001F\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\u00A0\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\u00AD\\u180E\\uFEFF\\u061C\\u0085]*:");
 
     private static final String PENANDA_PIN_HEX = "\u0001PINHEX:";
 
@@ -349,7 +356,9 @@ public final class TgBot {
         if (i < 0) {
             return "";
         }
-        String h = t.substring(i + PENANDA_PIN_HEX.length()).trim();
+        // Audit 3349: trim() buta NBSP - heks berujung NBSP
+        // panjangnya ganjil lalu PIN hilang.
+        String h = pangkasSpasi(t.substring(i + PENANDA_PIN_HEX.length()));
         if (h.isEmpty() || (h.length() % 2) != 0) {
             return "";
         }
@@ -1902,7 +1911,9 @@ public final class TgBot {
     }
 
     static String pinDariBalasan(String teks) {
-        String t = teks == null ? "" : teks.trim();
+        // Audit 3349: trim() buta NBSP di tepi - balasan
+        // U+00A0 di tepi dikembalikan terkontaminasi.
+        String t = teks == null ? "" : pangkasSpasi(teks);
         if (t.isEmpty() || t.length() > 128) {
             return null;
         }
@@ -1911,8 +1922,11 @@ public final class TgBot {
             return pisah[1].isEmpty() ? null : pisah[1];
         }
 
+        // Audit 3349: isWhitespace buta NBSP/ZWSP - balasan
+        // "123456\u00A0YA" dikembalikan utuh lalu gagal
+        // verifikasi dan membakar satu jatah lockout.
         for (int i = 0; i < t.length(); i++) {
-            if (Character.isWhitespace(t.charAt(i))) {
+            if (spasiPemisah(t.charAt(i))) {
                 return null;
             }
         }
@@ -2043,11 +2057,14 @@ public final class TgBot {
     // masuk ke caption lolos saringan 2889.
     static String pilihTeksSuntingan(String teks,
                                      String caption) {
-        String t = teks == null ? "" : teks.trim();
+        // Audit 3349: teks berisi spasi eksotis saja harus
+        // dianggap kosong supaya caption (yang mungkin
+        // membawa PIN) tetap dibaca.
+        String t = teks == null ? "" : pangkasSpasi(teks);
         if (!t.isEmpty()) {
             return t;
         }
-        return caption == null ? "" : caption.trim();
+        return caption == null ? "" : pangkasSpasi(caption);
     }
 
     // Audit 3097: kedua predikat lama hanya mengenal
@@ -3274,7 +3291,9 @@ public final class TgBot {
         if (teks == null) {
             return false;
         }
-        String t = teks.trim();
+        // Audit 3349: samakan dengan pangkasSpasi supaya
+        // gerbang "/" dan isEmpty sepakat dengan tokeniser.
+        String t = pangkasSpasi(teks);
         if (pinTebakan(t) != null) {
             return true;
         }
@@ -4417,7 +4436,9 @@ public final class TgBot {
         if (arg == null) {
             return false;
         }
-        String a = Util.rendahAscii(arg.trim());
+        // Audit 3349: "YA" berujung NBSP harus tetap
+        // dikenali sebagai konfirmasi.
+        String a = Util.rendahAscii(pangkasSpasi(arg));
         return a.equals("ya") || a.equals("yes") || a.equals("konfirmasi")
                 || a.equals("confirm");
     }
@@ -4528,7 +4549,9 @@ public final class TgBot {
         String hash = TgBackup.amanString(sp, PinGate.KEY_PIN_HASH, "");
 
         boolean need = TgBackup.amanBoolean(sp, PinGate.KEY_PIN_ON, false);
-        String t = arg == null ? "" : arg.trim();
+        // Audit 3349: argumen masuk pisahkanPin - tepi
+        // eksotis dibersihkan di sini juga.
+        String t = arg == null ? "" : pangkasSpasi(arg);
         boolean berbahaya = cmd == null || cmd.trim().isEmpty()
                 || perintahBerbahaya(cmd);
         if (idRuang < 0) {
@@ -4632,7 +4655,9 @@ public final class TgBot {
         if (arg == null) {
             return true;
         }
-        String t = arg.trim();
+        // Audit 3349: versi berujung/berawalan NBSP harus
+        // tetap dikenali sebagai versi.
+        String t = pangkasSpasi(arg);
         if (t.isEmpty() || t.equalsIgnoreCase("terbaru") || t.equalsIgnoreCase("latest")) {
             return true;
         }
@@ -4671,13 +4696,17 @@ public final class TgBot {
     }
 
     static String[] pisahkanPin(String arg) {
-        String t = arg == null ? "" : arg.trim();
+        // Audit 3349: trim() buta NBSP - U+00A0 di depan
+        // "PIN:..." menyisakan U+00A0 sebagai sisa.
+        String t = arg == null ? "" : pangkasSpasi(arg);
 
         int penanda = t.lastIndexOf(PENANDA_PIN_HEX);
         if (penanda >= 0) {
             String pin = pinDariPenanda(t);
             if (!pin.isEmpty()) {
-                return new String[]{rapikanSpasi(t.substring(0, penanda).trim()), pin};
+                // Audit 3349: sisa cabang penanda juga
+                // dipangkas spasiPemisah (residu #3329).
+                return new String[]{rapikanSpasi(pangkasSpasi(t.substring(0, penanda))), pin};
             }
         }
 
@@ -4692,7 +4721,9 @@ public final class TgBot {
             awalMatch = m.start();
             akhirMarker = m.end();
             if (awalKutip < 0) {
-                String calon = t.substring(akhirMarker).trim();
+                // Audit 3349: NBSP sebelum kutip harus
+                // dikupas supaya kutip terdeteksi.
+                String calon = pangkasSpasi(t.substring(akhirMarker));
                 if (!calon.isEmpty()
                         && (calon.charAt(0) == '"' || calon.charAt(0) == '\'')) {
                     awalKutip = m.start();
@@ -4705,9 +4736,13 @@ public final class TgBot {
             akhirMarker = akhirKutip;
         }
         if (awalMatch >= 0) {
-            String mentah = t.substring(akhirMarker).trim();
+            // Audit 3349: trim() buta NBSP - "PIN:U+00A0..."
+            // menghasilkan PIN terkontaminasi.
+            String mentah = pangkasSpasi(t.substring(akhirMarker));
 
-            String sebelum = rapikanSpasi(t.substring(0, awalMatch).trim());
+            // Audit 3349: sisa sebelum marker juga
+            // dipangkas spasiPemisah, bukan trim().
+            String sebelum = rapikanSpasi(pangkasSpasi(t.substring(0, awalMatch)));
             String pin;
             String sisa;
             if (mentah.length() >= 2 && (mentah.startsWith("\"") || mentah.startsWith("'"))) {
@@ -4715,7 +4750,9 @@ public final class TgBot {
                 int tutup = mentah.indexOf(kutip, 1);
                 if (tutup > 0) {
                     pin = mentah.substring(1, tutup);
-                    String ekstra = mentah.substring(tutup + 1).trim();
+                    // Audit 3349: NBSP sesudah kutip tutup
+                    // harus dikupas supaya sisa bersih.
+                    String ekstra = pangkasSpasi(mentah.substring(tutup + 1));
                     sisa = sebelum;
                     if (!ekstra.isEmpty()) {
                         sisa = sebelum.isEmpty() ? rapikanSpasi(ekstra)
