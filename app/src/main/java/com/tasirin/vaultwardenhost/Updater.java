@@ -2618,7 +2618,12 @@ public final class Updater {
             return false;
         }
         File idx = new File(targetDir, "index.html");
-        return idx.isFile() && idx.length() > 0;
+        // Audit 3354: index.html berupa tautan tak dihitung
+        // Audit 3354: "ada" - isFile() mengikuti tautan, dan
+        // Audit 3354: tautanSimbol hanya menilai komponen
+        // Audit 3354: terakhir, jadi folder tautan (#3317)
+        // Audit 3354: tetap "ada" di sini seperti sebelumnya.
+        return idx.isFile() && idx.length() > 0 && !tautanSimbol(idx);
     }
 
     // Audit 3132: payload web-vault hanya boleh disajikan
@@ -2640,6 +2645,18 @@ public final class Updater {
         if (!wvPayloadAda(targetDir)) {
             return false;
         }
+        // Audit 3354: vw-version.json berupa tautan tak boleh
+        // Audit 3354: dipercaya - readWvVersion menolaknya
+        // Audit 3354: (null), tapi null LOLOS lantai
+        // Audit 3354: (versiDiBawahLantai(null) false, :3565),
+        // Audit 3354: jadi tanpa cek eksplisit ini lantai
+        // Audit 3354: tetap dilewati persis seperti Dampak 1
+        // Audit 3354: issue; gagal-tertutup bila versinya
+        // Audit 3354: tak bisa dipercaya. Berkas yang hilang
+        // Audit 3354: (bukan tautan) tetap lolos seperti dulu.
+        if (tautanSimbol(new File(targetDir, "vw-version.json"))) {
+            return false;
+        }
         String v = readWvVersion(new File(targetDir, "vw-version.json"));
         return !versiDiBawahLantai(v);
     }
@@ -2654,6 +2671,11 @@ public final class Updater {
     // Audit 3336: nyata di bawah lantai tetap "ada", supaya
     // Audit 3336: logika versi-di-disk (Audit 978/3190) tak
     // Audit 3336: berubah; yang ditolak hanya tautan.
+    // Audit 3354: index.html tautan ikut ditolak di sini
+    // Audit 3354: lewat wvPayloadAda - vw-version.json
+    // Audit 3354: tautan saja TIDAK menolak: index nyata
+    // Audit 3354: berarti payload ada, versinya saja yang
+    // Audit 3354: tak dipercaya (readWvVersion null).
     static boolean wvPayloadBukanTautan(File targetDir) {
         return !tautanSimbol(targetDir) && wvPayloadAda(targetDir);
     }
@@ -2669,7 +2691,24 @@ public final class Updater {
     // Audit 3343: pesan log; penyajian tetap diputuskan
     // Audit 3343: wvPayloadSesuaiLantai.
     static boolean wvDitolakKarenaTautan(File targetDir) {
-        return tautanSimbol(targetDir) && wvPayloadAda(targetDir);
+        if (targetDir == null) {
+            return false;
+        }
+        // Audit 3354: tautan level BERKAS ikut dihitung -
+        // Audit 3354: index.html / vw-version.json tautan
+        // Audit 3354: membuat wvPayloadAda/readWvVersion
+        // Audit 3354: menolak, jadi rumus lama (tautan
+        // Audit 3354: folder + wvPayloadAda) akan diam dan
+        // Audit 3354: log jatuh ke "di bawah lantai" yang
+        // Audit 3354: bohong. Gerbangnya tetap payload ada
+        // Audit 3354: bila tautan diikuti (semantik lama
+        // Audit 3354: wvPayloadAda), supaya tautan gantung
+        // Audit 3354: di folder kosong tak diklaim tertolak.
+        File idx = new File(targetDir, "index.html");
+        boolean adaIkutTautan = idx.isFile() && idx.length() > 0;
+        return adaIkutTautan
+                && (tautanSimbol(targetDir) || tautanSimbol(idx)
+                        || tautanSimbol(new File(targetDir, "vw-version.json")));
     }
 
     public static String updateWebVault(Context ctx) throws Exception {
@@ -3351,7 +3390,14 @@ public final class Updater {
     static final int BATAS_WV_VERSION = 16 * 1024;
 
     public static String readWvVersion(File f) {
-        if (f == null || !f.isFile() || f.length() > BATAS_WV_VERSION) {
+        // Audit 3354: vw-version.json berupa tautan tak
+        // Audit 3354: dibaca - versi di ujung tautan bisa
+        // Audit 3354: membohongi lantai (Dampak 1) dan
+        // Audit 3354: penjaga update (Dampak 2). Semua
+        // Audit 3354: pembaca (serving, update, /status,
+        // Audit 3354: AboutDialog, Settings, TgBot) memakai
+        // Audit 3354: satu pintu ini, jadi tertutup semua.
+        if (f == null || tautanSimbol(f) || !f.isFile() || f.length() > BATAS_WV_VERSION) {
             return null;
         }
         try (BufferedReader r = new BufferedReader(new InputStreamReader(

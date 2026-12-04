@@ -391,6 +391,100 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvPayloadAda_tolakIndexTautan() throws Exception {
+        // Audit 3354: index.html berupa tautan tak dihitung
+        // Audit 3354: "ada" - isFile() mengikuti tautan.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwidx3354").toFile();
+        java.io.File target = java.io.File.createTempFile("vw-idx-", ".html");
+        try {
+            java.nio.file.Files.write(target.toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            java.nio.file.Path taut = new java.io.File(dir, "index.html").toPath();
+            boolean dibuat = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(taut, target.toPath());
+                dibuat = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuat = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuat);
+            assertFalse(Updater.wvPayloadAda(dir));
+            assertFalse(Updater.wvPayloadBukanTautan(dir));
+            assertFalse(Updater.wvPayloadSesuaiLantai(dir));
+            assertTrue(Updater.wvDitolakKarenaTautan(dir));
+            taut.toFile().delete();
+            java.nio.file.Files.write(new java.io.File(dir, "index.html").toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            java.io.File ver = new java.io.File(dir, "vw-version.json");
+            try {
+                java.nio.file.Files.write(ver.toPath(),
+                        "{\"version\": \"1.37.3\"}".getBytes(StandardCharsets.UTF_8));
+                assertTrue(Updater.wvPayloadAda(dir));
+                assertTrue(Updater.wvPayloadBukanTautan(dir));
+                assertTrue(Updater.wvPayloadSesuaiLantai(dir));
+                assertFalse(Updater.wvDitolakKarenaTautan(dir));
+            } finally {
+                ver.delete();
+            }
+            new java.io.File(dir, "index.html").delete();
+        } finally {
+            target.delete();
+            dir.delete();
+        }
+    }
+
+    @Test
+    public void wvPayloadSesuaiLantai_tolakVersiTautan() throws Exception {
+        // Audit 3354: vw-version.json tautan mengklaim 1.37.5
+        // Audit 3354: (atau 99.99.99) di atas payload yang
+        // Audit 3354: versinya tak terbaca - lantai gagal
+        // Audit 3354: TERTUTUP, bukan lolos lewat null (null
+        // Audit 3354: lolos versiDiBawahLantai, :3565).
+        // Audit 3354: Payload tetap "ada" (#3336: lantai
+        // Audit 3354: tak dicek wvPayloadBukanTautan), tapi
+        // Audit 3354: versinya tak dipercaya di semua jalur.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwver3354").toFile();
+        java.io.File target = java.io.File.createTempFile("vw-ver-", ".json");
+        try {
+            java.nio.file.Files.write(new java.io.File(dir, "index.html").toPath(),
+                    "<html></html>".getBytes(StandardCharsets.UTF_8));
+            java.nio.file.Files.write(target.toPath(),
+                    "{\"version\": \"1.37.5\"}".getBytes(StandardCharsets.UTF_8));
+            java.nio.file.Path taut = new java.io.File(dir, "vw-version.json").toPath();
+            boolean dibuat = false;
+            try {
+                java.nio.file.Files.createSymbolicLink(taut, target.toPath());
+                dibuat = true;
+            } catch (UnsupportedOperationException | java.io.IOException e) {
+                dibuat = false;
+            }
+            org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", dibuat);
+            assertNull(Updater.readWvVersion(taut.toFile()));
+            assertFalse(Updater.wvPayloadSesuaiLantai(dir));
+            assertTrue(Updater.wvPayloadAda(dir));
+            assertTrue(Updater.wvPayloadBukanTautan(dir));
+            assertTrue(Updater.wvDitolakKarenaTautan(dir));
+            java.nio.file.Files.write(target.toPath(),
+                    "{\"version\": \"99.99.99\"}".getBytes(StandardCharsets.UTF_8));
+            assertNull(Updater.readWvVersion(taut.toFile()));
+            assertFalse(Updater.wvPayloadSesuaiLantai(dir));
+            assertTrue(Updater.wvDitolakKarenaTautan(dir));
+            taut.toFile().delete();
+            java.nio.file.Files.write(new java.io.File(dir, "vw-version.json").toPath(),
+                    "{\"version\": \"1.37.5\"}".getBytes(StandardCharsets.UTF_8));
+            assertEquals("1.37.5", Updater.readWvVersion(
+                    new java.io.File(dir, "vw-version.json")));
+            assertTrue(Updater.wvPayloadSesuaiLantai(dir));
+            assertFalse(Updater.wvDitolakKarenaTautan(dir));
+            new java.io.File(dir, "vw-version.json").delete();
+            new java.io.File(dir, "index.html").delete();
+        } finally {
+            target.delete();
+            dir.delete();
+        }
+    }
+
+    @Test
     public void webVaultReady_tolakFolderTautan() throws Exception {
         // Audit 3336: web-vault tautan = belum terpasang,
         // Audit 3336: situs pemanggil lalu menawarkan unduh.
