@@ -1618,6 +1618,11 @@ public class TgBackupTest {
         // false di bawah mengunci keputusan itu (bentuk keempat
         // dilarang diam-diam). Kunci JVM untuk lemparan itu
         // butuh Context - terikat #3067.
+        // Audit 3345: bentuk keempat yang SAH ditambahkan -
+        // peringatan potret sebagian ("potret pengaman TLS
+        // melewati ..."), restore LANJUT dengan potret tak
+        // lengkap, bukan dibatalkan; dikunci di
+        // teksPotretTlsDilewati_kalimatDanPredikat.
         assertFalse(TgBackup.pesanRestoreAdaPeringatanTls(
                 "Restore dibatalkan: berkas TLS lama gagal dibaca untuk potret pengaman."));
     }
@@ -3012,7 +3017,11 @@ public class TgBackupTest {
     }
 
     @Test
-    public void potretTls_gagalBacaMengembalikanNull() throws Exception {
+    public void potretTls_berkasBesarDilewatiBerkasKecilTetapTerpotret()
+            throws Exception {
+        // Audit 3345: ca.pem 17x64 KB (>1 MB) tak lagi
+        // menggagalkan seluruh potret - dilewati dengan
+        // catatan, berkas kecil tetap terpotret.
         java.io.File tls = java.nio.file.Files.createTempDirectory("vwtls2").toFile();
         java.io.File besar = new java.io.File(tls, "ca.pem");
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(besar)) {
@@ -3021,9 +3030,65 @@ public class TgBackupTest {
                 fos.write(gumpal);
             }
         }
-        org.junit.Assert.assertNull(TgBackup.potretTls(tls));
-        tulisTeks(new java.io.File(tls, "ca.pem"), "CA-KECIL");
+        tulisTeks(new java.io.File(tls, "key.pem"), "KEY-KECIL");
+        java.util.List<String> dilewati = new java.util.ArrayList<>();
+        java.util.Map<String, byte[]> potret =
+                TgBackup.potretTls(tls, dilewati);
+        org.junit.Assert.assertNotNull(potret);
+        org.junit.Assert.assertFalse(potret.containsKey("ca.pem"));
+        org.junit.Assert.assertTrue(potret.containsKey("key.pem"));
+        org.junit.Assert.assertEquals(
+                java.util.Collections.singletonList("ca.pem"), dilewati);
+        // Audit 3345: jalur satu argumen yang sama (tanpa daftar) ikut
+        // Audit 3345: mengembalikan potret sebagian, bukan null.
         org.junit.Assert.assertNotNull(TgBackup.potretTls(tls));
+        tulisTeks(new java.io.File(tls, "ca.pem"), "CA-KECIL");
+        java.util.Map<String, byte[]> potretKecil = TgBackup.potretTls(tls);
+        org.junit.Assert.assertNotNull(potretKecil);
+        org.junit.Assert.assertTrue(potretKecil.containsKey("ca.pem"));
+        org.junit.Assert.assertTrue(potretKecil.containsKey("key.pem"));
+    }
+
+    @Test
+    public void potretTls_semuaBerkasGagalTetapNull() throws Exception {
+        // Audit 3345: bila SEMUA berkas gagal dibaca, potret
+        // tetap null - rollback TLS tak melindungi apa-apa,
+        // jadi pemanggil tetap membatalkan restore.
+        java.io.File tls = java.nio.file.Files.createTempDirectory("vwtls3").toFile();
+        for (String nama : new String[]{"ca.pem", "key.pem"}) {
+            try (java.io.FileOutputStream fos =
+                    new java.io.FileOutputStream(new java.io.File(tls, nama))) {
+                byte[] gumpal = new byte[64 * 1024];
+                for (int i = 0; i < 17; i++) {
+                    fos.write(gumpal);
+                }
+            }
+        }
+        java.util.List<String> dilewati = new java.util.ArrayList<>();
+        org.junit.Assert.assertNull(TgBackup.potretTls(tls, dilewati));
+        org.junit.Assert.assertEquals(2, dilewati.size());
+        org.junit.Assert.assertTrue(dilewati.contains("ca.pem"));
+        org.junit.Assert.assertTrue(dilewati.contains("key.pem"));
+        org.junit.Assert.assertNull(TgBackup.potretTls(tls));
+    }
+
+    @Test
+    public void teksPotretTlsDilewati_kalimatDanPredikat() {
+        // Audit 3345: kalimat peringatan potret sebagian -
+        // kosong/null tak berbunyi, satu nama dikenali predikat
+        // peringatan TLS (toast jujur), pesan pembatalan potret
+        // tetap BUKAN peringatan (arah lempar Audit 3269/3297).
+        assertEquals("", TgBackup.teksPotretTlsDilewati(null));
+        assertEquals("", TgBackup.teksPotretTlsDilewati(
+                java.util.Collections.<String>emptyList()));
+        String kalimat = TgBackup.teksPotretTlsDilewati(
+                java.util.Collections.singletonList("ca.pem"));
+        assertTrue(kalimat.contains("Potret pengaman TLS melewati"));
+        assertTrue(kalimat.contains("ca.pem"));
+        assertTrue(TgBackup.pesanRestoreAdaPeringatanTls(
+                "Restore selesai." + kalimat));
+        assertFalse(TgBackup.pesanRestoreAdaPeringatanTls(
+                "Restore dibatalkan: berkas TLS lama gagal dibaca untuk potret pengaman."));
     }
 
     private static void tulisTeks(java.io.File f, String isi) throws Exception {

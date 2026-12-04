@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada d113f8e8bac5 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada d06c322a2d4d - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2396,5 +2396,6 @@ Audit 3339 | 3dbd6737507c | - | fix(gerbang): guard --exec nc/ncat sadar-nilai o
 Audit 3340 | 49054319c6e9 | - | fix(cek-cepat): rg dan grep cadangan tak lagi ikuti symlink di res/ | 2
 Audit 3342 | 95319257e5db | - | fix(log): TOCTOU logFileAman ditutup validasi bukaan lewat fd (Audit 3342) | 2
 Audit 3343 | d113f8e8bac5 | - | fix(log): pesan log penolakan web-vault bedakan symlink dan di bawah lantai (Audit 3343) | 3
+Audit 3344 | d06c322a2d4d | - | fix(tls): bersihKunciTlsLama tak lagi menelan gagal baca kanonik diam-diam (Audit 3344) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3344
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3345

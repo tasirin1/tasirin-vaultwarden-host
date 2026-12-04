@@ -2281,23 +2281,68 @@ public final class TgBackup {
     }
 
     static java.util.Map<String, byte[]> potretTls(File tlsDir) {
+        return potretTls(tlsDir, null);
+    }
+
+    // Audit 3345: satu berkas gagal dibaca (mis. ca.pem >1 MB
+    // melewati BATAS_TLS_POTRET) tak lagi menggagalkan seluruh
+    // potret - berkas itu dilewati dengan catatan, berkas lain
+    // tetap terpotret, jadi restore jalan dan rollback TLS
+    // melindungi sebisa mungkin. Nama yang dilewati diisi ke
+    // daftar pemanggil bila diberi (dipakai pesan hasil
+    // restore). Bila SEMUA berkas gagal dibaca, tetap null:
+    // tanpa satu pun isi lama, rollback TLS tak melindungi
+    // apa-apa dan restore yang menimpa TLS lama tak punya
+    // jalan kembali - pemanggil membatalkan seperti dulu.
+    static java.util.Map<String, byte[]> potretTls(File tlsDir,
+            java.util.List<String> dilewati) {
         java.util.Map<String, byte[]> m = new java.util.LinkedHashMap<>();
         if (tlsDir == null) {
             return m;
         }
+        boolean adaBerkas = false;
         for (String nama : BERKAS_TLS) {
             File f = new File(tlsDir, nama);
             if (!f.isFile()) {
                 continue;
             }
-
+            adaBerkas = true;
             try (java.io.InputStream in = new java.io.FileInputStream(f)) {
                 m.put(nama, bacaTerbatas(in, BATAS_TLS_POTRET));
             } catch (Exception e) {
-                return null;
+                if (dilewati != null) {
+                    dilewati.add(nama);
+                }
+                ServerService.catatLog("[tls] Potret TLS melewati " + nama
+                        + " yang gagal dibaca ("
+                        + String.valueOf(e.getMessage()) + ")"
+                        + " - rollback TLS untuk berkas itu tidak lengkap.");
             }
         }
+        if (adaBerkas && m.isEmpty()) {
+            return null;
+        }
         return m;
+    }
+
+    // Audit 3345: kalimat peringatan potret sebagian, satu
+    // pintu bagi jalur bot dan picker supaya pesannya sama
+    // persis; mengandung penanda yang dikenali
+    // pesanRestoreAdaPeringatanTls.
+    static String teksPotretTlsDilewati(java.util.List<String> dilewati) {
+        if (dilewati == null || dilewati.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < dilewati.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(dilewati.get(i));
+        }
+        return " Potret pengaman TLS melewati " + sb.toString()
+                + " yang gagal dibaca - rollback TLS untuk berkas itu"
+                + " tidak lengkap bila restore gagal sesudah TLS dipasang.";
     }
 
     static void kembalikanTls(File tlsDir, java.util.Map<String, byte[]> potret) {
@@ -4723,7 +4768,8 @@ public final class TgBackup {
         return msg != null
                 && (msg.contains("tidak dipasang karena")
                         || msg.contains("gagal dipasang")
-                        || msg.contains("sinkron sertifikat ke salinan internal gagal"));
+                        || msg.contains("sinkron sertifikat ke salinan internal gagal")
+                        || msg.contains("Potret pengaman TLS melewati"));
     }
 
     public static String restoreFromZip(Context ctx, File zip) throws Exception {
@@ -4832,7 +4878,9 @@ public final class TgBackup {
         // hapusWalShm, jadi pembatalan karena potret gagal
         // terjadi sesudah WAL live terhapus dan pesannya
         // tak menyebut penghapusan itu.
-        java.util.Map<String, byte[]> tlsAsal = potretTls(new File(dataFolder, "tls"));
+        java.util.List<String> tlsDilewati = new java.util.ArrayList<>();
+        java.util.Map<String, byte[]> tlsAsal =
+                potretTls(new File(dataFolder, "tls"), tlsDilewati);
         // Audit 3269: pembatalan potret dulu dikembalikan sebagai
         // string hasil normal, jadi toast Settings membaca "Restore
         // done" (pesan ini tak memuat satu pun penanda
@@ -5089,6 +5137,9 @@ public final class TgBackup {
                     + " internal mungkin tertinggal; mulai ulang server"
                     + " untuk menyelaraskannya.";
         }
+        // Audit 3345: potret sebagian tetap dicatat di pesan
+        // hasil - berkas yang dilewati tak terlindungi rollback.
+        peringatanTls += teksPotretTlsDilewati(tlsDilewati);
         // Audit 1510: kunci RSA + lampiran dipasang dari staging
         // hanya sesudah database lolos pasang (titik tak kembali
         // yang sama seperti TLS) — restore yang gagal sebelum ini

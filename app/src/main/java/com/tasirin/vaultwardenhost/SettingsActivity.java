@@ -2508,6 +2508,9 @@ public class SettingsActivity extends Activity {
         boolean tandaRestoreSendiri = false;
 
         java.util.Map<String, byte[]> tlsAsal = null;
+        // Audit 3345: nama berkas TLS yang dilewati potret
+        // (gagal dibaca) - dipakai toast jujur di akhir restore.
+        java.util.List<String> tlsDilewati = new java.util.ArrayList<>();
         // Audit 1534: daftar lampiran/rsa_key yang ter-staging
         // di jalur picker ini — dulu jalur ini menulisnya
         // langsung ke nama akhir (lihat blok ekstrak).
@@ -2605,7 +2608,8 @@ public class SettingsActivity extends Activity {
                 // pre-backup. Intip magic zip di sini agar
                 // batalnya terjadi sebelum WAL disentuh.
                 if (berkasMulaiZip(berkas)) {
-                    tlsAsal = TgBackup.potretTls(new File(dataDir, "tls"));
+                    tlsAsal = TgBackup.potretTls(new File(dataDir, "tls"),
+                            tlsDilewati);
                     if (tlsAsal == null) {
                         toast(getString(R.string.restore_tls_potret_gagal));
                         appendUiLog("[app] Restore dibatalkan: potret TLS"
@@ -2641,7 +2645,8 @@ public class SettingsActivity extends Activity {
                     // diambil sebelum hapusWalShm; baris ini
                     // jaring pengaman bila intip awal gagal.
                     if (tlsAsal == null) {
-                        tlsAsal = TgBackup.potretTls(new File(dataFolder, "tls"));
+                        tlsAsal = TgBackup.potretTls(
+                                new File(dataFolder, "tls"), tlsDilewati);
                     }
                     if (tlsAsal == null) {
                         // Audit 3311: abort ini terjadi SESUDAH
@@ -3000,7 +3005,7 @@ public class SettingsActivity extends Activity {
                 // sebagai restore terputus pada boot berikut.
                 TgBackup.tandaiRestoreSelesai(SettingsActivity.this);
             }
-            toast(getString(tlsGagalPasang
+            toast(getString(tlsGagalPasang || !tlsDilewati.isEmpty()
                     ? R.string.restore_selesai_tls_gagal
                     : R.string.restore_selesai_restart));
             appendUiLog("[app] DB direstore. Ukuran: " + dbFile.length() + " bytes");
