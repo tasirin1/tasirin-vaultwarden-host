@@ -3720,7 +3720,21 @@ public final class TgBackup {
         return penandaBotLain(idPenanda, idKini) ? 0 : last;
     }
 
+    // Audit 3346: dest tanpa direktori induk membuat
+    // getParentFile() null — tmp unduh lalu jatuh ke direktori
+    // kerja proses (atau gagal buka di sana) dan fsync
+    // direktori diam-diam dilewati; tolak di awal dengan
+    // IOException yang menjelaskan masalahnya, bukan galat
+    // membingungkan di tengah unduh.
+    static void validasiDestUnduh(File dest) throws IOException {
+        if (dest == null || dest.getParentFile() == null) {
+            throw new IOException("Tujuan unduhan backup tidak valid"
+                    + " - dest harus menyertakan direktori induk.");
+        }
+    }
+
     public static String downloadLastBackup(Context ctx, File dest) throws Exception {
+        validasiDestUnduh(dest);
         SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE);
         String token = Util.amanTrim(amanString(sp, KEY_TG_TOKEN, ""));
         String fileId = amanString(sp, KEY_TG_LAST_FILE, "");

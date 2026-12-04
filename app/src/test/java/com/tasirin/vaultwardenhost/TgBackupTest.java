@@ -1638,6 +1638,26 @@ public class TgBackupTest {
     }
 
     @Test
+    public void validasiDestUnduh_tolakTanpaInduk() throws Exception {
+        // Audit 3346: dest nama telanjang (tanpa direktori induk)
+        // atau null wajib ditolak IOException yang jelas, bukan
+        // galat membingungkan di tengah unduh; dest berinduk
+        // (absolut maupun relatif) tetap lolos.
+        try {
+            TgBackup.validasiDestUnduh(new File("backup.zip"));
+            org.junit.Assert.fail("wajib lempar IOException bila dest tanpa induk");
+        } catch (java.io.IOException diharapkan) {
+        }
+        try {
+            TgBackup.validasiDestUnduh(null);
+            org.junit.Assert.fail("wajib lempar IOException bila dest null");
+        } catch (java.io.IOException diharapkan) {
+        }
+        TgBackup.validasiDestUnduh(new File("/tmp", "backup.zip"));
+        TgBackup.validasiDestUnduh(new File("sub", "backup.zip"));
+    }
+
+    @Test
     public void umurBerkasSapu_stempelMasaDepanBasi() {
         // Audit 2982: berkas berstempel masa depan
         // dihitung basi; umur biasa apa adanya.
