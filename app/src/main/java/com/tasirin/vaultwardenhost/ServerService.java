@@ -3718,7 +3718,11 @@ public class ServerService extends Service {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = reader.readLine()) != null) {
+            // Audit 3362: baca berbatas (cap BATAS_BARIS_LOG) -
+            // readLine() tanpa batas mematerialisasi baris utuh
+            // dulu; URI request sampai 65.534 bita (hyper
+            // MAX_URI_LEN) lolos ke log sebagai satu baris.
+            while ((line = bacaBarisBerbatas(reader, BATAS_BARIS_LOG)) != null) {
 
                 // Audit 2780: keluaran proses tak lagi disimpan
                 // mentah - baris yang memuat pola rahasia disamarkan
@@ -3834,6 +3838,12 @@ public class ServerService extends Service {
 
     static final int BATAS_BARIS_LOG = 8192;
 
+    // Audit 3362: penanda yang sama dipakai potongBarisLog dan
+    // bacaBarisBerbatas - satu literal, supaya baris yang dipotong
+    // saat dibaca tersimpan identik dengan yang dipotong saat
+    // disimpan.
+    static final String PENANDA_BARIS_DIPOTONG = " …[baris dipotong]";
+
     static String potongBarisLog(String line) {
         if (line == null || line.length() <= BATAS_BARIS_LOG) {
             return line;
@@ -3844,7 +3854,56 @@ public class ServerService extends Service {
         if (Character.isHighSurrogate(potong.charAt(potong.length() - 1))) {
             potong = potong.substring(0, potong.length() - 1);
         }
-        return potong + " …[baris dipotong]";
+        return potong + PENANDA_BARIS_DIPOTONG;
+    }
+
+    // Audit 3362: baca SATU baris dengan cap - readLine() tanpa
+    // batas mematerialisasi baris utuh dulu (bukti: URI request
+    // sampai 65.534 bita lolos hyper MAX_URI_LEN, jauh di atas cap
+    // 8.192 - lihat pesan commit). Sisa baris yang melewati cap
+    // dibuang sampai '\n'/EOF, jadi alokasi per baris tetap
+    // berbatas walau proses mencetak tanpa henti. Baris normal
+    // (termasuk CRLF dan baris terakhir tanpa '\n') tak berubah;
+    // '\r' telanjang di tengah aliran diperlakukan sebagai isi,
+    // bukan pemisah (beda dari readLine - stdout vaultwarden di
+    // Linux memakai '\n'). Bila dipotong, hasil memakai penanda
+    // yang sama seperti potongBarisLog, supaya baris tersimpan
+    // identik dengan dulu (potongBarisLog di appendLog
+    // menerapkannya idempoten).
+    static String bacaBarisBerbatas(java.io.Reader reader, int batas)
+            throws java.io.IOException {
+        if (reader == null || batas <= 0) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder(batas < 8192 ? batas : 8192);
+        boolean potong = false;
+        boolean adaIsi = false;
+        int c;
+        while ((c = reader.read()) != -1) {
+            if (c == '\n') {
+                break;
+            }
+            adaIsi = true;
+            if (!potong && sb.length() < batas) {
+                sb.append((char) c);
+            } else {
+                potong = true;
+            }
+        }
+        if (c == -1 && !adaIsi) {
+            return null;
+        }
+        if (!potong) {
+            if (sb.length() > 0 && sb.charAt(sb.length() - 1) == '\r') {
+                sb.setLength(sb.length() - 1);
+            }
+            return sb.toString();
+        }
+        String inti = sb.toString();
+        if (Character.isHighSurrogate(inti.charAt(inti.length() - 1))) {
+            inti = inti.substring(0, inti.length() - 1);
+        }
+        return inti + PENANDA_BARIS_DIPOTONG;
     }
 
     private void appendLog(String line) {

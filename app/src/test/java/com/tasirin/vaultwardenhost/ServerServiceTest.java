@@ -2964,4 +2964,107 @@ public class ServerServiceTest {
                 .readAllBytes(out.toPath()), "UTF-8"));
         assertFalse(bak.exists());
     }
+
+    @Test
+    public void bacaBarisBerbatas_barisNormalTakBerubah() throws Exception {
+        // Audit 3362: baris normal (termasuk CRLF, baris kosong,
+        // dan baris terakhir tanpa '\n') kembali utuh seperti
+        // readLine; EOF sesudahnya mengembalikan null.
+        java.io.StringReader r = new java.io.StringReader(
+                "satu\n\ndua\r\ntiga");
+        assertEquals("satu", ServerService.bacaBarisBerbatas(r, 8192));
+        assertEquals("", ServerService.bacaBarisBerbatas(r, 8192));
+        assertEquals("dua", ServerService.bacaBarisBerbatas(r, 8192));
+        assertEquals("tiga", ServerService.bacaBarisBerbatas(r, 8192));
+        assertNull(ServerService.bacaBarisBerbatas(r, 8192));
+        assertNull(ServerService.bacaBarisBerbatas(
+                new java.io.StringReader(""), 8192));
+        assertNull(ServerService.bacaBarisBerbatas(null, 8192));
+        assertNull(ServerService.bacaBarisBerbatas(
+                new java.io.StringReader("x\n"), 0));
+    }
+
+    @Test
+    public void bacaBarisBerbatas_barisPanjangDipotongPadaCap() throws Exception {
+        // Audit 3362: baris melewati cap dipotong pada cap, sisa
+        // baris dibuang (baca berikut mulai di baris sesudahnya),
+        // dan hasilnya memakai penanda yang sama seperti
+        // potongBarisLog.
+        StringBuilder panjang = new StringBuilder();
+        for (int i = 0; i < 20; i++) {
+            panjang.append('a');
+        }
+        java.io.StringReader r = new java.io.StringReader(
+                panjang.toString() + "\nxy\n");
+        assertEquals("aaaaa" + ServerService.PENANDA_BARIS_DIPOTONG,
+                ServerService.bacaBarisBerbatas(r, 5));
+        assertEquals("xy", ServerService.bacaBarisBerbatas(r, 5));
+        assertNull(ServerService.bacaBarisBerbatas(r, 5));
+        // Audit 3362: baris panjang tanpa '\n' penutup di EOF
+        // ikut dipotong.
+        java.io.StringReader tanpaNl = new java.io.StringReader("abcdefgh");
+        assertEquals("abc" + ServerService.PENANDA_BARIS_DIPOTONG,
+                ServerService.bacaBarisBerbatas(tanpaNl, 3));
+        assertNull(ServerService.bacaBarisBerbatas(tanpaNl, 3));
+    }
+
+    @Test
+    public void bacaBarisBerbatas_takBelahSurrogate() throws Exception {
+        // Audit 3362: pasangan surrogate yang terbelah cap ikut
+        // pola potongBarisLog - high surrogate telanjang di ujung
+        // dibuang; pasangan utuh di dalam cap dipertahankan.
+        java.io.StringReader belah = new java.io.StringReader(
+                "ab\uD83D\uDE00cd\n");
+        assertEquals("ab" + ServerService.PENANDA_BARIS_DIPOTONG,
+                ServerService.bacaBarisBerbatas(belah, 3));
+        java.io.StringReader utuh = new java.io.StringReader(
+                "a\uD83D\uDE00b\n");
+        assertEquals("a\uD83D\uDE00b",
+                ServerService.bacaBarisBerbatas(utuh, 8192));
+    }
+
+    @Test
+    public void bacaBarisBerbatas_hasilTersimpanSamaDenganDulu() throws Exception {
+        // Audit 3362: baris panjang yang dibaca berbatas, sesudah
+        // lewat potongBarisLog di appendLog, tersimpan identik
+        // dengan baris penuh yang dipotong saat disimpan dulu -
+        // penanda tak hilang dan tak ganda.
+        StringBuilder panjang = new StringBuilder();
+        for (int i = 0; i < ServerService.BATAS_BARIS_LOG + 5000; i++) {
+            panjang.append('z');
+        }
+        String penuh = panjang.toString();
+        java.io.StringReader r = new java.io.StringReader(penuh + "\n");
+        String terbaca = ServerService.bacaBarisBerbatas(
+                r, ServerService.BATAS_BARIS_LOG);
+        assertEquals(ServerService.potongBarisLog(penuh),
+                ServerService.potongBarisLog(terbaca));
+    }
+
+    @Test
+    public void bacaBarisBerbatas_belahSurrogateSatuSpasiEkstra() throws Exception {
+        // Audit 3362: deviasi komposisi yang dicatat (bukan cacat)
+        // - pasangan surrogate yang terbelah TEPAT di cap 8.192,
+        // sesudah lewat potongBarisLog di appendLog, menyimpan
+        // satu spasi ekstra sebelum penanda (penanda helper ikut
+        // terpotong ulang); isi baris tak berubah.
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < ServerService.BATAS_BARIS_LOG - 1; i++) {
+            s.append('a');
+        }
+        s.append("\uD83D\uDE00");
+        for (int i = 0; i < 10; i++) {
+            s.append('b');
+        }
+        String penuh = s.toString();
+        java.io.StringReader r = new java.io.StringReader(penuh + "\n");
+        String terbaca = ServerService.bacaBarisBerbatas(
+                r, ServerService.BATAS_BARIS_LOG);
+        String lama = ServerService.potongBarisLog(penuh);
+        String baru = ServerService.potongBarisLog(terbaca);
+        assertEquals(lama.length() + 1, baru.length());
+        assertTrue(baru.startsWith(
+                lama.substring(0, ServerService.BATAS_BARIS_LOG - 1)));
+        assertTrue(baru.endsWith(ServerService.PENANDA_BARIS_DIPOTONG));
+    }
 }
