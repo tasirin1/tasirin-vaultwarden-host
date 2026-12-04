@@ -1492,26 +1492,30 @@ public class SettingsActivity extends Activity {
                                         return;
                                     }
                                     // Audit 3352: validasi ulang port prefs
-                                    // SAAT INI sebelum start pasca-unduh -
-                                    // pola yang sama dengan Audit 3335:
-                                    // impor/restore (applyPrefsFromJson)
-                                    // bisa menulis KEY_PORT selama unduhan
-                                    // (bermenit-menit), dan
-                                    // ServerService.start membaca port dari
-                                    // prefs, bukan portCekPort. Vonis
-                                    // dihitung di utas latar (runBusy),
-                                    // dialog dipos ke ui - DialogAman
-                                    // memanggil show() yang wajib utas UI.
-                                    int portUlang = ServerService.portPrefsInt(
+                                    // Audit 3352: SAAT INI sebelum start pasca-unduh -
+                                    // Audit 3352: pola yang sama dengan Audit 3335:
+                                    // Audit 3352: impor/restore (applyPrefsFromJson)
+                                    // Audit 3352: bisa menulis KEY_PORT selama unduhan
+                                    // Audit 3352: (bermenit-menit), dan
+                                    // Audit 3352: ServerService.start membaca port dari
+                                    // Audit 3352: prefs, bukan portCekPort. Vonis
+                                    // Audit 3352: dihitung di utas latar (runBusy),
+                                    // Audit 3352: dialog dipos ke ui - DialogAman
+                                    // Audit 3352: memanggil show() yang wajib utas UI.
+                                    // Audit 3352: Nama dibedakan dari jalur normal
+                                    // Audit 3352: #3335 (portUlang/sibukUlang) - lambda
+                                    // Audit 3352: di metode yang sama tak boleh
+                                    // Audit 3352: mendeklarasi ulang nama lokal itu.
+                                    int portUlangUnduh = ServerService.portPrefsInt(
                                             appCtx.getSharedPreferences(
                                                     ServerService.PREFS, MODE_PRIVATE));
-                                    boolean sibukUlang = ServerService.isPortBusy(portUlang);
-                                    if (ServerService.portUlangPerluBatal(portCekPort, portUlang,
-                                            sibukUlang)) {
-                                        boolean rootUlang = sibukUlang
-                                                && ServerService.portButuhRoot(portUlang);
+                                    boolean sibukUlangUnduh = ServerService.isPortBusy(portUlangUnduh);
+                                    if (ServerService.portUlangPerluBatal(portCekPort, portUlangUnduh,
+                                            sibukUlangUnduh)) {
+                                        boolean rootUlang = sibukUlangUnduh
+                                                && ServerService.portButuhRoot(portUlangUnduh);
                                         appendUiLog("[app] Start pasca-unduh dibatalkan: port "
-                                                + "prefs saat ini " + portUlang
+                                                + "prefs saat ini " + portUlangUnduh
                                                 + " berubah/sibuk.");
                                         ui.post(() -> {
                                             if (isFinishing() || isDestroyed()) {
@@ -1519,15 +1523,15 @@ public class SettingsActivity extends Activity {
                                             }
                                             if (rootUlang) {
                                                 DialogAman.tampil(this, new AlertDialog.Builder(this)
-                                                        .setTitle(getString(R.string.port_root_judul, portUlang))
-                                                        .setMessage(getString(R.string.port_root_pesan_setelan, portUlang))
+                                                        .setTitle(getString(R.string.port_root_judul, portUlangUnduh))
+                                                        .setMessage(getString(R.string.port_root_pesan_setelan, portUlangUnduh))
                                                         .setPositiveButton(R.string.ok, null)
                                                         .create());
                                                 return;
                                             }
                                             DialogAman.tampil(this, new AlertDialog.Builder(this)
-                                                    .setTitle(getString(R.string.port_dipakai_judul, portUlang))
-                                                    .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlang))
+                                                    .setTitle(getString(R.string.port_dipakai_judul, portUlangUnduh))
+                                                    .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlangUnduh))
                                                     .setPositiveButton(R.string.ok, null)
                                                     .create());
                                         });
@@ -1541,28 +1545,32 @@ public class SettingsActivity extends Activity {
                             })
                             .setNegativeButton(R.string.wv_mulai_tanpa, (d, w) -> {
                                 // Audit 3352: validasi ulang port prefs
-                                // SAAT INI sebelum start tanpa web-vault -
-                                // pola yang sama dengan Audit 3335: port
-                                // bisa berubah selama dialog terbuka
-                                // (impor/restore menulis KEY_PORT), dan
-                                // ServerService.start membaca port dari
-                                // prefs, bukan portCekPort.
-                                int portUlang = ServerService.portPrefsInt(
+                                // Audit 3352: SAAT INI sebelum start tanpa web-vault -
+                                // Audit 3352: pola yang sama dengan Audit 3335: port
+                                // Audit 3352: bisa berubah selama dialog terbuka
+                                // Audit 3352: (impor/restore menulis KEY_PORT), dan
+                                // Audit 3352: ServerService.start membaca port dari
+                                // Audit 3352: prefs, bukan portCekPort.
+                                // Audit 3352: Nama dibedakan dari jalur normal
+                                // Audit 3352: #3335 (portUlang/sibukUlang) - lambda
+                                // Audit 3352: di metode yang sama tak boleh
+                                // Audit 3352: mendeklarasi ulang nama lokal itu.
+                                int portUlangTanpa = ServerService.portPrefsInt(
                                         getSharedPreferences(ServerService.PREFS, MODE_PRIVATE));
-                                boolean sibukUlang = ServerService.isPortBusy(portUlang);
-                                if (ServerService.portUlangPerluBatal(portCekPort, portUlang,
-                                        sibukUlang)) {
-                                    if (sibukUlang && ServerService.portButuhRoot(portUlang)) {
+                                boolean sibukUlangTanpa = ServerService.isPortBusy(portUlangTanpa);
+                                if (ServerService.portUlangPerluBatal(portCekPort, portUlangTanpa,
+                                        sibukUlangTanpa)) {
+                                    if (sibukUlangTanpa && ServerService.portButuhRoot(portUlangTanpa)) {
                                         DialogAman.tampil(this, new AlertDialog.Builder(this)
-                                                .setTitle(getString(R.string.port_root_judul, portUlang))
-                                                .setMessage(getString(R.string.port_root_pesan_setelan, portUlang))
+                                                .setTitle(getString(R.string.port_root_judul, portUlangTanpa))
+                                                .setMessage(getString(R.string.port_root_pesan_setelan, portUlangTanpa))
                                                 .setPositiveButton(R.string.ok, null)
                                                 .create());
                                         return;
                                     }
                                     DialogAman.tampil(this, new AlertDialog.Builder(this)
-                                            .setTitle(getString(R.string.port_dipakai_judul, portUlang))
-                                            .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlang))
+                                            .setTitle(getString(R.string.port_dipakai_judul, portUlangTanpa))
+                                            .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlangTanpa))
                                             .setPositiveButton(R.string.ok, null)
                                             .create());
                                     return;
