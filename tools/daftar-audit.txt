@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada c173f2c8c213 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 03f1a22f256e - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2403,5 +2403,6 @@ Audit 3347 | e834c85e1394 | - | fix(backup): backupNowIsi tolak cache null sebel
 Audit 3348 | 22decf27d22a | #3331 | fix(tg): teksPoll/teksObjekLain pindai pembawa teks Bot API residu #3331 (Audit 3348) | 2
 Audit 3349 | 4bcc91012de3 | - | fix(tg): jalur PIN pakai spasiPemisah, bukan trim/isWhitespace mentah (Audit 3349) | 2
 Audit 3350 | c173f2c8c213 | - | fix(tg): PIN dipecah spasi ikut dihapus lewat gabungan digit (Audit 3350) | 2
+Audit 3351 | 03f1a22f256e | - | fix(restore): restore picker pakai pulihkanDbLamaAman, pesan dari hasil rollback (Audit 3351) | 3
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3351
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3352

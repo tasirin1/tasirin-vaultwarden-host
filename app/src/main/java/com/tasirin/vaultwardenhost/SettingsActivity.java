@@ -1445,13 +1445,85 @@ public class SettingsActivity extends Activity {
                                                 String.valueOf(e.getMessage())));
                                         appendUiLog("[app] Web-vault download failed: " + e);
                                     }
-                                    if (!gagal && ServerService.start(appCtx)) {
+                                    if (gagal) {
+                                        return;
+                                    }
+                                    // Audit 3352: validasi ulang port prefs
+                                    // SAAT INI sebelum start pasca-unduh -
+                                    // pola yang sama dengan Audit 3335:
+                                    // impor/restore (applyPrefsFromJson)
+                                    // bisa menulis KEY_PORT selama unduhan
+                                    // (bermenit-menit), dan
+                                    // ServerService.start membaca port dari
+                                    // prefs, bukan portCekPort. Vonis
+                                    // dihitung di utas latar (runBusy),
+                                    // dialog dipos ke ui - DialogAman
+                                    // memanggil show() yang wajib utas UI.
+                                    int portUlang = ServerService.portPrefsInt(
+                                            appCtx.getSharedPreferences(
+                                                    ServerService.PREFS, MODE_PRIVATE));
+                                    boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                                    if (ServerService.portUlangPerluBatal(portCekPort, portUlang,
+                                            sibukUlang)) {
+                                        boolean rootUlang = sibukUlang
+                                                && ServerService.portButuhRoot(portUlang);
+                                        appendUiLog("[app] Start pasca-unduh dibatalkan: port "
+                                                + "prefs saat ini " + portUlang
+                                                + " berubah/sibuk.");
+                                        ui.post(() -> {
+                                            if (isFinishing() || isDestroyed()) {
+                                                return;
+                                            }
+                                            if (rootUlang) {
+                                                DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                                        .setTitle(getString(R.string.port_root_judul, portUlang))
+                                                        .setMessage(getString(R.string.port_root_pesan_setelan, portUlang))
+                                                        .setPositiveButton(R.string.ok, null)
+                                                        .create());
+                                                return;
+                                            }
+                                            DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                                    .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                                                    .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlang))
+                                                    .setPositiveButton(R.string.ok, null)
+                                                    .create());
+                                        });
+                                        return;
+                                    }
+                                    if (ServerService.start(appCtx)) {
 
                                         maybeAutoBackup();
                                     }
                                 });
                             })
                             .setNegativeButton(R.string.wv_mulai_tanpa, (d, w) -> {
+                                // Audit 3352: validasi ulang port prefs
+                                // SAAT INI sebelum start tanpa web-vault -
+                                // pola yang sama dengan Audit 3335: port
+                                // bisa berubah selama dialog terbuka
+                                // (impor/restore menulis KEY_PORT), dan
+                                // ServerService.start membaca port dari
+                                // prefs, bukan portCekPort.
+                                int portUlang = ServerService.portPrefsInt(
+                                        getSharedPreferences(ServerService.PREFS, MODE_PRIVATE));
+                                boolean sibukUlang = ServerService.isPortBusy(portUlang);
+                                if (ServerService.portUlangPerluBatal(portCekPort, portUlang,
+                                        sibukUlang)) {
+                                    if (sibukUlang && ServerService.portButuhRoot(portUlang)) {
+                                        DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                                .setTitle(getString(R.string.port_root_judul, portUlang))
+                                                .setMessage(getString(R.string.port_root_pesan_setelan, portUlang))
+                                                .setPositiveButton(R.string.ok, null)
+                                                .create());
+                                        return;
+                                    }
+                                    DialogAman.tampil(this, new AlertDialog.Builder(this)
+                                            .setTitle(getString(R.string.port_dipakai_judul, portUlang))
+                                            .setMessage(getString(R.string.port_dipakai_pesan_setelan, portUlang))
+                                            .setPositiveButton(R.string.ok, null)
+                                            .create());
+                                    return;
+                                }
                                 if (ServerService.start(this)) {
                                     maybeAutoBackup();
                                 }
