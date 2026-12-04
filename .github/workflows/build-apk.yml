@@ -30,6 +30,10 @@ on:
     # audit) tak memicu workflow ini sama sekali; terbukti push
     # a3923d85 (hanya CHANGELOG) hanya menjalankan Gitleaks,
     # Assemble APK tak pernah antre selama 50 menit.
+    # Audit 3257: 429 Maven Central (mis. CodeQL 13:02 WIB 4 Des 2026,
+    # head 0f41466f: commons-io/httpmime/asm ditolak "Too Many
+    # Requests") adalah galat infra sementara, bukan kode - pemicu
+    # ulang lewat berkas ini, bukan perbaikan kode.
   pull_request:
 
     paths:
