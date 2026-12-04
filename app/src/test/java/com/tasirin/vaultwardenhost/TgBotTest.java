@@ -3356,6 +3356,39 @@ public class TgBotTest {
     }
 
     @Test
+    public void pesanBisnis3373_pilihBusinessDanSuntingan() {
+        assertNull(TgBot.pesanBisnis(null));
+        assertNull(TgBot.pesanBisnis(jsonDariTeks("{}")));
+        assertNull(TgBot.pesanBisnis(jsonDariTeks(
+                "{\"message\":{\"text\":\"123456\"}}")));
+        JSONObject baru = TgBot.pesanBisnis(jsonDariTeks(
+                "{\"business_message\":{\"message_id\":7,"
+                        + "\"text\":\"123456\","
+                        + "\"business_connection_id\":\"abc\"}}"));
+        assertNotNull(baru);
+        assertEquals(7, baru.optInt("message_id", 0));
+        assertEquals("123456", baru.optString("text", ""));
+        JSONObject sunting = TgBot.pesanBisnis(jsonDariTeks(
+                "{\"edited_business_message\":{\"message_id\":8,"
+                        + "\"text\":\"123456\"}}"));
+        assertNotNull(sunting);
+        assertEquals(8, sunting.optInt("message_id", 0));
+        JSONObject keduanya = TgBot.pesanBisnis(jsonDariTeks(
+                "{\"business_message\":{\"message_id\":7},"
+                        + "\"edited_business_message\":"
+                        + "{\"message_id\":8}}"));
+        assertEquals(7, keduanya.optInt("message_id", 0));
+        assertTrue(TgBot.pesanPerluHapus(baru.optString("text", ""),
+                baru.optString("caption", ""),
+                TgBot.namaBerkasDokumen(baru),
+                TgBot.teksPoll(baru)));
+        assertTrue(TgBot.pesanPerluHapus(sunting.optString("text", ""),
+                sunting.optString("caption", ""),
+                TgBot.namaBerkasDokumen(sunting),
+                TgBot.teksPoll(sunting)));
+    }
+
+    @Test
     public void segarkan_hanyaLaporanBacaSaja() {
         assertTrue(TgBot.perintahBisaSegarkan("/status"));
         assertTrue(TgBot.perintahBisaSegarkan("/uptime"));

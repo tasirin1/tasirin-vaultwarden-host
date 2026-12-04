@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 3d8171ccdd3b - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada d170ea016add - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2421,5 +2421,6 @@ Audit 3367 | 5371e6bed2d3 | - | fix(server): crash log tulis/baca lewat jalur te
 Audit 3368 | 1ceffdcf2ae7 | - | fix(server): LAN hanya-IPv6 pakai loopback untuk DOMAIN, bukan IPv6 mati (Audit 3368) | 2
 Audit 3370 | ca7f0bdb3e86 | - | fix(bot): 20 pembawa teks Bot API 10.2-10.5 dipindai teksPoll (Audit 3370) | 2
 Audit 3371 | 3d8171ccdd3b | - | fix(bot): adaTokenPin belah dengan spasiPemisah, bukan \s+ (Audit 3371) | 2
+Audit 3372 | d170ea016add | - | fix(bot): akhiran YA dikupas sadar-spasiPemisah di perintahUpdate (Audit 3372) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3372
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3373

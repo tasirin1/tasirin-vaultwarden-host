@@ -828,6 +828,53 @@ public final class TgBot {
                                 }
                                 continue;
                             }
+                            // Audit 3373: pesan bisnis
+                            // (business_message dan
+                            // edited_business_message) dulu
+                            // jatuh ke continue sesudah
+                            // offset maju - PIN yang
+                            // diketik di chat bisnis tak
+                            // pernah dihapus. Kini
+                            // melewati saringan hapus
+                            // yang sama seperti kanal;
+                            // perintah TIDAK pernah
+                            // dijalankan dari pesan bisnis.
+                            JSONObject bisnis = pesanBisnis(upd);
+                            if (bisnis != null) {
+                                JSONObject cBisnis = bisnis.optJSONObject(
+                                        "chat");
+                                if (cBisnis != null
+                                        && pinPerangkatAktif(ctx)) {
+                                    long idRuangBisnis = cBisnis.optLong(
+                                            "id", -1);
+                                    String namaBisnis = cBisnis.optString(
+                                            "username", "");
+                                    int idPesanBisnis = bisnis.optInt(
+                                            "message_id", 0);
+                                    if (idPesanBisnis != 0
+                                            && pesanPerluHapus(
+                                                    bisnis.optString(
+                                                            "text", ""),
+                                                    bisnis.optString(
+                                                            "caption", ""),
+                                                    namaBerkasDokumen(
+                                                            bisnis),
+                                                    teksPoll(bisnis))) {
+                                        if (!Util.cocokChatBanyak(
+                                                chatKonfig, idRuangBisnis,
+                                                namaBisnis)) {
+                                            hapusPesanAsingAsync(ctx,
+                                                    idRuangBisnis,
+                                                    idPesanBisnis);
+                                        } else {
+                                            hapusPesanAsync(ctx,
+                                                    idRuangBisnis,
+                                                    idPesanBisnis);
+                                        }
+                                    }
+                                }
+                                continue;
+                            }
                             JSONObject msg = upd.optJSONObject("message");
                             if (msg == null) {
                                 continue;
@@ -2215,6 +2262,25 @@ public final class TgBot {
     // berkas di riwayat chat. Nama berkas kini
     // disaring dengan predikat yang sama
     // seperti teks/caption di semua jalur.
+    // Audit 3373: pesan dari akun bisnis yang
+    // terhubung (business_message baru atau
+    // edited_business_message suntingan) - Bot API
+    // mengirim keduanya lewat getUpdates bila
+    // business connection aktif, dan bot ini tak
+    // mengatur allowed_updates sehingga keduanya
+    // sampai secara bawaan; pollOnce dulu tak
+    // pernah membacanya.
+    static JSONObject pesanBisnis(JSONObject upd) {
+        if (upd == null) {
+            return null;
+        }
+        JSONObject bisnis = upd.optJSONObject("business_message");
+        if (bisnis == null) {
+            bisnis = upd.optJSONObject("edited_business_message");
+        }
+        return bisnis;
+    }
+
     static String namaBerkasDokumen(JSONObject pesan) {
         if (pesan == null) {
             return "";
