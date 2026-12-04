@@ -318,6 +318,14 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void perluSimpanRotasi3375_hanyaMatiKarenaGantiKonfigurasi() {
+        assertTrue(SettingsActivity.perluSimpanRotasi(true, true));
+        assertFalse(SettingsActivity.perluSimpanRotasi(true, false));
+        assertFalse(SettingsActivity.perluSimpanRotasi(false, true));
+        assertFalse(SettingsActivity.perluSimpanRotasi(false, false));
+    }
+
+    @Test
     public void cacheDirAtauGagal3374_tolakNullDenganPesanJelas()
             throws Exception {
         assertFalse(SettingsActivity.PESAN_CACHE_TAK_TERSEDIA.isEmpty());

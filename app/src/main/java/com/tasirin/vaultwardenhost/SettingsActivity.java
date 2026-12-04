@@ -396,6 +396,34 @@ public class SettingsActivity extends Activity {
     // harus melihat tugas itu masih berjalan (Audit 591).
     private static final AtomicBoolean tugasBerjalan = new AtomicBoolean(false);
 
+    // Audit 3375: penyelesaian operasi yang mendarat di tengah
+    // rotasi - statis (se-proses) seperti tugasBerjalan di atas:
+    // uiPost instance lama membuang penyelesaian saat activity
+    // mati, padahal rotasi hanya mengganti instance; slot-slot
+    // ini menyimpan hasil operasi sampai instance baru
+    // mengurasnya di onResume / saat serah-terima. Satu slot
+    // per operasi; di-nol-kan saat diambil supaya pengurasan
+    // kedua (onResume + serah-terima) tak bertindak ganda.
+    private static volatile File restoreRotasiFile = null;
+    private static volatile String restoreRotasiNama = null;
+    private static volatile String eksporRotasiPath = null;
+    private static volatile String eksporRotasiMime = null;
+    private static volatile boolean eksporRotasiPlain = false;
+    private static volatile int muatUlangRotasiPesan = 0;
+    private static volatile File imporRotasiFile = null;
+    private static volatile String imporRotasiCap = null;
+    private static volatile String imporRotasiSidik = null;
+    private static volatile String imporRotasiAlasan = null;
+    private static volatile java.lang.ref.WeakReference<SettingsActivity> instanceAktif = null;
+
+    // Audit 3375: penyelesaian latar hanya disimpan untuk
+    // rotasi bila activity memang mati KARENA ganti konfigurasi
+    // - Back (mati tanpa ganti konfigurasi) tetap membuang
+    // seperti dulu, supaya pembatalan sungguhan tak dibangkitkan.
+    static boolean perluSimpanRotasi(boolean mati, boolean gantiKonfigurasi) {
+        return mati && gantiKonfigurasi;
+    }
+
     private boolean pinCentangProgram = false;
     // Audit 1610: field cache kartu info ditulis tugas latar
     // dan dibaca UI thread — kini volatile agar bacaan UI tak
@@ -1129,6 +1157,11 @@ public class SettingsActivity extends Activity {
                 konfirmasiUri = null;
             }
         }
+        // Audit 3375: instance ini kini yang hidup - catat
+        // untuk serah-terima operasi yang selesai saat rotasi,
+        // lalu kuras slot yang sudah terisi sebelum resume.
+        instanceAktif = new java.lang.ref.WeakReference<>(this);
+        selesaikanOperasiRotasi();
     }
 
     @Override
@@ -3325,7 +3358,19 @@ public class SettingsActivity extends Activity {
                 final String fname = name;
 
                 ui.post(() -> {
-
+                    // Audit 3375: rotasi di tengah unduh dulu
+                    // membuang permintaan restore diam-diam
+                    // (unduhan dihapus + kunci dilepas tanpa kabar).
+                    // Bila mati karena ganti konfigurasi, serahkan
+                    // unduhan + kunci ke instance baru; Back tetap
+                    // membuang seperti dulu.
+                    if (perluSimpanRotasi(isFinishing() || isDestroyed(),
+                            isChangingConfigurations())) {
+                        restoreRotasiFile = tmp;
+                        restoreRotasiNama = fname;
+                        serahkanKeInstanceAktif();
+                        return;
+                    }
                     if (isFinishing() || isDestroyed()) {
                         try {
                             tmp.delete();
@@ -3422,11 +3467,19 @@ public class SettingsActivity extends Activity {
             // hanya masuk log seperti dulu.
             boolean adaPeringatanTls =
                     TgBackup.pesanRestoreAdaPeringatanTls(msg);
-            uiPost(() -> {
+            // Audit 3375: seperti impor - restore mengubah prefs,
+            // jadi reload yang terbuang rotasi membuat field basi
+            // dan Start berikut menimpa hasil restore.
+            uiPostTahanRotasi(() -> {
                 reloadSettingsFromPrefs();
                 toast(getString(adaPeringatanTls
                         ? R.string.restore_selesai_tls_gagal
                         : R.string.restore_selesai_mulai));
+            }, () -> {
+                muatUlangRotasiPesan = adaPeringatanTls
+                        ? R.string.restore_selesai_tls_gagal
+                        : R.string.restore_selesai_mulai;
+                serahkanKeInstanceAktif();
             });
             appendUiLog("[app] " + msg);
         } catch (Exception e) {
@@ -3566,6 +3619,15 @@ public class SettingsActivity extends Activity {
                                         restoreTgTertundaFile.getAbsolutePath())) {
                             continue;
                         }
+                        // Audit 3375: unduhan yang distash rotasi
+                        // (dialog belum tampil) juga dikecualikan -
+                        // unduhan lambat bisa melewati TTL sebelum
+                        // pengurasan sempat jalan.
+                        if (restoreRotasiFile != null
+                                && f.getAbsolutePath().equals(
+                                        restoreRotasiFile.getAbsolutePath())) {
+                            continue;
+                        }
                         long umur = TgBackup.umurBerkasSapu(
                                 f.lastModified(), System.currentTimeMillis(),
                                 RESTORE_TG_TTL_MS);
@@ -3695,6 +3757,32 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    // Audit 3375: peluncur share sheet hasil ekspor - dipisah
+    // dari exportConfig supaya instance baru sesudah rotasi bisa
+    // meluncurkannya ulang dari slot eksporRotasi* dengan
+    // konteksnya sendiri (bukan konteks instance lama yang mati).
+    private void luncurkanBagiConfig(String path, String mime) {
+        Uri uri = Uri.parse("content://" + FileShareProvider.AUTHORITY + Uri.encode(path, "/"));
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType(mime);
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+
+            startActivityForResult(
+                    Intent.createChooser(send,
+                            getString(R.string.config_bagikan_chooser)),
+                    REQ_SHARE_CONFIG);
+        } catch (Exception e2) {
+            exportPlainTertunda = null;
+            toast(getString(R.string.berkas_tersimpan, path));
+            appendUiLog("[app] Config tersimpan (bagi gagal): " + path);
+            return;
+        }
+        toast(getString(R.string.config_diekspor, path));
+        appendUiLog("[app] Config export: " + path);
+    }
+
     private void exportConfig(String dataDirMentah) {
         try {
             String dataDir = dataDirMentah == null ? "" : dataDirMentah.trim();
@@ -3754,27 +3842,16 @@ public class SettingsActivity extends Activity {
                 exportPlainTertunda = new File(path);
                 exportPlainPada = SystemClock.elapsedRealtime();
             }
-            uiPost(() -> {
-                Uri uri = Uri.parse("content://" + FileShareProvider.AUTHORITY + Uri.encode(path, "/"));
-                Intent send = new Intent(Intent.ACTION_SEND);
-                send.setType(mime);
-                send.putExtra(Intent.EXTRA_STREAM, uri);
-                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                try {
-
-                    startActivityForResult(
-                            Intent.createChooser(send,
-                                    getString(R.string.config_bagikan_chooser)),
-                            REQ_SHARE_CONFIG);
-                } catch (Exception e2) {
-                    exportPlainTertunda = null;
-                    toast(getString(R.string.berkas_tersimpan, path));
-                    appendUiLog("[app] Config tersimpan (bagi gagal): " + path);
-                    return;
-                }
-                toast(getString(R.string.config_diekspor, path));
-                appendUiLog("[app] Config export: " + path);
-            });
+            // Audit 3375: penyelesaian ekspor tak boleh hilang
+            // saat rotasi - share sheet diluncurkan ulang oleh
+            // instance baru lewat slot eksporRotasi*.
+            uiPostTahanRotasi(() -> luncurkanBagiConfig(path, mime),
+                    () -> {
+                        eksporRotasiPath = path;
+                        eksporRotasiMime = mime;
+                        eksporRotasiPlain = plain;
+                        serahkanKeInstanceAktif();
+                    });
         } catch (Exception e) {
             toast(getString(R.string.config_ekspor_gagal, String.valueOf(e.getMessage())));
             appendUiLog("[app] Config export failed: " + e);
@@ -3903,9 +3980,17 @@ public class SettingsActivity extends Activity {
                     TgBackup.amanBoolean(sp2, TgBackup.KEY_TG_AUTO, false));
             TgBot.schedule(SettingsActivity.this);
             appendUiLog("[app] Config import selesai.");
-            uiPost(() -> {
+            // Audit 3375: prefs SUDAH diterapkan di atas -
+            // bila rotasi membuang reload ini, field menampilkan
+            // nilai LAMA dan Start berikut menulisnya kembali
+            // (impor ter-revert diam-diam). Simpan penanda
+            // muat-ulang supaya instance baru memuatnya.
+            uiPostTahanRotasi(() -> {
                 reloadSettingsFromPrefs();
                 toast(getString(R.string.config_diimpor));
+            }, () -> {
+                muatUlangRotasiPesan = R.string.config_diimpor;
+                serahkanKeInstanceAktif();
             });
         } catch (Exception e) {
             sapuSisaImpor();
@@ -3920,6 +4005,20 @@ public class SettingsActivity extends Activity {
 
         ui.post(() -> {
         try {
+            // Audit 3375: rotasi sebelum dialog tampil dulu
+            // menghapus berkas impor diam-diam (dan impor
+            // hilang tanpa kabar). Bila mati karena ganti
+            // konfigurasi, serahkan berkas + cap + sidik ke
+            // instance baru; Back tetap membuang seperti dulu.
+            if (perluSimpanRotasi(isFinishing() || isDestroyed(),
+                    isChangingConfigurations())) {
+                imporRotasiFile = tmpEnkrip;
+                imporRotasiCap = capImpor;
+                imporRotasiSidik = sidikImpor;
+                imporRotasiAlasan = pesan;
+                serahkanKeInstanceAktif();
+                return;
+            }
             if (isFinishing() || isDestroyed()) {
                 tmpEnkrip.delete();
                 return;
@@ -4096,6 +4195,13 @@ public class SettingsActivity extends Activity {
             File tertunda = imporTertundaFile;
             String pathTertunda = tertunda == null ? null
                     : tertunda.getAbsolutePath();
+            // Audit 3375: berkas impor yang distash rotasi
+            // (dialog belum sempat tampil) juga bukan sisa -
+            // tanpa pengecualian ini sapuan latar di onResume
+            // menghapusnya sebelum pengurasan sempat jalan.
+            File rotasi = imporRotasiFile;
+            String pathRotasi = rotasi == null ? null
+                    : rotasi.getAbsolutePath();
             File[] sisa = getCacheDir().listFiles();
             if (sisa != null) {
                 for (File f : sisa) {
@@ -4106,7 +4212,9 @@ public class SettingsActivity extends Activity {
                     // (Audit 595). Predikatnya murni agar terkunci
                     // uji (Audit 610).
                     if (berkasImporBolehDisapu(f.getName(),
-                            f.getAbsolutePath(), pathTertunda)) {
+                            f.getAbsolutePath(), pathTertunda)
+                            && berkasImporBolehDisapu(f.getName(),
+                                    f.getAbsolutePath(), pathRotasi)) {
                         f.delete();
                     }
                 }
@@ -5588,6 +5696,136 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    // Audit 3375: varian uiPost untuk penyelesaian operasi
+    // yang tak boleh hilang saat rotasi - bila activity mati
+    // karena ganti konfigurasi, simpanRotasi mencatat hasil
+    // ke slot statis (diserahkan ke instance baru) alih-alih
+    // membuang diam-diam seperti uiPost; Back tetap membuang.
+    private void uiPostTahanRotasi(Runnable r, Runnable simpanRotasi) {
+        if (r == null) {
+            return;
+        }
+        ui.post(() -> {
+            if (perluSimpanRotasi(isFinishing() || isDestroyed(),
+                    isChangingConfigurations())) {
+                if (simpanRotasi != null) {
+                    simpanRotasi.run();
+                }
+                return;
+            }
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            r.run();
+        });
+    }
+
+    // Audit 3375: serahkan slot operasi yang selesai saat
+    // rotasi ke instance yang sedang hidup (bila ada) - bila
+    // instance baru belum resume, slot tinggal menunggu
+    // pengurasan di onResume berikutnya.
+    private void serahkanKeInstanceAktif() {
+        java.lang.ref.WeakReference<SettingsActivity> ref = instanceAktif;
+        SettingsActivity kini = ref == null ? null : ref.get();
+        if (kini != null && kini != this) {
+            kini.ui.post(kini::selesaikanOperasiRotasi);
+        }
+    }
+
+    // Audit 3375: kuras slot operasi yang selesai saat rotasi.
+    // Slot diambil (di-nol-kan) dulu supaya pengurasan kedua
+    // tak bertindak ganda; rotasi kedua sebelum pengurasan
+    // sempat jalan mengembalikan slot + meneruskannya, Back
+    // sungguhan membuang seperti jalur lama (unduhan restore
+    // dihapus + kunci dilepas agar tak bocor).
+    private void selesaikanOperasiRotasi() {
+        File fRestore = restoreRotasiFile;
+        String namaRestore = restoreRotasiNama;
+        String pathEkspor = eksporRotasiPath;
+        String mimeEkspor = eksporRotasiMime;
+        boolean plainEkspor = eksporRotasiPlain;
+        int pesanMuat = muatUlangRotasiPesan;
+        File fImpor = imporRotasiFile;
+        String capImporRot = imporRotasiCap;
+        String sidikImporRot = imporRotasiSidik;
+        String alasanImporRot = imporRotasiAlasan;
+        restoreRotasiFile = null;
+        restoreRotasiNama = null;
+        eksporRotasiPath = null;
+        eksporRotasiMime = null;
+        eksporRotasiPlain = false;
+        muatUlangRotasiPesan = 0;
+        imporRotasiFile = null;
+        imporRotasiCap = null;
+        imporRotasiSidik = null;
+        imporRotasiAlasan = null;
+        if (isFinishing() || isDestroyed()) {
+            if (isChangingConfigurations()) {
+                restoreRotasiFile = fRestore;
+                restoreRotasiNama = namaRestore;
+                eksporRotasiPath = pathEkspor;
+                eksporRotasiMime = mimeEkspor;
+                eksporRotasiPlain = plainEkspor;
+                muatUlangRotasiPesan = pesanMuat;
+                imporRotasiFile = fImpor;
+                imporRotasiCap = capImporRot;
+                imporRotasiSidik = sidikImporRot;
+                imporRotasiAlasan = alasanImporRot;
+                serahkanKeInstanceAktif();
+                return;
+            }
+            if (fRestore != null) {
+                try {
+                    fRestore.delete();
+                } catch (Exception ignored) {
+                }
+                if (TgBackup.restoreJalan()) {
+                    TgBackup.lepasRestore();
+                }
+            }
+            if (fImpor != null) {
+                try {
+                    fImpor.delete();
+                } catch (Exception ignored) {
+                }
+            }
+            return;
+        }
+        if (fRestore != null) {
+            if (fRestore.isFile()) {
+                // Audit 3375: kunci restore masih dipegang
+                // dari unduhan lama (onDestroy sengaja tak
+                // melepasnya saat rotasi) - instance baru
+                // mengambil alih kepemilikannya di sini.
+                restoreTgKunciDipegang = true;
+                tanyaRestoreTelegram(fRestore, namaRestore);
+            } else if (TgBackup.restoreJalan()) {
+                TgBackup.lepasRestore();
+            }
+        }
+        if (pathEkspor != null) {
+            File fEkspor = new File(pathEkspor);
+            if (fEkspor.isFile()) {
+                if (plainEkspor) {
+                    exportPlainTertunda = fEkspor;
+                    exportPlainPada = SystemClock.elapsedRealtime();
+                }
+                luncurkanBagiConfig(pathEkspor, mimeEkspor);
+            }
+        }
+        if (pesanMuat != 0) {
+            reloadSettingsFromPrefs();
+            toast(getString(pesanMuat));
+        }
+        if (fImpor != null && fImpor.isFile()
+                && !(imporTertundaFile != null
+                        && imporTertundaFile.getAbsolutePath()
+                                .equals(fImpor.getAbsolutePath()))) {
+            tanyaPasswordImpor(fImpor, capImporRot, alasanImporRot,
+                    sidikImporRot);
+        }
+    }
+
     private boolean jadwalBotTertunda = false;
 
     private final Runnable scheduleBotRunnable = () -> {
@@ -5704,6 +5942,13 @@ public class SettingsActivity extends Activity {
     protected void onDestroy() {
 
         DialogAman.tutup(this);
+        // Audit 3375: instance ini bukan lagi yang hidup -
+        // lepas rujukan serah-terima supaya penyelesaian yang
+        // selesai belakangan tak diposkan ke activity mati.
+        java.lang.ref.WeakReference<SettingsActivity> refAktif = instanceAktif;
+        if (refAktif != null && refAktif.get() == this) {
+            instanceAktif = null;
+        }
         // Audit 3334: rotasi menghancurkan activity tapi kunci
         // Audit 3334: harus tetap dipegang sampai dialog hasil
         // Audit 3334: rotasi dikonfirmasi/dibatalkan - lepas hanya
