@@ -9,6 +9,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -4398,6 +4399,83 @@ public class TgBackupTest {
             }
             TgBackup.hapusPohon(data);
             TgBackup.hapusPohon(luar);
+            TgBackup.hapusPohon(tujuan);
+        }
+    }
+
+    @Test
+    public void lampiranBerkasBiasaGagalBukanSuksesAudit3422()
+            throws Exception {
+        // Audit 3422 + Audit 3431: attachments/sends berupa berkas
+        // biasa dulu dikembalikan sebagai sukses (salinFolderStabil
+        // true, snapshot null, zip tanpa lampiran) - backup
+        // "berhasil" berisi nol lampiran, ketahuan baru saat restore.
+        java.io.File data = java.nio.file.Files
+                .createTempDirectory("vwberkas3422").toFile();
+        java.io.File tls = new java.io.File(data, "tls");
+        java.io.File tujuan = java.nio.file.Files
+                .createTempDirectory("vwberkas3422tujuan").toFile();
+        try {
+            org.junit.Assert.assertTrue(tls.mkdirs());
+            java.io.File lamp = new java.io.File(data, "attachments");
+            java.nio.file.Files.write(lamp.toPath(),
+                    "bukan-direktori".getBytes(
+                            java.nio.charset.StandardCharsets.UTF_8));
+            // Audit 3422: (a) lapis salin - berkas biasa gagal.
+            assertEquals("bukan-direktori",
+                    TgBackup.salinFolderStabilAlasan(lamp, tujuan));
+            assertFalse(TgBackup.salinFolderStabil(lamp, tujuan));
+            // Audit 3422: (b) lapis snapshot - gagal dengan pesan
+            // jelas, deterministik (tak diulang, Audit 3421).
+            assertEquals("lampiran bukan direktori",
+                    TgBackup.salinSampingSekali(tls, data, tujuan));
+            assertEquals("lampiran bukan direktori",
+                    TgBackup.snapshotSampingKonsisten(null, data, tujuan));
+            assertTrue(TgBackup.galatSnapshotDeterministik(
+                    "lampiran bukan direktori"));
+            // Audit 3422: (c) lapis zip - berkas biasa kini melempar,
+            // bukan diam-diam menghasilkan zip tanpa lampiran.
+            java.io.ByteArrayOutputStream bos =
+                    new java.io.ByteArrayOutputStream();
+            java.util.zip.ZipOutputStream zos =
+                    new java.util.zip.ZipOutputStream(bos);
+            try {
+                TgBackup.tambahFolderZip(zos, new byte[64],
+                        lamp, "attachments");
+                fail("tambahFolderZip atas berkas biasa wajib melempar");
+            } catch (java.io.IOException e) {
+                assertTrue(e.getMessage().contains("bukan direktori"));
+            } finally {
+                try {
+                    zos.close();
+                } catch (Exception ignored) {
+                }
+            }
+            // Audit 3422: varian sends - analog.
+            assertTrue(lamp.delete());
+            java.io.File kirim = new java.io.File(data, "sends");
+            java.nio.file.Files.write(kirim.toPath(),
+                    "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals("kiriman bukan direktori",
+                    TgBackup.salinSampingSekali(tls, data, tujuan));
+            // Audit 3422: kontrol - "tidak ada" tetap OK (belum ada
+            // lampiran), null tetap OK; folder biasa tetap sukses.
+            assertTrue(lamp.delete() || !lamp.exists());
+            assertTrue(kirim.delete());
+            assertNull(TgBackup.salinFolderStabilAlasan(
+                    new java.io.File(data, "attachments"), tujuan));
+            assertTrue(TgBackup.salinFolderStabil(
+                    new java.io.File(data, "attachments"), tujuan));
+            assertNull(TgBackup.salinSampingSekali(tls, data, tujuan));
+            java.io.ByteArrayOutputStream bos2 =
+                    new java.io.ByteArrayOutputStream();
+            java.util.zip.ZipOutputStream zos2 =
+                    new java.util.zip.ZipOutputStream(bos2);
+            TgBackup.tambahFolderZip(zos2, new byte[64],
+                    new java.io.File(data, "attachments"), "attachments");
+            zos2.close();
+        } finally {
+            TgBackup.hapusPohon(data);
             TgBackup.hapusPohon(tujuan);
         }
     }

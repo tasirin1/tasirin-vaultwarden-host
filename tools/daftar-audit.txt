@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada cfd36096451e - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 14f306916ba9 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2463,5 +2463,8 @@ Audit 3416 | 3bfa263299a3 | - | fix(gerbang): penjaga kosakata kini mencakup 57 
 Audit 3417 | 7f38d77a055a | - | fix(gerbang): "-" kini nama berkas harfiah bagi lzmore/xzmore, bukan stdin (Audit 3405, Audit 3417) | 1
 Audit 3418 | ba0ee4bfffad | - | fix(gerbang): bundel php/ruby + opsi bernilai diikuti token mirip-opsi kini dimodelkan (Audit 3406, Audit 3418) | 1
 Audit 3420 | cfd36096451e | #3268 | fix(server): fallback sebaris sapuan plaintext #3268 kini terkunci tes JVM (Audit 3420) | 2
+Audit 3421 | 14f306916ba9 | - | fix(backup): penolakan symlink-akar kini berpesan jujur dan tak diulang sia-sia (Audit 3421, Audit 3430) | 2
+Audit 3422 | 14f306916ba9 | - | fix(backup): penolakan symlink-akar kini berpesan jujur dan tak diulang sia-sia (Audit 3421, Audit 3430) | 2
+Audit 3430 | 14f306916ba9 | - | fix(backup): penolakan symlink-akar kini berpesan jujur dan tak diulang sia-sia (Audit 3421, Audit 3430) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3421, Audit 3422, Audit 3430
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3431

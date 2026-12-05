@@ -1761,9 +1761,20 @@ public final class TgBackup {
     // = akar symlink ke luar induk (ditolak), "berubah" = berkas
     // berubah saat disalin atau galat lain. Bukan-direktori masih
     // sukses di sini (perilaku lama) - dibedakan di Audit 3422.
+    // Audit 3422: kalimat terakhir blok di atas kini kedaluwarsa -
+    // "tidak ada" (belum ada lampiran - OK) kini dibedakan dari
+    // "ada tapi bukan direktori" (berkas biasa yang ditanam /
+    // anomali filesystem - gagal). Dulu keduanya mengembalikan
+    // sukses tanpa menyalin apa pun, sehingga backup "berhasil"
+    // berisi nol lampiran dan ketahuan baru saat restore -
+    // alasan "bukan-direktori" ditambahkan ke daftar di atas
+    // (null / "symlink" / "berubah").
     static String salinFolderStabilAlasan(File asal, File tujuan) {
-        if (asal == null || !asal.isDirectory()) {
+        if (asal == null || !asal.exists()) {
             return null;
+        }
+        if (!asal.isDirectory()) {
+            return "bukan-direktori";
         }
         try {
             String basis = asal.getCanonicalPath();
@@ -1796,9 +1807,11 @@ public final class TgBackup {
     // folder data) tak boleh diulang - percobaan ulang hanya
     // menyembuhkan perubahan saat salin yang sesaat, sementara
     // symlink yang ditanam gagal selamanya dengan pesan yang sama.
+    // Audit 3422: "bukan direktori" juga deterministik.
     static boolean galatSnapshotDeterministik(String galat) {
         return galat != null
-                && galat.contains("symlink ke luar folder data");
+                && (galat.contains("symlink ke luar folder data")
+                        || galat.contains("bukan direktori"));
     }
 
     static String snapshotSampingKonsisten(Context ctx, File dataFolder,
@@ -1866,17 +1879,28 @@ public final class TgBackup {
                     new File(dataFolder, "attachments"),
                     new File(tujuan, "attachments"));
             if (alasanLampiran != null) {
-                return "symlink".equals(alasanLampiran)
-                        ? "lampiran symlink ke luar folder data"
-                        : "lampiran berubah saat disalin";
+                if ("symlink".equals(alasanLampiran)) {
+                    return "lampiran symlink ke luar folder data";
+                }
+                // Audit 3422: berkas biasa bukan direktori -
+                // gagal dengan pesan jelas, bukan "berubah".
+                if ("bukan-direktori".equals(alasanLampiran)) {
+                    return "lampiran bukan direktori";
+                }
+                return "lampiran berubah saat disalin";
             }
             String alasanKiriman = salinFolderStabilAlasan(
                     new File(dataFolder, "sends"),
                     new File(tujuan, "sends"));
             if (alasanKiriman != null) {
-                return "symlink".equals(alasanKiriman)
-                        ? "kiriman symlink ke luar folder data"
-                        : "kiriman berubah saat disalin";
+                if ("symlink".equals(alasanKiriman)) {
+                    return "kiriman symlink ke luar folder data";
+                }
+                // Audit 3422: berkas biasa bukan direktori.
+                if ("bukan-direktori".equals(alasanKiriman)) {
+                    return "kiriman bukan direktori";
+                }
+                return "kiriman berubah saat disalin";
             }
             return null;
         } catch (Exception e) {
@@ -2889,8 +2913,22 @@ public final class TgBackup {
     static void tambahFolderZip(ZipOutputStream zos, byte[] buf,
                                 File folder, String awalan)
             throws Exception {
-        if (folder == null || !folder.isDirectory()) {
+        if (folder == null || !folder.exists()) {
             return;
+        }
+        // Audit 3422: "ada tapi bukan direktori" (berkas biasa)
+        // tak lagi dilewati diam-diam - lapis zip ikut gagal
+        // dengan jelas. Tak terjangkau lewat alur backup normal
+        // (snapshot sudah gagal dulu, Audit 3422), tapi menutup
+        // celah bila snapshot dilewati / berkas ditanam sesudah
+        // snapshot (TOCTOU). Folder yang memang tak ada tetap
+        // OK (belum ada lampiran); akar symlink ke luar tetap
+        // dilewati diam-diam seperti dulu (Audit 3390 - penjaga
+        // kanonik di bawah; isDirectory() mengikuti tautan,
+        // jadi tautan ke direktori bukan "bukan-direktori").
+        if (!folder.isDirectory()) {
+            throw new java.io.IOException(
+                    "folder " + awalan + " bukan direktori");
         }
         String basis = folder.getCanonicalPath();
         if (!akarDiBawahInduk(folder, basis)) {
