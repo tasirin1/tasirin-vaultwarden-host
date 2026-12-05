@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 7f38d77a055a - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada ba0ee4bfffad - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2333,7 +2333,7 @@ Audit 3267 | 1ae069e42d09 | - | fix(token): sidikTokenAdmin tanpa cache FNV-1a |
 Audit 3268 | 3b62fe27fd4d | - | fix(startup): sapuan plaintext onCreate jatuh sebaris bila antrean penuh | 1
 Audit 3269 | ad2cfdea7b79 | - | fix(restore): batal potret TLS kini melempar, bukan string sukses | 2
 Audit 3270 | dd152a96b431 | - | fix(teks): labelPesan + redaksiDetailGalat tak lagi belah surrogate | 2
-Audit 3271 | 9947849c2460 | - | fix(restore): salinan pendamping -wal/-shm pasca-swap gagal kini dicatat | 1
+Audit 3271 | 9947849c2460 | - | fix(restore): salinan pendamping -wal/-shm pasca-swap gagal kini dicatat | 2
 Audit 3272 | 640c28c1ee01 | - | fix(backup): folderBytesWalk tolak symlink keluar folder data | 2
 Audit 3273 | ae9c71aef3c6 | - | fix(bot): perintah berawalan spasi eksotis tak lagi diabaikan diam-diam | 2
 Audit 3274 | ea6ddd37bf6e | - | fix(bot): teksPoll ikut membaca explanation kuis | 2
@@ -2452,8 +2452,10 @@ Audit 3401 | 7b30f952df06 | - | fix(tls): TlsCert.ensure() yang gagal kini menca
 Audit 3403 | 9373a4abb326 | - | fix(gerbang): blok patch kini menolak opsi tak dikenal dan memodelkan -x/--debug bernilai (Audit 3403, Audit 3407, Audit 3415) | 2
 Audit 3404 | 3bfa263299a3 | - | fix(gerbang): penjaga kosakata kini mencakup 57 perintah pembaca stdin (Audit 3404, Audit 3416) | 2
 Audit 3405 | 7f38d77a055a | - | fix(gerbang): "-" kini nama berkas harfiah bagi lzmore/xzmore, bukan stdin (Audit 3405, Audit 3417) | 2
+Audit 3406 | ba0ee4bfffad | - | fix(gerbang): bundel php/ruby + opsi bernilai diikuti token mirip-opsi kini dimodelkan (Audit 3406, Audit 3418) | 2
 Audit 3407 | 9373a4abb326 | - | fix(gerbang): blok patch kini menolak opsi tak dikenal dan memodelkan -x/--debug bernilai (Audit 3403, Audit 3407, Audit 3415) | 2
 Audit 3416 | 3bfa263299a3 | - | fix(gerbang): penjaga kosakata kini mencakup 57 perintah pembaca stdin (Audit 3404, Audit 3416) | 1
 Audit 3417 | 7f38d77a055a | - | fix(gerbang): "-" kini nama berkas harfiah bagi lzmore/xzmore, bukan stdin (Audit 3405, Audit 3417) | 1
+Audit 3418 | ba0ee4bfffad | - | fix(gerbang): bundel php/ruby + opsi bernilai diikuti token mirip-opsi kini dimodelkan (Audit 3406, Audit 3418) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3406, Audit 3418
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3408

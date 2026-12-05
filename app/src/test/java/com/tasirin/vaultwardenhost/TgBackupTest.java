@@ -3765,6 +3765,110 @@ public class TgBackupTest {
     }
 
     @Test
+    public void pasangPendampingWalShmGagalWalDicatatDanLanjutAudit3408() throws Exception {
+        // Audit 3408: seam pasangPendampingWalShm — gagal salin -wal
+        // dicatat (Audit 3271) dan pemulihan lanjut, bukan melempar
+        // atau menelan diam-diam. Pemicu gagal: target db.sqlite3-wal
+        // berupa direktori tak-kosong (renameTo copyFile gagal).
+        File data = java.nio.file.Files.createTempDirectory("vw3408wal").toFile();
+        File asal = java.nio.file.Files.createTempDirectory("vw3408asal").toFile();
+        File sumber = new File(asal, "db-backup-pre.sqlite3");
+        java.nio.file.Files.write(sumber.toPath(),
+                "DB".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(new File(asal, "db-backup-pre.sqlite3-wal").toPath(),
+                "WAL-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(new File(asal, "db-backup-pre.sqlite3-shm").toPath(),
+                "SHM-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        File walBlokir = new File(data, "db.sqlite3-wal");
+        assertTrue(walBlokir.mkdir());
+        java.nio.file.Files.write(new File(walBlokir, "isi").toPath(),
+                "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        int awalLog;
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        TgBackup.pasangPendampingWalShm(data, sumber);
+        String logBaru;
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        // Audit 3408: kegagalan -wal tercatat dengan jalan pulih manual.
+        assertTrue(logBaru.contains("Pendamping -wal pre-backup gagal dipasang"));
+        // Audit 3408: -shm tetap terpasang walau -wal gagal.
+        assertEquals("SHM-BARU", new String(java.nio.file.Files.readAllBytes(
+                new File(data, "db.sqlite3-shm").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        // Audit 3408: direktori pemblokir tak tersentuh.
+        assertTrue(walBlokir.isDirectory());
+    }
+
+    @Test
+    public void pasangPendampingWalShmGagalShmDicatatAudit3408() throws Exception {
+        // Audit 3408: cermin -wal di atas untuk -shm.
+        File data = java.nio.file.Files.createTempDirectory("vw3408shm").toFile();
+        File asal = java.nio.file.Files.createTempDirectory("vw3408asal2").toFile();
+        File sumber = new File(asal, "db-backup-pre.sqlite3");
+        java.nio.file.Files.write(sumber.toPath(),
+                "DB".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(new File(asal, "db-backup-pre.sqlite3-wal").toPath(),
+                "WAL-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(new File(asal, "db-backup-pre.sqlite3-shm").toPath(),
+                "SHM-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        File shmBlokir = new File(data, "db.sqlite3-shm");
+        assertTrue(shmBlokir.mkdir());
+        java.nio.file.Files.write(new File(shmBlokir, "isi").toPath(),
+                "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        int awalLog;
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        TgBackup.pasangPendampingWalShm(data, sumber);
+        String logBaru;
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains("Pendamping -shm pre-backup gagal dipasang"));
+        assertEquals("WAL-BARU", new String(java.nio.file.Files.readAllBytes(
+                new File(data, "db.sqlite3-wal").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(shmBlokir.isDirectory());
+    }
+
+    @Test
+    public void pasangPendampingWalShmSuksesAudit3408() throws Exception {
+        // Audit 3408: jalur sukses — kedua pendamping tersalin utuh,
+        // tanpa baris gagal di log.
+        File data = java.nio.file.Files.createTempDirectory("vw3408ok").toFile();
+        File asal = java.nio.file.Files.createTempDirectory("vw3408asal3").toFile();
+        File sumber = new File(asal, "db-backup-pre.sqlite3");
+        java.nio.file.Files.write(sumber.toPath(),
+                "DB".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(new File(asal, "db-backup-pre.sqlite3-wal").toPath(),
+                "WAL-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(new File(asal, "db-backup-pre.sqlite3-shm").toPath(),
+                "SHM-BARU".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        int awalLog;
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        TgBackup.pasangPendampingWalShm(data, sumber);
+        String logBaru;
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertEquals("WAL-BARU", new String(java.nio.file.Files.readAllBytes(
+                new File(data, "db.sqlite3-wal").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals("SHM-BARU", new String(java.nio.file.Files.readAllBytes(
+                new File(data, "db.sqlite3-shm").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertFalse(logBaru.contains("gagal dipasang"));
+    }
+
+    @Test
     public void pulihkanDbLamaTolakSalinanTakValidAtauBuangDb() throws Exception {
         File dir = java.nio.file.Files.createTempDirectory("vwpulih").toFile();
         File db = new File(dir, "db.sqlite3");

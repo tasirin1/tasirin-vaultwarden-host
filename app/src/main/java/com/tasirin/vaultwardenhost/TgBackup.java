@@ -5728,6 +5728,17 @@ public final class TgBackup {
         // pre-backup tak pernah dipasang; DB korup tertinggal
         // tanpa WAL-nya.
         hapusWalShm(dataFolder);
+        // Audit 3408: pendamping dipasang lewat seam murni-File
+        // (terkunci tes JVM) — lihat pasangPendampingWalShm.
+        pasangPendampingWalShm(dataFolder, sumber);
+    }
+
+    // Audit 3408: blok pendamping -wal/-shm diekstrak dari
+    // pasangDbDariSalinan agar terkunci tes JVM — jalur
+    // pasangDbDariSalinan sendiri tak terjangkau JVM
+    // (cekIntegritasDb kena stub Android). Metode ini murni-File
+    // (copyFile + catatLog aman di JVM).
+    static void pasangPendampingWalShm(File dataFolder, File sumber) {
         // Audit 2817: pendamping -wal/-shm salinan (bila ada)
         // ikut dipasang di sisi DB hasil rollback. Pendamping
         // itu ditulis salinPendampingWal persis untuk keadaan
