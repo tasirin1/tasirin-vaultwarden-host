@@ -2795,6 +2795,15 @@ public final class TgBot {
         if (pemilikBaru != null) {
             tambahNamaPengguna(sb, pemilikBaru.optJSONObject("new_owner"));
         }
+        // Audit 3385: pemilik keluar (ChatOwnerLeft, Bot API
+        // Audit 3385: 9.4/10.5) - new_owner di sini User yang
+        // Audit 3385: berbeda dari from (from adalah pemilik yang
+        // Audit 3385: pergi), jadi blok chat_owner_changed di atas
+        // Audit 3385: tak menutupnya (residu #3370).
+        JSONObject pemilikPergi = pesan.optJSONObject("chat_owner_left");
+        if (pemilikPergi != null) {
+            tambahNamaPengguna(sb, pemilikPergi.optJSONObject("new_owner"));
+        }
         JSONObject botKelola = pesan.optJSONObject("managed_bot_created");
         if (botKelola != null) {
             tambahNamaPengguna(sb, botKelola.optJSONObject("bot"));

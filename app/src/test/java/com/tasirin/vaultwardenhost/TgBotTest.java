@@ -2340,6 +2340,59 @@ public class TgBotTest {
     }
 
     @Test
+    public void pesanPerluHapus_teksObjekLainAudit3385() {
+        // Audit 3385: residu #3370 - pemilik keluar
+        // Audit 3385: (ChatOwnerLeft, Bot API 9.4/10.5) membawa
+        // Audit 3385: new_owner yang berbeda dari from (from
+        // Audit 3385: adalah pemilik yang pergi); sebelum
+        // Audit 3385: perbaikan new_owner ini tak terbaca (teksPoll
+        // Audit 3385: ""), jadi PIN di nama calon pemilik baru
+        // Audit 3385: menetap di riwayat. Literal JSON disalin
+        // Audit 3385: dari butir 13 Audit 3370 (:2011-2016) yang
+        // Audit 3385: sudah lolos CI, hanya kuncinya diganti
+        // Audit 3385: chat_owner_changed -> chat_owner_left.
+        assertEquals("Pemilik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"chat_owner_left\":{\"new_owner\":"
+                        + "{\"first_name\":\"Pemilik 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"chat_owner_left\":{\"new_owner\":"
+                                + "{\"first_name\":\"Pemilik 123456\"}}}"))));
+        // Audit 3385: kontrol tanpa PIN tetap tak terhapus.
+        assertEquals("Pemilik halo", TgBot.teksPoll(
+                jsonDariTeks("{\"chat_owner_left\":{\"new_owner\":"
+                        + "{\"first_name\":\"Pemilik halo\"}}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"chat_owner_left\":{\"new_owner\":"
+                                + "{\"first_name\":\"Pemilik halo\"}}}"))));
+        // Audit 3385: new_owner opsional - tanpa new_owner tak ada
+        // Audit 3385: yang dipindai.
+        assertEquals("", TgBot.teksPoll(
+                jsonDariTeks("{\"chat_owner_left\":{}}")));
+        // Audit 3385: from (pemilik yang pergi) tak menutup
+        // Audit 3385: new_owner - keduanya terbaca, berurutan.
+        assertEquals("Pergi\nPemilik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"from\":{\"first_name\":\"Pergi\"},"
+                        + "\"chat_owner_left\":{\"new_owner\":"
+                        + "{\"first_name\":\"Pemilik 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"from\":{\"first_name\":\"Pergi\"},"
+                                + "\"chat_owner_left\":{\"new_owner\":"
+                                + "{\"first_name\":\"Pemilik 123456\"}}}"))));
+        // Audit 3385: regresi - chat_owner_changed yang sudah ada
+        // Audit 3385: (Audit 3370 butir 13) tetap tertangkap.
+        assertEquals("Pemilik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"chat_owner_changed\":{\"new_owner\":"
+                        + "{\"first_name\":\"Pemilik 123456\"}}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"chat_owner_changed\":{\"new_owner\":"
+                                + "{\"first_name\":\"Pemilik 123456\"}}}"))));
+    }
+
+    @Test
     public void teksObjekLain3370_helperLangsung() {
         // Audit 3370: jejak langsung helper baru (gerbang menuduh
         // Audit 3370: metode baru tanpa jejak di tes).
