@@ -7017,6 +7017,158 @@ def _bagian_awal(tmp):
             "" if rc == 0 else out[-400:])
     shutil.rmtree(_tanpa_panggil_3380, ignore_errors=True)
 
+    # Audit 3389: kunci - hapus pangkasHapusTertunda produksi
+    # Audit 3389: (SATU-SATUNYA deklarasi terbelah bentuk 1 di
+    # Audit 3389: pohon, TgBot.java:3207-3208) + netralkan SEMUA
+    # Audit 3389: situs panggil nyata (:3435 produksi + 6 situs
+    # Audit 3389: uji), ganda uji bentuk 1 dipertahankan: yang
+    # Audit 3389: tersisa di pemanggil() dulu hanya baris DEFINISI
+    # Audit 3389: ganda itu dan gerbang gagal palsu; kini gerbang
+    # Audit 3389: harus lolos. Arah issue yang literal (gabung ke
+    # Audit 3389: bawah) TAK menolong - yang cocok gabung ke atas;
+    # Audit 3389: tanpa penjaga fragmen, gabung telanjang malah
+    # Audit 3389: menyaring 48 panggilan nyata (dibuktikan pindai
+    # Audit 3389: global) - penjaga itu bagian dari perbaikan.
+    def _hapus_pangkas_3389(klon_d):
+        # Audit 3389: hapus metode UTUH termasuk baris tipe
+        # Audit 3389: (:3207) - _hapus_metode mulai dari baris
+        # Audit 3389: nama (:3208, `{` baru di :3211) dan akan
+        # Audit 3389: berhenti dini + meninggalkan tipe
+        # Audit 3389: menggantung, sehingga penghapusannya tak
+        # Audit 3389: terdeteksi nama_metode_hilang_berasal
+        # Audit 3389: (butuh gabungan 3207+3208).
+        p = os.path.join(
+            klon_d, "app", "src", "main", "java", "com",
+            "tasirin", "vaultwardenhost", "TgBot.java")
+        with open(p, encoding="utf-8") as f:
+            baris = f.read().splitlines(keepends=True)
+        awal = [i for i, b in enumerate(baris)
+                if b.strip() == "static java.util.List<String>"]
+        assert len(awal) == 1, "baris tipe pangkas tak ketemu"
+        awal = awal[0]
+        assert baris[awal + 1].strip() == "pangkasHapusTertunda(", \
+            "baris nama pangkas tak ketemu"
+        dalam = 0
+        pernah = False
+        akhir = None
+        for k in range(awal, len(baris)):
+            dalam += baris[k].count("{") - baris[k].count("}")
+            if "{" in baris[k]:
+                pernah = True
+            if pernah and dalam == 0:
+                akhir = k
+                break
+        assert akhir is not None, "ujung pangkas tak ketemu"
+        sisa = [b for j, b in enumerate(baris)
+                if j < awal or j > akhir]
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("".join(sisa))
+
+    def _netralkan_panggil_produksi_3389(klon_d):
+        # Audit 3389: netralkan SATU-SATUNYA situs panggil
+        # Audit 3389: nyata produksi (:3435-3438).
+        p = os.path.join(
+            klon_d, "app", "src", "main", "java", "com",
+            "tasirin", "vaultwardenhost", "TgBot.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        lama = ("for (String buang\n"
+                "                : pangkasHapusTertunda(\n"
+                "                        kini,\n"
+                "                        BATAS_ENTRI_HAPUS_TERTUNDA\n"
+                "                                - 1)) {")
+        assert isi.count(lama) == 1, \
+            "situs panggil pangkas :3435 tak ketemu"
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                lama,
+                "for (String buang\n"
+                "                : java.util.Collections"
+                ".<String>emptyList()) {", 1))
+
+    def _netralkan_panggil_uji_3389(klon_d):
+        # Audit 3389: netralkan ke-6 situs panggil uji
+        # Audit 3389: (:3309/:3313/:3314/:3315/:3317/:3331).
+        p = os.path.join(
+            klon_d, "app", "src", "test", "java", "com",
+            "tasirin", "vaultwardenhost", "TgBotTest.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        for args in ("h, 3", "h, 5", "h, 9",
+                     "null, 3", "h, 4", "h, 2"):
+            lama = "TgBot.pangkasHapusTertunda(%s)" % args
+            assert isi.count(lama) == 1, \
+                "situs panggil uji pangkas tak ketemu: " + args
+            isi = isi.replace(
+                lama,
+                "java.util.Collections.<String>emptyList()", 1)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi)
+
+    def _tambah_ganda_uji_3389(klon_d):
+        # Audit 3389: ganda uji bentuk 1 yang bertahan -
+        # Audit 3389: pemicu temuan: gerbang lama menghitung
+        # Audit 3389: baris namanya sebagai pemanggil.
+        p = os.path.join(
+            klon_d, "app", "src", "test", "java", "com",
+            "tasirin", "vaultwardenhost", "TgBotTest.java")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        jangkar = ("    @Test\n"
+                   "    public void "
+                   "pangkasHapusTertunda_buangTerlamaDulu() {")
+        assert isi.count(jangkar) == 1, \
+            "jangkar ganda uji pangkas tak ketemu"
+        ganda = ("    // Audit 3389: ganda uji bentuk 1 - tipe di baris\n"
+                 "    // Audit 3389: atas, nama + `(` di bawah - yang\n"
+                 "    // Audit 3389: bertahan saat metode produksi dihapus.\n"
+                 "    static java.util.List<String>\n"
+                 "            pangkasHapusTertunda(java.util.Set<String> h,\n"
+                 "                    int batas) {\n"
+                 "        return java.util.Collections.emptyList();\n"
+                 "    }\n"
+                 "\n")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(jangkar, ganda + jangkar, 1))
+
+    def _diff3389_pangkas(klon_d, produksi=True):
+        # Audit 3389: rangka bersama kedua skenario pangkas -
+        # Audit 3389: hapus produksi + netralkan uji + ganda
+        # Audit 3389: bentuk 1; produksi hanya bila diminta.
+        _hapus_pangkas_3389(klon_d)
+        if produksi:
+            _netralkan_panggil_produksi_3389(klon_d)
+        _netralkan_panggil_uji_3389(klon_d)
+        _tambah_ganda_uji_3389(klon_d)
+        _sentuh_changelog(klon_d)
+
+    _tanpa_panggil_3389 = klon(tmp, "diff3389pangkasTanpaPanggil")
+    _diff3389_pangkas(_tanpa_panggil_3389, True)
+    git(_tanpa_panggil_3389, "add", "-A")
+    git(_tanpa_panggil_3389, "commit", "-qm", "test: racun diff uji")
+    rc, out = jalan(_tanpa_panggil_3389,
+                    [sys.executable, GERBANG,
+                     "--rentang", "HEAD~1..HEAD"])
+    periksa("hapus pangkasHapusTertunda produksi + netralkan semua "
+            "situs panggil, ganda uji bentuk 1 dipertahankan: "
+            "gerbang lolos (Audit 3389)",
+            rc == 0 and rc != 124
+            and "dihapus tapi masih dipanggil" not in out,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(_tanpa_panggil_3389, ignore_errors=True)
+
+    # Audit 3389: kebalikan yang harus tetap gagal - :3435
+    # Audit 3389: dipertahankan: perbaikan tak boleh membutakan
+    # Audit 3389: gerbang terhadap pangkasHapusTertunda.
+    def _diff3389_pangkas_panggil_utuh(klon_d):
+        _diff3389_pangkas(klon_d, False)
+    racun_diff("diff3389pangkasPanggilUtuh",
+               _diff3389_pangkas_panggil_utuh,
+               "hapus pangkasHapusTertunda produksi, :3435 "
+               "dipertahankan: gerbang tetap gagal (Audit 3389)",
+               "Metode pangkasHapusTertunda() dihapus tapi masih "
+               "dipanggil")
+
     def _diff3338_modeDari_tanpa_ganda(klon_d):
         _hapus_deklarasi_modeDari(klon_d, True, True)
         _sentuh_changelog(klon_d)

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 07995d319602 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 7fd0a79cd830 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2435,5 +2435,6 @@ Audit 3384 | 690c9b77f1e1 | - | fix(bot): gift_upgrade_sent (GiftInfo) kini dipi
 Audit 3385 | f288c21d1889 | - | fix(bot): chat_owner_left.new_owner kini dipindai teksPoll (Audit 3385) | 2
 Audit 3386 | dab6a70e98d8 | - | fix(settings): Uri SAF dialog konfirmasi kini persistable (Audit 3386) | 2
 Audit 3387 | 07995d319602 | - | fix(updater): penanda versi "sudah terbaru" kini dari versi nyata terpasang (Audit 3387) | 2
+Audit 3388 | 7fd0a79cd830 | - | fix(activity): retry saveAndStart() di onResume kini mengecek ServerService.running (Audit 3388) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3388
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3389

@@ -30453,12 +30453,25 @@ def _peta_pemanggil():
     return peta
 
 
+def _fragmen_deklarasi(teks):
+    # Audit 3389: baris yang bisa menjadi awal/sambungan
+    # deklarasi terbelah - tak kosong dan tak ditutup: `{`,
+    # `}`, `;` menutup pernyataan/deklarasi, `.` menutup
+    # rantai panggil. Baris lengkap di depannya bukan bagian
+    # deklarasi - baris sesudahnya pernyataan baru (mis.
+    # `super.onResume();` sesudah `protected void onResume()
+    # {`, atau `return ...;` sesudah deklarasi overload).
+    s = teks.strip()
+    return bool(s) and s[-1] not in "{;}."
+
+
 def pemanggil(nama):
     pola = re.compile(r"\b%s\s*\(|::\s*%s\b"
                       % (re.escape(nama), re.escape(nama)))
     temu = []
     for path in _peta_pemanggil().get(nama, []):
-        for i, baris in baris_tanpa_komentar(baca(path)):
+        daftar = list(baris_tanpa_komentar(baca(path)))
+        for j, (i, baris) in enumerate(daftar):
             if pola.search(baris):
                 # Audit 3380: baris deklarasi bukan pemanggil -
                 # Audit 3380: pakai nama_metode_dideklarasikan
@@ -30467,12 +30480,53 @@ def pemanggil(nama):
                 # Audit 3380: (x.nama(...), return nama(...))
                 # Audit 3380: tak cocok pola deklarasi, jadi
                 # Audit 3380: tetap terhitung sebagai pemanggil.
-                # Audit 3380: Batas: deklarasi yang terbelah
-                # Audit 3380: dua baris (nama + `(` tak sebaris)
-                # Audit 3380: tetap terhitung - penilai ini per
-                # Audit 3380: baris, seperti pemakai pola yang
-                # Audit 3380: lain di berkas ini.
                 if nama_metode_dideklarasikan(baris) == nama:
+                    continue
+                # Audit 3389: deklarasi terbelah bentuk 1 -
+                # Audit 3389: tipe di baris atas, nama + `(` di
+                # Audit 3389: baris bawah - baris nama saja tak
+                # Audit 3389: cocok POLA_DEKLARASI (tak ada tipe
+                # Audit 3389: sebaris), jadi gabung dengan baris
+                # Audit 3389: SEBELUMNYA (s.d. 3 baris, cermin
+                # Audit 3389: nama_terdeklarasi) sebelum menilai.
+                # Audit 3389: Koreksi arah issue: gabung ke bawah
+                # Audit 3389: (baris + berikut) TAK menolong -
+                # Audit 3389: `nama(` di awal gabungan tak pernah
+                # Audit 3389: cocok pola `tipe nama(` (dibuktikan
+                # Audit 3389: probe: None); yang cocok justru
+                # Audit 3389: gabung ke atas. Gabung hanya
+                # Audit 3389: merentang fragmen (_fragmen_deklarasi):
+                # Audit 3389: tanpa penjaga ini, gabung telanjang
+                # Audit 3389: menyaring 48 panggilan NYATA (mis.
+                # Audit 3389: `super.onResume();` sesudah deklarasi
+                # Audit 3389: `onResume() {`, `return ...nama(...);`
+                # Audit 3389: di tubuh overloadnya sendiri) -
+                # Audit 3389: dibuktikan pindai global 3124 nama:
+                # Audit 3389: gabung telanjang mengubah 36 nama
+                # Audit 3389: (8133 -> 8102 entri); dengan penjaga
+                # Audit 3389: ini hanya 1 nama berubah
+                # Audit 3389: (pangkasHapusTertunda: :3208 gugur,
+                # Audit 3389: :3317 muncul lewat cap-6, total tetap
+                # Audit 3389: 8133).
+                # Audit 3389: Batas: bentuk 2 (nama di atas, `(`
+                # Audit 3389: di bawah) tak terjangkau pola
+                # Audit 3389: pemanggil - 0 instans di pohon; dan
+                # Audit 3389: seperti nama_terdeklarasi, gabungan
+                # Audit 3389: `return a >` + `nama(` tetap cocok
+                # Audit 3389: pola - tak ada instansnya di pohon.
+                lewati = False
+                gabung = baris.strip()
+                for k in (j - 1, j - 2):
+                    if k < 0:
+                        break
+                    atas = daftar[k][1]
+                    if atas.strip() and not _fragmen_deklarasi(atas):
+                        break
+                    gabung = atas.strip() + " " + gabung
+                    if nama_metode_dideklarasikan(gabung) == nama:
+                        lewati = True
+                        break
+                if lewati:
                     continue
                 temu.append("%s:%d" % (path, i))
                 if len(temu) >= 6:
