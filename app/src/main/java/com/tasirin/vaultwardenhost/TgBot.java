@@ -2560,6 +2560,11 @@ public final class TgBot {
                 {"suggested_post_declined", "comment"},
                 {"gift", "text"},
                 {"unique_gift", "text"},
+                // Audit 3384: upgrade hadiah (GiftInfo, Bot API
+                // Audit 3384: 10.5) - pesan layanan terpisah dari
+                // Audit 3384: gift; teksnya tampil lagi walau hadiah
+                // Audit 3384: asalnya sudah terhapus (residu #3370).
+                {"gift_upgrade_sent", "text"},
                 {"write_access_allowed", "web_app_name"},
         };
         StringBuilder sb = new StringBuilder();
@@ -2715,7 +2720,10 @@ public final class TgBot {
         // Audit 3370: entitas teks hadiah (GiftInfo/UniqueGiftInfo
         // Audit 3370: .entities) - tautan/nama di teks hadiah tampil
         // Audit 3370: bersama layanannya.
-        for (String kunciHadiah : new String[]{"gift", "unique_gift"}) {
+        // Audit 3384: gift_upgrade_sent ikut - GiftInfo yang sama
+        // Audit 3384: (Bot API 10.5), residu #3370.
+        for (String kunciHadiah : new String[]{"gift", "unique_gift",
+                "gift_upgrade_sent"}) {
             JSONObject hadiah = pesan.optJSONObject(kunciHadiah);
             if (hadiah != null) {
                 tambahTeksEntitas(sb, hadiah.optJSONArray("entities"));

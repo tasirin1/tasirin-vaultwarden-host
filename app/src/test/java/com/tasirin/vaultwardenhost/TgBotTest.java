@@ -2282,6 +2282,64 @@ public class TgBotTest {
     }
 
     @Test
+    public void pesanPerluHapus_teksObjekLainAudit3384() {
+        // Audit 3384: residu #3370 - upgrade hadiah (GiftInfo,
+        // Audit 3384: Bot API 10.5) membawa text + entities yang
+        // Audit 3384: sama seperti gift; sebelum perbaikan keduanya
+        // Audit 3384: tak terbaca (teksPoll ""), jadi PIN di teks
+        // Audit 3384: upgrade menetap di riwayat. Nilai eksak
+        // Audit 3384: diverifikasi lewat simulasi Python dari
+        // Audit 3384: logika yang sama sebelum commit
+        // Audit 3384: (/tmp/probe-3384.py, 4/4).
+        assertEquals("upgrade 123456\nhttps://contoh.invalid/x",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift_upgrade_sent\":{\"text\":\"upgrade 123456\","
+                                + "\"entities\":[{\"type\":\"text_link\","
+                                + "\"url\":\"https://contoh.invalid/x\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift_upgrade_sent\":{\"text\":\"upgrade 123456\","
+                                + "\"entities\":[{\"type\":\"text_link\","
+                                + "\"url\":\"https://contoh.invalid/"
+                                + "x\"}]}}"))));
+        assertEquals("upgrade 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"gift_upgrade_sent\":"
+                        + "{\"text\":\"upgrade 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift_upgrade_sent\":"
+                                + "{\"text\":\"upgrade 123456\"}}"))));
+        // Audit 3384: kontrol tanpa PIN tetap tak terhapus.
+        assertEquals("upgrade halo", TgBot.teksPoll(
+                jsonDariTeks("{\"gift_upgrade_sent\":"
+                        + "{\"text\":\"upgrade halo\"}}")));
+        assertFalse(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift_upgrade_sent\":"
+                                + "{\"text\":\"upgrade halo\"}}"))));
+        // Audit 3384: regresi - gift/unique_gift yang sudah ada
+        // Audit 3384: (Audit 3370 butir 7) tetap tertangkap.
+        assertEquals("hadiah 123456\nhttps://contoh.invalid/x",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift\":{\"text\":\"hadiah 123456\","
+                                + "\"entities\":[{\"type\":\"text_link\","
+                                + "\"url\":\"https://contoh.invalid/x\"}]}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"gift\":{\"text\":\"hadiah 123456\","
+                                + "\"entities\":[{\"type\":\"text_link\","
+                                + "\"url\":\"https://contoh.invalid/"
+                                + "x\"}]}}"))));
+        assertEquals("unik 123456", TgBot.teksPoll(
+                jsonDariTeks("{\"unique_gift\":"
+                        + "{\"text\":\"unik 123456\"}}")));
+        assertTrue(TgBot.pesanPerluHapus("", "", "",
+                TgBot.teksPoll(jsonDariTeks(
+                        "{\"unique_gift\":"
+                                + "{\"text\":\"unik 123456\"}}"))));
+    }
+
+    @Test
     public void teksObjekLain3370_helperLangsung() {
         // Audit 3370: jejak langsung helper baru (gerbang menuduh
         // Audit 3370: metode baru tanpa jejak di tes).
