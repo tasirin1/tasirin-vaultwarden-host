@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 7b30f952df06 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 9373a4abb326 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -1075,7 +1075,7 @@ Audit 1867 | 8fbceedc13c2 | - | fix: entri plzip gerbang dilengkapi, --format di
 Audit 1868 | aa9899b4a4e2 | - | fix: -o/--output didaftarkan gerbang untuk zstdcat (Audit 1868) | 1
 Audit 1869 | 7199fc0d5808 | - | fix: opsi bernilai pigz/unpigz dilengkapi gerbang (Audit 1869) | 1
 Audit 1870 | 228a953062d8 | - | fix: entri bunzip2 gerbang dikosongkan (Audit 1870) | 1
-Audit 1871 | e0d9bcda21dd | - | fix: opsi bernilai newusers dilengkapi gerbang (Audit 1871) | 1
+Audit 1871 | e0d9bcda21dd | - | fix: opsi bernilai newusers dilengkapi gerbang (Audit 1871) | 2
 Audit 1872 | 670f29bd23f3 | - | fix: doas dikenal gerbang sebagai pembungkus (Audit 1872) | 2
 Audit 1873 | ba672eff934f | - | fix: watch dikenal gerbang sebagai pembungkus (Audit 1873) | 2
 Audit 1874 | 4022bc7bb6f0 | - | fix: systemd-run --pipe diteruskan gerbang (Audit 1874) | 2
@@ -2449,5 +2449,7 @@ Audit 3398 | 753b39e87b9b | - | fix(settings): restore dari Telegram kini memaka
 Audit 3399 | 803e010240e2 | - | fix(updater): cabang 'sudah terbaru' ketiga yang mati di tryUpdateVersi dihapus (Audit 3399) | 2
 Audit 3400 | 2b90e43c3f4f | - | fix(updater): updateWebVaultVersi(ctx, "") kini berarti "Terbaru" (Audit 3400) | 2
 Audit 3401 | 7b30f952df06 | - | fix(tls): TlsCert.ensure() yang gagal kini mencatat penyebabnya (Audit 3401) | 2
+Audit 3403 | 9373a4abb326 | - | fix(gerbang): blok patch kini menolak opsi tak dikenal dan memodelkan -x/--debug bernilai (Audit 3403, Audit 3407, Audit 3415) | 2
+Audit 3407 | 9373a4abb326 | - | fix(gerbang): blok patch kini menolak opsi tak dikenal dan memodelkan -x/--debug bernilai (Audit 3403, Audit 3407, Audit 3415) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3403, Audit 3407
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3404, Audit 3416

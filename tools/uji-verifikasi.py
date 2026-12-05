@@ -3826,6 +3826,238 @@ def _bagian_awal(tmp):
                         '> >(patch -p; cat >> "$GITHUB_OUTPUT")',
                         'patch -p: opsi angka tanpa nilai, galat: gerbang lolos (Audit 3407)', True)
 
+    skenario_substitusi(tmp, 'sub341601',
+                        '> >(nl --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'nl --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341602',
+                        '> >(chpasswd --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'chpasswd --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341603',
+                        '> >(newusers --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'newusers --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341604',
+                        '> >(chgpasswd --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'chgpasswd --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341605',
+                        '> >(pl2pm --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pl2pm --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341606',
+                        '> >(utmpdump --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'utmpdump --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341607',
+                        '> >(pr --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pr --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341608',
+                        '> >(ptx --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'ptx --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341609',
+                        '> >(numfmt --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'numfmt --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341610',
+                        '> >(expand --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'expand --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341611',
+                        '> >(unexpand --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'unexpand --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341612',
+                        '> >(tsort --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'tsort --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341613',
+                        '> >(sum --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'sum --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341614',
+                        '> >(wall --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'wall --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341615',
+                        '> >(logger --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'logger --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341616',
+                        '> >(bunzip2 --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'bunzip2 --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341617',
+                        '> >(bzcat --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'bzcat --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341618',
+                        '> >(bzip2 --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'bzip2 --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341619',
+                        '> >(c++filt --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'c++filt --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341620',
+                        '> >(chardetect --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'chardetect --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341621',
+                        '> >(debconf-set-selections --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'debconf-set-selections --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341622',
+                        '> >(dirmngr --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'dirmngr --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341623',
+                        '> >(funzip --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'funzip --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341624',
+                        '> >(gpg-connect-agent --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'gpg-connect-agent --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341625',
+                        '> >(json_pp --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'json_pp --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341626',
+                        '> >(lzcat --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'lzcat --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341627',
+                        '> >(lzma --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'lzma --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341628',
+                        '> >(md5sum.textutils --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'md5sum.textutils --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341629',
+                        '> >(piconv --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'piconv --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341630',
+                        '> >(pod2html --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2html --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341631',
+                        '> >(pod2man --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2man --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341632',
+                        '> >(pod2text --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2text --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341633',
+                        '> >(pod2usage --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2usage --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341634',
+                        '> >(podchecker --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'podchecker --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341635',
+                        '> >(shasum --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'shasum --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341636',
+                        '> >(splain --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'splain --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341637',
+                        '> >(streamzip --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'streamzip --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341638',
+                        '> >(uconv --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'uconv --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341639',
+                        '> >(uncompress --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'uncompress --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341640',
+                        '> >(unlzma --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'unlzma --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341641',
+                        '> >(unxz --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'unxz --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341642',
+                        '> >(unzstd --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'unzstd --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341643',
+                        '> >(xz --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341644',
+                        '> >(xzcat --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'xzcat --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341645',
+                        '> >(zstd --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'zstd --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341646',
+                        '> >(zstdcat --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'zstdcat --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341647',
+                        '> >(zstdmt --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'zstdmt --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341648',
+                        '> >(ebtables-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'ebtables-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341649',
+                        '> >(ip6tables-legacy-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'ip6tables-legacy-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341650',
+                        '> >(ip6tables-nft-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'ip6tables-nft-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341651',
+                        '> >(ip6tables-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'ip6tables-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341652',
+                        '> >(iptables-legacy-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-legacy-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341653',
+                        '> >(iptables-nft-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-nft-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341654',
+                        '> >(iptables-restore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341655',
+                        '> >(lzmore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'lzmore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341656',
+                        '> >(xzmore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'xzmore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341657',
+                        '> >(zmore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'zmore --bogus: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341658',
+                        '> >(nl -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'nl -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341659',
+                        '> >(chpasswd -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'chpasswd -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341660',
+                        '> >(pr -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'pr -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341661',
+                        '> >(bunzip2 -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'bunzip2 -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341662',
+                        '> >(xz -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'xz -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341663',
+                        '> >(zstd -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'zstd -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341664',
+                        '> >(iptables-restore -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341665',
+                        '> >(zmore -Z -; cat >> "$GITHUB_OUTPUT")',
+                        'zmore -Z: opsi tak dikenal, biner menolak sebelum baca stdin: gerbang lolos (Audit 3404)', True)
+    skenario_substitusi(tmp, 'sub341666',
+                        '> >(less --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'less --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341667',
+                        '> >(nslookup --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'nslookup --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341668',
+                        '> >(pinentry --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pinentry --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341669',
+                        '> >(pinentry-curses --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pinentry-curses --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341670',
+                        '> >(pager --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'pager --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341671',
+                        '> >(sensible-pager --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'sensible-pager --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341672',
+                        '> >(lzless --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'lzless --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341673',
+                        '> >(xzless --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'xzless --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341674',
+                        '> >(zless --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'zless --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341675',
+                        '> >(bzless --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'bzless --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341676',
+                        '> >(bzmore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'bzmore --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+    skenario_substitusi(tmp, 'sub341677',
+                        '> >(instmodsh --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'instmodsh --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)
@@ -8945,7 +9177,7 @@ def _bagian_akhir(tmp):
 
     skenario_substitusi(tmp, 'sub1006',
                         '> >(newusers -c SHA512; cat >> "$GITHUB_OUTPUT")',
-                        '-c/--crypt-method newusers bernilai menyamai chpasswd: gerbang gagal (Audit 1871)', False)
+                        '-c newusers ditolak biner (bukan opsi; Audit 1871 keliru): gerbang lolos (Audit 3404)', True)
 
     skenario_substitusi(tmp, 'sub1007',
                         '> >(doas cpan -s; cat >> "$GITHUB_OUTPUT")',

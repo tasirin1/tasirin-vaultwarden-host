@@ -3077,8 +3077,11 @@ _OPSI_BERNILAI = {
     # Audit 1397: opsi bernilai chgpasswd sama dengan chpasswd.
     "chgpasswd": {"-c", "--crypt-method", "-s", "--sha-rounds",
                   "-R", "--root", "--prefix"},
-    "newusers": {"-R", "--root", "--prefix", "-c",
-                 "--crypt-method", "-s", "--sha-rounds"},
+    # Audit 3404: newusers TAK punya -c/-s/
+    # --crypt-method/--sha-rounds/--prefix
+    # (biner menolaknya; entri lama menyalin
+    # chpasswd — koreksi Audit 1871).
+    "newusers": {"-R", "--root"},
     # Audit 1336: keluarga POD lain.
     # Audit 1310: uncompress tanpa opsi bernilai.
     "uncompress": set(),
@@ -26700,6 +26703,840 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "pembawa2": frozenset(),
             "eq_mati": True,
         },
+        # Audit 3404: kosakata penjaga generik
+        # Audit 2645 - perintah _PEMBACA_STDIN yang
+        # belum dijaga; disarikan dari keluaran --help
+        # masing-masing (dan sumber GetOptions untuk
+        # alat Perl). "tanpa_bundel" = Getopt::Long
+        # tanpa bundling (nama panjang satu strip);
+        # "satu_huruf" = parser kustom tanpa bundel
+        # (uconv); "bundling_override" = nama panjang
+        # didahulukan atas bundel (pod2man).
+        "nl": {
+            "panjang": frozenset({
+                "body-numbering", "section-delimiter",
+                "footer-numbering", "header-numbering",
+                "line-increment", "join-blank-lines",
+                "number-format", "no-renumber",
+                "number-separator", "starting-line-number",
+                "number-width", "help", "version"}),
+            "pembawa": frozenset({
+                "body-numbering", "section-delimiter",
+                "footer-numbering", "header-numbering",
+                "line-increment", "join-blank-lines",
+                "number-format", "number-separator",
+                "starting-line-number", "number-width"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("bdfhilnpsvw"),
+            "pembawa_pendek": frozenset("bdfhilnsvw"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "chpasswd": {
+            "panjang": frozenset({
+                "crypt-method", "encrypted", "help",
+                "md5", "root", "sha-rounds"}),
+            "pembawa": frozenset({
+                "crypt-method", "root", "sha-rounds"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("cemhRs"),
+            "pembawa_pendek": frozenset("cRs"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "newusers": {
+            "panjang": frozenset({
+                "badname", "help", "system", "root"}),
+            "pembawa": frozenset({"root"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("bhrR"),
+            "pembawa_pendek": frozenset("R"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "chgpasswd": {
+            "panjang": frozenset({
+                "crypt-method", "encrypted", "help",
+                "md5", "root", "sha-rounds"}),
+            "pembawa": frozenset({
+                "crypt-method", "root", "sha-rounds"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("cemhRs"),
+            "pembawa_pendek": frozenset("cRs"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "pl2pm": {
+            "panjang": frozenset(),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "utmpdump": {
+            "panjang": frozenset({
+                "follow", "reverse", "output", "help",
+                "version"}),
+            "pembawa": frozenset({"output"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("frohV"),
+            "pembawa_pendek": frozenset("o"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "pr": {
+            "panjang": frozenset({
+                "pages", "columns", "across",
+                "show-control-chars", "double-space",
+                "date-format", "expand-tabs",
+                "form-feed", "header", "output-tabs",
+                "join-lines", "length", "merge",
+                "number-lines", "first-line-number",
+                "indent", "no-file-warnings",
+                "separator", "sep-string",
+                "omit-header", "omit-pagination",
+                "show-nonprinting", "width",
+                "page-width", "help", "version"}),
+            "pembawa": frozenset({
+                "pages", "columns", "date-format",
+                "header", "length",
+                "first-line-number", "indent",
+                "width", "page-width"}),
+            "opsional": frozenset({
+                "expand-tabs", "output-tabs",
+                "number-lines", "separator",
+                "sep-string"}),
+            "singkat": True,
+            "pendek": frozenset(
+                "acdDefFhiJlmnoNrsStTvwW"),
+            "pembawa_pendek": frozenset("DhlNowW"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "ptx": {
+            "panjang": frozenset({
+                "auto-reference", "traditional",
+                "flag-truncation", "macro-name",
+                "format", "right-side-refs",
+                "sentence-regexp", "word-regexp",
+                "break-file", "ignore-case",
+                "gap-size", "ignore-file",
+                "only-file", "references",
+                "typeset-mode", "width", "help",
+                "version"}),
+            "pembawa": frozenset({
+                "flag-truncation", "macro-name",
+                "format", "sentence-regexp",
+                "word-regexp", "break-file",
+                "gap-size", "ignore-file",
+                "only-file", "width"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("AGFMORSTWbfgiortw"),
+            "pembawa_pendek": frozenset("FMOSTWbgiow"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "numfmt": {
+            "panjang": frozenset({
+                "debug", "delimiter", "field",
+                "format", "from", "from-unit",
+                "grouping", "header", "invalid",
+                "padding", "round", "suffix", "to",
+                "to-unit", "zero-terminated", "help",
+                "version"}),
+            "pembawa": frozenset({
+                "delimiter", "field", "format",
+                "from", "from-unit", "invalid",
+                "padding", "round", "suffix", "to",
+                "to-unit"}),
+            "opsional": frozenset({"header"}),
+            "singkat": True,
+            "pendek": frozenset("dz"),
+            "pembawa_pendek": frozenset("d"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "expand": {
+            "panjang": frozenset({
+                "initial", "tabs", "help",
+                "version"}),
+            "pembawa": frozenset({"tabs"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("it"),
+            "pembawa_pendek": frozenset("t"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "unexpand": {
+            "panjang": frozenset({
+                "all", "first-only", "tabs", "help",
+                "version"}),
+            "pembawa": frozenset({"tabs"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("at"),
+            "pembawa_pendek": frozenset("t"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "tsort": {
+            "panjang": frozenset({"help", "version"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "sum": {
+            "panjang": frozenset({
+                "sysv", "help", "version"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("rs"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "wall": {
+            "panjang": frozenset({
+                "group", "nobanner", "timeout",
+                "help", "version"}),
+            "pembawa": frozenset({
+                "group", "timeout"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("gnthV"),
+            "pembawa_pendek": frozenset("gt"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "logger": {
+            "panjang": frozenset({
+                "id", "file", "skip-empty", "no-act",
+                "priority", "octet-count",
+                "prio-prefix", "stderr", "size",
+                "tag", "server", "port", "tcp", "udp",
+                "rfc3164", "rfc5424", "sd-id",
+                "sd-param", "msgid", "socket",
+                "socket-errors", "journald", "help",
+                "version"}),
+            "pembawa": frozenset({
+                "file", "priority", "size", "tag",
+                "server", "port", "sd-id", "sd-param",
+                "msgid", "socket"}),
+            "opsional": frozenset({
+                "id", "rfc5424", "socket-errors",
+                "journald"}),
+            "singkat": True,
+            "pendek": frozenset("ifepsStnPTduhV"),
+            "pembawa_pendek": frozenset("fpStnPu"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "bzip2": {
+            "panjang": frozenset({
+                "help", "decompress", "compress",
+                "keep", "force", "test", "stdout",
+                "quiet", "verbose", "license",
+                "version", "small", "fast", "best"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset(
+                "hdzkftcqvLVs123456789"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "xz": {
+            "panjang": frozenset({
+                "compress", "decompress", "test",
+                "list", "keep", "force", "stdout",
+                "single-stream", "no-sparse", "suffix",
+                "files", "files0", "format", "check",
+                "ignore-check", "extreme", "threads",
+                "block-size", "block-list",
+                "flush-timeout", "memlimit-compress",
+                "memlimit-decompress",
+                "memlimit-mt-decompress", "memlimit",
+                "no-adjust", "lzma1", "lzma2", "x86",
+                "arm", "armthumb", "arm64", "powerpc",
+                "ia64", "sparc", "delta", "quiet",
+                "verbose", "no-warn", "robot",
+                "info-memory", "help", "long-help",
+                "version"}),
+            "pembawa": frozenset({
+                "suffix", "format", "check",
+                "threads", "block-size", "block-list",
+                "flush-timeout", "memlimit-compress",
+                "memlimit-decompress",
+                "memlimit-mt-decompress", "memlimit"}),
+            "opsional": frozenset({
+                "files", "files0", "lzma1", "lzma2",
+                "x86", "arm", "armthumb", "arm64",
+                "powerpc", "ia64", "sparc", "delta"}),
+            "singkat": True,
+            "pendek": frozenset(
+                "zdtlkfcSFCTeMqvQhHV0123456789"),
+            "pembawa_pendek": frozenset("SFCTM"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "zstd": {
+            "panjang": frozenset({
+                "keep", "rm", "decompress", "force",
+                "help", "verbose", "quiet", "trace",
+                "progress", "no-progress",
+                "filelist", "output-dir-flat",
+                "output-dir-mirror", "asyncio",
+                "no-asyncio", "check", "no-check",
+                "ultra", "fast", "adapt", "long",
+                "patch-from", "single-thread",
+                "auto-threads", "rsyncable",
+                "exclude-compressed", "stream-size",
+                "size-hint",
+                "target-compressed-block-size",
+                "no-dictID", "compress-literals",
+                "no-compress-literals",
+                "row-match-finder",
+                "no-row-match-finder", "format",
+                "mmap-dict", "test", "sparse",
+                "no-sparse", "pass-through",
+                "no-pass-through", "train",
+                "train-cover", "train-fastcover",
+                "train-legacy", "maxdict", "dictID",
+                "priority", "threads", "memory"}),
+            "pembawa": frozenset({
+                "trace", "filelist",
+                "output-dir-flat", "output-dir-mirror",
+                "patch-from", "auto-threads",
+                "stream-size", "size-hint",
+                "target-compressed-block-size",
+                "format", "maxdict", "dictID",
+                "priority", "threads", "memory"}),
+            "opsional": frozenset({
+                "fast", "long", "train-cover",
+                "train-fastcover", "train-legacy"}),
+            "singkat": False,
+            "pendek": frozenset(
+                "okdDfhHVcvqrlMTBbeiS0123456789"),
+            "pembawa_pendek": frozenset("oDMTBbei"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "c++filt": {
+            "panjang": frozenset({
+                "strip-underscore",
+                "no-strip-underscore", "no-params",
+                "no-verbose", "recurse-limit",
+                "no-recurse-limit", "types", "format",
+                "help", "version"}),
+            "pembawa": frozenset({"format"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("_npiRrtshv"),
+            "pembawa_pendek": frozenset("s"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "chardetect": {
+            "panjang": frozenset({
+                "minimal", "legacy", "help",
+                "version"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("hl"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "gpg-connect-agent": {
+            "panjang": frozenset({
+                "verbose", "quiet", "hex", "decode",
+                "dirmngr", "keyboxd", "raw-socket",
+                "tcp-socket", "exec", "no-ext-connect",
+                "run", "subst", "no-history",
+                "homedir", "options", "debug-level",
+                "log-file", "debug", "debug-all",
+                "debug-none", "batch", "yes",
+                "no-tty", "ttyname", "ttytype",
+                "lc-ctype", "lc-messages",
+                "no-verbose", "no-secmem-warning",
+                "no-permission-warning",
+                "require-secmem", "list-config",
+                "list-options", "dump-options",
+                "status-file", "status-fd",
+                "logger-file", "logger-fd",
+                "utf8-strings", "no-utf8-strings",
+                "compliance", "disable-dsa2",
+                "enable-dsa2", "min-rsa-length",
+                "no-autostart", "faked-system-time",
+                "agent-program", "dirmngr-program",
+                "keyboxd-program", "pinentry-mode",
+                "help", "version"}),
+            "pembawa": frozenset({
+                "raw-socket", "tcp-socket", "run",
+                "homedir", "options", "debug-level",
+                "log-file", "ttyname", "ttytype",
+                "lc-ctype", "lc-messages",
+                "status-file", "logger-file",
+                "faked-system-time", "agent-program",
+                "dirmngr-program", "keyboxd-program",
+                "pinentry-mode"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("vqSTErsh"),
+            "pembawa_pendek": frozenset("STr"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+        },
+        "dirmngr": {
+            "panjang": frozenset({
+                "server", "daemon", "list-crls",
+                "load-crl", "fetch-crl", "shutdown",
+                "flush", "no-detach", "sh", "csh",
+                "options", "verbose", "quiet",
+                "debug-level", "log-file",
+                "allow-version-check", "max-replies",
+                "use-tor", "disable-http",
+                "ignore-http-dp", "http-proxy",
+                "honor-http-proxy", "keyserver",
+                "hkp-cacert", "disable-ldap",
+                "ignore-ldap-dp", "ldap-proxy",
+                "only-ldap-proxy", "ldapserver",
+                "ldapserverlist-file", "add-servers",
+                "ldaptimeout", "allow-ocsp",
+                "ignore-ocsp-service-url",
+                "ocsp-responder", "ocsp-signer",
+                "force", "homedir", "debug",
+                "debug-all", "debug-none", "batch",
+                "yes", "no-tty", "ttyname",
+                "ttytype", "lc-ctype", "lc-messages",
+                "no-verbose", "no-secmem-warning",
+                "no-permission-warning",
+                "require-secmem", "list-config",
+                "list-options", "dump-options",
+                "status-file", "status-fd",
+                "logger-file", "logger-fd",
+                "utf8-strings", "no-utf8-strings",
+                "compliance", "disable-dsa2",
+                "enable-dsa2", "min-rsa-length",
+                "no-autostart", "faked-system-time",
+                "agent-program", "dirmngr-program",
+                "keyboxd-program", "pinentry-mode",
+                "help", "version"}),
+            "pembawa": frozenset({
+                "load-crl", "fetch-crl", "options",
+                "debug-level", "log-file",
+                "max-replies", "http-proxy",
+                "keyserver", "hkp-cacert",
+                "ldap-proxy", "ldapserver",
+                "ldapserverlist-file", "ldaptimeout",
+                "ocsp-responder", "ocsp-signer",
+                "homedir", "ttyname", "ttytype",
+                "lc-ctype", "lc-messages",
+                "status-file", "logger-file",
+                "faked-system-time", "agent-program",
+                "dirmngr-program", "keyboxd-program",
+                "pinentry-mode"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("scvq"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+        },
+        "json_pp": {
+            "panjang": frozenset({
+                "v", "f", "t", "json_opt", "V"}),
+            "pembawa": frozenset({
+                "f", "t", "json_opt"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("vftV"),
+            "pembawa_pendek": frozenset("ft"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "tanpa_bundel": True,
+        },
+        "md5sum.textutils": {
+            "panjang": frozenset({
+                "binary", "check", "tag", "text",
+                "zero", "ignore-missing", "quiet",
+                "status", "strict", "warn", "help",
+                "version"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("bctzw"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "piconv": {
+            "panjang": frozenset({
+                "from", "f", "to", "t", "list", "l",
+                "string", "s", "check", "C", "c",
+                "perlqq", "p", "htmlcref", "xmlcref",
+                "debug", "D", "scheme", "S",
+                "resolve", "r", "help"}),
+            "pembawa": frozenset({
+                "from", "f", "to", "t", "string",
+                "s", "check", "C", "scheme", "S",
+                "resolve", "r"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("ftlsCcpDSr"),
+            "pembawa_pendek": frozenset("ftsCSr"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "tanpa_bundel": True,
+        },
+        "pod2html": {
+            "panjang": frozenset({
+                "backlink", "nobacklink",
+                "cachedir", "css", "flush", "header",
+                "noheader", "help", "htmldir",
+                "htmlroot", "index", "noindex",
+                "infile", "outfile", "poderrors",
+                "nopoderrors", "podpath", "podroot",
+                "quiet", "noquiet", "recurse",
+                "norecurse", "title", "verbose",
+                "noverbose"}),
+            "pembawa": frozenset({
+                "cachedir", "css", "htmldir",
+                "htmlroot", "infile", "outfile",
+                "podpath", "podroot", "title"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+            "tanpa_bundel": True,
+        },
+        "pod2man": {
+            "panjang": frozenset({
+                "center", "date", "encoding",
+                "errors", "fixed", "fixedbold",
+                "fixeditalic", "fixedbolditalic",
+                "guesswork", "help", "lax",
+                "language", "lquote", "name",
+                "nourls", "official", "quotes",
+                "release", "rquote", "section",
+                "stderr", "verbose", "utf8"}),
+            "pembawa": frozenset({
+                "center", "date", "encoding",
+                "errors", "fixed", "fixedbold",
+                "fixeditalic", "fixedbolditalic",
+                "guesswork", "language", "lquote",
+                "name", "quotes", "release",
+                "rquote", "section"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("cdehlnoqrsvu"),
+            "pembawa_pendek": frozenset("cdenqrs"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "bundling_override": True,
+        },
+        "pod2text": {
+            "panjang": frozenset({
+                "alt", "code", "color", "encoding",
+                "errors", "guesswork", "help",
+                "indent", "loose", "margin",
+                "left-margin", "nourls",
+                "overstrike", "quotes", "sentence",
+                "stderr", "termcap", "utf8",
+                "width"}),
+            "pembawa": frozenset({
+                "encoding", "errors", "guesswork",
+                "indent", "margin", "left-margin",
+                "quotes", "width"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("acehilmoqstuw"),
+            "pembawa_pendek": frozenset("eimqw"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+        },
+        "pod2usage": {
+            "panjang": frozenset({
+                "help", "man", "exit", "output",
+                "pathlist", "formatter", "verbose",
+                "utf8", "noutf8", "no-utf8"}),
+            "pembawa": frozenset({
+                "exit", "output", "pathlist",
+                "formatter", "verbose"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "tanpa_bundel": True,
+        },
+        "podchecker": {
+            "panjang": frozenset({
+                "help", "man", "warnings",
+                "nowarnings"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "tanpa_bundel": True,
+        },
+        "shasum": {
+            "panjang": frozenset({
+                "algorithm", "binary", "check",
+                "tag", "text", "UNIVERSAL", "01",
+                "0", "ignore-missing", "quiet",
+                "status", "strict", "warn", "help",
+                "version"}),
+            "pembawa": frozenset({"algorithm"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("abctU0qswhv"),
+            "pembawa_pendek": frozenset("a"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+        },
+        "splain": {
+            "panjang": frozenset(),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset("vp"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "streamzip": {
+            "panjang": frozenset({
+                "zip64", "method", "0", "1", "2",
+                "3", "4", "5", "6", "7", "8", "9",
+                "stream", "zipfile", "member-name",
+                "version", "help"}),
+            "pembawa": frozenset({
+                "method", "zipfile", "member-name"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("0123456789"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "tanpa_bundel": True,
+        },
+        "uconv": {
+            "panjang": frozenset({
+                "help", "version", "silent",
+                "verbose", "list", "list-code",
+                "default-code",
+                "list-transliterators", "canon",
+                "to-callback", "from-callback",
+                "callback", "fallback",
+                "no-fallback", "block-size",
+                "from-code", "to-code",
+                "add-signature", "remove-signature",
+                "output"}),
+            "pembawa": frozenset({
+                "list-code", "to-callback",
+                "from-callback", "callback",
+                "block-size", "from-code", "to-code",
+                "output"}),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset("h?VsvlLxcibfto"),
+            "pembawa_pendek": frozenset("xbfto"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+            "satu_huruf": True,
+        },
+        "debconf-set-selections": {
+            # Audit 3404: biner TAK punya --help/
+            # --version ("Unknown option: help");
+            # "v" harus unik ke "verbose" (bila
+            # "version" ikut, "-v" jadi ambigu).
+            "panjang": frozenset({
+                "verbose", "checkonly", "unseen"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("vcu"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": False,
+            "tanpa_bundel": True,
+        },
+        "lzmore": {
+            "panjang": frozenset(),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "xzmore": {
+            "panjang": frozenset(),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "zmore": {
+            "panjang": frozenset(),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": False,
+            "pendek": frozenset(),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "ebtables-restore": {
+            "panjang": frozenset({
+                "verbose", "noflush"}),
+            "pembawa": frozenset(),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("vn"),
+            "pembawa_pendek": frozenset(),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "iptables-restore": {
+            "panjang": frozenset({
+                "counters", "verbose", "version",
+                "test", "help", "noflush", "wait",
+                "table", "modprobe", "ipv4",
+                "ipv6"}),
+            "pembawa": frozenset({
+                "wait", "table", "modprobe"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("cvVthnwWTM46"),
+            "pembawa_pendek": frozenset("wWTM"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
+        "iptables-legacy-restore": {
+            "panjang": frozenset({
+                "counters", "verbose", "version",
+                "test", "help", "noflush", "wait",
+                "table", "modprobe"}),
+            "pembawa": frozenset({
+                "wait", "table", "modprobe"}),
+            "opsional": frozenset(),
+            "singkat": True,
+            "pendek": frozenset("cvVthnwWTM"),
+            "pembawa_pendek": frozenset("wWTM"),
+            "pola": frozenset(),
+            "pola_pendek": frozenset(),
+            "pembawa2": frozenset(),
+            "eq_mati": True,
+        },
     }
     # Audit 2645: alias berbagi kosakata biner
     # yang sama (keluarga sum, keluarga gzip,
@@ -26731,6 +27568,22 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     for _alias_45 in ("gunzip", "zcat", "gzcat"):
         _VOKAB_SK[_alias_45] = _VOKAB_SK["gzip"]
     _VOKAB_SK["base32"] = _VOKAB_SK["base64"]
+    # Audit 3404: alias keluarga yang sama.
+    for _alias_04 in ("bunzip2", "bzcat"):
+        _VOKAB_SK[_alias_04] = _VOKAB_SK["bzip2"]
+    for _alias_04 in ("unxz", "xzcat", "lzma",
+                      "unlzma", "lzcat"):
+        _VOKAB_SK[_alias_04] = _VOKAB_SK["xz"]
+    for _alias_04 in ("unzstd", "zstdcat", "zstdmt"):
+        _VOKAB_SK[_alias_04] = _VOKAB_SK["zstd"]
+    for _alias_04 in ("iptables-nft-restore",
+                      "ip6tables-restore",
+                      "ip6tables-nft-restore"):
+        _VOKAB_SK[_alias_04] = (
+            _VOKAB_SK["iptables-restore"])
+    _VOKAB_SK["ip6tables-legacy-restore"] = (
+        _VOKAB_SK["iptables-legacy-restore"])
+    _VOKAB_SK["uncompress"] = _VOKAB_SK["gzip"]
 
     def _status_panjang(vokab, token):
         # token diawali "--"; hasil (status, nama
@@ -26753,7 +27606,13 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             resolusi = calon[0]
         else:
             return ("mati", "")
-        if resolusi in ("help", "version"):
+        # Audit 3404: --long-help/--info-memory xz
+        # juga informasional (mencetak lalu keluar);
+        # begitu pula "V" json_pp (versi) dan "man"
+        # pod2usage/podchecker (cetak manual).
+        if resolusi in ("help", "version",
+                        "long-help", "info-memory",
+                        "V", "man"):
             return ("mati", resolusi) if eq else (
                 "info", resolusi)
         if resolusi in vokab["opsional"]:
@@ -26783,6 +27642,29 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             if ch not in vokab["pendek"]:
                 return ("mati", "")
         return ("opsi", "")
+
+    def _status_satu_strip(vokab, token):
+        # Audit 3404: token "-nama" alat
+        # Getopt::Long tanpa bundling (dan pod2html
+        # yang berperilaku sama) - nama dicoba
+        # utuh sebagai nama panjang (termasuk
+        # singkatan); tak ada pecah bundel dan
+        # tak ada nilai menempel ("-fjson"
+        # ditolak biner). Dipakai ulang lewat
+        # _status_panjang dengan strip ganda.
+        return _status_panjang(vokab, "-" + token)
+
+    def _status_satu_huruf(vokab, token):
+        # Audit 3404: token "-x" parser kustom
+        # tanpa bundel (uconv) - hanya satu
+        # huruf yang sah; "-sv"/"-fUTF-8"
+        # ditolak biner.
+        badan = token[1:]
+        if len(badan) == 1 and badan in vokab["pendek"]:
+            if badan in vokab["pembawa_pendek"]:
+                return ("pembawa", badan)
+            return ("opsi", badan)
+        return ("mati", "")
 
     info_skrip = {
         "jq": {"-h", "--help", "-V", "--version"},
@@ -27167,6 +28049,40 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                             lewati_ht = 1
                         break
                 continue
+    # Audit 3404: funzip - argumen pertama
+    # berstrip adalah kata sandi (bukan opsi),
+    # argumen berikutnya adalah berkas masukan;
+    # tanpa berkas masukan ia membaca stdin.
+    # Redirect dilewati (bukan argumen).
+    if perintah == "funzip":
+        _toks_fz = []
+        _lewat_fz = False
+        for _t_fz in toks[awal + 1:]:
+            _b_fz = _t_fz.strip("\"'")
+            if _lewat_fz:
+                _lewat_fz = False
+                continue
+            if (re.match(r"^\d*[<>]", _b_fz)
+                    or _b_fz.startswith(
+                        ("&>", "<&", ">&"))):
+                if re.fullmatch(r"\d*[<>]+", _b_fz) \
+                        or _b_fz in ("<&", ">&",
+                                     "&>", "&>>"):
+                    _lewat_fz = True
+                continue
+            _toks_fz.append(_b_fz)
+        if _toks_fz:
+            _awal_fz = _toks_fz[0]
+            if (_awal_fz.startswith("-")
+                    and _awal_fz != "-"):
+                # Kata sandi; berkas masukan (bila
+                # ada) adalah token berikutnya.
+                if len(_toks_fz) > 1:
+                    return False
+            elif _awal_fz != "-":
+                # Berkas masukan langsung.
+                return False
+            # "-" telanjang: stdin.
     # Audit 2642: cut mewajibkan satu opsi daftar
     # (-b/-c/-f atau --bytes/--characters/
     # --fields); penjaga 2579 di bawah melacak
@@ -27183,7 +28099,35 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                     "base64", "base32", "od", "tac",
                     "fold", "paste", "fmt", "shuf",
                     "strings", "iconv", "cksum",
-                    "split"):
+                    "split",
+                    # Audit 3404: 56 perintah sisanya
+                    # dari _PEMBACA_STDIN (funzip
+                    # ditangani pra-pemeriksaan
+                    # sendiri di atas, bukan di sini).
+                    "nl", "chpasswd", "newusers",
+                    "chgpasswd", "pl2pm", "utmpdump",
+                    "pr", "ptx", "numfmt", "expand",
+                    "unexpand", "tsort", "sum", "wall",
+                    "logger", "bunzip2", "bzcat",
+                    "bzip2", "xz", "unxz", "xzcat",
+                    "lzma", "unlzma", "lzcat", "zstd",
+                    "unzstd", "zstdcat", "zstdmt",
+                    "c++filt", "chardetect",
+                    "gpg-connect-agent", "dirmngr",
+                    "json_pp", "md5sum.textutils",
+                    "piconv", "pod2html", "pod2man",
+                    "pod2text", "pod2usage",
+                    "podchecker", "shasum", "splain",
+                    "streamzip", "uconv", "uncompress",
+                    "debconf-set-selections", "lzmore",
+                    "xzmore", "zmore",
+                    "ebtables-restore",
+                    "iptables-restore",
+                    "iptables-nft-restore",
+                    "iptables-legacy-restore",
+                    "ip6tables-restore",
+                    "ip6tables-nft-restore",
+                    "ip6tables-legacy-restore"):
         vokab_gu = _VOKAB_SK[perintah]
         # Audit 2666: penerima bertipe per perintah
         # (nama panjang dan huruf pendek -> jenis
@@ -27286,6 +28230,27 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 # membaca (getopt_long).
                 if st_gu == "mati":
                     return False
+                # Audit 3404: --files[=FILE] xz
+                # dengan nilai = berkas daftar (alat
+                # tak membaca stdin); tanpa nilai ia
+                # membaca daftar dari stdin.
+                if (perintah in ("xz", "unxz",
+                                "xzcat", "lzma",
+                                "unlzma", "lzcat")
+                        and _nm_gu in ("files", "files0")
+                        and "=" in b_gu):
+                    return False
+                # Audit 3404: opsi daftar uconv
+                # (-l/--list dan kawanannya)
+                # mencetak lalu keluar tanpa
+                # membaca stdin.
+                if (perintah == "uconv"
+                        and _nm_gu in ("list",
+                                      "list-code",
+                                      "default-code",
+                                      "list-transliterators",
+                                      "canon")):
+                    return False
                 if st_gu == "pembawa":
                     lewati_gu = 1
                 if (st_gu in ("pembawa", "pembawa=",
@@ -27355,8 +28320,62 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 # sebagai asing. Luapan >18
                 # digit tetap mati persis biner.
                 continue
-            st_gu, _ch_gu = _status_klaster(
-                vokab_gu, b_gu)
+            if (perintah == "pr"
+                    and b_gu[1:].isdigit()
+                    and len(b_gu[1:]) <= 18
+                    and int(b_gu[1:]) > 0):
+                # Audit 3404: -COLUMN pr (jumlah
+                # kolom) sah dan menguras; -0 mati
+                # di biner ("invalid number of
+                # columns") dan luapan >18 digit
+                # jatuh ke klaster dan tetap mati.
+                continue
+            if (perintah == "pod2text"
+                    and re.fullmatch(r"-\d+", b_gu)):
+                # Audit 3404: -N pod2text diubah
+                # pra-urai jadi -w N; -0 pun sah
+                # (biner tetap menguras).
+                continue
+            if (perintah == "pr"
+                    and re.fullmatch(
+                        r"-[ei][^\d]?\d*|-[n][^\d]?\d*"
+                        r"|-s.?|-S.*", b_gu)):
+                # Audit 3404: -e/-i/-n/-s/-S pr
+                # bernilai OPSIONAL-nempel (nilai
+                # menempel saja, bentuk pisah tak
+                # menelan nilai); -eTAB mati di
+                # biner (lebar bukan angka) dan
+                # jatuh ke klaster.
+                continue
+            if (perintah == "uconv"
+                    and re.match(
+                        r"-[h?VsvlLci]*[?lLhV]", b_gu)):
+                # Audit 3404: -?/-l/-L/-h/-V uconv
+                # (dan bundel yang memuatnya
+                # sesudah huruf bendera) mencetak
+                # lalu keluar tanpa membaca stdin.
+                return False
+            if vokab_gu.get("tanpa_bundel"):
+                st_gu, _ch_gu = _status_satu_strip(
+                    vokab_gu, b_gu)
+            elif vokab_gu.get("satu_huruf"):
+                st_gu, _ch_gu = _status_satu_huruf(
+                    vokab_gu, b_gu)
+            elif vokab_gu.get("bundling_override"):
+                st_gu, _ch_gu = _status_satu_strip(
+                    vokab_gu, b_gu)
+                if st_gu == "mati":
+                    st_gu, _ch_gu = _status_klaster(
+                        vokab_gu, b_gu)
+            else:
+                st_gu, _ch_gu = _status_klaster(
+                    vokab_gu, b_gu)
+            # Audit 3404: resolver satu strip bisa
+            # mengembalikan "info" (klaster tak
+            # pernah) - panggilan bantuan keluar
+            # tanpa membaca stdin.
+            if st_gu == "info":
+                return False
             # Audit 2579: huruf pendek asing juga
             # membunuh alat sebelum membaca.
             if st_gu == "mati":
