@@ -170,6 +170,94 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void sapuExportEnkripLamaStatisBuangDuaTerlamaAudit3411() throws Exception {
+        // Audit 3411: 12 .json.enc + 1 .json biasa — yang dihapus
+        // hanya 2 terlama .enc; .json biasa utuh (bukan target).
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3411").toFile();
+        long dasar = 1_700_000_000_000L;
+        for (int i = 0; i < 12; i++) {
+            java.io.File f = new java.io.File(dir, "app-config-" + i + ".json.enc");
+            java.nio.file.Files.write(f.toPath(),
+                    ("e" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(f.setLastModified(dasar + i * 1000L));
+        }
+        java.io.File biasa = new java.io.File(dir, "app-config-biasa.json");
+        java.nio.file.Files.write(biasa.toPath(),
+                "p".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(biasa.setLastModified(dasar - 1000L));
+        java.util.List<String> gagal =
+                SettingsActivity.sapuExportEnkripLamaStatis(dir, 10);
+        assertTrue(gagal.isEmpty());
+        assertFalse(new java.io.File(dir, "app-config-0.json.enc").exists());
+        assertFalse(new java.io.File(dir, "app-config-1.json.enc").exists());
+        for (int i = 2; i < 12; i++) {
+            assertTrue(new java.io.File(dir, "app-config-" + i + ".json.enc").exists());
+        }
+        assertTrue(biasa.exists());
+    }
+
+    @Test
+    public void sapuExportEnkripLamaStatisTahanBatasDanAbaikanBukanEnkripAudit3411() throws Exception {
+        // Audit 3411: di bawah batas tak ada yang dihapus; nama yang
+        // tak cocok pola (tanpa awalan app-config- / tanpa .enc)
+        // tak pernah jadi target walau paling lama.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3411b").toFile();
+        long dasar = 1_700_000_000_000L;
+        for (int i = 0; i < 3; i++) {
+            java.io.File f = new java.io.File(dir, "app-config-" + i + ".json.enc");
+            java.nio.file.Files.write(f.toPath(),
+                    ("e" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(f.setLastModified(dasar + i * 1000L));
+        }
+        java.io.File lain = new java.io.File(dir, "lain.json.enc");
+        java.nio.file.Files.write(lain.toPath(),
+                "l".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(lain.setLastModified(dasar - 5000L));
+        java.io.File polos = new java.io.File(dir, "app-config-lama.json");
+        java.nio.file.Files.write(polos.toPath(),
+                "p".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(polos.setLastModified(dasar - 9000L));
+        assertTrue(SettingsActivity.sapuExportEnkripLamaStatis(dir, 10).isEmpty());
+        for (int i = 0; i < 3; i++) {
+            assertTrue(new java.io.File(dir, "app-config-" + i + ".json.enc").exists());
+        }
+        assertTrue(lain.exists());
+        assertTrue(polos.exists());
+        assertTrue(SettingsActivity.sapuExportEnkripLamaStatis(null, 10).isEmpty());
+        assertTrue(SettingsActivity.sapuExportEnkripLamaStatis(
+                java.nio.file.Files.createTempDirectory("vw3411kosong").toFile(), 10).isEmpty());
+    }
+
+    @Test
+    public void sapuExportEnkripLamaStatisGagalHapusDilaporkanAudit3411() throws Exception {
+        // Audit 3411: target yang tak bisa dihapus (direktori
+        // tak-kosong bernama *.json.enc) dilaporkan, bukan menelan
+        // diam-diam; yang lain tetap diproses.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vw3411c").toFile();
+        long dasar = 1_700_000_000_000L;
+        for (int i = 0; i < 11; i++) {
+            java.io.File f = new java.io.File(dir, "app-config-" + i + ".json.enc");
+            java.nio.file.Files.write(f.toPath(),
+                    ("e" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(f.setLastModified(dasar + i * 1000L));
+        }
+        java.io.File blokir = new java.io.File(dir, "app-config-blokir.json.enc");
+        assertTrue(blokir.mkdir());
+        java.nio.file.Files.write(new java.io.File(blokir, "isi").toPath(),
+                "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(blokir.setLastModified(dasar - 1000L));
+        java.util.List<String> gagal =
+                SettingsActivity.sapuExportEnkripLamaStatis(dir, 10);
+        assertEquals(1, gagal.size());
+        assertTrue(gagal.get(0).contains("app-config-blokir.json.enc"));
+        assertTrue(blokir.isDirectory());
+        assertFalse(new java.io.File(dir, "app-config-0.json.enc").exists());
+        for (int i = 1; i < 11; i++) {
+            assertTrue(new java.io.File(dir, "app-config-" + i + ".json.enc").exists());
+        }
+    }
+
+    @Test
     public void galatDatabaseUrlTerimaKosongDanSah() {
         assertNull(SettingsActivity.galatDatabaseUrl(null, "SALAH"));
         assertNull(SettingsActivity.galatDatabaseUrl("", "SALAH"));

@@ -2431,11 +2431,18 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    private void sapuExportEnkripLama(File backupDir) {
+    // Audit 3411: inti penyapuan diekstrak jadi statis murni-File
+    // (cermin pilihHapusBatasExport) agar terkunci tes JVM —
+    // sapuExportEnkripLama sendiri metode instans Activity.
+    // Mengembalikan pesan gagal (bukan hanya nama) agar log
+    // instans tak berubah isinya; batas 10 harfiah dipertahankan
+    // (berbeda dari BATAS_FILE_EXPORT = 3 untuk ekspor polos).
+    static java.util.List<String> sapuExportEnkripLamaStatis(File backupDir, int batas) {
+        java.util.List<String> gagal = new java.util.ArrayList<>();
         try {
             File[] semua = backupDir == null ? null : backupDir.listFiles();
             if (semua == null) {
-                return;
+                return gagal;
             }
             java.util.ArrayList<File> daftar = new java.util.ArrayList<>();
             for (File f : semua) {
@@ -2447,15 +2454,25 @@ public class SettingsActivity extends Activity {
 
             java.util.Collections.sort(daftar,
                     (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
-            for (int i = 10; i < daftar.size(); i++) {
+            for (int i = batas; i < daftar.size(); i++) {
                 try {
                     if (!daftar.get(i).delete()) {
-                        appendUiLog("[app] Gagal hapus export lama: "
+                        gagal.add("[app] Gagal hapus export lama: "
                                 + daftar.get(i).getName());
                     }
                 } catch (Exception e) {
-                    appendUiLog("[app] Gagal hapus export lama: " + e);
+                    gagal.add("[app] Gagal hapus export lama: " + e);
                 }
+            }
+        } catch (Exception ignored) {
+        }
+        return gagal;
+    }
+
+    private void sapuExportEnkripLama(File backupDir) {
+        try {
+            for (String pesan : sapuExportEnkripLamaStatis(backupDir, 10)) {
+                appendUiLog(pesan);
             }
         } catch (Exception ignored) {
         }
