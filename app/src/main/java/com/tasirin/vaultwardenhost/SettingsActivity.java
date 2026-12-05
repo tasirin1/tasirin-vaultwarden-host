@@ -224,6 +224,20 @@ public class SettingsActivity extends Activity {
         return tugasUi || tugasData;
     }
 
+    // Audit 3395: impor yang berjalan di dalam runBusy-nya sendiri
+    // tak boleh ditahan oleh flag tugasBerjalan miliknya sendiri
+    // (runBusy memasang flag itu lewat CAS SEBELUM tugas jalan, jadi
+    // penjaga lama selalu kena di jalur impor); hanya tugas DATA lain
+    // yang menahan. Impor dari luar runBusy (sandi manual, dari
+    // jalankanBg) memakai penjaga penuh seperti sebelum perbaikan.
+    static boolean imporDitahan(boolean dariRunBusyImpor, boolean tugasUi,
+            boolean tugasData) {
+        if (dariRunBusyImpor) {
+            return tugasData;
+        }
+        return startDitahanSaatTugasData(tugasUi, tugasData);
+    }
+
     static synchronized int ambilGagalImpor(String sidik) {
         try {
             Integer v = GAGAL_IMPOR_DIGEST.get(sidik == null ? "" : sidik);
@@ -3973,7 +3987,7 @@ public class SettingsActivity extends Activity {
                 tmp.delete();
                 src = plain;
             }
-            terapkanImporJson(src);
+            terapkanImporJson(src, true);
         } catch (Exception e) {
             sapuSisaImpor();
             toast(getString(R.string.config_impor_gagal, String.valueOf(e.getMessage())));
@@ -3981,8 +3995,8 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    private void terapkanImporJson(File src) {
-        if (startDitahanSaatTugasData(tugasBerjalan.get(),
+    private void terapkanImporJson(File src, boolean dariRunBusyImpor) {
+        if (imporDitahan(dariRunBusyImpor, tugasBerjalan.get(),
                 TgBackup.tugasDataJalan())) {
             try {
                 src.delete();
@@ -4161,7 +4175,7 @@ public class SettingsActivity extends Activity {
                                     } catch (Exception ignored) {
                                     }
                                 });
-                                terapkanImporJson(plain);
+                                terapkanImporJson(plain, false);
                             } catch (Exception e) {
                                 ui.post(() -> {
                                     try {

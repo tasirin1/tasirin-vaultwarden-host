@@ -360,6 +360,21 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void imporDitahanAudit3395() {
+        // Audit 3395: impor dari dalam runBusy-nya sendiri tak ditahan
+        // flag tugasBerjalan miliknya sendiri - hanya tugas data lain
+        // yang menahan; impor dari luar runBusy (sandi manual) memakai
+        // penjaga penuh.
+        assertFalse(SettingsActivity.imporDitahan(true, true, false));
+        assertFalse(SettingsActivity.imporDitahan(true, false, false));
+        assertTrue(SettingsActivity.imporDitahan(true, true, true));
+        assertTrue(SettingsActivity.imporDitahan(true, false, true));
+        assertTrue(SettingsActivity.imporDitahan(false, true, false));
+        assertTrue(SettingsActivity.imporDitahan(false, false, true));
+        assertFalse(SettingsActivity.imporDitahan(false, false, false));
+    }
+
+    @Test
     public void sidikBerkasStabilDanHeks() throws Exception {
         java.io.File f = java.io.File.createTempFile("vwuji", ".bin");
         try {
