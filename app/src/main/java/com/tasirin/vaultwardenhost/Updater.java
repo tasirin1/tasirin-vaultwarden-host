@@ -418,6 +418,24 @@ public final class Updater {
         return bebas < 0 || bebas >= batasMinimum;
     }
 
+    // Audit 3413: predikat murni keputusan "sudah terbaru" (perilaku
+    // Audit 3376) — versi di disk tak terbaca (versiWvTakTerbaca)
+    // membuat penanda KEY_WV_FROM tak boleh dipercaya; kedua gerbang
+    // di bawah (cocok-persis dan anti-downgrade) memakai predikat
+    // yang sama agar regresi yang menghapus !versiWvTakTerbaca dari
+    // salah satunya ketahuan tes. Sengaja 4 parameter, bukan 6
+    // seperti saran mentah issue: !eksplisit dan !adaKuncianWebVault
+    // hanya milik gerbang anti-downgrade — melipatnya ke predikat
+    // bersama akan mengubah gerbang cocok-persis (panggilan
+    // eksplisit kehilangan jalur "sudah terbaru"). Cek null pada
+    // installed murni defensif: di situs pemanggil installed tak
+    // pernah null (amanString mengembalikan bawaan "" bila null).
+    static boolean wvBolehAnggapTerbaru(boolean wvExists, String installed,
+            String latest, boolean versiWvTakTerbaca) {
+        return wvExists && latest != null && installed != null
+                && !installed.isEmpty() && !versiWvTakTerbaca;
+    }
+
     private static final String KEY_WV_FROM = "wv_from_version";
 
     static final String KEY_WV_SHA = "wv_sha";
@@ -2965,8 +2983,7 @@ public final class Updater {
             }
         }
 
-        if (wvExists && latest != null && !installed.isEmpty()
-                && !versiWvTakTerbaca
+        if (wvBolehAnggapTerbaru(wvExists, installed, latest, versiWvTakTerbaca)
                 && versiSamaPersis(installed, latest)) {
             return "Web vault sudah versi terbaru: v" + latest;
         }
@@ -2984,9 +3001,8 @@ public final class Updater {
         // Audit 3376: memenuhi versiMelebihiAtauPersis, jadi hanya
         // Audit 3376: melewati gerbang :2896 tak menutup jalur
         // Audit 3376: non-eksplisit (auto-update/cek berkala).
-        if (wvExists && latest != null && !installed.isEmpty()
+        if (wvBolehAnggapTerbaru(wvExists, installed, latest, versiWvTakTerbaca)
                 && !eksplisit && !adaKuncianWebVault(ctx)
-                && !versiWvTakTerbaca
                 && versiMelebihiAtauPersis(installed, latest)) {
             return "Web vault sudah versi terbaru: v" + installed;
         }

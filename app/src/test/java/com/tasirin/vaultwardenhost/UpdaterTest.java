@@ -1779,6 +1779,32 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvBolehAnggapTerbaruFlagTakTerbacaAudit3413() {
+        // Audit 3413: perilaku Audit 3376 — installed == latest TAPI
+        // versi di disk tak terbaca -> penanda tak boleh dipercaya,
+        // kedua gerbang "sudah terbaru" dilewati (update tetap dicek).
+        assertTrue(Updater.wvBolehAnggapTerbaru(true, "1.37.3", "1.37.3", false));
+        assertFalse(Updater.wvBolehAnggapTerbaru(true, "1.37.3", "1.37.3", true));
+        assertFalse(Updater.wvBolehAnggapTerbaru(true, "1.37.4", "1.37.3", true));
+    }
+
+    @Test
+    public void wvBolehAnggapTerbaruSyaratDasarAudit3413() {
+        // Audit 3413: syarat dasar gerbang yang diekstrak — tanpa
+        // folder / tanpa latest / tanpa penanda, jawaban selalu
+        // "tidak boleh anggap terbaru" walau flag tak-terbaca false.
+        assertFalse(Updater.wvBolehAnggapTerbaru(false, "1.37.3", "1.37.3", false));
+        assertFalse(Updater.wvBolehAnggapTerbaru(true, "1.37.3", null, false));
+        assertFalse(Updater.wvBolehAnggapTerbaru(true, "", "1.37.3", false));
+        assertFalse(Updater.wvBolehAnggapTerbaru(true, null, "1.37.3", false));
+        // Audit 3413: perbandingan versi BUKAN tugas predikat ini
+        // Audit 3413: (tugas versiSamaPersis / versiMelebihiAtauPersis
+        // Audit 3413: di gerbang): installed lebih lama tetap lolos
+        // Audit 3413: cek kepercayaan.
+        assertTrue(Updater.wvBolehAnggapTerbaru(true, "1.37.2", "1.37.3", false));
+    }
+
+    @Test
     public void bandingVersi_titikEkorDanTengah() {
 
         assertTrue(Updater.bandingVersi("1.37.", "1.37") == 0);
