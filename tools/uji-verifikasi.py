@@ -4183,6 +4183,34 @@ def _bagian_awal(tmp):
     skenario_substitusi(tmp, 'sub343811',
                         '> >(iptables-restore --coun -; cat >> "$GITHUB_OUTPUT")',
                         'iptables-restore --coun -: singkatan --counters (bendera) - "-" tetap operand stdin: gerbang gagal (Audit 3438)', False)
+    # Audit 3428: xz --files[=FILE] keluarga xz - bentuk =
+    # Audit 3428: tanpa operand "-" lolos, dengan "-" menguras;
+    # Audit 3428: bentuk terpisah selalu menguras (daftar dari
+    # Audit 3428: stdin). Skenario ini menutup G2 + H-G2.
+    skenario_substitusi(tmp, 'sub343901',
+                        '> >(xz --files daftar.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --files daftar.txt -: bentuk terpisah, daftar dari stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343902',
+                        '> >(xz --files=daftar.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --files=daftar.txt -: nilai berkas, "-" tetap data stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343903',
+                        '> >(xz --files=- -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --files=- -: nilai "-" berarti daftar dari stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343904',
+                        '> >(xz --files0 daftar.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --files0 daftar.txt -: bentuk terpisah, daftar dari stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343905',
+                        '> >(xz --files0=daftar.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --files0=daftar.txt -: nilai berkas, "-" tetap data stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343906',
+                        '> >(unxz --files daftar.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'unxz --files daftar.txt -: bentuk terpisah, daftar dari stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343907',
+                        '> >(lzma --files daftar.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'lzma --files daftar.txt -: bentuk terpisah, daftar dari stdin: gerbang gagal (Audit 3428)', False)
+    skenario_substitusi(tmp, 'sub343908',
+                        '> >(xz --files - -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --files - -: nilai "-" terpisah, daftar dari stdin: gerbang gagal (Audit 3428)', False)
 
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',

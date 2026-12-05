@@ -28352,12 +28352,29 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 # dengan nilai = berkas daftar (alat
                 # tak membaca stdin); tanpa nilai ia
                 # membaca daftar dari stdin.
+                # Audit 3428: cabang ini dulu mengembalikan
+                # Audit 3428: False untuk SEMUA --files=FILE
+                # Audit 3428: tanpa memeriksa operand "-" di
+                # Audit 3428: belakangnya - padahal "-" itu data
+                # Audit 3428: yang dikompresi dari stdin (biner:
+                # Audit 3428: --files=daftar.txt - mengompresi
+                # Audit 3428: MARKER dari stdin), dan nilai "-"
+                # Audit 3428: berarti daftarnya sendiri dari
+                # Audit 3428: stdin. Hanya lolos bila nilainya
+                # Audit 3428: bukan "-" DAN tak ada operand "-"
+                # Audit 3428: sesudahnya.
                 if (perintah in ("xz", "unxz",
                                 "xzcat", "lzma",
                                 "unlzma", "lzcat")
                         and _nm_gu in ("files", "files0")
                         and "=" in b_gu):
-                    return False
+                    nilai_files = b_gu.split("=", 1)[1]
+                    ada_dash_files = any(
+                        t_sesudah.strip("\"'") == "-"
+                        for t_sesudah in toks[awal + 1 + j_gu + 1:])
+                    if (nilai_files != "-"
+                            and not ada_dash_files):
+                        return False
                 # Audit 3404: opsi daftar uconv
                 # (-l/--list dan kawanannya)
                 # mencetak lalu keluar tanpa
@@ -29065,6 +29082,10 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 continue
             k_op += 1
     lewati = False
+    # Audit 3428: penanda "--" untuk cabang --files xz di bawah -
+    # Audit 3428: sesudah "--", "--files" adalah nama berkas
+    # Audit 3428: harfiah, bukan opsi.
+    sesudah_dd = False
     # Audit 1286: pr membaca SETIAP operand berurutan.
     ada_stdin_pr = False
     # Audit 1349: operand berkas pr tak memutuskan vonis.
@@ -29238,6 +29259,29 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 return False
             continue
         if t.startswith("-"):
+            # Audit 3428: "--" mengakhiri opsi - token sesudahnya
+            # Audit 3428: adalah operand harfiah.
+            if t.strip("\"'") == "--":
+                sesudah_dd = True
+                continue
+            # Audit 3428: xz --files/--files0 bentuk TERPISAH
+            # Audit 3428: (tanpa nilai) membaca daftar nama berkas
+            # Audit 3428: dari stdin - apa pun operand sesudahnya,
+            # Audit 3428: stdin tetap dibaca (biner: MARKER dari
+            # Audit 3428: stdin dilaporkan "No such file"). Bentuk
+            # Audit 3428: ini SENGAJA tak dimodelkan lewat
+            # Audit 3428: _OPSI_BERNILAI: --files bernilai OPSIONAL
+            # Audit 3428: (getopt_long), jadi "daftar.txt" adalah
+            # Audit 3428: operand, bukan nilainya; memasukkannya ke
+            # Audit 3428: _OPSI_BERNILAI justru membuat "xz
+            # Audit 3428: --files" telanjang (daftar dari stdin)
+            # Audit 3428: dinilai menggantung (lolos) - regresi.
+            if (not sesudah_dd
+                    and perintah in ("xz", "unxz",
+                                     "xzcat", "lzma",
+                                     "unlzma", "lzcat")
+                    and t.strip("\"'") in ("--files", "--files0")):
+                return True
             # Audit 938: opsi bernilai tak hanya -n/-c dan -o;
             # nilai opsi yang terpisah bukan operand berkas.
             if t in _OPSI_BERNILAI.get(perintah, ()):
