@@ -3143,13 +3143,75 @@ public class TgBackupTest {
 
         tulisTeks(new java.io.File(tls, "ca.pem"), "CA-ZIP");
         tulisTeks(new java.io.File(tls, "cert.pem"), "CERT-ZIP");
-        TgBackup.kembalikanTls(tls, potret);
+        // Audit 3391: rollback lengkap mengembalikan daftar kosong.
+        assertTrue(TgBackup.kembalikanTls(tls, potret).isEmpty());
         assertEquals("CA-LAMA", bacaTeks(new java.io.File(tls, "ca.pem")));
         assertEquals("KEY-LAMA", bacaTeks(new java.io.File(tls, "key.pem")));
         assertFalse(new java.io.File(tls, "cert.pem").exists());
 
-        TgBackup.kembalikanTls(tls, null);
+        assertTrue(TgBackup.kembalikanTls(tls, null).isEmpty());
         assertEquals("CA-LAMA", bacaTeks(new java.io.File(tls, "ca.pem")));
+    }
+
+    @Test
+    public void kembalikanTls_gagalSebagianAudit3391() throws Exception {
+        // Audit 3391: rollback gagal sebagian wajib dilaporkan lewat
+        // nilai balik, bukan hanya log - pesan restore tak boleh
+        // mengklaim TLS dikembalikan padahal campuran.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwtls3391").toFile();
+        try {
+            // Audit 3391: (a) tlsDir berupa berkas biasa - staging gagal, abort.
+            java.io.File berkasBiasa = new java.io.File(dir, "bukan-dir");
+            tulisTeks(berkasBiasa, "x");
+            java.util.Map<String, byte[]> potretSempit =
+                    new java.util.HashMap<>();
+            potretSempit.put("ca.pem", "CA-LAMA".getBytes(
+                    java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(java.util.Collections.singletonList("ca.pem"),
+                    TgBackup.kembalikanTls(berkasBiasa, potretSempit));
+            assertEquals("x", bacaTeks(berkasBiasa));
+
+            // Audit 3391: (b) cert.pem live berupa direktori tak-kosong - hapus
+            // Audit 3391: gagal, sementara ca.pem/key.pem tetap dikembalikan.
+            java.io.File tls = java.nio.file.Files.createTempDirectory("vwtls3391b").toFile();
+            try {
+                tulisTeks(new java.io.File(tls, "ca.pem"), "CA-LAMA");
+                tulisTeks(new java.io.File(tls, "key.pem"), "KEY-LAMA");
+                java.util.Map<String, byte[]> potret = TgBackup.potretTls(tls);
+                tulisTeks(new java.io.File(tls, "ca.pem"), "CA-ZIP");
+                tulisTeks(new java.io.File(tls, "key.pem"), "KEY-ZIP");
+                java.io.File certDir = new java.io.File(tls, "cert.pem");
+                org.junit.Assert.assertTrue(certDir.mkdirs());
+                tulisTeks(new java.io.File(certDir, "isi.txt"), "y");
+                assertEquals(java.util.Collections.singletonList("cert.pem"),
+                        TgBackup.kembalikanTls(tls, potret));
+                assertEquals("CA-LAMA", bacaTeks(new java.io.File(tls, "ca.pem")));
+                assertEquals("KEY-LAMA", bacaTeks(new java.io.File(tls, "key.pem")));
+                assertTrue(certDir.isDirectory());
+            } finally {
+                TgBackup.hapusPohon(tls);
+            }
+        } finally {
+            TgBackup.hapusPohon(dir);
+        }
+    }
+
+    @Test
+    public void teksGagalRollbackTlsAudit3391() {
+        // Audit 3391: kosong berarti rollback lengkap (tak ada kalimat).
+        assertEquals("", TgBackup.teksGagalRollbackTls(null));
+        assertEquals("", TgBackup.teksGagalRollbackTls(
+                java.util.Collections.<String>emptyList()));
+        assertEquals(" Rollback TLS tak lengkap (cert.pem)"
+                        + " - TLS mungkin campuran; periksa sertifikat lalu"
+                        + " mulai ulang server.",
+                TgBackup.teksGagalRollbackTls(
+                        java.util.Collections.singletonList("cert.pem")));
+        assertEquals(" Rollback TLS tak lengkap (a, b, c, ...)"
+                        + " - TLS mungkin campuran; periksa sertifikat lalu"
+                        + " mulai ulang server.",
+                TgBackup.teksGagalRollbackTls(java.util.Arrays.asList(
+                        "a", "b", "c", "d")));
     }
 
     @Test

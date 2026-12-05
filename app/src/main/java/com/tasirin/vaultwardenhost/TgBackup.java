@@ -2391,9 +2391,36 @@ public final class TgBackup {
                 + " tidak lengkap bila restore gagal sesudah TLS dipasang.";
     }
 
-    static void kembalikanTls(File tlsDir, java.util.Map<String, byte[]> potret) {
+    // Audit 3391: kalimat rollback TLS tak lengkap, satu pintu bagi
+    // jalur bot dan picker supaya pesannya sama persis; kosong berarti
+    // rollback lengkap (tak ada kalimat tambahan).
+    static String teksGagalRollbackTls(java.util.List<String> gagal) {
+        if (gagal == null || gagal.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(" Rollback TLS tak lengkap (");
+        for (int i = 0; i < gagal.size() && i < 3; i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(gagal.get(i));
+        }
+        if (gagal.size() > 3) {
+            sb.append(", ...");
+        }
+        sb.append(") - TLS mungkin campuran; periksa sertifikat lalu"
+                + " mulai ulang server.");
+        return sb.toString();
+    }
+
+    // Audit 3391: kembalikan daftar berkas yang gagal dikembalikan
+    // (kosong = rollback lengkap) - pemanggil yang merangkai pesan
+    // hasil wajib tahu, bukan hanya log.
+    static java.util.List<String> kembalikanTls(File tlsDir,
+            java.util.Map<String, byte[]> potret) {
+        java.util.List<String> gagal = new java.util.ArrayList<>();
         if (tlsDir == null || potret == null) {
-            return;
+            return gagal;
         }
         // Audit 3004: rollback tak lagi menulis langsung
         // ke berkas live. Semua isi potret ditulis dulu
@@ -2421,13 +2448,24 @@ public final class TgBackup {
                 } catch (Exception ignored) {
                 }
             }
-            return;
+            // Audit 3391: staging gagal berarti rollback tak berjalan
+            // sama sekali - semua berkas yang seharusnya dipulihkan
+            // (ada di potret) atau dihapus (live ada, tak ada di
+            // potret) tercatat gagal.
+            for (String nama : BERKAS_TLS) {
+                if (potret.get(nama) != null) {
+                    gagal.add(nama);
+                } else if (new File(tlsDir, nama).exists()) {
+                    gagal.add(nama);
+                }
+            }
+            return gagal;
         }
         java.util.Set<String> selesai = new java.util.HashSet<>();
         kembalikanPasanganTls(tlsDir, potret, staging, selesai,
-                "ca.pem", "ca-key.pem");
+                "ca.pem", "ca-key.pem", gagal);
         kembalikanPasanganTls(tlsDir, potret, staging, selesai,
-                "cert.pem", "key.pem");
+                "cert.pem", "key.pem", gagal);
         for (String nama : BERKAS_TLS) {
             if (selesai.contains(nama)) {
                 continue;
@@ -2439,11 +2477,13 @@ public final class TgBackup {
                     if (f.exists() && !f.delete()) {
                         ServerService.catatLog("[tls] Rollback TLS:"
                                 + " gagal menghapus " + nama + ".");
+                        gagal.add(nama);
                     }
                 } catch (Exception e) {
                     ServerService.catatLog("[tls] Rollback TLS:"
                             + " gagal menghapus " + nama + " ("
                             + e.getClass().getSimpleName() + ").");
+                    gagal.add(nama);
                 }
             } else {
                 try {
@@ -2452,6 +2492,7 @@ public final class TgBackup {
                     ServerService.catatLog("[tls] Rollback TLS:"
                             + " gagal mengembalikan " + nama + " ("
                             + e.getClass().getSimpleName() + ").");
+                    gagal.add(nama);
                 }
             }
         }
@@ -2464,6 +2505,7 @@ public final class TgBackup {
             }
         }
         TlsCert.fsyncDirektori(tlsDir);
+        return gagal;
     }
 
     private static void tulisStagingRollback(File tmp, byte[] isi)
@@ -2479,7 +2521,8 @@ public final class TgBackup {
             java.util.Map<String, byte[]> potret,
             java.util.Map<String, File> staging,
             java.util.Set<String> selesai,
-            String namaCert, String namaKey) {
+            String namaCert, String namaKey,
+            java.util.List<String> gagal) {
         boolean adaCert = potret.get(namaCert) != null;
         boolean adaKey = potret.get(namaKey) != null;
         if (adaCert != adaKey) {
@@ -2494,11 +2537,13 @@ public final class TgBackup {
                     if (f.exists() && !f.delete()) {
                         ServerService.catatLog("[tls] Rollback TLS:"
                                 + " gagal menghapus " + nama + ".");
+                        gagal.add(nama);
                     }
                 } catch (Exception e) {
                     ServerService.catatLog("[tls] Rollback TLS:"
                             + " gagal menghapus " + nama + " ("
                             + e.getClass().getSimpleName() + ").");
+                    gagal.add(nama);
                 }
             }
             return;
@@ -2518,6 +2563,7 @@ public final class TgBackup {
                 ServerService.catatLog("[tls] Rollback TLS:"
                         + " gagal mengembalikan " + nama + " ("
                         + e.getClass().getSimpleName() + ").");
+                gagal.add(nama);
             }
         }
     }
@@ -5184,11 +5230,13 @@ public final class TgBackup {
                 pasangTlsRestore(dataFolder, tlsTerStaging);
                 tlsPasangOk = true;
             } catch (Exception eTls) {
-                kembalikanTls(new File(dataFolder, "tls"), tlsAsal);
+                java.util.List<String> gagalTls =
+                        kembalikanTls(new File(dataFolder, "tls"), tlsAsal);
                 peringatanTls = " Database SUDAH dipulihkan, tetapi sertifikat"
                         + " dari backup gagal dipasang (" + redaksiDetailGalat(eTls.getMessage())
                         + ") - TLS perangkat ini dikembalikan seperti sebelum"
-                        + " restore.";
+                        + " restore."
+                        + teksGagalRollbackTls(gagalTls);
             }
         }
         if (perluSinkronTlsSesudahRestore(!tlsTerStaging.isEmpty(), tlsSiap,

@@ -3175,10 +3175,12 @@ public class SettingsActivity extends Activity {
                     tlsPasangOk = true;
                 } catch (Exception eTls) {
                     TgBackup.hapusStagingTls(new File(dataDir));
-                    TgBackup.kembalikanTls(new File(dataDir, "tls"), tlsAsal);
+                    java.util.List<String> gagalTls =
+                            TgBackup.kembalikanTls(new File(dataDir, "tls"), tlsAsal);
                     tlsGagalPasang = true;
                     appendUiLog("[app] Sertifikat dari backup gagal dipasang: " + eTls
-                            + " - database baru dipertahankan, TLS lama dikembalikan.");
+                            + " - database baru dipertahankan, TLS lama dikembalikan."
+                            + TgBackup.teksGagalRollbackTls(gagalTls));
                 }
             }
             if (TgBackup.perluSinkronTlsSesudahRestore(!tlsTerStaging.isEmpty(),
