@@ -933,6 +933,61 @@ public class TgBotTest {
     }
 
     @Test
+    public void pinTerpecahKonteksPinAudit3423() {
+        // Audit 3423: cap 8 generik DISENGAJA (Audit 3350) tapi
+        // buta untuk PIN 9+ digit berspasi di jalur yang SUDAH
+        // diketahui berkaitan PIN - argumen perintah ber-PIN-gate
+        // dan balasan prompt PIN. Predikat sadar-konteks menaikkan
+        // cap HANYA di sana; jalur umum tetap cap 8.
+        // Audit 3423: argumen perintah 9 digit -> hapus.
+        assertTrue(TgBot.adaPinTerpecahKonteksPin("/stop 123 456 789"));
+        assertTrue(TgBot.pesanPinWajibHapus("/stop 123 456 789"));
+        assertTrue(TgBot.pesanPinWajibHapus("/status 123 456 789"));
+        assertTrue(TgBot.teksSuntinganPerluHapus("/stop 123 456 789"));
+        assertTrue(TgBot.pinBasiPerluHapus(
+                "/stop 123 456 789", false, false));
+        // Audit 3423: balasan prompt PIN 9 digit -> hapus (bot
+        // Audit 3423: menjawab "Balasan bukan PIN", pesannya
+        // Audit 3423: tetap terhapus - dulu menetap di riwayat).
+        assertTrue(TgBot.adaPinTerpecahKonteksPin("123 456 789"));
+        assertTrue(TgBot.wajibHapusPesanPin(false, false, true, true,
+                false, "123 456 789"));
+        assertTrue(TgBot.pinBasiPerluHapus(
+                "123 456 789", true, false));
+        // Audit 3423: PIN 12 digit berspasi murni sebagai argumen
+        // Audit 3423: perintah juga tebakan PIN (konteks perintah),
+        // Audit 3423: berbeda dari nomor telepon dalam kalimat.
+        assertTrue(TgBot.pesanPinWajibHapus("/stop 081 234 567 890"));
+        // Audit 3423: NEGATIF - predikat umum tetap cap 8.
+        assertFalse(TgBot.adaPinTerpecah("123 456 789"));
+        assertFalse(TgBot.adaPinTerpecah("081 234 567 890"));
+        // Audit 3423: NEGATIF - teks umum telepon 12 digit tetap
+        // Audit 3423: tidak hapus (bukan perintah, bukan balasan
+        // Audit 3423: prompt murni - ada huruf di sekelilingnya).
+        assertFalse(TgBot.adaPinTerpecahKonteksPin(
+                "hubungi 081 234 567 890 ya"));
+        assertFalse(TgBot.teksSuntinganPerluHapus(
+                "hubungi 081 234 567 890 ya"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false,
+                false, false, "hubungi 081 234 567 890 ya"));
+        assertFalse(TgBot.pinBasiPerluHapus(
+                "hubungi 081 234 567 890 ya", true, false));
+        assertFalse(TgBot.adaPinTerpecahKonteksPin("123 456 789 ok"));
+        assertFalse(TgBot.adaPinTerpecahKonteksPin("PIN saya 12 34 56"));
+        // Audit 3423: NEGATIF - balasan berspasi tetap bukan
+        // Audit 3423: tebakan PIN (arah #3349: tak membakar jatah
+        // Audit 3423: lockout); yang diperbaiki hanya hapus.
+        assertNull(TgBot.pinDariBalasan("123 456 789"));
+        assertNull(TgBot.pinTebakan("/stop 123 456 789"));
+        // Audit 3423: batas bawah tetap 4 digit / 2 kelompok.
+        assertFalse(TgBot.adaPinTerpecahKonteksPin("12 3"));
+        assertFalse(TgBot.adaPinTerpecahKonteksPin("123456789"));
+        assertFalse(TgBot.adaPinTerpecahKonteksPin(""));
+        assertFalse(TgBot.adaPinTerpecahKonteksPin(null));
+        assertFalse(TgBot.adaPinTerpecahKonteksPin("/stop"));
+    }
+
+    @Test
     public void pesanPerluHapus_namaBerkasDokumen() {
         // Audit 2967: nama berkas adalah teks
         // bebas ketiga yang disaring.

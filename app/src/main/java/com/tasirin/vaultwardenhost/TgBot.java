@@ -2103,7 +2103,15 @@ public final class TgBot {
                 // Audit 3350: perintah ber-PIN-gate yang
                 // Audit 3350: membawa PIN terpecah spasi
                 // Audit 3350: ("/status 12 34 56") ikut hapus.
-                || adaPinTerpecah(text));
+                // Audit 3423: argumen perintah memakai predikat
+                // Audit 3423: sadar-konteks - pesan ini SUDAH
+                // Audit 3423: diketahui berkaitan PIN, jadi cap 8
+                // Audit 3423: generik ditanggalkan ("/stop 123 456
+                // Audit 3423: 789" kini ikut hapus). Gabungan (bukan
+                // Audit 3423: pengganti) supaya penghapusan generik
+                // Audit 3423: Audit 3350 tak ada yang hilang.
+                || adaPinTerpecah(text)
+                || adaPinTerpecahKonteksPin(text));
     }
 
     static boolean perintahKomitDini(String text) {
@@ -2156,7 +2164,12 @@ public final class TgBot {
         // Audit 3350: bergerbang terotorisasi): balasan prompt
         // Audit 3350: PIN yang bukan PIN ("Balasan bukan PIN",
         // Audit 3350: obrolan=true) tetap terhapus.
-        if (adaPinTerpecah(text)) {
+        // Audit 3423: balasan prompt PIN (pinPending) memakai
+        // Audit 3423: predikat sadar-konteks - "123 456 789"
+        // Audit 3423: sebagai balasan prompt kini ikut hapus;
+        // Audit 3423: teks umum tanpa pending tetap cap 8.
+        if (adaPinTerpecah(text)
+                || (pinPending && adaPinTerpecahKonteksPin(text))) {
             return true;
         }
         // Audit 3332: cabang akhir ini dulu menghapus
@@ -2308,6 +2321,59 @@ public final class TgBot {
         return false;
     }
 
+    // Audit 3423: predikat SADAR-KONTEKS untuk residu Audit 3350 -
+    // cap 8 generik di adaPinTerpecah DISENGAJA (melindungi nomor
+    // telepon/tanggal) dan tetap dipertahankan di jalur umum, tapi
+    // pesan yang SUDAH diketahui berkaitan PIN tak butuh cap itu:
+    // balasan prompt PIN dan argumen perintah ber-PIN-gate. Syarat
+    // konteksnya ketat supaya nomor telepon dalam kalimat tetap
+    // lolos: isi yang dinilai (argumen perintah, atau seluruh
+    // balasan) wajib HANYA digit + spasi pemisah, >= 2 kelompok,
+    // gabungan >= 4 digit, TANPA batas atas. Huruf/tanda lain
+    // ("hubungi 081 234 567 890 ya", "123 456 789 ok") berarti
+    // teks umum -> false, bukan PIN terpecah murni. Satu kelompok
+    // utuh ("123456789") bukan tugas predikat ini - sudah
+    // ditangkap pinTebakan/pinDariBalasan/adaTokenPin.
+    static boolean adaPinTerpecahKonteksPin(String teks) {
+        if (teks == null) {
+            return false;
+        }
+        String t = pangkasSpasi(teks);
+        if (t.isEmpty()) {
+            return false;
+        }
+        // Audit 3423: perintah ber-PIN-gate - hanya argumennya
+        // Audit 3423: yang dinilai; nama perintah ("/stop") bukan
+        // Audit 3423: bagian PIN.
+        if (t.charAt(0) == '/') {
+            t = ambilArgumen(t);
+            if (t.isEmpty()) {
+                return false;
+            }
+        }
+        int gabung = 0;
+        int kelompok = 0;
+        int n = t.length();
+        int i = 0;
+        while (i < n) {
+            char c = t.charAt(i);
+            if (c >= '0' && c <= '9') {
+                int awal = i;
+                while (i < n && t.charAt(i) >= '0' && t.charAt(i) <= '9') {
+                    i++;
+                }
+                gabung += i - awal;
+                kelompok++;
+                continue;
+            }
+            if (!spasiPemisah(c)) {
+                return false;
+            }
+            i++;
+        }
+        return kelompok >= 2 && gabung >= 4;
+    }
+
     // Audit 3350: PIN terpecah spasi ikut menghapus - tiap
     // Audit 3350: potongan < 4 digit sehingga adaTokenPin
     // Audit 3350: buta terhadapnya (suntingan/kanal/nama
@@ -2316,7 +2382,17 @@ public final class TgBot {
         return pinTebakan(teks) != null
                 || pinDariBalasan(teks) != null
                 || adaTokenPin(teks)
-                || adaPinTerpecah(teks);
+                || adaPinTerpecah(teks)
+                // Audit 3423: perintah ber-PIN-gate yang membawa
+                // Audit 3423: PIN terpecah spasi (" /stop 123 456
+                // Audit 3423: 789") ikut hapus di jalur suntingan /
+                // Audit 3423: kanal / bisnis - konteks perintahnya
+                // Audit 3423: sudah menyatakan ini tebakan PIN,
+                // Audit 3423: jadi cap 8 generik ditanggalkan;
+                // Audit 3423: teks umum (tanpa perintah) tetap
+                // Audit 3423: memakai cap 8 di atas.
+                || (perintahPerluPin(teks)
+                        && adaPinTerpecahKonteksPin(teks));
     }
 
     // Audit 2967: pesan dokumen membawa teks
@@ -3872,12 +3948,24 @@ public final class TgBot {
             // Audit 3350: perintah yang membawa PIN terpecah
             // Audit 3350: spasi ikut hapus (cabang "/" ini tak
             // Audit 3350: menunggu pending, seperti adaTokenPin).
-            return adaTokenPin(t) || adaPinTerpecah(t);
+            // Audit 3423: argumen perintah memakai predikat
+            // Audit 3423: sadar-konteks (cap 8 ditanggalkan) -
+            // Audit 3423: gabungan dengan generik supaya tak ada
+            // Audit 3423: penghapusan Audit 3350 yang hilang.
+            return adaTokenPin(t) || adaPinTerpecah(t)
+                    || adaPinTerpecahKonteksPin(t);
         }
         if (!adaPending && !pendingBasi) {
             return false;
         }
-        return pinDariBalasan(t) != null || adaTokenPin(t) || adaPinTerpecah(t);
+        // Audit 3423: balasan prompt PIN (pending/basi) memakai
+        // Audit 3423: predikat sadar-konteks; teks umum berhuruf
+        // Audit 3423: tetap lolos karena konteks mensyaratkan isi
+        // Audit 3423: murni digit + spasi (lihat predikatnya).
+        // Audit 3423: Gabungan dengan generik - balasan seperti
+        // Audit 3423: "PIN saya 12 34 56" tetap hapus seperti dulu.
+        return pinDariBalasan(t) != null || adaTokenPin(t)
+                || adaPinTerpecah(t) || adaPinTerpecahKonteksPin(t);
     }
 
     static boolean perluPinTombol(android.content.Context ctx, String data) {
