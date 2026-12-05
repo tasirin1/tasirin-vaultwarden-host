@@ -388,6 +388,50 @@ public class TlsCertTest {
     }
 
     @Test
+    public void ensureGagalTulisVersiAudit3401_dicatatDanCaTetapTertukar() throws Exception {
+        // Audit 3401: ensure() yang gagal di writeVersion (disk
+        // penuh) dulu return null diam-diam; kini penyebabnya
+        // tercatat di log dan CA yang sudah tertukar tetap
+        // tertukar (bukan dibatalkan). Jalur gagal direproduksi
+        // dengan memblokir version.txt.baru sebagai direktori
+        // tak-kosong: delete() gagal dan FileOutputStream menolak
+        // direktori - sama seperti disk penuh/read-only.
+        File dir = Files.createTempDirectory("tls3401").toFile();
+        // Audit 3401: ensure pertama membangun CA + leaf yang sah.
+        assertEquals(dir, TlsCert.ensure(dir,
+                java.util.Collections.emptyList(), false));
+        assertTrue(new File(dir, "version.txt").isFile());
+        // Audit 3401: hapus version.txt agar CA diregenerasi, lalu
+        // blokir version.txt.baru.
+        assertTrue(new File(dir, "version.txt").delete());
+        File baru = new File(dir, "version.txt.baru");
+        assertTrue(baru.mkdir());
+        Files.write(new File(baru, "isi").toPath(),
+                "x".getBytes(StandardCharsets.US_ASCII));
+        int awalLog;
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertNull(TlsCert.ensure(dir,
+                java.util.Collections.emptyList(), false));
+        String logBaru;
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        // Audit 3401: penyebab tercatat, bukan diam.
+        assertTrue(logBaru.contains("[tls] ensure gagal"));
+        // Audit 3401: catatan CA DIGANTI sudah tercatat sebelum
+        // writeVersion melempar.
+        assertTrue(logBaru.contains("CA DIGANTI"));
+        // Audit 3401: tukar CA sudah terjadi sebelum kegagalan.
+        assertTrue(new File(dir, "ca.pem").isFile());
+        assertTrue(new File(dir, "ca-key.pem").isFile());
+        // Audit 3401: version.txt tetap tak tertulis.
+        assertFalse(new File(dir, "version.txt").isFile());
+    }
+
+    @Test
     public void pulihkanTukarTersisa_kembalikanPasanganCadSaatResmiHilang() throws Exception {
         java.nio.file.Path dir = Files.createTempDirectory("tlspulih");
         File d = dir.toFile();

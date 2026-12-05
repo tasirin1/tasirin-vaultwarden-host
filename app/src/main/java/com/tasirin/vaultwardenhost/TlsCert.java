@@ -243,12 +243,15 @@ public final class TlsCert {
                 certFile.delete();
                 keyFile.delete();
                 caBaru = true;
-                writeVersion(dir);
                 if (caLamaAda) {
                     // Audit 1028: CA pengganti berarti sidik jari
                     // berubah — tanpa catatan ini, semua klien yang
                     // memasang CA lama putus diam-diam dan gejalanya
                     // hanya "vault tak bisa dibuka".
+                    // Audit 3401: dicatat SEBELUM writeVersion -
+                    // dulu catatan ini sesudah writeVersion, jadi
+                    // bila writeVersion melempar (disk penuh),
+                    // pergantian CA tak tercatat sama sekali.
                     try {
                         ServerService.catatLog("[tls] CA DIGANTI dengan"
                                 + " yang baru (kedaluwarsa/versi/pasangan)"
@@ -257,6 +260,7 @@ public final class TlsCert {
                     } catch (Exception ignored) {
                     }
                 }
+                writeVersion(dir);
             }
             if (sisaMs(caCert) == -2) {
 
@@ -308,6 +312,24 @@ public final class TlsCert {
             writeVersion(dir);
             return dir;
         } catch (Exception e) {
+            // Audit 3401: kegagalan ensure() tak lagi diam - dulu
+            // return null tanpa satu baris log pun, sehingga
+            // penyebab akar (mis. disk penuh saat writeVersion
+            // sesudah CA baru terpasang dan leaf lama terhapus)
+            // hilang dan Start berikut meregenerasi CA lagi tanpa
+            // jejak. Pesan galat diredaksi seperti penangkap TgBot.
+            // Urutan tulis-vs-tukar SENGAJA tak dibalik (saran
+            // kedua issue): version.txt baru + sertifikat lama
+            // lebih berbahaya - certVersionOk yang baru akan
+            // menahan regenerasi CA kedaluwarsa; urutan kini
+            // (tukar dulu, tulis sesudahnya) hanya berisiko
+            // regenerasi ulang yang kini tercatat dan sembuh
+            // sendiri begitu disk pulih.
+            try {
+                ServerService.catatLog("[tls] ensure gagal: "
+                        + TgBackup.redaksiDetailGalat(String.valueOf(e)));
+            } catch (Exception ignored) {
+            }
             return null;
         }
         }
