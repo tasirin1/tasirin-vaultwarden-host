@@ -2656,8 +2656,16 @@ public class SettingsActivity extends Activity {
 
     static final long BATAS_SALIN_RESTORE_MS = 10L * 60 * 1000;
 
-    static boolean salinRestoreKedaluwarsa(long mulaiMs, long kiniMs) {
+    // Audit 3397: predikat tenggat generik untuk salinan stream
+    // penyedia - dipakai salinUriKeCacheRestore (Audit 3007) dan
+    // importConfig; nama lama dipertahankan sebagai alias agar
+    // pemanggil dan tes lama tak berubah.
+    static boolean salinKedaluwarsa(long mulaiMs, long kiniMs) {
         return kiniMs - mulaiMs > BATAS_SALIN_RESTORE_MS;
+    }
+
+    static boolean salinRestoreKedaluwarsa(long mulaiMs, long kiniMs) {
+        return salinKedaluwarsa(mulaiMs, kiniMs);
     }
 
     private File salinUriKeCacheRestore(Uri uri) throws Exception {
@@ -3950,15 +3958,59 @@ public class SettingsActivity extends Activity {
                     tmp.delete();
                     return;
                 }
-                byte[] buf = new byte[8192];
-                int total = 0;
-                int n;
-                while ((n = awal.read(buf)) != -1) {
-                    total += n;
-                    if (total > 512 * 1024) {
-                        throw new java.io.IOException(getString(R.string.config_terlalu_besar));
+                // Audit 3397: pola yang sama dengan
+                // salinUriKeCacheRestore (Audit 3007) - penyedia
+                // dokumen (cloud/jaringan) bisa berhenti mengirim
+                // tanpa batas waktu; salinan kini bertenggat total
+                // 10 menit: loop memeriksa tenggat tiap blok dan
+                // thread penjaga menutup stream saat tenggat lewat
+                // agar baca yang menggantung ikut putus, bukan
+                // mengunci tugas runBusy selamanya.
+                final InputStream aliran = awal;
+                final java.util.concurrent.atomic.AtomicBoolean putusPenjaga =
+                        new java.util.concurrent.atomic.AtomicBoolean(false);
+                Thread penjaga = new Thread(() -> {
+                    try {
+                        Thread.sleep(BATAS_SALIN_RESTORE_MS);
+                    } catch (InterruptedException e) {
+                        return;
                     }
-                    fos.write(buf, 0, n);
+                    putusPenjaga.set(true);
+                    try {
+                        aliran.close();
+                    } catch (Exception ignored) {
+                    }
+                }, "vw-impor-penjaga");
+                penjaga.setDaemon(true);
+                penjaga.start();
+                long mulai = System.currentTimeMillis();
+                try {
+                    byte[] buf = new byte[8192];
+                    int total = 0;
+                    int n;
+                    while ((n = awal.read(buf)) != -1) {
+                        if (putusPenjaga.get()
+                                || salinKedaluwarsa(
+                                        mulai, System.currentTimeMillis())) {
+                            throw new java.io.IOException(
+                                    "penyedia berkas terlalu lama mengirim"
+                                            + " (>10 menit) - impor dibatalkan");
+                        }
+                        total += n;
+                        if (total > 512 * 1024) {
+                            throw new java.io.IOException(getString(R.string.config_terlalu_besar));
+                        }
+                        fos.write(buf, 0, n);
+                    }
+                } catch (Exception e) {
+                    if (putusPenjaga.get()) {
+                        throw new java.io.IOException(
+                                "penyedia berkas terlalu lama mengirim"
+                                        + " (>10 menit) - impor dibatalkan");
+                    }
+                    throw e;
+                } finally {
+                    penjaga.interrupt();
                 }
             }
             File src = tmp;
