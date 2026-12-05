@@ -205,6 +205,21 @@ public class SettingsActivity extends Activity {
         return gagal >= PinCrypto.MAX_GAGAL;
     }
 
+    // Audit 3386: bendera intent pemilih berkas restore/impor —
+    // tanpa FLAG_GRANT_PERSISTABLE_URI_PERMISSION, izin baca SAF
+    // mati bersama proses dan dialog konfirmasi yang dihidupkan
+    // lagi sesudah proses mati pasti gagal baca.
+    static int flagIzinPemilihBerkas() {
+        return Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
+    }
+
+    // Audit 3386: mode ambil izin persistable — hanya baca,
+    // aplikasi tak pernah menulis ke berkas pilihan.
+    static int modeIzinUriPersistable() {
+        return Intent.FLAG_GRANT_READ_URI_PERMISSION;
+    }
+
     static boolean startDitahanSaatTugasData(boolean tugasUi, boolean tugasData) {
         return tugasUi || tugasData;
     }
@@ -2424,11 +2439,27 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    // Audit 3386: ambil izin persistable atas Uri pilihan —
+    // pemilih non-SAF yang tak menawarkan grant persistable
+    // melempar SecurityException; tangkap agar alur dalam
+    // proses (grant sementara) tetap jalan.
+    private void ambilIzinUriPersistable(Uri uri) {
+        try {
+            getContentResolver().takePersistableUriPermission(uri,
+                    modeIzinUriPersistable());
+        } catch (Exception e) {
+            appendUiLog("[app] Izin persistable Uri gagal: " + e);
+        }
+    }
+
     @SuppressWarnings("deprecation")
     private void pickRestoreFile() {
         try {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("*/*");
+            // Audit 3386: tawarkan grant persistable agar dialog
+            // konfirmasi tahan-mati-proses benar-benar bisa baca.
+            intent.addFlags(flagIzinPemilihBerkas());
             startActivityForResult(intent, REQ_RESTORE);
         } catch (Exception e) {
             toast(getString(R.string.pemilih_berkas_gagal, String.valueOf(e.getMessage())));
@@ -2451,6 +2482,9 @@ public class SettingsActivity extends Activity {
                 dir = ServerService.dataDirBawaanSegar();
             }
             final String dataDir = dir;
+            // Audit 3386: ambil izin persistable sebelum dialog
+            // konfirmasi — dialog dihidupkan lagi sesudah proses mati.
+            ambilIzinUriPersistable(uri);
             konfirmasiUri = uri;
             confirm(KUNCI_KONFIRM_RESTORE_DB,
                     getString(R.string.restore_db_judul),
@@ -2473,6 +2507,9 @@ public class SettingsActivity extends Activity {
             if (uri == null) {
                 return;
             }
+            // Audit 3386: ambil izin persistable sebelum dialog
+            // konfirmasi — dialog dihidupkan lagi sesudah proses mati.
+            ambilIzinUriPersistable(uri);
             konfirmasiUri = uri;
             confirm(KUNCI_KONFIRM_IMPOR_CONFIG,
                     getString(R.string.impor_setelan_judul),
@@ -3864,6 +3901,9 @@ public class SettingsActivity extends Activity {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
 
             intent.setType("*/*");
+            // Audit 3386: tawarkan grant persistable agar dialog
+            // konfirmasi tahan-mati-proses benar-benar bisa baca.
+            intent.addFlags(flagIzinPemilihBerkas());
             intent.putExtra(Intent.EXTRA_MIME_TYPES,
                     new String[]{"application/json", "application/octet-stream"});
             startActivityForResult(intent, REQ_IMPORT);

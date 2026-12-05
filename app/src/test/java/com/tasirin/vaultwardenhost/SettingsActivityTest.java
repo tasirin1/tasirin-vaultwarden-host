@@ -423,6 +423,33 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void flagIzinPemilihBerkasAudit3386() {
+        // Audit 3386: intent pemilih restore/impor wajib
+        // menawarkan grant persistable (0x40) di samping baca
+        // (0x1) — tanpanya izin SAF mati bersama proses dan
+        // dialog konfirmasi yang dihidupkan lagi pasti gagal baca.
+        int bendera = SettingsActivity.flagIzinPemilihBerkas();
+        assertEquals(0x1 | 0x40, bendera);
+        assertTrue((bendera
+                & android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+        assertTrue((bendera
+                & android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0);
+        // Audit 3386: arah lama (hanya baca, tanpa persistable)
+        // wajib gagal kunci ini — bit persistable-nya padam.
+        assertFalse((android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                & android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0);
+    }
+
+    @Test
+    public void modeIzinUriPersistableAudit3386() {
+        // Audit 3386: ambil izin persistable hanya mode baca —
+        // aplikasi tak pernah menulis ke berkas pilihan.
+        assertEquals(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                SettingsActivity.modeIzinUriPersistable());
+        assertEquals(0x1, SettingsActivity.modeIzinUriPersistable());
+    }
+
+    @Test
     public void berkasImporTertundaTidakBolehDisapu() {
         String tertunda = "/cache/vwcfg-import-111.enc";
         assertFalse(SettingsActivity.berkasImporBolehDisapu(
