@@ -12,6 +12,51 @@ public class ServerServiceTest {
 
 
     @Test
+    public void sapuanPlainJatuhSebarisAudit3420() {
+        // Audit 3420: fallback sebaris sapuan plaintext #3268 tak
+        // terkunci tes - bila terhapus tanpa sengaja, sapuan saat
+        // antrean BG penuh tertelan diam-diam (regresi #3268).
+        java.util.concurrent.atomic.AtomicBoolean jalan =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        Runnable sapu = () -> jalan.set(true);
+        int awalLog;
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        // Audit 3420: antrean menolak -> jalan sebaris + penanda.
+        assertTrue(ServerService.sapuanPlainJatuhSebaris(false, sapu));
+        assertTrue(jalan.get());
+        String logBaru;
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains("Antrean latar penuh - sapuan plaintext"
+                + " jalan sebaris."));
+        // Audit 3420: sapuan yang melempar tetap ditelan (seperti
+        // dulu di onCreate) dan nilai balik tetap true.
+        jalan.set(false);
+        assertTrue(ServerService.sapuanPlainJatuhSebaris(false,
+                () -> {
+                    throw new RuntimeException("sapu gagal");
+                }));
+        assertFalse(jalan.get());
+        // Audit 3420: antrean menerima -> tak jalan sebaris, tanpa
+        // penanda baru.
+        jalan.set(false);
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertFalse(ServerService.sapuanPlainJatuhSebaris(true, sapu));
+        assertFalse(jalan.get());
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertFalse(logBaru.contains("Antrean latar penuh"));
+    }
+
+    @Test
     public void startSedangBerjalanMengikutiBendera() throws Exception {
         // Audit 2778: aksesor penolakan restore/reset
         // membaca bendera episode Start yang benar.

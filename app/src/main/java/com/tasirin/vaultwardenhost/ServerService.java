@@ -1337,6 +1337,27 @@ public class ServerService extends Service {
         return !isProcessAlive() && !starting.get();
     }
 
+    // Audit 3420: keputusan "enqueue gagal -> jalankan sebaris +
+    // catat penanda" diekstrak jadi helper statis supaya terkunci
+    // tes JVM - catatLog aman di JVM (logFile == null -> tulis
+    // berkas dilewati, logBuffer StringBuilder polos). Mengembalikan
+    // true bila sapuan jalan sebaris (antrean menolak), false bila
+    // antrean menerima (sapuan jalan di latar). Wiring onCreate
+    // sendiri tetap terikat #3067 (butuh Context/Service).
+    static boolean sapuanPlainJatuhSebaris(boolean antreanDiterima,
+            Runnable sapuSisaPlain) {
+        if (antreanDiterima) {
+            return false;
+        }
+        catatLog("[app] Antrean latar penuh - sapuan plaintext"
+                + " jalan sebaris.");
+        try {
+            sapuSisaPlain.run();
+        } catch (Exception ignored) {
+        }
+        return true;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -1365,14 +1386,10 @@ public class ServerService extends Service {
             // Audit 3268: antrean BG_RINGAN penuh tak boleh menelan
             // sapuan diam-diam - jatuh sebaris seperti jawabCallback
             // (Audit 3186), dengan baris log penanda.
-            if (!Util.jalankanBg(sapuSisaPlain)) {
-                catatLog("[app] Antrean latar penuh - sapuan plaintext"
-                        + " jalan sebaris.");
-                try {
-                    sapuSisaPlain.run();
-                } catch (Exception ignored) {
-                }
-            }
+            // Audit 3420: keputusan jatuh-sebaris kini lewat seam
+            // sapuanPlainJatuhSebaris (terkunci tes JVM).
+            sapuanPlainJatuhSebaris(Util.jalankanBg(sapuSisaPlain),
+                    sapuSisaPlain);
             // Audit 2783: daftarkan nilai rahasia tersimpan agar
             // penyamaran log berbasis nilai aktif di proses ini.
             LogActivity.catatNilaiRahasiaDariPrefs(
