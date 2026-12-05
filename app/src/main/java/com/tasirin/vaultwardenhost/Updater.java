@@ -1757,20 +1757,26 @@ public final class Updater {
                 ? parseBinaryVersion(ServerService.binaryVersion) : null;
 
         if (!paksa && !butuhRefresh && versiMelebihiAtauPersis(realJalan, latest)) {
-
-            sp.edit().putString(ServerService.KEY_UPDATE_VERSION, latest).apply();
-            return sebutan + latest;
+            // Audit 3387: penanda dari versi NYATA yang berjalan
+            // bila lebih baru dari latest (cerminkan Audit 2861
+            // di AutoUpdate) - penanda tak boleh mundur.
+            String penanda = penandaVersiTerbaru(null, realJalan, latest);
+            sp.edit().putString(ServerService.KEY_UPDATE_VERSION, penanda).apply();
+            return sebutan + penanda;
         }
 
         String realBerkas = butuhRefresh ? null : versiFileBinary(ctx);
         if (unduhBolehDilewati(paksa, butuhRefresh, realBerkas, realJalan, latest)) {
-
-            sp.edit().putString(ServerService.KEY_UPDATE_VERSION, latest).apply();
+            // Audit 3387: penanda dari versi NYATA yang terpasang
+            // (berkas bila ada, else yang berjalan) bila lebih
+            // baru dari latest - cerminkan Audit 2861.
+            String penanda = penandaVersiTerbaru(realBerkas, realJalan, latest);
+            sp.edit().putString(ServerService.KEY_UPDATE_VERSION, penanda).apply();
             if (ServerService.running && bandingVersi(realJalan, latest) < 0) {
-                return "Binary v" + latest + " sudah terpasang; mulai ulang server"
+                return "Binary v" + penanda + " sudah terpasang; mulai ulang server"
                         + " agar dipakai. " + BINARY_UPDATED_MARKER;
             }
-            return sebutan + latest;
+            return sebutan + penanda;
         }
 
         HasilChecksum checksumSiap = null;
@@ -1890,6 +1896,23 @@ public final class Updater {
         String acuan = (versiBerkas != null && !versiBerkas.isEmpty())
                 ? versiBerkas : versiJalan;
         return versiMelebihiAtauPersis(acuan, target);
+    }
+
+    // Audit 3387: penanda "sudah terbaru" ditulis dari versi
+    // NYATA yang terpasang bila lebih baru dari latest
+    // (cerminkan Audit 2861 di AutoUpdate) - acuan sama
+    // seperti unduhBolehDilewati: berkas di disk bila ada,
+    // else versi yang berjalan. Sama atau lebih lama dari
+    // latest -> penanda latest (perilaku lama).
+    static String penandaVersiTerbaru(String versiBerkas, String versiJalan,
+            String latest) {
+        String terpasang = (versiBerkas != null && !versiBerkas.isEmpty())
+                ? versiBerkas : versiJalan;
+        if (terpasang != null && !terpasang.isEmpty()
+                && bandingVersi(terpasang, latest) > 0) {
+            return terpasang;
+        }
+        return latest;
     }
 
     static boolean webVaultOtomatisPerluUpdate(String terpasang, String target,

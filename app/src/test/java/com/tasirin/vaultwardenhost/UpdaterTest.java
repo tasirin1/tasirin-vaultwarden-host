@@ -2146,6 +2146,23 @@ public class UpdaterTest {
     }
 
     @Test
+    public void penandaVersiTerbaruAudit3387() {
+        // Audit 3387: binary terpasang lebih baru dari latest -
+        // penanda tetap versi NYATA, bukan mundur ke latest.
+        assertEquals("1.37.6", Updater.penandaVersiTerbaru(null, "1.37.6", "1.37.5"));
+        assertEquals("1.37.6", Updater.penandaVersiTerbaru("1.37.6", "1.37.4", "1.37.5"));
+        assertEquals("1.37.6", Updater.penandaVersiTerbaru("", "1.37.6", "1.37.5"));
+        // Audit 3387: sama dengan latest - penanda latest, pesan lama utuh.
+        assertEquals("1.37.5", Updater.penandaVersiTerbaru(null, "1.37.5", "1.37.5"));
+        assertEquals("1.37.5", Updater.penandaVersiTerbaru("1.37.5", "1.37.4", "1.37.5"));
+        // Audit 3387: lebih lama - penanda latest, alur update normal tak tersentuh.
+        assertEquals("1.37.5", Updater.penandaVersiTerbaru(null, "1.37.4", "1.37.5"));
+        assertEquals("1.37.5", Updater.penandaVersiTerbaru("1.37.4", "1.37.4", "1.37.5"));
+        // Audit 3387: tak ada versi terpasang - penanda latest.
+        assertEquals("1.37.5", Updater.penandaVersiTerbaru(null, null, "1.37.5"));
+    }
+
+    @Test
     public void webVaultOtomatis_hanyaMajuKecualiTerkunci() {
         // Audit 788: tanpa pin, jalur otomatis tak pernah mundur — penanda
         // lebih baru dari target (latest upstream mundur) tidak memicu unduh.

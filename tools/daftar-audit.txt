@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada f288c21d1889 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada dab6a70e98d8 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -1971,7 +1971,7 @@ Audit 2857 | e90195904611 | - | fix: kunci tg_hapus_tertunda dari ekspor cadanga
 Audit 2858 | 38d29251cf01 | - | fix: selesaikan singkatan opsi panjang diff/diff3 di walk matriks gerbang | 5
 Audit 2859 | fd7c1f4c37ff | - | fix: tolak negasi boolean V8/trace node yang diberi =nilai di gerbang | 3
 Audit 2860 | 3c3193b4be2e | - | fix: hormati mode --test node pada cabang terminator -- | 3
-Audit 2861 | 5c618afd3ccf | - | fix: validasi huruf opsi pendek tree di walk fromfile gerbang | 3
+Audit 2861 | 5c618afd3ccf | - | fix: validasi huruf opsi pendek tree di walk fromfile gerbang | 4
 Audit 2862 | 539423f54f7a | - | fix: tolak --infofile/--gitfile bernilai - di walk fromfile tree | 4
 Audit 2863 | 277371cadcc6 | - | fix: validasi nilai = keluarga --inspect node di gerbang | 4
 Audit 2864 | 5eb55b844d6e | - | fix: modelkan dan validasi opsi -j join di gerbang | 3
@@ -2433,5 +2433,6 @@ Audit 3380 | 0f41466ffc94 | - | fix(gerbang): pemanggil() tak lagi menghitung ba
 Audit 3382 | 4e0807b600f9 | - | fix(server): health tick tak lagi mendiagnosis LAN IPv6-only sebagai "semua antarmuka turun" (Audit 3382) | 2
 Audit 3384 | 690c9b77f1e1 | - | fix(bot): gift_upgrade_sent (GiftInfo) kini dipindai teksPoll (Audit 3384) | 2
 Audit 3385 | f288c21d1889 | - | fix(bot): chat_owner_left.new_owner kini dipindai teksPoll (Audit 3385) | 2
+Audit 3386 | dab6a70e98d8 | - | fix(settings): Uri SAF dialog konfirmasi kini persistable (Audit 3386) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3386
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3387
