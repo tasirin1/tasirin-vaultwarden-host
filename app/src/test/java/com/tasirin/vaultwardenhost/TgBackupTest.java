@@ -3211,6 +3211,90 @@ public class TgBackupTest {
         }
     }
 
+    // Audit 3441: kembalikanPasanganTls - kedua cabang substansi
+    // Audit 3441: yang selama ini tak pernah dieksekusi tes:
+    // Audit 3441: (a) both-present - potret berisi KEDUA anggota
+    // Audit 3441: satu pasangan, pulihkan atomik; (b) both-absent -
+    // Audit 3441: potret tak berisi satu pun anggota pasangan
+    // Audit 3441: tapi live ada, hapus keduanya; (c) both-absent
+    // Audit 3441: dengan live berupa direktori tak-kosong - hapus
+    // Audit 3441: gagal, tercatat di daftar gagal (cermin H3(b)).
+    // Audit 3441: Tes lama hanya menyentuh early-return campuran
+    // Audit 3441: (potret {ca.pem, key.pem} untuk kedua pasangan).
+    @Test
+    public void kembalikanPasanganTls_bothPresentDanBothAbsentAudit3441() throws Exception {
+        // Audit 3441: (a) potret 6 berkas penuh + live diubah ->
+        // Audit 3441: pulihkan atomik kedua pasangan.
+        java.io.File tls = java.nio.file.Files.createTempDirectory("vwtls3441a").toFile();
+        try {
+            tulisTeks(new java.io.File(tls, "ca.pem"), "CA-LAMA");
+            tulisTeks(new java.io.File(tls, "ca-key.pem"), "CAKEY-LAMA");
+            tulisTeks(new java.io.File(tls, "cert.pem"), "CERT-LAMA");
+            tulisTeks(new java.io.File(tls, "key.pem"), "KEY-LAMA");
+            tulisTeks(new java.io.File(tls, "ips.txt"), "IPS-LAMA");
+            tulisTeks(new java.io.File(tls, "version.txt"), "VER-LAMA");
+            java.util.Map<String, byte[]> potret = TgBackup.potretTls(tls);
+            tulisTeks(new java.io.File(tls, "ca.pem"), "CA-ZIP");
+            tulisTeks(new java.io.File(tls, "ca-key.pem"), "CAKEY-ZIP");
+            tulisTeks(new java.io.File(tls, "cert.pem"), "CERT-ZIP");
+            tulisTeks(new java.io.File(tls, "key.pem"), "KEY-ZIP");
+            tulisTeks(new java.io.File(tls, "ips.txt"), "IPS-ZIP");
+            tulisTeks(new java.io.File(tls, "version.txt"), "VER-ZIP");
+            assertTrue(TgBackup.kembalikanTls(tls, potret).isEmpty());
+            assertEquals("CA-LAMA", bacaTeks(new java.io.File(tls, "ca.pem")));
+            assertEquals("CAKEY-LAMA", bacaTeks(new java.io.File(tls, "ca-key.pem")));
+            assertEquals("CERT-LAMA", bacaTeks(new java.io.File(tls, "cert.pem")));
+            assertEquals("KEY-LAMA", bacaTeks(new java.io.File(tls, "key.pem")));
+            assertEquals("IPS-LAMA", bacaTeks(new java.io.File(tls, "ips.txt")));
+            assertEquals("VER-LAMA", bacaTeks(new java.io.File(tls, "version.txt")));
+        } finally {
+            TgBackup.hapusPohon(tls);
+        }
+
+        // Audit 3441: (b) potret hanya {ca.pem, ca-key.pem} +
+        // Audit 3441: live cert.pem/key.pem ada -> keduanya terhapus.
+        java.io.File tlsB = java.nio.file.Files.createTempDirectory("vwtls3441b").toFile();
+        try {
+            tulisTeks(new java.io.File(tlsB, "ca.pem"), "CA-LAMA");
+            tulisTeks(new java.io.File(tlsB, "ca-key.pem"), "CAKEY-LAMA");
+            java.util.Map<String, byte[]> potretB = TgBackup.potretTls(tlsB);
+            tulisTeks(new java.io.File(tlsB, "ca.pem"), "CA-ZIP");
+            tulisTeks(new java.io.File(tlsB, "ca-key.pem"), "CAKEY-ZIP");
+            tulisTeks(new java.io.File(tlsB, "cert.pem"), "CERT-ZIP");
+            tulisTeks(new java.io.File(tlsB, "key.pem"), "KEY-ZIP");
+            assertTrue(TgBackup.kembalikanTls(tlsB, potretB).isEmpty());
+            assertEquals("CA-LAMA", bacaTeks(new java.io.File(tlsB, "ca.pem")));
+            assertEquals("CAKEY-LAMA", bacaTeks(new java.io.File(tlsB, "ca-key.pem")));
+            assertFalse(new java.io.File(tlsB, "cert.pem").exists());
+            assertFalse(new java.io.File(tlsB, "key.pem").exists());
+        } finally {
+            TgBackup.hapusPohon(tlsB);
+        }
+
+        // Audit 3441: (c) seperti (b) tapi live cert.pem berupa
+        // Audit 3441: direktori tak-kosong -> hapus gagal, tercatat.
+        java.io.File tlsC = java.nio.file.Files.createTempDirectory("vwtls3441c").toFile();
+        try {
+            tulisTeks(new java.io.File(tlsC, "ca.pem"), "CA-LAMA");
+            tulisTeks(new java.io.File(tlsC, "ca-key.pem"), "CAKEY-LAMA");
+            java.util.Map<String, byte[]> potretC = TgBackup.potretTls(tlsC);
+            tulisTeks(new java.io.File(tlsC, "ca.pem"), "CA-ZIP");
+            tulisTeks(new java.io.File(tlsC, "ca-key.pem"), "CAKEY-ZIP");
+            java.io.File certDir = new java.io.File(tlsC, "cert.pem");
+            org.junit.Assert.assertTrue(certDir.mkdirs());
+            tulisTeks(new java.io.File(certDir, "isi.txt"), "y");
+            tulisTeks(new java.io.File(tlsC, "key.pem"), "KEY-ZIP");
+            assertEquals(java.util.Collections.singletonList("cert.pem"),
+                    TgBackup.kembalikanTls(tlsC, potretC));
+            assertEquals("CA-LAMA", bacaTeks(new java.io.File(tlsC, "ca.pem")));
+            assertEquals("CAKEY-LAMA", bacaTeks(new java.io.File(tlsC, "ca-key.pem")));
+            assertTrue(certDir.isDirectory());
+            assertFalse(new java.io.File(tlsC, "key.pem").exists());
+        } finally {
+            TgBackup.hapusPohon(tlsC);
+        }
+    }
+
     @Test
     public void teksGagalRollbackTlsAudit3391() {
         // Audit 3391: kosong berarti rollback lengkap (tak ada kalimat).
