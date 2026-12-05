@@ -1140,8 +1140,16 @@ public class SettingsActivity extends Activity {
         ui.removeCallbacks(refreshLoop);
         ui.post(refreshLoop);
 
-        if (startTertundaDariPutaran) {
-            startTertundaDariPutaran = false;
+        // Audit 3396: gerbang retry rotasi disamakan dengan
+        // Audit 3396: MainActivity.onResume (Audit 3388) - server
+        // Audit 3396: yang sudah jalan membatalkan retry supaya
+        // Audit 3396: cek port susulan tak menampilkan dialog
+        // Audit 3396: "Port dipakai" palsu. Penanda dibersihkan
+        // Audit 3396: dulu apa pun hasilnya, seperti di MainActivity.
+        boolean retryRotasi = MainActivity.retryRotasiPerluJalan(
+                startTertundaDariPutaran, ServerService.running);
+        startTertundaDariPutaran = false;
+        if (retryRotasi) {
             saveAndStart();
         }
 

@@ -96,6 +96,19 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void retryRotasiPerluJalanAudit3396() {
+        // Audit 3396: onResume SettingsActivity kini memakai gerbang
+        // Audit 3396: yang sama dengan MainActivity (Audit 3388) -
+        // Audit 3396: server yang sudah jalan membatalkan retry.
+        // Audit 3396: Predikatnya sudah terkunci di MainActivityTest;
+        // Audit 3396: tes ini mengunci kontrak dari sisi Settings.
+        assertTrue(MainActivity.retryRotasiPerluJalan(true, false));
+        assertFalse(MainActivity.retryRotasiPerluJalan(true, true));
+        assertFalse(MainActivity.retryRotasiPerluJalan(false, false));
+        assertFalse(MainActivity.retryRotasiPerluJalan(false, true));
+    }
+
+    @Test
     public void portTertundaPerluDisimpan_hanyaBackDiTengahCek() {
         // Audit 3353: edit port yang ditahan #3315 hanya
         // ditulis ke prefs bila cek berjalan DAN activity
