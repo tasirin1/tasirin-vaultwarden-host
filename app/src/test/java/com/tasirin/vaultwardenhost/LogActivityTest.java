@@ -89,6 +89,10 @@ public class LogActivityTest {
         // Audit 3414: MENGGANTI isi backstop (bukan menambah) —
         // Audit 3414: pemanggil catatNilaiRahasiaDariPrefs selalu
         // Audit 3414: mengirim keenam nilai sekaligus.
+        // Audit 3414: langkah terakhir — ABCDEFGH tetap tersamar
+        // Audit 3414: (masih di backstop), IJKLMNOP tampil (sudah
+        // Audit 3414: terganti); ekspektasi lama salah tulis dan
+        // Audit 3414: digagalkan CI (tindak lanjut #3414).
         try {
             LogActivity.catatNilaiRahasia((String[]) null);
             assertEquals("x ABCDEFGH y",
@@ -100,7 +104,7 @@ public class LogActivityTest {
             assertEquals("x *** dan *** y",
                     LogActivity.samarkanLog("x ABCDEFGH dan IJKLMNOP y"));
             LogActivity.catatNilaiRahasia("ABCDEFGH");
-            assertEquals("x ABCDEFGH dan IJKLMNOP y",
+            assertEquals("x *** dan IJKLMNOP y",
                     LogActivity.samarkanLog("x ABCDEFGH dan IJKLMNOP y"));
         } finally {
             LogActivity.catatNilaiRahasia();
