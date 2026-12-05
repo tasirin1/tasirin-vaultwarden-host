@@ -1209,6 +1209,20 @@ public class TgBackupTest {
         assertEquals(-1L, TgBackup.fileSizeDariRespons("bukan json"));
     }
 
+    // Audit 3432: kontrak first-match fileSizeDariRespons -
+    // pemindai manual mengambil kemunculan "file_size" PERTAMA
+    // di seluruh body tanpa memperhatikan kedalaman. Bentuk
+    // bersarang (file_size di dalam thumb) tak terjangkau lewat
+    // satu-satunya pemanggil hari ini (respons getFile Telegram
+    // hanya punya satu file_size) - ini tes pendokumentasi
+    // kontrak, bukan celah yang sedang terbuka; perilaku pemindai
+    // SENGAJA tak diubah.
+    @Test
+    public void fileSizeDariRespons_firstMatchBersarangAudit3432() {
+        assertEquals(99L, TgBackup.fileSizeDariRespons("{\"ok\":true,\"result\":{\"thumb\":{\"file_size\":99},\"file_path\":\"d/f.zip\",\"file_size\":12345}}"));
+        assertEquals(7L, TgBackup.fileSizeDariRespons("{\"file_size\":7}"));
+    }
+
     @Test
     public void encryptFile_hapusParsialSaatGagal() {
         java.io.File hilang = new java.io.File("/tidak/ada/masuk.bin");
