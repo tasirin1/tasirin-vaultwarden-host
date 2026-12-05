@@ -4211,6 +4211,76 @@ def _bagian_awal(tmp):
     skenario_substitusi(tmp, 'sub343908',
                         '> >(xz --files - -; cat >> "$GITHUB_OUTPUT")',
                         'xz --files - -: nilai "-" terpisah, daftar dari stdin: gerbang gagal (Audit 3428)', False)
+    # Audit 3429: bendera info huruf pendek (-h/-V/-v/-H) pada
+    # Audit 3429: 12 perintah _PEMBACA_STDIN - biner mencetak
+    # Audit 3429: bantuan/versi lalu keluar tanpa membaca stdin.
+    # Audit 3429: 22 instans pengunci (H-G3).
+    skenario_substitusi(tmp, 'sub344001',
+                        '> >(gzip -h -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344002',
+                        '> >(xz -h -; cat >> "$GITHUB_OUTPUT")',
+                        'xz -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344003',
+                        '> >(zstd -h -; cat >> "$GITHUB_OUTPUT")',
+                        'zstd -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344004',
+                        '> >(c++filt -h -; cat >> "$GITHUB_OUTPUT")',
+                        'c++filt -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344005',
+                        '> >(shasum -h -; cat >> "$GITHUB_OUTPUT")',
+                        'shasum -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344006',
+                        '> >(pod2text -h -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2text -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344007',
+                        '> >(bzip2 -h -; cat >> "$GITHUB_OUTPUT")',
+                        'bzip2 -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344008',
+                        '> >(bunzip2 -h -; cat >> "$GITHUB_OUTPUT")',
+                        'bunzip2 -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344009',
+                        '> >(unxz -h -; cat >> "$GITHUB_OUTPUT")',
+                        'unxz -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344010',
+                        '> >(lzma -h -; cat >> "$GITHUB_OUTPUT")',
+                        'lzma -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344011',
+                        '> >(chpasswd -h -; cat >> "$GITHUB_OUTPUT")',
+                        'chpasswd -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344012',
+                        '> >(newusers -h -; cat >> "$GITHUB_OUTPUT")',
+                        'newusers -h -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344013',
+                        '> >(gzip -V -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344014',
+                        '> >(xz -V -; cat >> "$GITHUB_OUTPUT")',
+                        'xz -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344015',
+                        '> >(zstd -V -; cat >> "$GITHUB_OUTPUT")',
+                        'zstd -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344016',
+                        '> >(bzip2 -V -; cat >> "$GITHUB_OUTPUT")',
+                        'bzip2 -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344017',
+                        '> >(bunzip2 -V -; cat >> "$GITHUB_OUTPUT")',
+                        'bunzip2 -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344018',
+                        '> >(unxz -V -; cat >> "$GITHUB_OUTPUT")',
+                        'unxz -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344019',
+                        '> >(lzma -V -; cat >> "$GITHUB_OUTPUT")',
+                        'lzma -V -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344020',
+                        '> >(shasum -v -; cat >> "$GITHUB_OUTPUT")',
+                        'shasum -v -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344021',
+                        '> >(zstd -H -; cat >> "$GITHUB_OUTPUT")',
+                        'zstd -H -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    skenario_substitusi(tmp, 'sub344022',
+                        '> >(xz -H -; cat >> "$GITHUB_OUTPUT")',
+                        'xz -H -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
 
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',

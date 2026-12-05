@@ -2701,6 +2701,36 @@ _INFO_HURUF = {"cpan": {"-v", "-V", "-h"},
                # sponge/ts/vipe/pee: vonis False baik
                # sebagai bantuan maupun opsi tak sah
                # (keduanya keluar tanpa baca stdin).
+               # Audit 3429: 12 perintah _PEMBACA_STDIN
+               # yang huruf info pendeknya belum terdaftar
+               # (22 instans FP) - biner keluar tanpa
+               # membaca stdin (terprobe: gzip 1.12, xz
+               # 5.4.5, zstd 1.5.5, bzip2 1.0.8, shasum
+               # 6.04; chpasswd/newusers mencetak Usage).
+               # bunzip2/unxz/lzma butuh entri sendiri
+               # (kunci _INFO_HURUF adalah nama perintah,
+               # bukan alias _VOKAB_SK). Yang BUKAN
+               # temuan sengaja tak masuk: -H gzip, -V
+               # c++filt (tak sah), -V shasum (tak sah) -
+               # ketiganya sudah False benar. RESIDU: penjaga
+               # :28690 naif (any) - huruf yang menjadi
+               # NILAI opsi bernilai string tetap dinilai
+               # bantuan, padahal biner menguras (terprobe:
+               # gzip -S -h mengompresi MARKER; xz -S -h
+               # sekelas). Perbaikannya (penjaga sadar-nilai)
+               # di luar cakupan Rendah ini.
+               "gzip": {"-h", "-V"},
+               "xz": {"-h", "-V", "-H"},
+               "zstd": {"-h", "-V", "-H"},
+               "c++filt": {"-h"},
+               "shasum": {"-h", "-v"},
+               "pod2text": {"-h"},
+               "bzip2": {"-h", "-V"},
+               "bunzip2": {"-h", "-V"},
+               "unxz": {"-h", "-V"},
+               "lzma": {"-h", "-V"},
+               "chpasswd": {"-h"},
+               "newusers": {"-h"},
                "bc": {"-v", "-h"},
                "dc": {"-V", "-h", "-v"},
                "ed": {"-V", "-h"},
