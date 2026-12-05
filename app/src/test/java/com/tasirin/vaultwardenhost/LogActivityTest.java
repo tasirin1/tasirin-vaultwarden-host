@@ -32,6 +32,82 @@ public class LogActivityTest {
     }
 
     @Test
+    public void catatNilaiRahasiaBackstopSamarkanLogAudit3414() {
+        // Audit 3414: filter catatNilaiRahasia (penentu isi backstop
+        // Audit 3414: rahasia Audit 2783) — nilai yang dicatat lalu
+        // Audit 3414: tersamar lewat samarkanLog; kontrol backstop
+        // Audit 3414: kosong membuktikan penyamaran datang dari
+        // Audit 3414: backstop, bukan dari pola (TOKEN123456 telanjang
+        // Audit 3414: tak cocok POLA_TOKEN_URL yang butuh token=, tak
+        // Audit 3414: cocok POLA_TOKEN_MENTAH yang butuh titik-dua).
+        // Audit 3414: Backstop statis dikosongkan lagi di finally
+        // Audit 3414: agar tak mencemari tes lain di JVM yang sama.
+        try {
+            LogActivity.catatNilaiRahasia();
+            assertEquals("x TOKEN123456 y",
+                    LogActivity.samarkanLog("x TOKEN123456 y"));
+            LogActivity.catatNilaiRahasia("TOKEN123456");
+            assertEquals("x *** y",
+                    LogActivity.samarkanLog("x TOKEN123456 y"));
+            assertTrue(LogActivity.butuhSamaran("x TOKEN123456 y"));
+            LogActivity.catatNilaiRahasia();
+            assertFalse(LogActivity.butuhSamaran("x K9mQ2xZ8wLp y"));
+            assertEquals("x K9mQ2xZ8wLp y",
+                    LogActivity.samarkanLog("x K9mQ2xZ8wLp y"));
+            LogActivity.catatNilaiRahasia("K9mQ2xZ8wLp");
+            assertTrue(LogActivity.butuhSamaran("x K9mQ2xZ8wLp y"));
+            assertEquals("x *** y",
+                    LogActivity.samarkanLog("x K9mQ2xZ8wLp y"));
+        } finally {
+            LogActivity.catatNilaiRahasia();
+        }
+    }
+
+    @Test
+    public void catatNilaiRahasiaAmbangDelapanAudit3414() {
+        // Audit 3414: ambang filter tepat 8 aksara — 8 masuk
+        // Audit 3414: backstop dan tersamar, 7 dibuang dan tampil
+        // Audit 3414: telanjang; regresi yang menaikkan ambang ke
+        // Audit 3414: >= 16 akan membocorkan token 8-15 aksara.
+        try {
+            LogActivity.catatNilaiRahasia("ABCDEFGH");
+            assertEquals("x *** y",
+                    LogActivity.samarkanLog("x ABCDEFGH y"));
+            assertTrue(LogActivity.butuhSamaran("x ABCDEFGH y"));
+            LogActivity.catatNilaiRahasia("ABCDEFG");
+            assertEquals("x ABCDEFG y",
+                    LogActivity.samarkanLog("x ABCDEFG y"));
+            assertFalse(LogActivity.butuhSamaran("x ABCDEFG y"));
+        } finally {
+            LogActivity.catatNilaiRahasia();
+        }
+    }
+
+    @Test
+    public void catatNilaiRahasiaNullKosongDiabaikanAudit3414() {
+        // Audit 3414: null / kosong / pendek dibuang; panggilan
+        // Audit 3414: MENGGANTI isi backstop (bukan menambah) —
+        // Audit 3414: pemanggil catatNilaiRahasiaDariPrefs selalu
+        // Audit 3414: mengirim keenam nilai sekaligus.
+        try {
+            LogActivity.catatNilaiRahasia((String[]) null);
+            assertEquals("x ABCDEFGH y",
+                    LogActivity.samarkanLog("x ABCDEFGH y"));
+            LogActivity.catatNilaiRahasia("", "   ", null, "ABCDEFGH");
+            assertEquals("x *** y",
+                    LogActivity.samarkanLog("x ABCDEFGH y"));
+            LogActivity.catatNilaiRahasia("ABCDEFGH", "IJKLMNOP");
+            assertEquals("x *** dan *** y",
+                    LogActivity.samarkanLog("x ABCDEFGH dan IJKLMNOP y"));
+            LogActivity.catatNilaiRahasia("ABCDEFGH");
+            assertEquals("x ABCDEFGH dan IJKLMNOP y",
+                    LogActivity.samarkanLog("x ABCDEFGH dan IJKLMNOP y"));
+        } finally {
+            LogActivity.catatNilaiRahasia();
+        }
+    }
+
+    @Test
     public void samarkanLog_ipv6Tersamar() {
         String r = LogActivity.samarkanLog(
                 "koneksi dari 2401:1700:1a2b:3c4d:5e6f:7a8b:9c0d:1e2f gagal");

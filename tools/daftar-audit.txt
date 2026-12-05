@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 5ac57d718de6 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 2877ff22b0b0 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2457,8 +2457,9 @@ Audit 3407 | 9373a4abb326 | - | fix(gerbang): blok patch kini menolak opsi tak d
 Audit 3408 | 70613e28acc8 | - | fix(backup): jalur gagal salin pendamping -wal/-shm kini terkunci tes JVM (Audit 3408) | 2
 Audit 3411 | bb3537a0b144 | - | fix(settings): aturan sapu export terenkripsi (tahan 10 terbaru) kini terkunci tes JVM (Audit 3411) | 2
 Audit 3412 | 5ac57d718de6 | - | fix(updater): batas tolak 0 byte ruang kosong binary kini terkunci tes JVM (Audit 3412) | 2
+Audit 3413 | 2877ff22b0b0 | - | fix(updater): efek flag versiWvTakTerbaca pada dua gerbang "sudah terbaru" kini terkunci tes JVM (Audit 3413) | 2
 Audit 3416 | 3bfa263299a3 | - | fix(gerbang): penjaga kosakata kini mencakup 57 perintah pembaca stdin (Audit 3404, Audit 3416) | 1
 Audit 3417 | 7f38d77a055a | - | fix(gerbang): "-" kini nama berkas harfiah bagi lzmore/xzmore, bukan stdin (Audit 3405, Audit 3417) | 1
 Audit 3418 | ba0ee4bfffad | - | fix(gerbang): bundel php/ruby + opsi bernilai diikuti token mirip-opsi kini dimodelkan (Audit 3406, Audit 3418) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3413
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3414
