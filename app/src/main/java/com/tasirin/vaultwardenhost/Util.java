@@ -722,6 +722,70 @@ public final class Util {
         return false;
     }
 
+    // Audit 3392: migrasi grup -> supergroup mengubah id chat -
+    // Telegram mengirim migrate_to_chat_id di grup lama (chat = id
+    // lama) dan migrate_from_chat_id di supergroup baru (chat = id
+    // baru); tanpa pemetaan ini bot bisu selamanya sesudah migrasi.
+    static long idMigrasiKe(org.json.JSONObject msg) {
+        if (msg == null) {
+            return 0;
+        }
+        long ke = msg.optLong("migrate_to_chat_id", 0);
+        if (ke != 0) {
+            return ke;
+        }
+        if (msg.optLong("migrate_from_chat_id", 0) != 0) {
+            org.json.JSONObject c = msg.optJSONObject("chat");
+            return c == null ? 0 : c.optLong("id", 0);
+        }
+        return 0;
+    }
+
+    // Audit 3392: pasangan idMigrasiKe - id lama yang ditinggalkan.
+    static long idMigrasiDari(org.json.JSONObject msg) {
+        if (msg == null) {
+            return 0;
+        }
+        if (msg.optLong("migrate_to_chat_id", 0) != 0) {
+            org.json.JSONObject c = msg.optJSONObject("chat");
+            return c == null ? 0 : c.optLong("id", 0);
+        }
+        return msg.optLong("migrate_from_chat_id", 0);
+    }
+
+    // Audit 3392: ganti satu entri id di daftar chat (koma/titik-koma/
+    // spasi/baris-baru) dengan id baru; entri lain utuh, username tak
+    // tersentuh, duplikat hasil ganti dibuang.
+    static String gantiIdChat(String config, long lama, long baru) {
+        if (config == null || config.isEmpty()
+                || lama == 0 || baru == 0 || lama == baru) {
+            return config;
+        }
+        java.util.List<String> daftar = pecahDaftarChat(config);
+        boolean ganti = false;
+        for (int i = 0; i < daftar.size(); i++) {
+            if (cocokChat(daftar.get(i), lama, "")) {
+                daftar.set(i, String.valueOf(baru));
+                ganti = true;
+            }
+        }
+        if (!ganti) {
+            return config;
+        }
+        java.util.Set<String> terlihat = new java.util.HashSet<String>();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < daftar.size(); i++) {
+            if (!terlihat.add(daftar.get(i))) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(daftar.get(i));
+        }
+        return sb.toString();
+    }
+
     static int bandingDigit(String a, String b) {
         for (int i = 0; i < a.length() && i < b.length(); i++) {
             char x = a.charAt(i);

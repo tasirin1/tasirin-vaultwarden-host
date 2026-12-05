@@ -2,9 +2,18 @@ package com.tasirin.vaultwardenhost;
 
 import static org.junit.Assert.*;
 import org.junit.Test;
+import org.json.JSONObject;
 import java.io.File;
 
 public class UtilTest {
+    private static JSONObject jsonDariTeks(String teks) {
+        try {
+            return new JSONObject(teks);
+        } catch (org.json.JSONException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     @Test
     public void miripNomorTelepon_kenaliFormatIndonesia() {
         // Audit 2831.
@@ -776,5 +785,53 @@ public class UtilTest {
         assertEquals(tahun,
                 Util.formatTanggalSekarang("yyyy"));
         assertEquals("", Util.formatTanggalSekarang(null));
+    }
+
+    @Test
+    public void idMigrasiKeDariAudit3392() {
+        // Audit 3392: sinyal migrasi grup -> supergroup.
+        org.json.JSONObject lama = jsonDariTeks(
+                "{\"chat\":{\"id\":-123},"
+                + "\"migrate_to_chat_id\":-100456}");
+        assertEquals(-100456L, Util.idMigrasiKe(lama));
+        assertEquals(-123L, Util.idMigrasiDari(lama));
+        org.json.JSONObject baru = jsonDariTeks(
+                "{\"chat\":{\"id\":-100456},"
+                + "\"migrate_from_chat_id\":-123}");
+        assertEquals(-100456L, Util.idMigrasiKe(baru));
+        assertEquals(-123L, Util.idMigrasiDari(baru));
+        org.json.JSONObject biasa = jsonDariTeks(
+                "{\"chat\":{\"id\":-123},\"text\":\"/status\"}");
+        assertEquals(0L, Util.idMigrasiKe(biasa));
+        assertEquals(0L, Util.idMigrasiDari(biasa));
+        assertEquals(0L, Util.idMigrasiKe(null));
+        assertEquals(0L, Util.idMigrasiDari(null));
+        org.json.JSONObject tanpaChat = jsonDariTeks(
+                "{\"migrate_to_chat_id\":-100456}");
+        assertEquals(-100456L, Util.idMigrasiKe(tanpaChat));
+        assertEquals(0L, Util.idMigrasiDari(tanpaChat));
+    }
+
+    @Test
+    public void gantiIdChatAudit3392() {
+        // Audit 3392: ganti satu entri id, sisanya utuh.
+        assertEquals("-100456, 789",
+                Util.gantiIdChat("-123, 789", -123L, -100456L));
+        assertEquals("-100456",
+                Util.gantiIdChat("-123", -123L, -100456L));
+        assertEquals("@grupku, -100456",
+                Util.gantiIdChat("@grupku, -123", -123L, -100456L));
+        assertEquals("-123, 789",
+                Util.gantiIdChat("-123, 789", -999L, -100456L));
+        assertEquals("-100456",
+                Util.gantiIdChat("-123, -100456", -123L, -100456L));
+        assertEquals("", Util.gantiIdChat("", -123L, -100456L));
+        assertNull(Util.gantiIdChat(null, -123L, -100456L));
+        assertEquals("-123",
+                Util.gantiIdChat("-123", -123L, -123L));
+        assertEquals("-123",
+                Util.gantiIdChat("-123", 0L, -100456L));
+        assertEquals("-123",
+                Util.gantiIdChat("-123", -123L, 0L));
     }
 }

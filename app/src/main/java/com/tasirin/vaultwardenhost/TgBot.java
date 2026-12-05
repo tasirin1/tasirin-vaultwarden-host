@@ -886,6 +886,43 @@ public final class TgBot {
 
                             String namaUser = c.optString("username", "");
                             long idRuang = c.optLong("id", -1);
+                            // Audit 3392: migrasi grup -> supergroup mengubah
+                            // id chat - tangani SEBELUM gerbang cocokChatBanyak
+                            // agar bot tak bisu selamanya sesudah migrasi.
+                            long migrasiKe = Util.idMigrasiKe(msg);
+                            long migrasiDari = Util.idMigrasiDari(msg);
+                            if (migrasiKe != 0 && migrasiDari != 0
+                                    && Util.cocokChatBanyak(
+                                            chatKonfig, migrasiDari, "")) {
+                                String chatBaru = Util.gantiIdChat(
+                                        chatKonfig, migrasiDari, migrasiKe);
+                                if (!chatBaru.equals(chatKonfig)) {
+                                    try {
+                                        sp.edit().putString(
+                                                TgBackup.KEY_TG_CHAT,
+                                                chatBaru).apply();
+                                    } catch (Exception ignored) {
+                                    }
+                                    chatKonfig = chatBaru;
+                                    try {
+                                        ServerService.catatLog(
+                                                "[tg] Grup bermigrasi ke"
+                                                + " supergroup - Chat ID"
+                                                + " diperbarui "
+                                                + migrasiDari + " -> "
+                                                + migrasiKe + ".");
+                                    } catch (Exception ignored) {
+                                    }
+                                    balas(ctx, migrasiKe,
+                                            "Grup ini bermigrasi ke"
+                                            + " supergroup - Chat ID bot"
+                                            + " diperbarui otomatis ("
+                                            + migrasiDari + " -> "
+                                            + migrasiKe + "). Perintah"
+                                            + " tetap bisa dipakai.");
+                                }
+                                continue;
+                            }
                             if (!Util.cocokChatBanyak(chatKonfig, idRuang, namaUser)) {
                                 // Audit 2914: pesan media baru membawa teksnya di
                                 // caption, bukan text - tanpa cadangan ini PIN di
