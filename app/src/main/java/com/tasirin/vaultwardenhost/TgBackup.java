@@ -1722,12 +1722,39 @@ public final class TgBackup {
                 && asal.length() == u0 && tujuanFile.length() == u0;
     }
 
+    // Audit 3390: akar sendiri symlink ke luar induk membuat penjaga
+    // kanonik berbasis akar lolos untuk seluruh sub-pohon luar (kelas
+    // #3265/#3272) - kanon akar WAJIB berada di bawah kanon induknya,
+    // cermin penjaga Audit 3265 di pulihkanBakPohon. Symlink ke
+    // direktori DI DALAM induk tetap diizinkan (Audit 1540).
+    static boolean akarDiBawahInduk(File akar, String kanonAkar) {
+        if (akar == null || kanonAkar == null) {
+            return false;
+        }
+        try {
+            File induk = akar.getParentFile();
+            if (induk == null) {
+                return false;
+            }
+            String kanonInduk = induk.getCanonicalPath();
+            if (!kanonInduk.endsWith(File.separator)) {
+                kanonInduk += File.separator;
+            }
+            return kanonAkar.startsWith(kanonInduk);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static boolean salinFolderStabil(File asal, File tujuan) {
         if (asal == null || !asal.isDirectory()) {
             return true;
         }
         try {
             String basis = asal.getCanonicalPath();
+            if (!akarDiBawahInduk(asal, basis)) {
+                return false;
+            }
             java.util.List<File> berkas = new java.util.ArrayList<>();
             kumpulkanBerkasZip(asal, berkas);
             for (File f : berkas) {
@@ -2775,6 +2802,9 @@ public final class TgBackup {
             return;
         }
         String basis = folder.getCanonicalPath();
+        if (!akarDiBawahInduk(folder, basis)) {
+            return;
+        }
         java.util.List<File> berkas = new java.util.ArrayList<>();
         kumpulkanBerkasZip(folder, berkas);
         java.util.Collections.sort(berkas);
@@ -5410,6 +5440,14 @@ public final class TgBackup {
         try {
             basis = dir.getCanonicalPath();
         } catch (Exception e) {
+            return;
+        }
+        if (!akarDiBawahInduk(dir, basis)) {
+            try {
+                ServerService.catatLog("[app] Sapuan staging ditolak -"
+                        + " akar pohon symlink ke luar folder data.");
+            } catch (Exception ignored) {
+            }
             return;
         }
         sapuStagingYatimDalam(dir, basis, sudah);

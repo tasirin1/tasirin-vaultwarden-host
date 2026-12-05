@@ -563,6 +563,60 @@ public class TgBackupTest {
     }
 
     @Test
+    public void tambahFolderZip_akarSymlinkKeluarTakDitambahAudit3390()
+            throws Exception {
+        // Audit 3390: akar sendiri symlink ke luar - penjaga berbasis
+        // kanon akar dulu meloloskan seluruh sub-pohon luar (laten:
+        // pemanggil produksi selalu memakai snapshot, kelas #3265).
+        java.io.File dir = java.nio.file.Files.createTempDirectory(
+                "vwzipakar3390").toFile();
+        java.io.File luar = java.nio.file.Files.createTempDirectory(
+                "vwzipakar3390luar").toFile();
+        java.io.File taut = new java.io.File(dir, "attachments");
+        try {
+            java.nio.file.Files.write(new java.io.File(luar, "f.bin").toPath(),
+                    "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                        taut.toPath(), luar.toPath());
+            } catch (Exception e) {
+                org.junit.Assume.assumeNoException(
+                        "symlink tak bisa dibuat di platform uji", e);
+            }
+            java.io.ByteArrayOutputStream bos =
+                    new java.io.ByteArrayOutputStream();
+            java.util.zip.ZipOutputStream zos =
+                    new java.util.zip.ZipOutputStream(bos);
+            TgBackup.tambahFolderZip(zos, new byte[64], taut, "attachments");
+            zos.close();
+            java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(
+                    new java.io.ByteArrayInputStream(bos.toByteArray()));
+            assertNull(zis.getNextEntry());
+            // Audit 3390: kontrol - akar direktori biasa tetap ditambah.
+            java.io.File biasa = new java.io.File(dir, "sends");
+            org.junit.Assert.assertTrue(biasa.mkdirs());
+            java.nio.file.Files.write(new java.io.File(biasa, "g.bin").toPath(),
+                    "g".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            java.io.ByteArrayOutputStream bos2 =
+                    new java.io.ByteArrayOutputStream();
+            java.util.zip.ZipOutputStream zos2 =
+                    new java.util.zip.ZipOutputStream(bos2);
+            TgBackup.tambahFolderZip(zos2, new byte[64], biasa, "sends");
+            zos2.close();
+            java.util.zip.ZipInputStream zis2 = new java.util.zip.ZipInputStream(
+                    new java.io.ByteArrayInputStream(bos2.toByteArray()));
+            assertEquals("sends/g.bin", zis2.getNextEntry().getName());
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(taut.toPath());
+            } catch (Exception ignored) {
+            }
+            hapusPohonUji(dir);
+            hapusPohonUji(luar);
+        }
+    }
+
+    @Test
     public void kumpulkanBerkasZip_lewatiBatasEntriLempar() throws Exception {
         // Audit 3024: cap ditegakkan saat mengumpulkan.
         java.io.File akar = java.nio.file.Files.createTempDirectory(
@@ -864,6 +918,52 @@ public class TgBackupTest {
                     new java.util.HashSet<String>());
             assertTrue(korban.exists());
         } finally {
+            hapusPohonUji(dir);
+            hapusPohonUji(luar);
+        }
+    }
+
+    @Test
+    public void sapuStagingYatim_akarSymlinkKeluarTakDisapuAudit3390()
+            throws Exception {
+        // Audit 3390: akar sendiri symlink ke luar - sapuan dulu
+        // menghapus *.restore-tmp di pohon luar tiap awal restore.
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("vwstagingakar3390").toFile();
+        java.io.File luar = java.nio.file.Files
+                .createTempDirectory("vwstagingakar3390luar").toFile();
+        java.io.File lamp = new java.io.File(dir, "attachments");
+        try {
+            java.io.File korban = new java.io.File(luar,
+                    "korban.restore-tmp");
+            java.nio.file.Files.write(korban.toPath(),
+                    "k".getBytes("UTF-8"));
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                        lamp.toPath(), luar.toPath());
+            } catch (Exception e) {
+                org.junit.Assume.assumeNoException(
+                        "symlink tak bisa dibuat di platform uji", e);
+            }
+            TgBackup.sapuStagingYatim(lamp,
+                    new java.util.HashSet<String>());
+            assertTrue(korban.exists());
+            // Audit 3390: kontrol - akar direktori biasa tetap disapu.
+            java.io.File biasa = new java.io.File(dir, "sends");
+            org.junit.Assert.assertTrue(biasa.mkdirs());
+            java.io.File dalam = new java.io.File(biasa,
+                    "sisa.restore-tmp");
+            java.nio.file.Files.write(dalam.toPath(),
+                    "d".getBytes("UTF-8"));
+            TgBackup.sapuStagingYatim(biasa,
+                    new java.util.HashSet<String>());
+            assertFalse(dalam.exists());
+            assertTrue(korban.exists());
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(lamp.toPath());
+            } catch (Exception ignored) {
+            }
             hapusPohonUji(dir);
             hapusPohonUji(luar);
         }
@@ -3926,6 +4026,94 @@ public class TgBackupTest {
             assertTrue(TgBackup.salinFolderStabil(null, tujuan));
         } finally {
             TgBackup.hapusPohon(asal);
+            TgBackup.hapusPohon(tujuan);
+        }
+    }
+
+    @Test
+    public void akarDiBawahIndukAudit3390() throws Exception {
+        // Audit 3390: kanon akar wajib di bawah kanon induknya.
+        java.io.File induk = java.nio.file.Files
+                .createTempDirectory("vwinduk3390").toFile();
+        java.io.File luar = java.nio.file.Files
+                .createTempDirectory("vwluar3390").toFile();
+        java.io.File taut = new java.io.File(induk, "tautan");
+        java.io.File tautDalam = new java.io.File(induk, "taut-dalam");
+        try {
+            java.io.File dalam = new java.io.File(induk, "real");
+            org.junit.Assert.assertTrue(dalam.mkdirs());
+            assertTrue(TgBackup.akarDiBawahInduk(
+                    dalam, dalam.getCanonicalPath()));
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                        taut.toPath(), luar.toPath());
+            } catch (Exception e) {
+                org.junit.Assume.assumeNoException(
+                        "symlink tak bisa dibuat di platform uji", e);
+            }
+            assertFalse(TgBackup.akarDiBawahInduk(
+                    taut, taut.getCanonicalPath()));
+            // Audit 3390: symlink ke dalam induk tetap diizinkan (Audit 1540).
+            java.nio.file.Files.createSymbolicLink(
+                    tautDalam.toPath(), dalam.toPath());
+            assertTrue(TgBackup.akarDiBawahInduk(
+                    tautDalam, tautDalam.getCanonicalPath()));
+            assertFalse(TgBackup.akarDiBawahInduk(null, null));
+            assertFalse(TgBackup.akarDiBawahInduk(dalam, null));
+            assertFalse(TgBackup.akarDiBawahInduk(
+                    new java.io.File("tanpainduk"), "/tanpainduk"));
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(taut.toPath());
+            } catch (Exception ignored) {
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(tautDalam.toPath());
+            } catch (Exception ignored) {
+            }
+            TgBackup.hapusPohon(induk);
+            TgBackup.hapusPohon(luar);
+        }
+    }
+
+    @Test
+    public void salinFolderStabil_akarSymlinkKeluarDitolakAudit3390()
+            throws Exception {
+        // Audit 3390: akar sendiri symlink ke luar - isi pohon luar
+        // dulu tersalin ke snapshot lalu terunggah ke Telegram.
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("vwakar3390").toFile();
+        java.io.File luar = java.nio.file.Files
+                .createTempDirectory("vwakar3390luar").toFile();
+        java.io.File tujuan = java.nio.file.Files
+                .createTempDirectory("vwakar3390tujuan").toFile();
+        java.io.File lamp = new java.io.File(dir, "attachments");
+        try {
+            java.nio.file.Files.write(new java.io.File(luar, "f.bin").toPath(),
+                    "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                        lamp.toPath(), luar.toPath());
+            } catch (Exception e) {
+                org.junit.Assume.assumeNoException(
+                        "symlink tak bisa dibuat di platform uji", e);
+            }
+            assertFalse(TgBackup.salinFolderStabil(lamp, tujuan));
+            assertFalse(new java.io.File(tujuan, "f.bin").isFile());
+            // Audit 3390: kontrol - akar direktori biasa tetap tersalin.
+            java.io.File biasa = new java.io.File(dir, "sends");
+            org.junit.Assert.assertTrue(biasa.mkdirs());
+            java.nio.file.Files.write(new java.io.File(biasa, "g.bin").toPath(),
+                    "g".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(TgBackup.salinFolderStabil(biasa, tujuan));
+            assertTrue(new java.io.File(tujuan, "g.bin").isFile());
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(lamp.toPath());
+            } catch (Exception ignored) {
+            }
+            TgBackup.hapusPohon(dir);
+            TgBackup.hapusPohon(luar);
             TgBackup.hapusPohon(tujuan);
         }
     }
