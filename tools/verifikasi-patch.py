@@ -11980,6 +11980,43 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
                 break
             if t_pp.startswith("--"):
                 dasar_pp = t_pp.split("=", 1)[0]
+                # Audit 3427: getopt_long menyelesaikan singkatan
+                # unik opsi panjang (cermin Audit 2660/2827) -
+                # "--stri 1" adalah --strip, "--deb 5" adalah
+                # --debug, "--sile" adalah --silent, "--dr"
+                # adalah --dry-run; keempatnya dulu lolos karena
+                # hanya cocok eksak di bawah. Singkatan ambigu
+                # (mis. "--d": --directory/--debug/--dry-run)
+                # atau asing tetap mati seperti cabang else.
+                if dasar_pp not in (angka_pp | bernilai_pp
+                                    | bendera_pp):
+                    calon_pp = [
+                        o_pp for o_pp in (angka_pp | bernilai_pp
+                                         | bendera_pp)
+                        if o_pp.startswith(dasar_pp)]
+                    if len(calon_pp) == 1:
+                        dasar_pp = calon_pp[0]
+                        # Audit 3427: normalisasi ke nama kanonik
+                        # Audit 3427: di mentah DAN toks - pemindai
+                        # Audit 3427: -i dan _operand_sesudah_opsi
+                        # Audit 3427: di bawah hanya cocok nama
+                        # Audit 3427: eksak (toks yang dipakai
+                        # Audit 3427: operand, mentah yang dipakai
+                        # Audit 3427: pindaian -i), jadi tanpa ini
+                        # Audit 3427: nilai "1" pada "--stri 1 -"
+                        # Audit 3427: terhitung operand dan vonisnya
+                        # Audit 3427: tetap lolos. Blok patch selalu
+                        # Audit 3427: mengembalikan vonis sendiri,
+                        # Audit 3427: jadi tulis ini tak bocor ke
+                        # Audit 3427: penilai perintah lain.
+                        if "=" in t_pp:
+                            mentah[k_pp] = (dasar_pp + "="
+                                            + t_pp.split("=", 1)[1])
+                        else:
+                            mentah[k_pp] = dasar_pp
+                        toks[awal + 1 + k_pp] = mentah[k_pp]
+                    else:
+                        return False
                 if dasar_pp in angka_pp:
                     if "=" in t_pp:
                         v_pp = t_pp.split("=", 1)[1]
@@ -29205,13 +29242,28 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # nilai opsi yang terpisah bukan operand berkas.
             if t in _OPSI_BERNILAI.get(perintah, ()):
                 lewati = True
-            elif (perintah in _TIPE_OPERAND
+            elif ((perintah in _TIPE_OPERAND
+                    or (perintah in _VOKAB_SK
+                        and _VOKAB_SK[perintah]["singkat"]))
                     and t.startswith("--")
                     and "=" not in t):
                 # Audit 2795: singkatan unik
                 # opsi panjang bernilai juga
                 # menelan token berikutnya -
                 # samakan dengan nama persis.
+                # Audit 3427: penyelesaian ini dulu
+                # Audit 3427: hanya untuk perintah di
+                # Audit 3427: _TIPE_OPERAND, sehingga
+                # Audit 3427: "iptables-restore --tabl
+                # Audit 3427: filter" membiarkan "filter"
+                # Audit 3427: dinilai operand berkas
+                # Audit 3427: (lolos) padahal itu nilai
+                # Audit 3427: --table; kini berlaku juga
+                # Audit 3427: untuk perintah _VOKAB_SK
+                # Audit 3427: yang singkat: True (penjaga
+                # Audit 3427: kosakata sudah menyelesaikan
+                # Audit 3427: singkatannya lewat
+                # Audit 3427: _status_panjang).
                 calon_utama = [
                     n_utama for n_utama
                     in _OPSI_BERNILAI.get(

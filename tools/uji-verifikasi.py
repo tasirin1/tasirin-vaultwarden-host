@@ -4150,6 +4150,40 @@ def _bagian_awal(tmp):
                         "> >(ruby -e'puts 1'; cat >> \"$GITHUB_OUTPUT\")",
                         'ruby -e menempel: -e menelan nilai menempel sebagai kode: gerbang lolos (Audit 3418)', True)
 
+    skenario_substitusi(tmp, 'sub343801',
+                        '> >(patch --stri 1 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --stri 1: singkatan --strip, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343802',
+                        '> >(patch --deb 5 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --deb 5: singkatan --debug, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343803',
+                        '> >(patch --sile -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --sile: singkatan --silent, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343804',
+                        '> >(patch --dr -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --dr: singkatan --dry-run, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343805',
+                        '> >(iptables-restore --tabl filter; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --tabl filter: singkatan --table, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343806',
+                        '> >(iptables-restore --tab filter; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --tab filter: singkatan --table, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343807',
+                        '> >(iptables-restore --ta filter; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --ta filter: singkatan --table, biner membaca stdin: gerbang gagal (Audit 3427)', False)
+    skenario_substitusi(tmp, 'sub343808',
+                        '> >(iptables-restore --tabl=filter; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --tabl=filter: singkatan bentuk =, tanpa operand berkas - baca stdin: gerbang gagal (Audit 3438)', False)
+    skenario_substitusi(tmp, 'sub343809',
+                        '> >(iptables-restore --verb -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --verb -: singkatan --verbose (bendera, bukan bernilai) - "-" tetap operand stdin: gerbang gagal (Audit 3438)', False)
+    skenario_substitusi(tmp, 'sub343810',
+                        '> >(iptables-restore --nofl -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --nofl -: singkatan --noflush (bendera) - "-" tetap operand stdin: gerbang gagal (Audit 3438)', False)
+    skenario_substitusi(tmp, 'sub343811',
+                        '> >(iptables-restore --coun -; cat >> "$GITHUB_OUTPUT")',
+                        'iptables-restore --coun -: singkatan --counters (bendera) - "-" tetap operand stdin: gerbang gagal (Audit 3438)', False)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)
