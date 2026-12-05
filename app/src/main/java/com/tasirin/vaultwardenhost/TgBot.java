@@ -5175,11 +5175,21 @@ public final class TgBot {
                 Context.MODE_PRIVATE);
         String pass = TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, "");
 
-        File tmp = new File(ctx.getCacheDir(),
+        // Audit 3424: cermin pola D4 (Audit 3398, SettingsActivity)
+        // - getCacheDir() boleh null menurut dokumen Android dan
+        // Audit 3424: new File((File) null, ...) TIDAK melempar
+        // Audit 3424: NPE, melainkan memakai child sebagai path
+        // Audit 3424: RELATIF, sehingga tmp/zip restore ditulis ke
+        // Audit 3424: working directory proses (biasanya "/" yang
+        // Audit 3424: read-only) bukan ke cache dir. Tolak dini
+        // Audit 3424: dengan pesan jujur "cache tidak tersedia".
+        File cacheDir = SettingsActivity.cacheDirAtauGagal(
+                ctx.getCacheDir());
+        File tmp = new File(cacheDir,
                 "vwtg-restore-bot-" + TgBackup.stempelUnik() + ".zip");
         File plain = TgBackup.berkasPlainSementara(
-                ctx.getCacheDir(), "restore-bot", ".zip");
-        TgBackup.sapuTmpPlainBasi(ctx.getCacheDir(), plain.getName());
+                cacheDir, "restore-bot", ".zip");
+        TgBackup.sapuTmpPlainBasi(cacheDir, plain.getName());
         boolean dikunci = false;
         try {
             // Kunci tugas data diambil SEBELUM unduh + dekripsi (Audit
