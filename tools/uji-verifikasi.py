@@ -3770,6 +3770,62 @@ def _bagian_awal(tmp):
                         '> >(patch -p 1 -; cat >> "$GITHUB_OUTPUT")',
                         'patch -p 1 -: kontrol, nilai sah tetap menguras (Audit 3289)', False)
 
+    skenario_substitusi(tmp, 'sub3403',
+                        '> >(patch --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --bogus: opsi panjang tak dikenal, galat: gerbang lolos (Audit 3403)', True)
+
+    skenario_substitusi(tmp, 'sub3403b',
+                        '> >(patch -Z9 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -Z9: huruf pendek tak dikenal sesudah bendera, galat: gerbang lolos (Audit 3403)', True)
+
+    skenario_substitusi(tmp, 'sub3403c',
+                        '> >(patch -Q -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -Q: huruf pendek tak dikenal, galat: gerbang lolos (Audit 3403)', True)
+
+    skenario_substitusi(tmp, 'sub3403d',
+                        '> >(patch --bogus-option -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --bogus-option: opsi panjang tak dikenal, galat: gerbang lolos (Audit 3403)', True)
+
+    skenario_substitusi(tmp, 'sub3403e',
+                        '> >(patch -9 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -9: angka sebagai huruf opsi, galat: gerbang lolos (Audit 3403)', True)
+
+    skenario_substitusi(tmp, 'sub3403f',
+                        '> >(patch --debug=abc -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --debug=abc: level debug bukan angka, galat: gerbang lolos (Audit 3407)', True)
+
+    skenario_substitusi(tmp, 'sub3403g',
+                        '> >(patch -x 5 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -x 5 -: nilai -x dimakan, patch dari stdin tetap menguras (Audit 3407)', False)
+
+    skenario_substitusi(tmp, 'sub3403h',
+                        '> >(patch -x5 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -x5 -: nilai -x merekat, patch dari stdin tetap menguras (Audit 3407)', False)
+
+    skenario_substitusi(tmp, 'sub3403i',
+                        '> >(patch --debug 5 -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --debug 5 -: nilai --debug dimakan, patch dari stdin tetap menguras (Audit 3407)', False)
+
+    skenario_substitusi(tmp, 'sub3403j',
+                        '> >(patch -x abc -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -x abc: level debug bukan angka, galat: gerbang lolos (Audit 3407)', True)
+
+    skenario_substitusi(tmp, 'sub3403k',
+                        '> >(patch --debug abc -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --debug abc: level debug bukan angka, galat: gerbang lolos (Audit 3407)', True)
+
+    skenario_substitusi(tmp, 'sub3403l',
+                        '> >(patch -x -; cat >> "$GITHUB_OUTPUT")',
+                        'patch -x -: nilai -x adalah tanda minus, bukan angka, galat: gerbang lolos (Audit 3407)', True)
+
+    skenario_substitusi(tmp, 'sub3403m',
+                        '> >(patch -x; cat >> "$GITHUB_OUTPUT")',
+                        'patch -x: opsi angka tanpa nilai, galat: gerbang lolos (Audit 3407)', True)
+
+    skenario_substitusi(tmp, 'sub3403n',
+                        '> >(patch -p; cat >> "$GITHUB_OUTPUT")',
+                        'patch -p: opsi angka tanpa nilai, galat: gerbang lolos (Audit 3407)', True)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)

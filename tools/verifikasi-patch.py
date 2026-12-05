@@ -11870,7 +11870,25 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
                        "-D", "--ifdef", "-V", "--version-control",
                        "--reject-format", "-g", "--get", "-z",
                        "--read-only"}
-        angka_pp = {"-p", "--strip", "-F", "--fuzz"}
+        angka_pp = {"-p", "--strip", "-F", "--fuzz",
+                    # Audit 3407: -x/--debug bernilai numerik
+                    # (level debug) - sejajar -p/-F; biner
+                    # mati rc=2 bila nilainya bukan angka
+                    # ("debugging option abc is not a number").
+                    "-x", "--debug"}
+        # Audit 3403: bendera panjang patch yang dikenal
+        # (GNU patch 2.7.6 --help) - opsi panjang di luar
+        # angka_pp/bernilai_pp/bendera_pp ditolak.
+        bendera_pp = {"--ignore-whitespace", "--context", "--ed",
+                      "--normal", "--unified", "--forward",
+                      "--reverse", "--merge",
+                      "--remove-empty-files", "--set-utc",
+                      "--set-time", "--backup",
+                      "--backup-if-mismatch",
+                      "--no-backup-if-mismatch", "--batch",
+                      "--force", "--quiet", "--silent",
+                      "--verbose", "--dry-run", "--posix",
+                      "--binary", "--version", "--help"}
         k_pp = 0
         while k_pp < len(mentah):
             t_pp = mentah[k_pp]
@@ -11890,16 +11908,30 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
                                 and len(v_pp) <= 18):
                             return False
                         k_pp += 1
+                    else:
+                        # Audit 3407: opsi angka tanpa nilai =
+                        # galat getopt (biner mati rc=2).
+                        return False
                 elif dasar_pp in bernilai_pp:
                     if "=" not in t_pp:
                         k_pp += 1
+                elif dasar_pp in bendera_pp:
+                    # Audit 3403: bendera panjang dengan
+                    # "=nilai" = galat getopt (cermin
+                    # Audit 3288 untuk qsv/xsv).
+                    if "=" in t_pp:
+                        return False
+                else:
+                    # Audit 3403: opsi panjang tak dikenal =
+                    # galat getopt, stdin tak tersentuh.
+                    return False
                 k_pp += 1
                 continue
             if t_pp.startswith("-") and len(t_pp) > 1:
                 j_pp = 1
                 while j_pp < len(t_pp):
                     h_pp = t_pp[j_pp]
-                    if h_pp in "pF":
+                    if h_pp in "pFx":
                         if j_pp + 1 < len(t_pp):
                             v_pp = t_pp[j_pp + 1:]
                             if not (v_pp.isdigit()
@@ -11911,11 +11943,20 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
                                     and len(v_pp) <= 18):
                                 return False
                             k_pp += 1
+                        else:
+                            # Audit 3407: opsi angka tanpa
+                            # nilai = galat getopt.
+                            return False
                         break
                     if h_pp in "diorBYzDVg":
                         if j_pp == len(t_pp) - 1:
                             k_pp += 1
                         break
+                    if h_pp not in "lcenuNREZTbtfsv":
+                        # Audit 3403: huruf pendek tak dikenal
+                        # (mis. -Q, -9, -Z9) = galat getopt,
+                        # stdin tak tersentuh.
+                        return False
                     j_pp += 1
                 k_pp += 1
                 continue
@@ -11942,6 +11983,11 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
             toks, awal,
             {"-i", "--input", "-d", "--directory", "-o", "--output",
              "-r", "--reject-file", "-p", "--strip", "-F", "--fuzz",
+             # Audit 3407: -x/--debug bernilai numerik -
+             # nilainya dulu terhitung operand sehingga
+             # `patch -x 5 -` divonis punya dua berkas
+             # (FN, terprobe biner).
+             "-x", "--debug",
              "-B", "--prefix", "-Y", "--quoting-style",
              "--suffix", "--basename-prefix",
              # Audit 3243: -D/--ifdef, -V/--version-control,
@@ -11960,7 +12006,7 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
             # berikut; -i sengaja tak masuk (pemindai -i
             # di atas yang memilikinya); Z/T bendera.
             bundel_bernilai={"d", "o", "r", "p", "F", "B",
-                             "Y", "z", "D", "V", "g"})
+                             "Y", "z", "D", "V", "g", "x"})
         # Audit 1096: opsi menggantung = program galat.
         if "\x00gantung" in ops:
             return False
