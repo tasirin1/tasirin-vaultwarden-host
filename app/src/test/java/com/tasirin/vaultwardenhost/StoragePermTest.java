@@ -89,6 +89,27 @@ public class StoragePermTest {
                 "/storage//Android/data/com.tasirin.vaultwardenhost/files"));
     }
 
+    // Audit 3437: segmen ".." sesudah segmen paket ditolak -
+    // Audit 3437: pencocokan tekstual dulu menilai ketiganya
+    // Audit 3437: privat, padahal ternormalisasi ke luar folder
+    // Audit 3437: privat (ke Android/data/files, bahkan ke folder
+    // Audit 3437: privat aplikasi lain).
+    @Test
+    public void folderPribadiAplikasiTolakDotDotAudit3437() {
+        assertFalse(StoragePerm.folderPribadiAplikasi(
+                "/storage/emulated/0/Android/data/com.tasirin.vaultwardenhost/../files"));
+        assertFalse(StoragePerm.folderPribadiAplikasi(
+                "/storage/emulated/0/Android/data/com.tasirin.vaultwardenhost/../../com.aplikasi.lain/files"));
+        assertFalse(StoragePerm.folderPribadiAplikasi(
+                "/sdcard/Android/data/com.tasirin.vaultwardenhost/../files"));
+        assertTrue(StoragePerm.folderPribadiAplikasi(
+                "/storage/emulated/0/Android/data/com.tasirin.vaultwardenhost/files/vaultwarden"));
+        assertTrue(StoragePerm.folderPribadiAplikasi(
+                "/storage/emulated/0/Android/data/com.tasirin.vaultwardenhost/"));
+        assertFalse(StoragePerm.folderPribadiAplikasi(
+                "/storage/emulated/0/Android/data/com.tasirin.vaultwardenhost.evil/files"));
+    }
+
     @Test
     public void cukupAkses_api30TolakGrantTulisLama() {
         assertTrue(StoragePerm.cukupAkses(30, true, false));

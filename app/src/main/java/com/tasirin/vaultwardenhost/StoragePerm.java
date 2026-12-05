@@ -63,6 +63,32 @@ public final class StoragePerm {
     }
 
     static boolean folderPribadiAplikasi(String d) {
+        // Audit 3437: segmen ".." DITOLAK mentah-mentah (bukan
+        // Audit 3437: dinormalisasi) - pencocokan sisa di bawah
+        // Audit 3437: adalah tekstual, jadi ".../vaultwardenhost/
+        // Audit 3437: ../files" ternilai privat padahal
+        // Audit 3437: ternormalisasi ke Android/data/files, dan
+        // Audit 3437: ".../../../com.aplikasi.lain/files" ke
+        // Audit 3437: folder privat APLIKASI LAIN. Menolak adalah
+        // Audit 3437: arah fail-closed: butuhIzinEksternal lalu
+        // Audit 3437: meminta izin (atau mkdirs + dataDirAman di
+        // Audit 3437: ServerService:2462 tetap menjaga) - tak
+        // Audit 3437: pernah salah memberi jalan bebas. Pecah
+        // Audit 3437: manual (indexOf) supaya tak kompilasi
+        // Audit 3437: Pattern tiap panggil (peringatan gerbang).
+        int dari = 0;
+        while (true) {
+            int garis = d.indexOf('/', dari);
+            String bagian = garis < 0
+                    ? d.substring(dari) : d.substring(dari, garis);
+            if (bagian.equals("..")) {
+                return false;
+            }
+            if (garis < 0) {
+                break;
+            }
+            dari = garis + 1;
+        }
         String segmen = "Android/data/com.tasirin.vaultwardenhost";
         int potong = -1;
         if (d.startsWith("/sdcard/")) {
