@@ -2235,6 +2235,15 @@ public class UpdaterTest {
     }
 
     @Test
+    public void versiWebVaultRapiAudit3400() {
+        // Audit 3400: "" diperlakukan sebagai "Terbaru" (null),
+        // Audit 3400: bukan versi eksplisit - eksplisit = rapi != null.
+        assertNull(Updater.versiWebVaultRapi(null));
+        assertNull(Updater.versiWebVaultRapi(""));
+        assertEquals("1.37.3", Updater.versiWebVaultRapi("1.37.3"));
+    }
+
+    @Test
     public void capWvHanyaTagVaultwarden() {
         assertEquals("1.37.4", Updater.versiWvUntukCap("1.37.4", false));
         assertNull(Updater.versiWvUntukCap(null, false));

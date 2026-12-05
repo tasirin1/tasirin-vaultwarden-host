@@ -2748,6 +2748,14 @@ public final class Updater {
         return updateWebVaultVersiIsi(ctx, versiTargetWebVault(ctx), false);
     }
 
+    // Audit 3400: "" berarti "Terbaru" sama seperti null - bukan
+    // versi eksplisit. Dipakai updateWebVaultVersi agar "" tak
+    // lolos sebagai eksplisit dan tak dipakai harfiah sebagai
+    // latest di hilir.
+    static String versiWebVaultRapi(String versi) {
+        return (versi == null || versi.isEmpty()) ? null : versi;
+    }
+
     public static String updateWebVaultVersi(Context ctx, String versi) throws Exception {
         // Audit 3280: versi == null berarti "Terbaru", bukan versi
         // yang diminta - jangan tandai eksplisit, supaya penjaga
@@ -2755,7 +2763,17 @@ public final class Updater {
         // unduh ~150 MB) tetap berlaku. Kedua pemanggil bisa
         // mengirim null: dialog versi Settings ("Terbaru") dan
         // /webvault tanpa argumen (normalisasiPinVersi("") = null).
-        return updateWebVaultVersiIsi(ctx, versi, versi != null);
+        // Audit 3400: "" juga berarti "Terbaru". Saran issue
+        // (eksplisit = versi != null && !versi.isEmpty()) saja
+        // tak cukup: latest = diminta != null ? diminta :
+        // latestVersion(ctx) di hilir akan memakai "" harfiah
+        // hingga zipUrl ".../v/web-vault.zip" -> 404. Karena itu
+        // "" dinormalisasi ke null di sini agar "" berperilaku
+        // persis seperti null di semua jalur hilir. Tak ada
+        // pemanggil yang mengirim "" hari ini (semua
+        // menormalisasi ke null), jadi perilaku lama tak berubah.
+        String rapi = versiWebVaultRapi(versi);
+        return updateWebVaultVersiIsi(ctx, rapi, rapi != null);
     }
 
     // Audit 3190: varian eksplisit (versi dipilih pengguna/bot)
