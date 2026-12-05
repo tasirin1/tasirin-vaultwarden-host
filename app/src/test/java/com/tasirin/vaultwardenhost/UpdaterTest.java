@@ -767,6 +767,52 @@ public class UpdaterTest {
         target.delete();
     }
 
+    private static java.io.File berkasUmurAudit3435(java.io.File dir, String nama,
+            long kiniMs, long umurMenit) throws Exception {
+        java.io.File f = new java.io.File(dir, nama);
+        assertTrue(f.createNewFile());
+        assertTrue(f.setLastModified(kiniMs - umurMenit * 60L * 1000L));
+        return f;
+    }
+
+    // Audit 3435: sapuTmpUnduhBasiStatis (seam kiniMs + aktif) -
+    // Audit 3435: x.tmp umur 11 menit dihapus, 9 menit tahan;
+    // Audit 3435: tmp aktif tahan; .tmp.gagal milik tmp aktif
+    // Audit 3435: tahan, yatim 11 menit dihapus; x.log tahan;
+    // Audit 3435: kecuali (+ .gagal-nya) tahan.
+    @Test
+    public void sapuTmpUnduhBasiStatisAudit3435() throws Exception {
+        long kini = System.currentTimeMillis();
+        java.io.File dir = new java.io.File(
+                System.getProperty("java.io.tmpdir"),
+                "vw-sapu-3435-" + System.nanoTime());
+        assertTrue(dir.mkdirs());
+        java.io.File tua = berkasUmurAudit3435(dir, "x.tua.tmp", kini, 11);
+        java.io.File muda = berkasUmurAudit3435(dir, "x.muda.tmp", kini, 9);
+        java.io.File aktif = berkasUmurAudit3435(dir, "x.aktif.tmp", kini, 11);
+        java.io.File aktifGagal = berkasUmurAudit3435(
+                dir, "x.aktif.tmp.gagal", kini, 11);
+        java.io.File yatimGagal = berkasUmurAudit3435(
+                dir, "x.yatim.tmp.gagal", kini, 11);
+        java.io.File log = berkasUmurAudit3435(dir, "x.log", kini, 11);
+        java.io.File kecuali = berkasUmurAudit3435(
+                dir, "x.kecuali.tmp", kini, 11);
+        java.io.File kecualiGagal = berkasUmurAudit3435(
+                dir, "x.kecuali.tmp.gagal", kini, 11);
+        java.util.Set<String> aktifSet = new java.util.HashSet<>();
+        aktifSet.add(aktif.getAbsolutePath());
+        Updater.sapuTmpUnduhBasiStatis(dir, "x", kecuali, kini, aktifSet);
+        assertFalse(tua.exists());
+        assertTrue(muda.exists());
+        assertTrue(aktif.exists());
+        assertTrue(aktifGagal.exists());
+        assertFalse(yatimGagal.exists());
+        assertTrue(log.exists());
+        assertTrue(kecuali.exists());
+        assertTrue(kecualiGagal.exists());
+        Updater.deleteRecursive(dir);
+    }
+
     @Test
     public void kunciUnduh_samaUntukPathSama() throws Exception {
         java.io.File a = new java.io.File("/tmp/vw-bin-test");

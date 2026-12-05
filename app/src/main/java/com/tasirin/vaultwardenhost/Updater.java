@@ -1169,7 +1169,13 @@ public final class Updater {
         }
     }
 
-    private static void sapuTmpUnduhBasi(File dir, String namaDasar, File kecuali) {
+    // Audit 3435: seam murni sapuTmpUnduhBasi - waktu (kiniMs)
+    // Audit 3435: dan himpunan aktif diparameterkan supaya aturan
+    // Audit 3435: 10 menit + 4 pengecualiannya bisa diuji JVM
+    // Audit 3435: (cermin salinKedaluwarsa Audit 3397). Private
+    // Audit 3435: lama mendelegasikan tanpa mengubah perilaku.
+    static void sapuTmpUnduhBasiStatis(File dir, String namaDasar, File kecuali,
+            long kiniMs, java.util.Set<String> aktif) {
         try {
             File[] isi = dir == null ? null : dir.listFiles();
             if (isi == null) {
@@ -1177,7 +1183,7 @@ public final class Updater {
             }
             String awalan = namaDasar + ".";
             String kecualiPath = kecuali == null ? "" : kecuali.getAbsolutePath();
-            long batas = System.currentTimeMillis() - 10L * 60L * 1000L;
+            long batas = kiniMs - 10L * 60L * 1000L;
             for (File f : isi) {
                 String n = f.getName();
                 // Audit 994: penanda gagal ".tmp.gagal" ikut disapu —
@@ -1197,9 +1203,9 @@ public final class Updater {
                         || (!n.endsWith(".tmp") && !penandaGagal)
                         || f.getAbsolutePath().equals(kecualiPath)
                         || f.getAbsolutePath().equals(kecualiPath + ".gagal")
-                        || TMP_UNDUH_AKTIF.contains(f.getAbsolutePath())
+                        || aktif.contains(f.getAbsolutePath())
                         || (penandaGagal
-                                && TMP_UNDUH_AKTIF.contains(jalurTmpPenanda))) {
+                                && aktif.contains(jalurTmpPenanda))) {
                     continue;
                 }
                 try {
@@ -1211,6 +1217,11 @@ public final class Updater {
             }
         } catch (Exception ignored) {
         }
+    }
+
+    private static void sapuTmpUnduhBasi(File dir, String namaDasar, File kecuali) {
+        sapuTmpUnduhBasiStatis(dir, namaDasar, kecuali,
+                System.currentTimeMillis(), TMP_UNDUH_AKTIF);
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<String, KunciUnduh> KUNCI_UNDUH =
