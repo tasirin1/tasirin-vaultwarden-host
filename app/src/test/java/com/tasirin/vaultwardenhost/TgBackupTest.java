@@ -4320,6 +4320,89 @@ public class TgBackupTest {
     }
 
     @Test
+    public void salinSampingSekali_symlinkAkarDipetakanBukanBerubahAudit3421()
+            throws Exception {
+        // Audit 3421 + Audit 3430: penolakan symlink-akar dulu
+        // dipetakan jadi "lampiran berubah saat disalin" /
+        // "kiriman berubah saat disalin" - pesan menyesatkan yang
+        // tak bisa didiagnosis; tes H2 #3409 hanya mengunci boolean
+        // di salinFolderStabil, bukan pemetaan pesan di sini.
+        java.io.File data = java.nio.file.Files
+                .createTempDirectory("vwsalin3421").toFile();
+        java.io.File luar = java.nio.file.Files
+                .createTempDirectory("vwsalin3421luar").toFile();
+        java.io.File tls = new java.io.File(data, "tls");
+        java.io.File tujuan = java.nio.file.Files
+                .createTempDirectory("vwsalin3421tujuan").toFile();
+        try {
+            org.junit.Assert.assertTrue(tls.mkdirs());
+            java.nio.file.Files.write(new java.io.File(luar, "f.bin").toPath(),
+                    "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            java.io.File lamp = new java.io.File(data, "attachments");
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                        lamp.toPath(), luar.toPath());
+            } catch (Exception e) {
+                org.junit.Assume.assumeNoException(
+                        "symlink tak bisa dibuat di platform uji", e);
+            }
+            // Audit 3421: alasan mentah membedakan penolakan dari
+            // perubahan saat salin; boolean lama tetap konsisten.
+            assertEquals("symlink",
+                    TgBackup.salinFolderStabilAlasan(lamp, tujuan));
+            assertFalse(TgBackup.salinFolderStabil(lamp, tujuan));
+            assertEquals("lampiran symlink ke luar folder data",
+                    TgBackup.salinSampingSekali(tls, data, tujuan));
+            // Audit 3421: snapshot tak mengulang penolakan
+            // deterministik - langsung kembali dengan pesan yang sama.
+            assertEquals("lampiran symlink ke luar folder data",
+                    TgBackup.snapshotSampingKonsisten(null, data, tujuan));
+            assertTrue(TgBackup.galatSnapshotDeterministik(
+                    "lampiran symlink ke luar folder data"));
+            assertFalse(TgBackup.galatSnapshotDeterministik(
+                    "lampiran berubah saat disalin"));
+            assertFalse(TgBackup.galatSnapshotDeterministik(null));
+            // Audit 3421: varian sends - analog, pesan "kiriman".
+            try {
+                java.nio.file.Files.deleteIfExists(lamp.toPath());
+            } catch (Exception ignored) {
+            }
+            java.io.File kirim = new java.io.File(data, "sends");
+            java.nio.file.Files.createSymbolicLink(
+                    kirim.toPath(), luar.toPath());
+            assertEquals("kiriman symlink ke luar folder data",
+                    TgBackup.salinSampingSekali(tls, data, tujuan));
+            // Audit 3421: kontrol - direktori biasa tetap sukses
+            // (null) dan alasan "berubah" tetap dipetakan lama.
+            try {
+                java.nio.file.Files.deleteIfExists(kirim.toPath());
+            } catch (Exception ignored) {
+            }
+            java.io.File biasa = new java.io.File(data, "attachments");
+            org.junit.Assert.assertTrue(biasa.mkdirs());
+            java.nio.file.Files.write(
+                    new java.io.File(biasa, "g.bin").toPath(),
+                    "g".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertNull(TgBackup.salinFolderStabilAlasan(biasa, tujuan));
+            assertNull(TgBackup.salinSampingSekali(tls, data, tujuan));
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(
+                        new java.io.File(data, "attachments").toPath());
+            } catch (Exception ignored) {
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(
+                        new java.io.File(data, "sends").toPath());
+            } catch (Exception ignored) {
+            }
+            TgBackup.hapusPohon(data);
+            TgBackup.hapusPohon(luar);
+            TgBackup.hapusPohon(tujuan);
+        }
+    }
+
+    @Test
     public void snapshotDbKonsistenMenolakTanpaDatabase() throws Exception {
         File kosong = java.nio.file.Files.createTempDirectory("vwsnapkosong").toFile();
         File tujuan = java.nio.file.Files.createTempDirectory("vwsnapt2").toFile();

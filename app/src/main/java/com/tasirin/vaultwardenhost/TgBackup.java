@@ -852,7 +852,13 @@ public final class TgBackup {
                 String galatSnap2 = snapshotSampingKonsisten(ctx,
                         new File(dataDir), snapDir);
                 if (galatSnap2 != null) {
-                    if (percobaan < 2) {
+                    // Audit 3421: penolakan deterministik tak
+                    // diulang di percobaan kedua backupNowIsi -
+                    // snapshotSampingKonsisten sudah kembali
+                    // langsung, mengulang di sini hanya menambah
+                    // satu percobaan sia-sia (total dulu 6x).
+                    if (percobaan < 2
+                            && !galatSnapshotDeterministik(galatSnap2)) {
                         continue;
                     }
                     throw new IOException("Backup dibatalkan: " + galatSnap2
@@ -1746,14 +1752,23 @@ public final class TgBackup {
         }
     }
 
-    static boolean salinFolderStabil(File asal, File tujuan) {
+    // Audit 3421: salinFolderStabil dulu mengembalikan false polos
+    // untuk SEMUA sebab - penolakan symlink-akar (deterministik)
+    // tak bisa dibedakan dari berkas yang berubah saat disalin,
+    // sehingga salinSampingSekali memetakan keduanya jadi
+    // "berubah saat disalin" dan snapshot mengulang 6x sia-sia.
+    // Alasan kini dikembalikan eksplisit: null = sukses, "symlink"
+    // = akar symlink ke luar induk (ditolak), "berubah" = berkas
+    // berubah saat disalin atau galat lain. Bukan-direktori masih
+    // sukses di sini (perilaku lama) - dibedakan di Audit 3422.
+    static String salinFolderStabilAlasan(File asal, File tujuan) {
         if (asal == null || !asal.isDirectory()) {
-            return true;
+            return null;
         }
         try {
             String basis = asal.getCanonicalPath();
             if (!akarDiBawahInduk(asal, basis)) {
-                return false;
+                return "symlink";
             }
             java.util.List<File> berkas = new java.util.ArrayList<>();
             kumpulkanBerkasZip(asal, berkas);
@@ -1764,13 +1779,26 @@ public final class TgBackup {
                 }
                 String rel = kanon.substring(basis.length() + 1);
                 if (!salinBerkasStabil(f, new File(tujuan, rel))) {
-                    return false;
+                    return "berubah";
                 }
             }
-            return true;
+            return null;
         } catch (Exception e) {
-            return false;
+            return "berubah";
         }
+    }
+
+    static boolean salinFolderStabil(File asal, File tujuan) {
+        return salinFolderStabilAlasan(asal, tujuan) == null;
+    }
+
+    // Audit 3421: penolakan deterministik (symlink-akar ke luar
+    // folder data) tak boleh diulang - percobaan ulang hanya
+    // menyembuhkan perubahan saat salin yang sesaat, sementara
+    // symlink yang ditanam gagal selamanya dengan pesan yang sama.
+    static boolean galatSnapshotDeterministik(String galat) {
+        return galat != null
+                && galat.contains("symlink ke luar folder data");
     }
 
     static String snapshotSampingKonsisten(Context ctx, File dataFolder,
@@ -1781,6 +1809,11 @@ public final class TgBackup {
             galat = salinSampingSekali(tlsSrc, dataFolder, tujuan);
             if (galat == null) {
                 return null;
+            }
+            // Audit 3421: penolakan deterministik langsung kembali -
+            // tanpa sapu-ulang, tanpa jeda 400 ms, tanpa coba lagi.
+            if (galatSnapshotDeterministik(galat)) {
+                return galat;
             }
             hapusPohon(new File(tujuan, "tls"));
             hapusPohon(new File(tujuan, "attachments"));
@@ -1825,13 +1858,25 @@ public final class TgBackup {
                     return "kunci RSA berubah saat disalin";
                 }
             }
-            if (!salinFolderStabil(new File(dataFolder, "attachments"),
-                    new File(tujuan, "attachments"))) {
-                return "lampiran berubah saat disalin";
+            // Audit 3421: alasan symlink-akar dipetakan ke pesan
+            // yang menyebut penolakannya, bukan "berubah saat
+            // disalin" - dulu SEMUA false dipetakan ke pesan itu,
+            // sehingga diagnosis menyesatkan dan tak bisa dibedakan.
+            String alasanLampiran = salinFolderStabilAlasan(
+                    new File(dataFolder, "attachments"),
+                    new File(tujuan, "attachments"));
+            if (alasanLampiran != null) {
+                return "symlink".equals(alasanLampiran)
+                        ? "lampiran symlink ke luar folder data"
+                        : "lampiran berubah saat disalin";
             }
-            if (!salinFolderStabil(new File(dataFolder, "sends"),
-                    new File(tujuan, "sends"))) {
-                return "kiriman berubah saat disalin";
+            String alasanKiriman = salinFolderStabilAlasan(
+                    new File(dataFolder, "sends"),
+                    new File(tujuan, "sends"));
+            if (alasanKiriman != null) {
+                return "symlink".equals(alasanKiriman)
+                        ? "kiriman symlink ke luar folder data"
+                        : "kiriman berubah saat disalin";
             }
             return null;
         } catch (Exception e) {
