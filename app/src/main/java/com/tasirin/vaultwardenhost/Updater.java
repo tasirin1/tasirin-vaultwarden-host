@@ -1766,6 +1766,22 @@ public final class Updater {
         }
 
         String realBerkas = butuhRefresh ? null : versiFileBinary(ctx);
+        // Audit 3399: cabang "sudah terbaru" ketiga yang dulu di
+        // bawah (Audit 2853) DIHAPUS - tak pernah tercapai: bila
+        // realBerkas berisi, unduhBolehDilewati di bawah sudah
+        // memutuskan dengan predikat identik; bila kosong,
+        // predikatnya false. Cabang mati itu juga berbahaya laten:
+        // ia mengembalikan tanpa menulis penanda KEY_UPDATE_VERSION
+        // seperti cabang 1/2. Komentar Audit 2853 dipindah ke sini
+        // sebagai penjaga cabang 2.
+        // Audit 2853: keputusan "sudah terbaru" di sini wajib
+        // berdasar berkas di disk (realBerkas), BUKAN
+        // versiSaatIni() yang jatuh ke penanda pref
+        // KEY_UPDATE_VERSION / versi bundel - penanda itu bisa
+        // menyamai latest padahal binary belum ada sama sekali
+        // (instalasi baru) atau sudah diganti manual dengan
+        // versi lebih lama/rusak, dan cek update berbohong
+        // "sudah terbaru" tanpa mengunduh apa pun.
         if (unduhBolehDilewati(paksa, butuhRefresh, realBerkas, realJalan, latest)) {
             // Audit 3387: penanda dari versi NYATA yang terpasang
             // (berkas bila ada, else yang berjalan) bila lebih
@@ -1807,18 +1823,6 @@ public final class Updater {
                     .remove(KEY_BIN_FALLBACK_AT)
                     .remove(KEY_CEK_GANGGUAN_AT).apply();
         }
-        // Audit 2853: keputusan "sudah terbaru" di sini wajib
-        // berdasar berkas di disk (realBerkas), BUKAN
-        // versiSaatIni() yang jatuh ke penanda pref
-        // KEY_UPDATE_VERSION / versi bundel - penanda itu bisa
-        // menyamai latest padahal binary belum ada sama sekali
-        // (instalasi baru) atau sudah diganti manual dengan
-        // versi lebih lama/rusak, dan cek update berbohong
-        // "sudah terbaru" tanpa mengunduh apa pun.
-        if (!paksa && !butuhRefresh && versiMelebihiAtauPersis(realBerkas, latest)) {
-            return sebutan + latest;
-        }
-
         File out = new File(ctx.getFilesDir(), "bin/vaultwarden-" + ServerService.ABI);
         String msg = downloadBinaryVersi(ctx, out, latest, null,
                 urlChecksumSiap, checksumSiap);

@@ -2134,6 +2134,30 @@ public class UpdaterTest {
     }
 
     @Test
+    public void cabangSudahTerbaruKetigaAudit3399_takPernahTercapai() {
+        // Audit 3399: cabang 3 tryUpdateVersi dihapus karena tak
+        // pernah tercapai - bila predikatnya true, cabang 2
+        // (unduhBolehDilewati) sudah memutuskan lebih dulu dengan
+        // predikat identik. Tes ini mengunci implikasi itu untuk
+        // matriks versi, agar perubahan predikat di masa depan
+        // yang membuat keduanya divergen langsung ketahuan.
+        String latest = "1.37.3";
+        String[] berkas = {"1.38.0", "1.37.3", "1.37.2", "", null};
+        String[] jalan = {"1.38.0", "1.37.3", "1.36.0", "", null};
+        for (String rb : berkas) {
+            for (String rj : jalan) {
+                if (Updater.versiMelebihiAtauPersis(rb, latest)) {
+                    assertTrue("realBerkas=" + rb + " realJalan=" + rj,
+                            Updater.unduhBolehDilewati(false, false, rb, rj, latest));
+                }
+            }
+        }
+        // Audit 3399: bila berkas kosong, predikat cabang 3 false.
+        assertFalse(Updater.versiMelebihiAtauPersis("", latest));
+        assertFalse(Updater.versiMelebihiAtauPersis(null, latest));
+    }
+
+    @Test
     public void unduhDilewatiBilaBerkasSudahTerbaru() {
         assertTrue(Updater.unduhBolehDilewati(false, false, "1.37.3", "1.36.0", "1.37.3"));
         assertTrue(Updater.unduhBolehDilewati(false, false, "1.38.0", "1.37.3", "1.37.3"));
