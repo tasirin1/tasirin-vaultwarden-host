@@ -3075,6 +3075,16 @@ public final class Updater {
         }
 
         long free = TgBackup.freeBytes(ctx, dataDir);
+        // Audit 3425: cermin log Audit 2855 di jalur binary -
+        // Audit 3425: ruang tak terukur (-1, StatFs gagal) dulu
+        // Audit 3425: lolos diam-diam di jalur web-vault (free
+        // Audit 3425: = -1 lolos ruangKosongCukup yang memang
+        // Audit 3425: mengembalikan true untuk negatif, benar per
+        // Audit 3425: desain #3412) tanpa satu baris log pun.
+        if (free < 0) {
+            ServerService.catatLog("[app] Cek ruang storage dilewati:"
+                    + " sisa ruang tak bisa diukur (StatFs gagal).");
+        }
         if (!ruangKosongCukup(free, MIN_FREE_FOR_WEBVAULT)) {
             throw new IOException("Sisa penyimpanan tinggal " + TgBackup.humanBytes(free)
                     + " - butuh minimal 150 MB untuk update web-vault.");
@@ -3146,6 +3156,13 @@ public final class Updater {
         // tengah ekstrak.
         long totalEkstrak = totalUkuranEntriZip(tmpZip);
         long bebasEkstrak = TgBackup.freeBytes(ctx, dataDir);
+        // Audit 3425: cermin yang sama di gerbang ekstrak -
+        // Audit 3425: bebasEkstrak < 0 dulu membuat gerbang
+        // Audit 3425: (bebasEkstrak >= 0) gugur diam-diam.
+        if (bebasEkstrak < 0) {
+            ServerService.catatLog("[app] Cek ruang storage dilewati:"
+                    + " sisa ruang tak bisa diukur (StatFs gagal).");
+        }
         if (totalEkstrak >= 0 && bebasEkstrak >= 0
                 && bebasEkstrak < totalEkstrak) {
             throw new IOException("Sisa penyimpanan tinggal "
