@@ -3161,6 +3161,20 @@ public class TgBotTest {
     }
 
     @Test
+    public void alasanTolakSegarGrupAudit3393() {
+        // Audit 3393: Segarkan di grup tak boleh diam - alasannya
+        // dikembalikan sebagai teks; privat dan perintah yang tak
+        // bisa disegarkan lanjut seperti biasa ("").
+        assertEquals("Tombol Segarkan hanya bisa dari chat pribadi bot."
+                        + " Segarkan bisa meminta PIN, dan PIN yang diketik"
+                        + " di grup terbaca anggota lain.",
+                TgBot.alasanTolakSegarGrup(true, true));
+        assertEquals("", TgBot.alasanTolakSegarGrup(true, false));
+        assertEquals("", TgBot.alasanTolakSegarGrup(false, true));
+        assertEquals("", TgBot.alasanTolakSegarGrup(false, false));
+    }
+
+    @Test
     public void capPeringatanKedaluwarsa_tigaPuluhHari() {
         long kini = 100L * 24 * 3600_000L;
         assertTrue(TgBot.capPeringatanKedaluwarsa(0, kini));

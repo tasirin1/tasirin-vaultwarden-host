@@ -1783,7 +1783,14 @@ public final class TgBot {
 
             if (data.startsWith("segar:")) {
                 String cmdSegar = data.substring(6).trim();
-                if (idRuang > 0 && perintahBisaSegarkan(cmdSegar)) {
+                String tolakSegar = alasanTolakSegarGrup(idRuang < 0,
+                        perintahBisaSegarkan(cmdSegar));
+                if (!tolakSegar.isEmpty()) {
+                    // Audit 3393: tombol Segarkan di grup dulu diam
+                    // total - balas alasan singkat seperti penolakan
+                    // grup lainnya, bukan spinner berhenti saja.
+                    balas(ctx, idRuang, tolakSegar);
+                } else if (idRuang > 0 && perintahBisaSegarkan(cmdSegar)) {
                     hapusPending(ctx, idRuang);
                     boolean grupSegar = chatResmiAdalahGrup(ctx);
                     boolean pinAktifSegar = pinPerangkatAktif(ctx);
@@ -4189,6 +4196,19 @@ public final class TgBot {
     static boolean segarWajibPrompt(boolean perluPinTombol, boolean grup,
             boolean pinAktif, boolean sudahLogin) {
         return (perluPinTombol || grup) && pinAktif && !sudahLogin;
+    }
+
+    // Audit 3393: Segarkan di grup tak boleh diam - kembalikan alasan
+    // penolakan ("" = lanjut seperti biasa: privat, atau perintah tak
+    // bisa disegarkan). Cermin penolakan grup :5126 - Segarkan bisa
+    // meminta PIN, dan PIN yang diketik di grup terbaca anggota lain.
+    static String alasanTolakSegarGrup(boolean ruangGrup, boolean bisaSegarkan) {
+        if (ruangGrup && bisaSegarkan) {
+            return "Tombol Segarkan hanya bisa dari chat pribadi bot."
+                    + " Segarkan bisa meminta PIN, dan PIN yang diketik"
+                    + " di grup terbaca anggota lain.";
+        }
+        return "";
     }
 
     static boolean bolehPeringatkanPinAsing(long terakhirMs, long kiniMs) {
