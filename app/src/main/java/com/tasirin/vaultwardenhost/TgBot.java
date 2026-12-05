@@ -1552,6 +1552,18 @@ public final class TgBot {
         return cobaAt <= 0 || kini < cobaAt || kini - cobaAt >= GETME_ULANG_MS;
     }
 
+    // Audit 3394: stempel throttle getMe hanya maju bila tugas benar-
+    // benar terantre. Bila pool menolak, stempel lama dipertahankan
+    // agar tick berikut boleh mencoba lagi (slot 1 jam tak hangus).
+    static String tokenStempelGetMeBaru(boolean antreDiterima, String tokenRapi,
+            String tokenLama) {
+        return antreDiterima ? tokenRapi : tokenLama;
+    }
+
+    static long atStempelGetMeBaru(boolean antreDiterima, long kini, long atLama) {
+        return antreDiterima ? kini : atLama;
+    }
+
     static void isiNamaBotBilaKosong(Context ctx, String token) {
         if (ctx == null || token == null || token.trim().isEmpty()) {
             return;
@@ -1571,11 +1583,21 @@ public final class TgBot {
                 SystemClock.elapsedRealtime())) {
             return;
         }
-        getMeCobaToken = token.trim();
-        getMeCobaAt = SystemClock.elapsedRealtime();
         final Context appCtx = ctx.getApplicationContext();
         final String tokenBg = token;
-        Util.jalankanBg(() -> isiNamaBotSekarang(appCtx, tokenBg));
+        long kiniAntre = SystemClock.elapsedRealtime();
+        boolean antreDiterima =
+                Util.jalankanBg(() -> isiNamaBotSekarang(appCtx, tokenBg));
+        // Audit 3394: stempel dipasang hanya bila tugas benar-benar
+        // terantre - penolakan pool (BG_RINGAN penuh) tak lagi
+        // menghanguskan slot 1 jam; tick berikut boleh mencoba lagi.
+        // Stempel di sini tetap langsung dipasang bila diterima agar
+        // tick kedua tak mengantre getMe kedua selagi tugas pertama
+        // masih di antrean (isiNamaBotSekarang juga memasang stempel
+        // yang sama saat tugasnya jalan).
+        getMeCobaToken = tokenStempelGetMeBaru(antreDiterima, token.trim(),
+                getMeCobaToken);
+        getMeCobaAt = atStempelGetMeBaru(antreDiterima, kiniAntre, getMeCobaAt);
     }
 
     private static void isiNamaBotSekarang(Context ctx, String token) {

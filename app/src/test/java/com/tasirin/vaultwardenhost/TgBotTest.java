@@ -3016,6 +3016,32 @@ public class TgBotTest {
     }
 
     @Test
+    public void stempelGetMeBaruAudit3394() {
+        // Audit 3394: stempel hanya maju bila antre diterima; bila
+        // pool menolak, stempel lama dipertahankan dan tick berikut
+        // boleh mencoba lagi. Diuji ujung-ke-ujung lewat
+        // bolehCobaGetMe - penolakan pool sungguhan tak bisa
+        // direproduksi di JVM (BG_RINGAN tak pernah penuh di tes).
+        // Audit 3394: ditolak + belum pernah coba -> coba ulang diizinkan.
+        assertTrue(TgBot.bolehCobaGetMe("tokA",
+                TgBot.tokenStempelGetMeBaru(false, "tokA", ""),
+                TgBot.atStempelGetMeBaru(false, 2000L, 0L), 2000L));
+        // Audit 3394: ditolak + coba lama >1 jam lalu -> coba ulang diizinkan.
+        assertTrue(TgBot.bolehCobaGetMe("tokA",
+                TgBot.tokenStempelGetMeBaru(false, "tokA", "tokA"),
+                TgBot.atStempelGetMeBaru(false, 1000L + TgBot.GETME_ULANG_MS,
+                        1000L), 1000L + TgBot.GETME_ULANG_MS));
+        // Audit 3394: diterima -> stempel maju -> coba ulang ditolak <1 jam.
+        assertFalse(TgBot.bolehCobaGetMe("tokA",
+                TgBot.tokenStempelGetMeBaru(true, "tokA", ""),
+                TgBot.atStempelGetMeBaru(true, 2000L, 0L), 2000L));
+        // Audit 3394: diterima lalu token baru datang -> coba diizinkan.
+        assertTrue(TgBot.bolehCobaGetMe("tokB",
+                TgBot.tokenStempelGetMeBaru(true, "tokA", "tokA"),
+                TgBot.atStempelGetMeBaru(true, 2000L, 1000L), 3000L));
+    }
+
+    @Test
     public void ringkasGalatTelegram_kodeDanDeskripsi() {
         assertEquals("HTTP 401: Unauthorized",
                 TgBot.ringkasGalatTelegram(
