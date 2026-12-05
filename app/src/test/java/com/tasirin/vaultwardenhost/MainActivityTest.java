@@ -139,4 +139,16 @@ public class MainActivityTest {
         assertFalse(MainActivity.startSusulanPerluJalan(false, false));
         assertFalse(MainActivity.startSusulanPerluJalan(false, true));
     }
+
+    @Test
+    public void retryRotasiPerluJalanAudit3388() {
+        // Audit 3388: retry rotasi di onResume memakai gerbang
+        // yang sama dengan onCreate - server yang sudah jalan
+        // membatalkan retry supaya tak ada dialog "Port dipakai"
+        // palsu; penanda mati tak retry apa pun keadaan server.
+        assertTrue(MainActivity.retryRotasiPerluJalan(true, false));
+        assertFalse(MainActivity.retryRotasiPerluJalan(true, true));
+        assertFalse(MainActivity.retryRotasiPerluJalan(false, false));
+        assertFalse(MainActivity.retryRotasiPerluJalan(false, true));
+    }
 }

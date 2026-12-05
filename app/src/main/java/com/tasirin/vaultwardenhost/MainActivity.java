@@ -317,8 +317,19 @@ public class MainActivity extends Activity {
         paksaCachePrefs = true;
         maybeShowPinLock();
 
-        if (startTertundaDariPutaran) {
-            startTertundaDariPutaran = false;
+        // Audit 3388: gerbang retry rotasi disamakan dengan
+        // Audit 3388: onCreate (startSusulanPerluJalan) - server
+        // Audit 3388: yang sudah jalan membatalkan retry supaya
+        // Audit 3388: cek port susulan tak menampilkan dialog
+        // Audit 3388: "Port dipakai" palsu. Penanda dibersihkan
+        // Audit 3388: dulu apa pun hasilnya: start yang sudah
+        // Audit 3388: jalan tak hilang, dan flag yang tertinggal
+        // Audit 3388: justru memicu start tak diminta saat
+        // Audit 3388: server berhenti nanti.
+        boolean retryRotasi = retryRotasiPerluJalan(
+                startTertundaDariPutaran, ServerService.running);
+        startTertundaDariPutaran = false;
+        if (retryRotasi) {
             saveAndStart();
         }
 
@@ -363,6 +374,16 @@ public class MainActivity extends Activity {
     // Audit 3357: bug yang diperbaiki di sini.
     static boolean startSusulanPerluJalan(boolean penanda, boolean serverJalan) {
         return penanda && !serverJalan;
+    }
+
+    // Audit 3388: retry rotasi di onResume memakai gerbang
+    // Audit 3388: yang sama dengan start susulan di onCreate
+    // Audit 3388: (startSusulanPerluJalan) - penanda terpasang
+    // Audit 3388: dan server belum jalan; server yang sudah
+    // Audit 3388: jalan (milik pengguna sendiri, dari callback
+    // Audit 3388: lama yang menyela rotasi) membatalkan retry.
+    static boolean retryRotasiPerluJalan(boolean penanda, boolean serverJalan) {
+        return startSusulanPerluJalan(penanda, serverJalan);
     }
 
     private boolean pinMenahanKonten() {
