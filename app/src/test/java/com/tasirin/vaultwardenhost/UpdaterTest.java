@@ -1753,6 +1753,32 @@ public class UpdaterTest {
     }
 
     @Test
+    public void ruangKosongCukupBatasBinaryAudit3412() {
+        // Audit 3412: perilaku Audit 3377 — 0 byte terukur ditolak,
+        // -1 (gagal ukur, StatFs gagal) lolos ke log Audit 2855.
+        long batas = 50L * 1024 * 1024;
+        assertFalse(Updater.ruangKosongCukup(0, batas));
+        assertFalse(Updater.ruangKosongCukup(batas - 1, batas));
+        assertTrue(Updater.ruangKosongCukup(batas, batas));
+        assertTrue(Updater.ruangKosongCukup(batas + 1, batas));
+        assertTrue(Updater.ruangKosongCukup(-1, batas));
+        assertTrue(Updater.ruangKosongCukup(Long.MAX_VALUE, batas));
+    }
+
+    @Test
+    public void ruangKosongCukupBatasWebVaultAudit3412() {
+        // Audit 3412: kembaran web-vault (150 MB) memakai predikat
+        // yang sama — batasnya saja yang berbeda.
+        long batas = 150L * 1024 * 1024;
+        assertFalse(Updater.ruangKosongCukup(0, batas));
+        assertFalse(Updater.ruangKosongCukup(batas - 1, batas));
+        assertTrue(Updater.ruangKosongCukup(batas, batas));
+        assertTrue(Updater.ruangKosongCukup(batas + 1, batas));
+        assertTrue(Updater.ruangKosongCukup(-1, batas));
+        assertTrue(Updater.ruangKosongCukup(Long.MAX_VALUE, batas));
+    }
+
+    @Test
     public void bandingVersi_titikEkorDanTengah() {
 
         assertTrue(Updater.bandingVersi("1.37.", "1.37") == 0);

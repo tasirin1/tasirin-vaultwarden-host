@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 70613e28acc8 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada bb3537a0b144 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -1965,7 +1965,7 @@ Audit 2851 | 67f42982ea27 | - | fix: gerbang - diff3 -L bernilai + label yatim d
 Audit 2852 | bd3248f5470c | - | fix: gerbang - walk kedua curl selesaikan singkatan (Audit 2852) | 4
 Audit 2853 | 0c6baba55304 | - | fix: gerbang - walk kedua curl urai bundel pendek (Audit 2853) | 3
 Audit 2854 | e6760a02a68b | - | fix: gerbang - walk kedua curl lewati nilai opsi lain (Audit 2854) | 4
-Audit 2855 | 9d87285e494a | - | fix: gerbang - walk kedua curl hormati terminator -- (Audit 2855) | 3
+Audit 2855 | 9d87285e494a | - | fix: gerbang - walk kedua curl hormati terminator -- (Audit 2855) | 4
 Audit 2856 | 1e487f1cc0d7 | - | fix: gerbang - validasi nilai seluruh _MAX_V8 node (Audit 2856) | 3
 Audit 2857 | e90195904611 | - | fix: kunci tg_hapus_tertunda dari ekspor cadangan (Audit 2857) | 2
 Audit 2858 | 38d29251cf01 | - | fix: selesaikan singkatan opsi panjang diff/diff3 di walk matriks gerbang | 5
@@ -2426,7 +2426,7 @@ Audit 3373 | c11038a497bc | - | fix(bot): pesan business_message/edited_business
 Audit 3374 | 771dc8d94e36 | - | fix(settings): getCacheDir() null ditolak dini dengan pesan jelas di 9 situs (Audit 3374) | 1
 Audit 3375 | bcb7522d6cd1 | - | fix(settings): operasi latar yang selesai saat rotasi diserahkan ke instance baru (Audit 3375) | 1
 Audit 3376 | 21adf842e297 | - | fix(updater): gerbang update web-vault lewati pref bila vw-version.json tak terbaca (Audit 3376) | 1
-Audit 3377 | 8e9ebb4b39a7 | - | fix(updater): cek ruang kosong binary menolak tepat 0 byte (Audit 3377) | 1
+Audit 3377 | 8e9ebb4b39a7 | - | fix(updater): cek ruang kosong binary menolak tepat 0 byte (Audit 3377) | 2
 Audit 3378 | 7b34da9d7593 | - | fix(gerbang): model bernilai_nc dipatok ke nc OpenBSD 1.226 + guard opsi-tak-dikenal (Audit 3378) | 2
 Audit 3379 | 2baad6f530cc | - | fix(gerbang): kupas_java pertahankan newline komentar blok + hunk_fungsi tanpa break (Audit 3379) | 2
 Audit 3380 | 0f41466ffc94 | - | fix(gerbang): pemanggil() tak lagi menghitung baris definisi sebagai pemanggil (Audit 3380) | 2
@@ -2455,8 +2455,9 @@ Audit 3405 | 7f38d77a055a | - | fix(gerbang): "-" kini nama berkas harfiah bagi 
 Audit 3406 | ba0ee4bfffad | - | fix(gerbang): bundel php/ruby + opsi bernilai diikuti token mirip-opsi kini dimodelkan (Audit 3406, Audit 3418) | 2
 Audit 3407 | 9373a4abb326 | - | fix(gerbang): blok patch kini menolak opsi tak dikenal dan memodelkan -x/--debug bernilai (Audit 3403, Audit 3407, Audit 3415) | 2
 Audit 3408 | 70613e28acc8 | - | fix(backup): jalur gagal salin pendamping -wal/-shm kini terkunci tes JVM (Audit 3408) | 2
+Audit 3411 | bb3537a0b144 | - | fix(settings): aturan sapu export terenkripsi (tahan 10 terbaru) kini terkunci tes JVM (Audit 3411) | 2
 Audit 3416 | 3bfa263299a3 | - | fix(gerbang): penjaga kosakata kini mencakup 57 perintah pembaca stdin (Audit 3404, Audit 3416) | 1
 Audit 3417 | 7f38d77a055a | - | fix(gerbang): "-" kini nama berkas harfiah bagi lzmore/xzmore, bukan stdin (Audit 3405, Audit 3417) | 1
 Audit 3418 | ba0ee4bfffad | - | fix(gerbang): bundel php/ruby + opsi bernilai diikuti token mirip-opsi kini dimodelkan (Audit 3406, Audit 3418) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3411
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3412

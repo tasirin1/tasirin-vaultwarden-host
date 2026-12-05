@@ -405,6 +405,19 @@ public final class Updater {
 
     private static final long MIN_FREE_FOR_WEBVAULT = 150L * 1024 * 1024;
 
+    // Audit 3412: batas ruang kosong binary (perilaku Audit 3377) —
+    // dulu literal 50L * 1024 * 1024 di dalam gerbang; kini konstanta
+    // bernama sejajar MIN_FREE_FOR_WEBVAULT.
+    private static final long MIN_FREE_FOR_BINARY = 50L * 1024 * 1024;
+
+    // Audit 3412: predikat murni batas ruang kosong (perilaku
+    // Audit 3377) — 0 byte terukur ditolak, -1 (gagal ukur, StatFs
+    // gagal) lolos ke log Audit 2855; batas sebagai parameter agar
+    // kembaran web-vault (150 MB) memakai predikat yang sama.
+    static boolean ruangKosongCukup(long bebas, long batasMinimum) {
+        return bebas < 0 || bebas >= batasMinimum;
+    }
+
     private static final String KEY_WV_FROM = "wv_from_version";
 
     static final String KEY_WV_SHA = "wv_sha";
@@ -2086,7 +2099,7 @@ public final class Updater {
             // Audit 3377: `free >= 0` (:3004); -1 tetap lolos
             // Audit 3377: ke log Audit 2855 di atas (gagal ukur,
             // Audit 3377: bukan 0 byte yang terukur).
-            if (bebas >= 0 && bebas < 50L * 1024 * 1024) {
+            if (!ruangKosongCukup(bebas, MIN_FREE_FOR_BINARY)) {
                 throw new IOException("Ruang storage kurang dari 50 MB"
                         + " - kosongkan dulu lalu tekan Start lagi.");
             }
@@ -3046,7 +3059,7 @@ public final class Updater {
         }
 
         long free = TgBackup.freeBytes(ctx, dataDir);
-        if (free >= 0 && free < MIN_FREE_FOR_WEBVAULT) {
+        if (!ruangKosongCukup(free, MIN_FREE_FOR_WEBVAULT)) {
             throw new IOException("Sisa penyimpanan tinggal " + TgBackup.humanBytes(free)
                     + " - butuh minimal 150 MB untuk update web-vault.");
         }
