@@ -4098,6 +4098,58 @@ def _bagian_awal(tmp):
                         '> >(lzless -; cat >> "$GITHUB_OUTPUT")',
                         'lzless -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
 
+    skenario_substitusi(tmp, 'sub341801',
+                        '> >(php -vr -; cat >> "$GITHUB_OUTPUT")',
+                        'php -vr: bundel berisi -v versi keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341802',
+                        '> >(php -rv -; cat >> "$GITHUB_OUTPUT")',
+                        'php -rv: -r menelan "v" sebagai kode lalu keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341803',
+                        '> >(php -hv -; cat >> "$GITHUB_OUTPUT")',
+                        'php -hv: bundel berisi -h bantuan keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341804',
+                        '> >(php -vh -; cat >> "$GITHUB_OUTPUT")',
+                        'php -vh: bundel berisi -v versi keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341805',
+                        '> >(php -vz -; cat >> "$GITHUB_OUTPUT")',
+                        'php -vz: bundel berisi -v versi keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341806',
+                        '> >(php -zv -; cat >> "$GITHUB_OUTPUT")',
+                        'php -zv: -z menelan "v" satu huruf (ekstensi gagal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341807',
+                        '> >(ruby -vh -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -vh: -h bantuan keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341808',
+                        '> >(ruby -hv -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -hv: -h bantuan keluar: gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341809',
+                        '> >(ruby -rv -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -rv: -r menelan "v" satu huruf (require gagal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341810',
+                        '> >(ruby -vr -; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -vr: -r menelan "-" berikut (require gagal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341811',
+                        '> >(ruby -r -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -r -h: -r menelan "-h" (require gagal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341812',
+                        '> >(ruby -C -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -C -h: -C menelan "-h" (chdir gagal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341813',
+                        '> >(ruby -E -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -E -h: -E menelan "-h" (encoding tak dikenal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341814',
+                        '> >(ruby -K -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby -K -h: -K menelan "-h" (kcode tak dikenal): gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341815',
+                        '> >(ruby --encoding -h; cat >> "$GITHUB_OUTPUT")',
+                        'ruby --encoding -h: --encoding menelan "-h": gerbang lolos (Audit 3406)', True)
+    skenario_substitusi(tmp, 'sub341816',
+                        "> >(php -r'echo 1;'; cat >> \"$GITHUB_OUTPUT\")",
+                        'php -r menempel: -r menelan nilai menempel sebagai kode: gerbang lolos (Audit 3418)', True)
+    skenario_substitusi(tmp, 'sub341817',
+                        "> >(ruby -e'puts 1'; cat >> \"$GITHUB_OUTPUT\")",
+                        'ruby -e menempel: -e menelan nilai menempel sebagai kode: gerbang lolos (Audit 3418)', True)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)

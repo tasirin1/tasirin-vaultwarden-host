@@ -5207,6 +5207,20 @@ def _menguras_interpreter(perintah, toks, awal):
             # return True.
             if i + 1 >= n:
                 return False
+            # Audit 3406: -r/-C/-E/-K/--encoding menelan
+            # token berikut sebagai nama — bila token itu
+            # mirip-opsi (berawalan "-"), nama tak sah:
+            # require gagal (LoadError), chdir gagal,
+            # encoding/kode tak dikenal — interpreter
+            # keluar sebelum baca stdin. -I/-F dikecualikan:
+            # -I hanya menambah jalur muat (tak gagal),
+            # -F pemisah apa pun sah — keduanya tetap
+            # membaca stdin (DUGAAN; biner tak terpasang).
+            if t in ("-r", "-C", "-E", "-K", "--encoding",
+                     "--external-encoding", "--internal-encoding"):
+                _nilai_rb = toks[i + 1].strip("\"'")
+                if _nilai_rb.startswith("-"):
+                    return False
             i += 2
             continue
         # Audit 3250: -r/-b/-S php MENGGANTIKAN pembacaan stdin
@@ -5657,6 +5671,73 @@ def _menguras_interpreter(perintah, toks, awal):
                 # -v ruby wilayah Audit 3252 - tak disentuh.
                 if perintah == "ruby" and dasar_rp == "-h":
                     return False
+            elif len(dasar_rp) > 2:
+                # Audit 3406: bundel interpreter — huruf
+                # keluar-duluan menang (php_cli.c: pass
+                # pertama i/v/m keluar seketika, pass kedua
+                # 'h' bantuan; ruby -h bantuan keluar).
+                # Huruf bernilai menelan sisa bundel
+                # (php -r/-z, ruby -r/-e); nilai satu huruf
+                # bukan nama pustaka/ekstensi sah (require/
+                # muat gagal) — sedang nama lebih panjang
+                # dianggap termuat (cermin bentuk terpisah:
+                # ruby -rjson -, php -zfoo - tetap menguras).
+                # Bendera lanjut pindai; huruf bernilai lain
+                # yang tak dimodelkan menelan sisa bundel
+                # (perilaku lama). DUGAAN: biner php/ruby
+                # tak terpasang di VM.
+                _huruf_rp = dasar_rp[1:]
+                _k_rp = 0
+                _lompat_rp = False
+                while _k_rp < len(_huruf_rp):
+                    _h_rp = _huruf_rp[_k_rp]
+                    if perintah == "php":
+                        if _h_rp in "vhim":
+                            return False
+                        if _h_rp == "r":
+                            return False
+                        if _h_rp == "z":
+                            _sisa_rp = _huruf_rp[_k_rp + 1:]
+                            if len(_sisa_rp) == 1:
+                                return False
+                            if _sisa_rp:
+                                break
+                            if i + 1 >= n:
+                                return False
+                            if toks[i + 1].strip("\"'").startswith("-"):
+                                return False
+                            _lompat_rp = True
+                            break
+                        if _h_rp in "aCeflnqs":
+                            _k_rp += 1
+                            continue
+                        break
+                    if _h_rp == "h":
+                        return False
+                    if _h_rp == "v":
+                        _k_rp += 1
+                        continue
+                    if _h_rp == "e":
+                        return False
+                    if _h_rp == "r":
+                        _sisa_rp = _huruf_rp[_k_rp + 1:]
+                        if len(_sisa_rp) == 1:
+                            return False
+                        if _sisa_rp:
+                            break
+                        if i + 1 >= n:
+                            return False
+                        if toks[i + 1].strip("\"'").startswith("-"):
+                            return False
+                        _lompat_rp = True
+                        break
+                    if _h_rp in "acdlnpswyWTU0":
+                        _k_rp += 1
+                        continue
+                    break
+                if _lompat_rp:
+                    i += 2
+                    continue
             i += 1
             continue
         # Audit 1697: opsi lua tak dikenal - lua.c usage
