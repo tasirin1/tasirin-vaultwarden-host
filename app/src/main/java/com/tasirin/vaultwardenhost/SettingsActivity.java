@@ -3419,7 +3419,28 @@ public class SettingsActivity extends Activity {
             }
             restoreTgKunciDipegang = true;
 
-            File tmp = new File(getCacheDir(),
+            // Audit 3398: satu-satunya konstruksi cache-dir telanjang
+            // di berkas ini - cacheDirAtauGagal menolak dini dengan
+            // pesan jelas ("Cache tak tersedia"), bukan path relatif
+            // yang gagal membingungkan di unduhan. Dijaga di sini
+            // (bukan di dalam try unduh) karena runBusy menerima
+            // Runnable - checked exception tak bisa keluar dari
+            // lambda; kunci dilepas + toast yang sama seperti catch
+            // unduh, lalu return.
+            File cacheTg;
+            try {
+                cacheTg = cacheDirAtauGagal(getCacheDir());
+            } catch (Exception e) {
+                if (restoreTgKunciDipegang) {
+                    restoreTgKunciDipegang = false;
+                    TgBackup.lepasRestore();
+                }
+                toast(getString(R.string.backup_ambil_gagal,
+                        String.valueOf(e.getMessage())));
+                appendUiLog("[tg] Failed to fetch backup: " + e);
+                return;
+            }
+            File tmp = new File(cacheTg,
                     "vwtg-restore-" + TgBackup.stempelUnik() + ".zip");
             try {
 
