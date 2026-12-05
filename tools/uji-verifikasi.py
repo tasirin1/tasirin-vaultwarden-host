@@ -4058,6 +4058,46 @@ def _bagian_awal(tmp):
                         '> >(instmodsh --bogus -; cat >> "$GITHUB_OUTPUT")',
                         'instmodsh --bogus: biner tetap membaca stdin walau ada --bogus: gerbang gagal (Audit 3416)', False)
 
+    skenario_substitusi(tmp, 'sub341701',
+                        '> >(xzmore -; cat >> "$GITHUB_OUTPUT")',
+                        'xzmore -: "-" nama berkas harfiah, bukan stdin: gerbang lolos (Audit 3405)', True)
+
+    skenario_substitusi(tmp, 'sub341702',
+                        '> >(lzmore -; cat >> "$GITHUB_OUTPUT")',
+                        'lzmore -: "-" nama berkas harfiah, bukan stdin: gerbang lolos (Audit 3405)', True)
+
+    skenario_substitusi(tmp, 'sub341703',
+                        '> >(xzmore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'xzmore --bogus -: opsi tak dikenal + "-" berkas: gerbang lolos (Audit 3417)', True)
+
+    skenario_substitusi(tmp, 'sub341704',
+                        '> >(lzmore --bogus -; cat >> "$GITHUB_OUTPUT")',
+                        'lzmore --bogus -: opsi tak dikenal + "-" berkas: gerbang lolos (Audit 3417)', True)
+
+    skenario_substitusi(tmp, 'sub341705',
+                        '> >(zmore -; cat >> "$GITHUB_OUTPUT")',
+                        'zmore -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
+
+    skenario_substitusi(tmp, 'sub341706',
+                        '> >(bzmore -; cat >> "$GITHUB_OUTPUT")',
+                        'bzmore -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
+
+    skenario_substitusi(tmp, 'sub341707',
+                        '> >(zless -; cat >> "$GITHUB_OUTPUT")',
+                        'zless -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
+
+    skenario_substitusi(tmp, 'sub341708',
+                        '> >(bzless -; cat >> "$GITHUB_OUTPUT")',
+                        'bzless -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
+
+    skenario_substitusi(tmp, 'sub341709',
+                        '> >(xzless -; cat >> "$GITHUB_OUTPUT")',
+                        'xzless -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
+
+    skenario_substitusi(tmp, 'sub341710',
+                        '> >(lzless -; cat >> "$GITHUB_OUTPUT")',
+                        'lzless -: "-" tetap stdin (kontrol): gerbang gagal (Audit 3417)', False)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)

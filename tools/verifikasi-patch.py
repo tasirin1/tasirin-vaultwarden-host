@@ -29111,6 +29111,13 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # masukan split - tandai terpakai.
             if perintah == "split":
                 split_sudah_operand = True
+            # Audit 3405: lzmore/xzmore memperlakukan "-"
+            # sebagai nama berkas harfiah (skrip XZ Utils
+            # 5.4.5: `< "$FILE" || continue` — berkas "-"
+            # tak ada, stdin tak dibaca; tanpa operand
+            # justru membaca stdin via $xz -cdfqQ).
+            if perintah in ("lzmore", "xzmore"):
+                return False
             continue
         if t.startswith("-"):
             # Audit 938: opsi bernilai tak hanya -n/-c dan -o;
