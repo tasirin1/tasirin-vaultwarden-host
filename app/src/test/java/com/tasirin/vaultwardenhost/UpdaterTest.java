@@ -702,6 +702,71 @@ public class UpdaterTest {
         dir.delete();
     }
 
+    // Audit 3434: deleteRecursive - symlink ke direktori dihapus
+    // Audit 3434: sebagai tautan tanpa menyentuh target; hapus
+    // Audit 3434: rekursif bersarang; null/hilang = no-op; dan
+    // Audit 3434: TAUTAN GANTUNG kini dihapus (quirk yang
+    // Audit 3434: diperbaiki commit ini: cek tautanSimbol dulu -
+    // Audit 3434: !exists() mengikuti tautan, jadi tautan gantung
+    // Audit 3434: dulu lolos tanpa dihapus).
+    @Test
+    public void deleteRecursiveAudit3434() throws Exception {
+        Updater.deleteRecursive(null);
+        Updater.deleteRecursive(new java.io.File("/tidak-ada-vw-3434"));
+
+        java.io.File dir = new java.io.File(
+                System.getProperty("java.io.tmpdir"),
+                "vw-del-3434-" + System.nanoTime());
+        java.io.File sub = new java.io.File(dir, "sub");
+        java.io.File dalam = new java.io.File(sub, "dalam.txt");
+        assertTrue(sub.mkdirs());
+        assertTrue(dalam.createNewFile());
+        Updater.deleteRecursive(dir);
+        assertFalse(dir.exists());
+
+        java.io.File target = new java.io.File(
+                System.getProperty("java.io.tmpdir"),
+                "vw-del-3434-target-" + System.nanoTime());
+        assertTrue(target.mkdirs());
+        java.io.File tetap = new java.io.File(target, "tetap.txt");
+        assertTrue(tetap.createNewFile());
+        java.nio.file.Path link = new java.io.File(
+                System.getProperty("java.io.tmpdir"),
+                "vw-del-3434-link-" + System.nanoTime()).toPath();
+        boolean tautDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(link, target.toPath());
+            tautDibuat = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            tautDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautDibuat);
+        Updater.deleteRecursive(link.toFile());
+        assertFalse(java.nio.file.Files.isSymbolicLink(link));
+        assertTrue(tetap.exists());
+
+        java.io.File wadah = new java.io.File(
+                System.getProperty("java.io.tmpdir"),
+                "vw-del-3434-gantung-" + System.nanoTime());
+        assertTrue(wadah.mkdirs());
+        java.nio.file.Path gantung = new java.io.File(wadah, "x").toPath();
+        boolean gantungDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(
+                    gantung, new java.io.File("/tidak-ada-vw-3434").toPath());
+            gantungDibuat = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            gantungDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", gantungDibuat);
+        assertTrue(java.nio.file.Files.isSymbolicLink(gantung));
+        Updater.deleteRecursive(wadah);
+        assertFalse(wadah.exists());
+        assertFalse(java.nio.file.Files.isSymbolicLink(gantung));
+        tetap.delete();
+        target.delete();
+    }
+
     @Test
     public void kunciUnduh_samaUntukPathSama() throws Exception {
         java.io.File a = new java.io.File("/tmp/vw-bin-test");

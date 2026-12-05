@@ -4276,12 +4276,23 @@ public final class Updater {
 
 
     static void deleteRecursive(File file) {
-        if (file == null || !file.exists()) {
+        if (file == null) {
             return;
         }
 
+        // Audit 3434: cek tautanSimbol DULU, sebelum !exists() -
+        // Audit 3434: exists() mengikuti tautan, jadi tautan
+        // Audit 3434: gantung mengembalikan false dan dulu lolos
+        // Audit 3434: tanpa dihapus (direktori staging berisi
+        // Audit 3434: tautan gantung tak pernah bersih total).
+        // Audit 3434: tautanSimbol(null) false (terjaga di
+        // Audit 3434: dalamnya), berkas hilang bukan tautan tetap
+        // Audit 3434: no-op lewat !exists() di bawah.
         if (tautanSimbol(file)) {
             file.delete();
+            return;
+        }
+        if (!file.exists()) {
             return;
         }
         if (file.isDirectory()) {
