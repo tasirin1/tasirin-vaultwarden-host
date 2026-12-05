@@ -432,6 +432,122 @@ public class TlsCertTest {
     }
 
     @Test
+    public void ensureLimaJalurReturnNullDicatatAudit3426() throws Exception {
+        // Audit 3426 + Audit 3436: residu #3401 - kelima jalur
+        // return null ensure() dulu diam (hanya jalur exception
+        // yang terkunci tes :391); Start gagal tanpa jejak penyebab
+        // di log aplikasi. Tiap jalur kini mencatat "[tls] ensure
+        // gagal: ..." sebelum return null.
+        // Audit 3426: (1) mkdirs - induk berupa berkas biasa.
+        File berkasBiasa = File.createTempFile("tls3426", ".bin");
+        Files.write(berkasBiasa.toPath(),
+                "x".getBytes(StandardCharsets.UTF_8));
+        File dirMati = new File(berkasBiasa, "tls");
+        int awalLog;
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertNull(TlsCert.ensure(dirMati,
+                java.util.Collections.emptyList(), false));
+        String logBaru;
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains(
+                "[tls] ensure gagal: folder TLS tak bisa dibuat"));
+        // Audit 3426: (2) buatCa - ca.pem.baru diblokir sebagai
+        // Audit 3426: direktori tak-kosong: delete() gagal dan
+        // Audit 3426: FileOutputStream menolak direktori (pola
+        // Audit 3426: yang sama dipakai :391 untuk version.txt).
+        File dirCa = Files.createTempDirectory("tls3426ca").toFile();
+        File baruCa = new File(dirCa, "ca.pem.baru");
+        assertTrue(baruCa.mkdir());
+        Files.write(new File(baruCa, "isi").toPath(),
+                "x".getBytes(StandardCharsets.US_ASCII));
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertNull(TlsCert.ensure(dirCa,
+                java.util.Collections.emptyList(), false));
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains("[tls] ensure gagal: buat CA gagal"));
+        // Audit 3426: (3) tukar pasangan CA - ca.pem.cad diblokir
+        // Audit 3426: sebagai direktori tak-kosong (renameTo live
+        // Audit 3426: -> .cad gagal karena target tak-kosong) dan
+        // Audit 3426: ca-key.pem dihapus supaya CA diregenerasi.
+        // Audit 3426: ca.pem SENGAJA dipertahankan - bila live
+        // Audit 3426: hilang, pulihkanTukarTersisa merestorasi
+        // Audit 3426: .cad jadi live dan swap malah sukses.
+        File dirTukarCa = Files.createTempDirectory("tls3426tca").toFile();
+        assertEquals(dirTukarCa, TlsCert.ensure(dirTukarCa,
+                java.util.Collections.emptyList(), false));
+        assertTrue(new File(dirTukarCa, "ca-key.pem").delete());
+        File cadCa = new File(dirTukarCa, "ca.pem.cad");
+        assertTrue(cadCa.mkdir());
+        Files.write(new File(cadCa, "isi").toPath(),
+                "x".getBytes(StandardCharsets.US_ASCII));
+        File cadKunci = new File(dirTukarCa, "ca-key.pem.cad");
+        assertTrue(cadKunci.mkdir());
+        Files.write(new File(cadKunci, "isi").toPath(),
+                "x".getBytes(StandardCharsets.US_ASCII));
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertNull(TlsCert.ensure(dirTukarCa,
+                java.util.Collections.emptyList(), false));
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains(
+                "[tls] ensure gagal: tukar pasangan CA gagal"));
+        // Audit 3426: (4) buatLeaf - cert.pem.baru diblokir sebagai
+        // Audit 3426: direktori tak-kosong, leaf dipaksa regenerasi.
+        File dirLeaf = Files.createTempDirectory("tls3426leaf").toFile();
+        assertEquals(dirLeaf, TlsCert.ensure(dirLeaf,
+                java.util.Collections.emptyList(), false));
+        File baruLeaf = new File(dirLeaf, "cert.pem.baru");
+        assertTrue(baruLeaf.mkdir());
+        Files.write(new File(baruLeaf, "isi").toPath(),
+                "x".getBytes(StandardCharsets.US_ASCII));
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertNull(TlsCert.ensure(dirLeaf,
+                java.util.Collections.emptyList(), true));
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains("[tls] ensure gagal: buat leaf gagal"));
+        // Audit 3426: (5) tukar pasangan leaf - cert.pem.cad
+        // Audit 3426: diblokir sebagai direktori tak-kosong.
+        File dirTukarLeaf = Files.createTempDirectory("tls3426tleaf").toFile();
+        assertEquals(dirTukarLeaf, TlsCert.ensure(dirTukarLeaf,
+                java.util.Collections.emptyList(), false));
+        File cadLeaf = new File(dirTukarLeaf, "cert.pem.cad");
+        assertTrue(cadLeaf.mkdir());
+        Files.write(new File(cadLeaf, "isi").toPath(),
+                "x".getBytes(StandardCharsets.US_ASCII));
+        synchronized (ServerService.logBuffer) {
+            awalLog = ServerService.logBuffer.length();
+        }
+        assertNull(TlsCert.ensure(dirTukarLeaf,
+                java.util.Collections.emptyList(), true));
+        synchronized (ServerService.logBuffer) {
+            logBaru = ServerService.logBuffer.substring(
+                    Math.min(awalLog, ServerService.logBuffer.length()));
+        }
+        assertTrue(logBaru.contains(
+                "[tls] ensure gagal: tukar pasangan leaf gagal"));
+        berkasBiasa.delete();
+    }
+
+    @Test
     public void pulihkanTukarTersisa_kembalikanPasanganCadSaatResmiHilang() throws Exception {
         java.nio.file.Path dir = Files.createTempDirectory("tlspulih");
         File d = dir.toFile();

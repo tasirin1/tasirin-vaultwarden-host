@@ -197,6 +197,19 @@ public final class TlsCert {
 
     private static final Object KUNCI_ENSURE = new Object();
 
+    // Audit 3426: residu #3401 - perbaikan #3401 hanya menutup
+    // jalur exception (catch luar); kelima jalur return null di
+    // bawah tetap diam, sehingga Start gagal tanpa jejak penyebab
+    // di log aplikasi (hanya logcat yang di STB sulit diambil).
+    // Tiap jalur kini mencatat "[tls] ensure gagal: ..." dengan
+    // sebabnya sebelum return null, seirama catch luar.
+    private static void catatEnsureGagal(String sebab) {
+        try {
+            ServerService.catatLog("[tls] ensure gagal: " + sebab);
+        } catch (Exception ignored) {
+        }
+    }
+
     public static File ensure(File dir, List<String> ips,
             boolean paksaLeaf) {
 
@@ -210,6 +223,9 @@ public final class TlsCert {
         synchronized (KUNCI_ENSURE) {
         try {
             if (!dir.exists() && !dir.mkdirs()) {
+                // Audit 3426: mkdirs gagal (mis. storage penuh /
+                // Audit 3426: induk berupa berkas) kini tercatat.
+                catatEnsureGagal("folder TLS tak bisa dibuat");
                 return null;
             }
             File caCert = new File(dir, CA_CERT_FILE);
@@ -231,12 +247,21 @@ public final class TlsCert {
                 if (!buatCa(caCertBaru, caKeyBaru)) {
                     caCertBaru.delete();
                     caKeyBaru.delete();
+                    // Audit 3426: buatCa hanya mencatat ke logcat
+                    // Audit 3426: (:551) - penyebabnya kini ikut
+                    // Audit 3426: tercatat di log aplikasi.
+                    catatEnsureGagal("buat CA gagal");
                     return null;
                 }
                 if (!tukarPasanganAtomik(dir, CA_CERT_FILE, CA_KEY_FILE,
                         caCertBaru, caKeyBaru)) {
                     caCertBaru.delete();
                     caKeyBaru.delete();
+                    // Audit 3426: tukarPasanganAtomik tak mencatat
+                    // Audit 3426: apa pun (renameTo gagal -> false)
+                    // Audit 3426: - CA baru yang sudah jadi kini
+                    // Audit 3426: tercatat sebelum dibuang.
+                    catatEnsureGagal("tukar pasangan CA gagal");
                     return null;
                 }
 
@@ -301,12 +326,19 @@ public final class TlsCert {
             if (!buatLeaf(caCert, caKey, certBaru, keyBaru, ips)) {
                 certBaru.delete();
                 keyBaru.delete();
+                // Audit 3426: buatLeaf hanya mencatat ke logcat
+                // Audit 3426: (:604) - kini ikut tercatat di log
+                // Audit 3426: aplikasi.
+                catatEnsureGagal("buat leaf gagal");
                 return null;
             }
             if (!tukarPasanganAtomik(dir, LEAF_CERT_FILE, LEAF_KEY_FILE,
                     certBaru, keyBaru)) {
                 certBaru.delete();
                 keyBaru.delete();
+                // Audit 3426: tukar pasangan leaf gagal (renameTo)
+                // Audit 3426: kini tercatat sebelum dibuang.
+                catatEnsureGagal("tukar pasangan leaf gagal");
                 return null;
             }
             writeVersion(dir);
