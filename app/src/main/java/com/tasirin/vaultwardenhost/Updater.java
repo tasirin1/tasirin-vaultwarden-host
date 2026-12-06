@@ -2281,6 +2281,12 @@ public final class Updater {
             ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_BIN_SHA_PIN,
                             shaTerpasang[0] != null ? shaTerpasang[0] : sha256Hex(out))
+                    // Audit 3451: pin dari unduhan ini
+                    // terverifikasi terhadap SHA rilis -
+                    // penanda sementara / stempel jeda
+                    // dari era tanpa-pin ikut dicabut.
+                    .remove(KEY_BIN_PIN_SEMENTARA)
+                    .remove(KEY_BIN_VERIF_GAGAL_AT)
                     .commit();
         } catch (Exception ignored) {
         }
@@ -2333,21 +2339,49 @@ public final class Updater {
 
     static final String KEY_BIN_SHA_PIN = "bin_sha_pin";
 
+    // Audit 3451: penanda pin binary SEMENTARA (cermin
+    // KEY_SHIM_PIN_SEMENTARA, Audit 2857) - pin yang
+    // dicatat TANPA verifikasi rilis karena hash rilis
+    // tak terjangkau saat itu (offline), dan wajib
+    // diverifikasi ulang begitu hash rilis bisa diambil.
+    static final String KEY_BIN_PIN_SEMENTARA = "bin_pin_sementara";
+
+    // Audit 3451: stempel kegagalan verifikasi ulang pin
+    // sementara terakhir - dalamJedaCek (15 menit) supaya
+    // Start offline tak mencoba ambil hash rilis di tiap
+    // Start; selama jeda, berkas dibandingkan dengan pin
+    // sementara (pergantian berkas tetap terdeteksi).
+    static final String KEY_BIN_VERIF_GAGAL_AT = "bin_verif_gagal_at";
+
     // Audit 2786: sidik ukuran+mtime TIDAK lagi
     // dipercaya untuk melewati hash penuh - siapa pun
     // yang mampu mengganti berkas juga mampu menyamakan
     // ukuran + mtime-nya persis. Keputusan integritas
     // binary kini selalu dari SHA-256 penuh terhadap
     // pin tercatat; pref bin_sha_fp lama tak lagi
-    // ditulis/dibaca di mana pun. Pin kosong tetap
-    // berarti belum ada pin (jalur Audit 2777: berkas
-    // tetap wajib lolos cek versi + smoke test, dan pin
-    // tak pernah dicatat dari berkas yang berjalan).
+    // ditulis/dibaca di mana pun.
+    // Audit 3451 (FLAG #17 - SAPU KONTRAK): kalimat
+    // lama "Pin kosong tetap berarti belum ada pin
+    // (jalur Audit 2777: berkas tetap wajib lolos cek
+    // versi + smoke test, dan pin tak pernah dicatat
+    // dari berkas yang berjalan)" DICABUT - pin kosong
+    // kini berarti BELUM TERVERIFIKASI, bukan "lolos":
+    // binaryUtuh / binaryUtuhTersidik mengembalikan
+    // false bila pin null/kosong (tes
+    // binaryUtuh_pinMenentukan + binaryUtuhTersidik_
+    // hashPenuhYangMenentukan disapu di commit yang
+    // sama). Berkas tanpa pin TAK BOLEH lagi lolos lewat
+    // predikat ini - ia wajib lewat satu pintu baru
+    // binarySiapDipakai, yang memverifikasi ulang
+    // terhadap hash rilis untuk versi terpasang (cermin
+    // pola shim Audit 2857): cocok -> pin permanen
+    // dicatat; tak cocok -> tolak (unduh ulang
+    // terverifikasi); hash tak terjangkau -> pin
+    // SEMENTARA dicatat + diverifikasi ulang nanti
+    // (bukan diam-diam lolos, dan bukan diberkati
+    // selamanya seperti yang dilarang Audit 2777).
     static boolean binaryUtuhTersidik(android.content.SharedPreferences sp,
             File f, String shaPin) {
-        if (shaPin == null || shaPin.isEmpty()) {
-            return true;
-        }
         return binaryUtuh(f, shaPin);
     }
 
@@ -2355,10 +2389,199 @@ public final class Updater {
         if (f == null || !f.isFile()) {
             return false;
         }
+        // Audit 3451 (FLAG #17): pin null/kosong kini
+        // berarti belum terverifikasi -> false. Dulu
+        // true ("belum ada pin") sehingga binary yang
+        // tertukar/rusak sebelum pin pertama tercatat
+        // tetap dijalankan tiap Start hanya bermodal
+        // ELF + smoke test --version.
         if (shaPin == null || shaPin.isEmpty()) {
-            return true;
+            return false;
         }
         return expectedHexEquals(shaPin, sha256Hex(f));
+    }
+
+    // Audit 3451: hasil putus verifikasi binary tanpa
+    // pin tercatat - murni agar teruji JVM. COCOK =
+    // hash berkas sama dengan hash rilis versi
+    // terpasang; TAK_COCOK = beda (atau hash berkas
+    // tak terbaca - fail-closed); TAK_TERJANGKAU =
+    // hash rilis tak bisa diperoleh (offline /
+    // rate-limit / rilis tak dikenal).
+    static final int VERIF_TANPA_PIN_COCOK = 0;
+    static final int VERIF_TANPA_PIN_TAK_COCOK = 1;
+    static final int VERIF_TANPA_PIN_TAK_TERJANGKAU = 2;
+
+    static int putusVerifikasiTanpaPin(String shaRilis, String shaBerkas) {
+        if (shaRilis == null || shaRilis.isEmpty()) {
+            return VERIF_TANPA_PIN_TAK_TERJANGKAU;
+        }
+        if (shaBerkas == null || shaBerkas.isEmpty()) {
+            return VERIF_TANPA_PIN_TAK_COCOK;
+        }
+        return expectedHexEquals(shaRilis, shaBerkas)
+                ? VERIF_TANPA_PIN_COCOK : VERIF_TANPA_PIN_TAK_COCOK;
+    }
+
+    // Audit 3451: ambil SHA-256 binary dari rilis resmi
+    // untuk versi TERPASANG (bukan latest) - cermin
+    // shaRilisShim; null bila versi tak diketahui atau
+    // hash tak terjangkau (offline). Versi terpasang
+    // dipakai karena pin kuncian / instal lama bisa
+    // berbeda dari latest - hash latest untuk binary
+    // 1.37.3 akan selalu tak cocok dan memicu unduh
+    // ulang yang tak perlu.
+    private static String shaRilisBinaryVersi(Context ctx, String versi) {
+        try {
+            if (versi == null || versi.isEmpty()) {
+                return null;
+            }
+            String[] wadah = {null};
+            shaDariRilis(ctx, 8000, 8000,
+                    "Verifikasi SHA-256 tidak bisa diambil dari release",
+                    wadah).ambil(binaryAssetUrl(versi, ServerService.ABI));
+            return wadah[0];
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    // Audit 3451: satu pintu verifikasi binary di Start -
+    // dipakai ensureBinary sebagai pengganti
+    // binaryUtuhTersidik mentah. Pin tercatat (bukan
+    // sementara) -> bandingkan hash penuh seperti dulu,
+    // tanpa jaringan dan tanpa smoke test tambahan. Pin
+    // kosong / pin sementara -> verifikasi ulang
+    // terhadap hash rilis (lihat kedua penolong di
+    // bawah). Berkas hilang/bukan-berkas -> false.
+    static boolean binarySiapDipakai(Context ctx, SharedPreferences sp, File f) {
+        if (f == null || !f.isFile()) {
+            return false;
+        }
+        String pin = sp == null ? "" : TgBackup.amanString(sp, KEY_BIN_SHA_PIN, "");
+        if (sp == null) {
+            return binaryUtuh(f, pin);
+        }
+        if (pin != null && !pin.isEmpty()) {
+            if (TgBackup.amanBoolean(sp, KEY_BIN_PIN_SEMENTARA, false)) {
+                return verifikasiPinSementara(ctx, sp, f, pin);
+            }
+            return binaryUtuhTersidik(sp, f, pin);
+        }
+        return verifikasiTanpaPin(ctx, sp, f);
+    }
+
+    // Audit 3451: binary tanpa pin tercatat - verifikasi
+    // ulang terhadap hash rilis untuk versi terpasang
+    // (versi dari smoke test --version, bukan latest).
+    // COCOK -> pin permanen dicatat, boleh dipakai.
+    // TAK_COCOK -> tolak (pemanggil mengunduh ulang
+    // terverifikasi). TAK_TERJANGKAU -> pin SEMENTARA
+    // dicatat (hash berkas saat ini) + penanda, boleh
+    // dipakai SEKALI ini tapi wajib diverifikasi ulang
+    // - cermin Audit 2857; pin sementara TIDAK
+    // memberkati berkas: pergantian sesudahnya
+    // terdeteksi lewat perbandingan pin, dan Start
+    // online berikutnya membandingkannya dengan hash
+    // rilis. Versi tak terbaca (smoke test gagal) ->
+    // tolak: binary yang tak bisa jalan tak perlu
+    // diverifikasi hash-nya.
+    private static boolean verifikasiTanpaPin(Context ctx, SharedPreferences sp,
+            File f) {
+        String versi = detectVersion(ctx, f);
+        if (versi == null) {
+            ServerService.catatLog("[app] Binary tanpa pin SHA ditolak:"
+                    + " versi tak terbaca (smoke test --version gagal)"
+                    + " - diunduh ulang.");
+            return false;
+        }
+        String shaRilis = shaRilisBinaryVersi(ctx, versi);
+        int putus = putusVerifikasiTanpaPin(shaRilis, sha256Hex(f));
+        if (putus == VERIF_TANPA_PIN_COCOK) {
+            try {
+                sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
+                        .remove(KEY_BIN_PIN_SEMENTARA)
+                        .remove(KEY_BIN_VERIF_GAGAL_AT).apply();
+            } catch (Exception ignored) {
+            }
+            ServerService.catatLog("[app] Binary tanpa pin SHA terverifikasi"
+                    + " terhadap hash rilis v" + versi + " - pin dicatat.");
+            return true;
+        }
+        if (putus == VERIF_TANPA_PIN_TAK_COCOK) {
+            ServerService.catatLog("[app] Binary tanpa pin SHA DITOLAK:"
+                    + " hash tak cocok dengan hash rilis v" + versi
+                    + " - diunduh ulang.");
+            return false;
+        }
+        String shaBerkas = sha256Hex(f);
+        if (shaBerkas == null || shaBerkas.isEmpty()) {
+            ServerService.catatLog("[app] Binary tanpa pin SHA ditolak:"
+                    + " hash berkas tak terbaca - diunduh ulang.");
+            return false;
+        }
+        try {
+            sp.edit().putString(KEY_BIN_SHA_PIN, shaBerkas)
+                    .putBoolean(KEY_BIN_PIN_SEMENTARA, true).apply();
+        } catch (Exception ignored) {
+        }
+        ServerService.catatLog("[app] Binary tanpa pin SHA dipakai dengan"
+                + " pin SEMENTARA (hash rilis tak terjangkau - offline?):"
+                + " diverifikasi ulang begitu hash rilis bisa diambil.");
+        return true;
+    }
+
+    // Audit 3451: pin sementara dari era offline -
+    // verifikasi ulang sekarang bila hash rilis bisa
+    // diambil (cermin cabang kedua ensureShimFile,
+    // Audit 2857). COCOK -> penanda dicabut, pin kini
+    // permanen. TAK_COCOK -> tolak (unduh ulang
+    // terverifikasi). TAK_TERJANGKAU -> stempel jeda
+    // 15 menit dicatat dan berkas dibandingkan dengan
+    // pin sementara (pergantian berkas tetap
+    // terdeteksi); verifikasi ulang dicoba lagi di
+    // Start berikut sesudah jeda.
+    private static boolean verifikasiPinSementara(Context ctx,
+            SharedPreferences sp, File f, String pin) {
+        long kini = System.currentTimeMillis();
+        if (dalamJedaCek(TgBackup.amanLong(sp, KEY_BIN_VERIF_GAGAL_AT, 0), kini)) {
+            return binaryUtuh(f, pin);
+        }
+        String versi = detectVersion(ctx, f);
+        if (versi == null) {
+            ServerService.catatLog("[app] Binary pin sementara ditolak:"
+                    + " versi tak terbaca (smoke test --version gagal)"
+                    + " - diunduh ulang.");
+            return false;
+        }
+        String shaRilis = shaRilisBinaryVersi(ctx, versi);
+        int putus = putusVerifikasiTanpaPin(shaRilis, sha256Hex(f));
+        if (putus == VERIF_TANPA_PIN_COCOK) {
+            try {
+                sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
+                        .remove(KEY_BIN_PIN_SEMENTARA)
+                        .remove(KEY_BIN_VERIF_GAGAL_AT).apply();
+            } catch (Exception ignored) {
+            }
+            ServerService.catatLog("[app] Pin SHA sementara binary"
+                    + " terverifikasi terhadap hash rilis v" + versi
+                    + " - pin kini permanen.");
+            return true;
+        }
+        if (putus == VERIF_TANPA_PIN_TAK_COCOK) {
+            ServerService.catatLog("[app] Binary pin sementara DITOLAK:"
+                    + " hash tak cocok dengan hash rilis v" + versi
+                    + " - diunduh ulang.");
+            return false;
+        }
+        try {
+            sp.edit().putLong(KEY_BIN_VERIF_GAGAL_AT, kini).apply();
+        } catch (Exception ignored) {
+        }
+        ServerService.catatLog("[app] Verifikasi ulang pin SHA sementara"
+                + " tertunda (hash rilis tak terjangkau) - berkas"
+                + " dibandingkan dengan pin sementara.");
+        return binaryUtuh(f, pin);
     }
 
     static boolean shimUtuh(File f, String shaTersimpan) {

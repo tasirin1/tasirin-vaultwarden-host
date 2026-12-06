@@ -5323,7 +5323,17 @@ public class ServerService extends Service {
                 TgBackup.amanString(sp, KEY_BIN_MANUAL_FP, ""), userBin);
 
         String pinShaBin = TgBackup.amanString(sp, Updater.KEY_BIN_SHA_PIN, "");
-        boolean binUtuh = Updater.binaryUtuhTersidik(sp, out, pinShaBin);
+        // Audit 3451: pin kosong dulu berarti "lolos" di
+        // sini (binaryUtuh true) - kini satu pintu
+        // binarySiapDipakai: pin tercatat dibandingkan
+        // hash penuh; tanpa pin diverifikasi ulang
+        // terhadap hash rilis (cocok -> pin dicatat,
+        // tak cocok -> false + unduh ulang, tak
+        // terjangkau -> pin sementara + verifikasi
+        // ulang nanti). Pin dibaca ulang sesudahnya
+        // karena verifikasi bisa baru saja mencatatnya.
+        boolean binUtuh = Updater.binarySiapDipakai(this, sp, out);
+        pinShaBin = TgBackup.amanString(sp, Updater.KEY_BIN_SHA_PIN, "");
         if (!binUtuh) {
             appendLog("[app] Binary update gagal verifikasi SHA-256 tercatat"
                     + " - diunduh ulang.");
@@ -5354,18 +5364,21 @@ public class ServerService extends Service {
                                         + " binary terpasang v" + realTerpasang + ".");
                             }
                             if (pinShaBin == null || pinShaBin.isEmpty()) {
-                                // Audit 2777: pin SHA TIDAK lagi
-                                // dicatat dari berkas yang sedang
-                                // dipakai - berkas yang tertukar
-                                // sebelum pin pertama ada akan
-                                // "diberkati" selamanya. Pin hanya
-                                // lahir dari jalur unduh (SHA rilis
-                                // terverifikasi) atau jalur manual
-                                // (SHA cocok dengan yang diminta).
+                                // Audit 3451: cabang ini dulu
+                                // mencatat "tanpa pin" sebagai
+                                // keadaan biasa (Audit 2777) -
+                                // sejak binarySiapDipakai di
+                                // atas, binary yang dipakai
+                                // SELALU sudah berpin (permanen
+                                // atau sementara); pin yang
+                                // masih kosong di sini hanya
+                                // berarti pencatatan pinnya
+                                // gagal (mis. prefs tak bisa
+                                // ditulis) - tetap dicatat.
                                 appendLog("[app] Binary dipakai tanpa pin"
-                                        + " SHA-256 tercatat (pin hanya"
-                                        + " dicatat dari unduhan/manual"
-                                        + " yang terverifikasi).");
+                                        + " SHA-256 tercatat (pencatatan"
+                                        + " pin gagal - verifikasi ulang"
+                                        + " di Start berikut).");
                             }
 
                             if (isValidBinary(userBin)) {
@@ -5441,6 +5454,13 @@ public class ServerService extends Service {
                                             .putString(KEY_BIN_MANUAL_FP, sidikAwal)
                                             .putString(Updater.KEY_BIN_SHA_PIN,
                                                     Updater.sha256Hex(out))
+                                            // Audit 3451: pin manual
+                                            // terverifikasi terhadap SHA
+                                            // yang diminta pengguna -
+                                            // penanda sementara ikut
+                                            // dicabut.
+                                            .remove(Updater.KEY_BIN_PIN_SEMENTARA)
+                                            .remove(Updater.KEY_BIN_VERIF_GAGAL_AT)
                                             .apply();
 
                                     if (realManual != null && !realManual.isEmpty()) {

@@ -1526,6 +1526,15 @@ public class UpdaterTest {
 
     @Test
     public void binaryUtuh_pinMenentukan() throws Exception {
+        // Audit 3451 (FLAG #17 - SAPU KONTRAK): pin
+        // null/kosong dulu MENGUNCI true ("belum ada pin")
+        // sehingga binary tanpa pin lolos hanya bermodal
+        // ELF + smoke test --version. Kontrak baru: pin
+        // kosong berarti BELUM TERVERIFIKASI -> false;
+        // berkas tanpa pin wajib lewat binarySiapDipakai
+        // (verifikasi ulang terhadap hash rilis), bukan
+        // lewat predikat ini. Baris pin-cocok / pin-salah
+        // / berkas-hilang tak berubah.
         java.io.File bin = java.io.File.createTempFile("binuji", ".bin");
         java.io.File lain = java.io.File.createTempFile("binuji2", ".bin");
         try (java.io.FileOutputStream o = new java.io.FileOutputStream(bin)) {
@@ -1536,8 +1545,8 @@ public class UpdaterTest {
         }
         try {
             assertTrue(Updater.binaryUtuh(bin, Updater.sha256Hex(bin)));
-            assertTrue(Updater.binaryUtuh(bin, ""));
-            assertTrue(Updater.binaryUtuh(bin, null));
+            assertFalse(Updater.binaryUtuh(bin, ""));
+            assertFalse(Updater.binaryUtuh(bin, null));
             assertFalse(Updater.binaryUtuh(bin, Updater.sha256Hex(lain)));
             assertFalse(Updater.binaryUtuh(new java.io.File("/tidak/ada/bin"), ""));
             assertFalse(Updater.binaryUtuh(null, ""));
@@ -2732,6 +2741,10 @@ public class UpdaterTest {
         // Audit 2786: berkas diganti isi lain berukuran
         // sama + mtime disamakan TIDAK lagi lolos -
         // keputusan kini selalu dari SHA-256 penuh.
+        // Audit 3451 (FLAG #17 - SAPU KONTRAK): pin
+        // kosong dulu MENGUNCI true di sini juga; kini
+        // false (belum terverifikasi) - lihat
+        // binaryUtuh_pinMenentukan.
         java.io.File bin = java.io.File.createTempFile("binuji", ".bin");
         try {
             byte[] isiA = "isi-binary-uji-aaaa".getBytes(
@@ -2750,11 +2763,95 @@ public class UpdaterTest {
             }
             bin.setLastModified(mtime);
             assertFalse(Updater.binaryUtuhTersidik(null, bin, pin));
-            assertTrue(Updater.binaryUtuhTersidik(null, bin, ""));
-            assertTrue(Updater.binaryUtuhTersidik(null, bin, null));
+            assertFalse(Updater.binaryUtuhTersidik(null, bin, ""));
+            assertFalse(Updater.binaryUtuhTersidik(null, bin, null));
         } finally {
             bin.delete();
         }
+    }
+
+    @Test
+    public void putusVerifikasiTanpaPinAudit3451() throws Exception {
+        // Audit 3451: putus verifikasi binary tanpa pin -
+        // hash rilis vs hash berkas. COCOK lolos (banding
+        // tak peduli huruf besar/kecil + spasi, seperti
+        // expectedHexEquals); beda / hash berkas tak
+        // terbaca = TAK_COCOK (fail-closed); hash rilis
+        // null/kosong = TAK_TERJANGKAU (offline) - bukan
+        // lolos diam-diam, melainkan cabang eksplisit
+        // yang dicatat pin sementara + diverifikasi ulang.
+        java.io.File bin = java.io.File.createTempFile("binuji", ".bin");
+        try {
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(bin)) {
+                o.write("isi-binary-uji".getBytes(
+                        java.nio.charset.StandardCharsets.UTF_8));
+            }
+            String sha = Updater.sha256Hex(bin);
+            assertEquals(Updater.VERIF_TANPA_PIN_COCOK,
+                    Updater.putusVerifikasiTanpaPin(sha, sha));
+            assertEquals(Updater.VERIF_TANPA_PIN_COCOK,
+                    Updater.putusVerifikasiTanpaPin(
+                            "  " + sha.toUpperCase(java.util.Locale.US) + "  ", sha));
+            assertEquals(Updater.VERIF_TANPA_PIN_TAK_COCOK,
+                    Updater.putusVerifikasiTanpaPin(
+                            "0000000000000000000000000000000000000000000000000000000000000000",
+                            sha));
+            assertEquals(Updater.VERIF_TANPA_PIN_TAK_COCOK,
+                    Updater.putusVerifikasiTanpaPin(sha, null));
+            assertEquals(Updater.VERIF_TANPA_PIN_TAK_COCOK,
+                    Updater.putusVerifikasiTanpaPin(sha, ""));
+            assertEquals(Updater.VERIF_TANPA_PIN_TAK_TERJANGKAU,
+                    Updater.putusVerifikasiTanpaPin(null, sha));
+            assertEquals(Updater.VERIF_TANPA_PIN_TAK_TERJANGKAU,
+                    Updater.putusVerifikasiTanpaPin("", sha));
+            assertEquals(Updater.VERIF_TANPA_PIN_TAK_TERJANGKAU,
+                    Updater.putusVerifikasiTanpaPin(null, null));
+        } finally {
+            bin.delete();
+        }
+    }
+
+    @Test
+    public void detectVersionAudit3468() throws Exception {
+        // Audit 3468: smoke test --version adalah
+        // satu-satunya penjamin binary tanpa pin SHA -
+        // sebelumnya 0 tes (grep detectVersion di
+        // app/src/test = 0). Binary palsu = skrip shell
+        // (cermin pola tes binaryUtuh yang memakai
+        // berkas temp): keluaran versi benar -> versi
+        // terdeteksi; keluaran sampah / tak bisa jalan /
+        // tak bisa dieksekusi -> null (binary korup
+        // ditolak, bukan lolos).
+        java.io.File benar = berkasSkripVersi(
+                "#!/bin/sh\necho 'vaultwarden 1.37.3'\n");
+        java.io.File sampah = berkasSkripVersi(
+                "#!/bin/sh\necho 'bukan versi sama sekali'\n");
+        java.io.File gagal = berkasSkripVersi(
+                "#!/bin/sh\nexit 3\n");
+        java.io.File takExe = java.io.File.createTempFile("binuji", ".bin");
+        try {
+            assertEquals("1.37.3", Updater.detectVersion(null, benar));
+            assertNull(Updater.detectVersion(null, sampah));
+            assertNull(Updater.detectVersion(null, gagal));
+            assertNull(Updater.detectVersion(null, takExe));
+            assertNull(Updater.detectVersion(null, null));
+            assertNull(Updater.detectVersion(null,
+                    new java.io.File("/tidak/ada/bin")));
+        } finally {
+            benar.delete();
+            sampah.delete();
+            gagal.delete();
+            takExe.delete();
+        }
+    }
+
+    private static java.io.File berkasSkripVersi(String isi) throws Exception {
+        java.io.File f = java.io.File.createTempFile("binuji", ".sh");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+            o.write(isi.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        f.setExecutable(true);
+        return f;
     }
 
     @Test

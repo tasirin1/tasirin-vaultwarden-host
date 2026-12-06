@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 8dd206db2dd7 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada e0835d32b50b - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2488,6 +2488,8 @@ Audit 3446 | 28fd5c50db95 | - | fix(restore): ekstraksi kini cek ulang kanonik +
 Audit 3447 | 9ad158b9a56e | - | fix(pin): matikan/ganti PIN wajib verifikasi PIN lama (Audit 3447, Audit 3465) | 3
 Audit 3448 | 5a44aaf5fd4a | - | fix(token): Start + impor kini menerapkan token admin baru (Audit 3448, Audit 3466) | 3
 Audit 3449 | 8dd206db2dd7 | - | fix(cache): dua sapuan cache kini pakai cacheDirAtauGagal + catat gagal (Audit 3449) | 1
+Audit 3450 | e0835d32b50b | - | fix(updater): binary unduhan segar kini ditolak bila di bawah lantai 1.33.0 (Audit 3450, Audit 3467) | 2
 Audit 3466 | 5a44aaf5fd4a | - | fix(token): Start + impor kini menerapkan token admin baru (Audit 3448, Audit 3466) | 1
+Audit 3467 | e0835d32b50b | - | fix(updater): binary unduhan segar kini ditolak bila di bawah lantai 1.33.0 (Audit 3450, Audit 3467) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3450, Audit 3467
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3451, Audit 3468
