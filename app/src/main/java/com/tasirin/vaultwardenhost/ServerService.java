@@ -3499,6 +3499,24 @@ public class ServerService extends Service {
         return null;
     }
 
+    // Audit 3443: batas kepercayaan hint login -
+    // baris gema request ("METHOD /path", termasuk
+    // "Matched:"/"No matching routes") bukan bukti
+    // login gagal: Rocket menggemakan URI request tak
+    // tepercaya, jadi satu GET /api/two-factor tanpa
+    // login bisa menanam hint 2FA palsu. Sisanya
+    // diklasifikasi di atas versi tersamar, bukan
+    // mentah, supaya rahasia tak masuk klasifikasi.
+    static String hintLoginUntukBaris(String barisMentah, String barisAman) {
+        if (barisMentah == null || barisMentah.isEmpty()) {
+            return null;
+        }
+        if (barisGemaRequest(barisMentah)) {
+            return null;
+        }
+        return saranLoginUntukBaris(barisAman == null ? "" : barisAman);
+    }
+
     static boolean bolehHintLogin(long kiniElapsed, long terakhirElapsed) {
         return kiniElapsed - terakhirElapsed >= LOGIN_HINT_JEDA_MS;
     }
@@ -3784,8 +3802,10 @@ public class ServerService extends Service {
                 // Audit 2780: keluaran proses tak lagi disimpan
                 // mentah - baris yang memuat pola rahasia disamarkan
                 // dulu (gerbang yang sama seperti crash-log dan ekor
-                // Telegram). Klasifikasi di bawah tetap membaca baris
-                // mentah; yang masuk log selalu versi aman.
+                // Telegram). Yang masuk log selalu versi aman.
+                // Audit 3443: klasifikasi hint di bawah tak lagi
+                // membaca baris mentah - gema request disaring
+                // dulu, sisanya diklasifikasi di atas versi aman.
                 String aman = LogActivity.butuhSamaran(line)
                         ? LogActivity.samarkanLog(line) : line;
                 long kini = SystemClock.elapsedRealtime();
@@ -3793,7 +3813,7 @@ public class ServerService extends Service {
                 if (bolehHintLogin(kini, loginHintTerakhirElapsed)
                         && bolehPindaiLogin(kini, loginPindaiTerakhirElapsed)) {
                     loginPindaiTerakhirElapsed = kini;
-                    hintLogin = saranLoginUntukBaris(line);
+                    hintLogin = hintLoginUntukBaris(line, aman);
                 }
                 // Audit 3000: dua pola TLS dipisah dari
                 // noise mutlak - bentuk barisnya sama

@@ -677,6 +677,46 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void hintLoginUntukBarisAudit3443() {
+        // Audit 3443: pemicu laporan - satu GET tanpa
+        // login tak boleh menanam hint 2FA palsu.
+        assertNull(ServerService.hintLoginUntukBaris(
+                "GET /api/two-factor", "GET /api/two-factor"));
+        assertNull(ServerService.hintLoginUntukBaris(
+                "GET /api/two-factor?x=1 HTTP/1.1", "GET /api/two-factor?x=1 HTTP/1.1"));
+        assertNull(ServerService.hintLoginUntukBaris(
+                "   >> Matched: (login) POST /identity/connect/token",
+                "   >> Matched: (login) POST /identity/connect/token"));
+        // Audit 3443: baris yang sama, dibaca classifier
+        // saja, MASIH mengembalikan hint - yang berubah
+        // adalah batas pumpOutput (gema bukan bukti).
+        // Tes saranLoginKredensialSalah di atas sengaja
+        // TIDAK diubah: ia mengunci classifier, bukan
+        // batas kepercayaan barisnya.
+        assertTrue(ServerService.saranLoginUntukBaris(
+                "POST /identity/connect/token => 400, Invalid username or password") != null);
+        assertNull(ServerService.hintLoginUntukBaris(
+                "POST /identity/connect/token => 400, Invalid username or password",
+                "POST /identity/connect/token => 400, Invalid username or password"));
+        // Audit 3443: kontrol - baris bukan gema tetap
+        // diklasifikasi seperti dulu.
+        String dua = ServerService.hintLoginUntukBaris(
+                "two-factor required 2fa totp", "two-factor required 2fa totp");
+        assertTrue(dua != null && dua.contains("2FA"));
+        String tls = ServerService.hintLoginUntukBaris(
+                "tls handshake failed: certificate unknown",
+                "tls handshake failed: certificate unknown");
+        assertTrue(tls != null && tls.contains("Install Cert"));
+        // Audit 3443: klasifikasi membaca versi tersamar,
+        // bukan mentah - pemicu yang tersamar hilang.
+        assertNull(ServerService.hintLoginUntukBaris(
+                "two-factor required 2fa totp", "<redacted>"));
+        assertNull(ServerService.hintLoginUntukBaris(null, null));
+        assertNull(ServerService.hintLoginUntukBaris("", ""));
+        assertNull(ServerService.hintLoginUntukBaris("Rocket has launched", null));
+    }
+
+    @Test
     public void saranLoginAbaikanLoopback() {
 
         assertNull(ServerService.saranLoginUntukBaris(
