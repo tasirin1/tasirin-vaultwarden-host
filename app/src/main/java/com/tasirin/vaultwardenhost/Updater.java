@@ -434,6 +434,33 @@ public final class Updater {
         return bebas < 0 || bebas >= batasMinimum;
     }
 
+    // Audit 3453: teks log ruang tak terukur - SATU
+    // konstanta untuk ketiga gerbang (binary, unduh
+    // web-vault, ekstrak web-vault) supaya regresi yang
+    // mengubah / menghapus teks di satu gerbang ketahuan
+    // tes (dulu teks yang sama disalin mentah di tiga
+    // tempat).
+    static final String PESAN_RUANG_TAK_TERUKUR =
+            "[app] Cek ruang storage dilewati:"
+                    + " sisa ruang tak bisa diukur (StatFs gagal).";
+
+    // Audit 3453: seam pencatat ruang-tak-terukur (cermin
+    // seam kiniMs Audit 3435) - menerima nilai bebas apa
+    // adanya; hanya free < 0 yang dicatat + mengembalikan
+    // true, sisanya false tanpa log. Ketiga gerbang di
+    // bawah memakai seam ini, jadi tes mengunci EMISI
+    // lognya (bukan hanya predikat ruangKosongCukup yang
+    // memang sengaja meloloskan -1, Audit 3412). Nilai
+    // balik dipakai tes untuk membuktikan log naik
+    // (logVersion) tepat saat free < 0.
+    static boolean catatRuangTakTerukur(long free) {
+        if (free >= 0) {
+            return false;
+        }
+        ServerService.catatLog(PESAN_RUANG_TAK_TERUKUR);
+        return true;
+    }
+
     // Audit 3413: predikat murni keputusan "sudah terbaru" (perilaku
     // Audit 3376) — versi di disk tak terbaca (versiWvTakTerbaca)
     // membuat penanda KEY_WV_FROM tak boleh dipercaya; kedua gerbang
@@ -2333,14 +2360,14 @@ public final class Updater {
         try {
             File cekDir = (binDir != null && binDir.exists()) ? binDir : ctx.getFilesDir();
             long bebas = TgBackup.freeBytes(ctx, cekDir.getAbsolutePath());
-            if (bebas < 0) {
-                // Audit 2855: dulu dilewati diam-diam -
-                // kegagalan mengukur ruang harus terlihat
-                // agar gagal unduh di storage bermasalah
-                // tak tampak seperti gagal jaringan biasa.
-                ServerService.catatLog("[app] Cek ruang storage dilewati:"
-                        + " sisa ruang tak bisa diukur (StatFs gagal).");
-            }
+            // Audit 2855: dulu dilewati diam-diam -
+            // kegagalan mengukur ruang harus terlihat
+            // agar gagal unduh di storage bermasalah
+            // tak tampak seperti gagal jaringan biasa.
+            // Audit 3453: kini lewat seam
+            // catatRuangTakTerukur (satu teks + satu
+            // titik emisi untuk ketiga gerbang).
+            catatRuangTakTerukur(bebas);
             // Audit 3377: 0 byte tersedia kini ikut ditolak
             // Audit 3377: (dulu `bebas > 0` meloloskan tepat 0) -
             // Audit 3377: simetris dengan jalur web-vault
@@ -3551,10 +3578,9 @@ public final class Updater {
         // Audit 3425: = -1 lolos ruangKosongCukup yang memang
         // Audit 3425: mengembalikan true untuk negatif, benar per
         // Audit 3425: desain #3412) tanpa satu baris log pun.
-        if (free < 0) {
-            ServerService.catatLog("[app] Cek ruang storage dilewati:"
-                    + " sisa ruang tak bisa diukur (StatFs gagal).");
-        }
+        // Audit 3453: kini lewat seam catatRuangTakTerukur
+        // (emisi lognya terkunci tes).
+        catatRuangTakTerukur(free);
         if (!ruangKosongCukup(free, MIN_FREE_FOR_WEBVAULT)) {
             throw new IOException("Sisa penyimpanan tinggal " + TgBackup.humanBytes(free)
                     + " - butuh minimal 150 MB untuk update web-vault.");
@@ -3629,10 +3655,9 @@ public final class Updater {
         // Audit 3425: cermin yang sama di gerbang ekstrak -
         // Audit 3425: bebasEkstrak < 0 dulu membuat gerbang
         // Audit 3425: (bebasEkstrak >= 0) gugur diam-diam.
-        if (bebasEkstrak < 0) {
-            ServerService.catatLog("[app] Cek ruang storage dilewati:"
-                    + " sisa ruang tak bisa diukur (StatFs gagal).");
-        }
+        // Audit 3453: kini lewat seam catatRuangTakTerukur
+        // (emisi lognya terkunci tes).
+        catatRuangTakTerukur(bebasEkstrak);
         if (totalEkstrak >= 0 && bebasEkstrak >= 0
                 && bebasEkstrak < totalEkstrak) {
             throw new IOException("Sisa penyimpanan tinggal "

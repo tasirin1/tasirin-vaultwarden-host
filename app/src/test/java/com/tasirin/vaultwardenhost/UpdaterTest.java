@@ -1962,6 +1962,35 @@ public class UpdaterTest {
     }
 
     @Test
+    public void catatRuangTakTerukurAudit3453() {
+        // Audit 3453 (Audit 3469): log Audit 3425 di
+        // kedua gerbang web-vault (dan cermin Audit 2855
+        // di gerbang binary) dulu tak terkunci tes sama
+        // sekali - yang teruji hanya predikat
+        // ruangKosongCukup (Audit 3412), yang memang
+        // sengaja meloloskan -1. Seam ini mengunci
+        // EMISI lognya: free < 0 -> catat + true
+        // (logVersion naik, cermin catatLogNaikkanVersi);
+        // free >= 0 -> diam + false (logVersion tetap).
+        // Teks lognya satu konstanta untuk ketiga
+        // gerbang, jadi penghapusan / perubahan teks di
+        // satu gerbang ketahuan di sini. Predikat
+        // ruangKosongCukup TETAP seperti Audit 3412.
+        assertEquals("[app] Cek ruang storage dilewati:"
+                        + " sisa ruang tak bisa diukur (StatFs gagal).",
+                Updater.PESAN_RUANG_TAK_TERUKUR);
+        long sebelum = ServerService.logVersion();
+        assertTrue(Updater.catatRuangTakTerukur(-1));
+        assertTrue(Updater.catatRuangTakTerukur(Long.MIN_VALUE));
+        assertTrue(ServerService.logVersion() > sebelum);
+        long tengah = ServerService.logVersion();
+        assertFalse(Updater.catatRuangTakTerukur(0));
+        assertFalse(Updater.catatRuangTakTerukur(150L * 1024 * 1024));
+        assertFalse(Updater.catatRuangTakTerukur(Long.MAX_VALUE));
+        assertEquals(tengah, ServerService.logVersion());
+    }
+
+    @Test
     public void wvBolehAnggapTerbaruFlagTakTerbacaAudit3413() {
         // Audit 3413: perilaku Audit 3376 — installed == latest TAPI
         // versi di disk tak terbaca -> penanda tak boleh dipercaya,
