@@ -4328,6 +4328,33 @@ def _bagian_awal(tmp):
     skenario_substitusi(tmp, 'sub345413',
                         '> >(pod2text -i -h -; cat >> "$GITHUB_OUTPUT")',
                         'pod2text -i -h -: "-h" bukan angka, biner mati sebelum baca stdin: gerbang lolos (Audit 3454)', True)
+    # Audit 3455: rantai singkatan unik opsi bernilai +
+    # penjaga _INFO_HURUF - perbaikan satu sisi saja tak
+    # menutup celah (Audit 3454 saja: bentuk singkatan
+    # tetap lolos). 4 bentuk pemicu (gerbang gagal) +
+    # 2 kontrol patch yang sudah benar (blok patch
+    # Audit 3427) + 1 bentuk penuh sebagai jangkar.
+    skenario_substitusi(tmp, 'sub345501',
+                        '> >(gzip --suffi -h -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip --suffi -h -: singkatan --suffix, "-h" nilainya, biner menguras: gerbang gagal (Audit 3455)', False)
+    skenario_substitusi(tmp, 'sub345502',
+                        '> >(gzip --suf -h -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip --suf -h -: singkatan --suffix, "-h" nilainya, biner menguras: gerbang gagal (Audit 3455)', False)
+    skenario_substitusi(tmp, 'sub345503',
+                        '> >(cut --output-delimite -h -f1 -; cat >> "$GITHUB_OUTPUT")',
+                        'cut --output-delimite -h -f1 -: singkatan --output-delimiter, "-h" nilainya: gerbang gagal (Audit 3455)', False)
+    skenario_substitusi(tmp, 'sub345504',
+                        '> >(cut --out -h -f1 -; cat >> "$GITHUB_OUTPUT")',
+                        'cut --out -h -f1 -: singkatan --output-delimiter, "-h" nilainya: gerbang gagal (Audit 3455)', False)
+    skenario_substitusi(tmp, 'sub345505',
+                        '> >(patch --suffix -h -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --suffix -h -: blok patch sudah menyelesaikan singkatan + normalisasi: gerbang gagal (Audit 3455)', False)
+    skenario_substitusi(tmp, 'sub345506',
+                        '> >(patch --suff -h -; cat >> "$GITHUB_OUTPUT")',
+                        'patch --suff -h -: blok patch sudah menyelesaikan singkatan + normalisasi: gerbang gagal (Audit 3455)', False)
+    skenario_substitusi(tmp, 'sub345507',
+                        '> >(gzip --suffix -h -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip --suffix -h -: bentuk penuh, "-h" nilai --suffix, biner menguras: gerbang gagal (Audit 3455)', False)
 
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',

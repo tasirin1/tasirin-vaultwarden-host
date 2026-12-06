@@ -2717,8 +2717,8 @@ _INFO_HURUF = {"cpan": {"-v", "-V", "-h"},
                # huruf yang menjadi NILAI opsi bernilai
                # kini dilewati (penyusuran sadar-nilai),
                # jadi "gzip -S -h" menguras seperti
-               # binernya; yang masih terbuka hanya
-               # singkatan panjang (Audit 3455).
+               # binernya; singkatan panjang pun sudah
+               # diselesaikan (Audit 3455).
                "gzip": {"-h", "-V"},
                "xz": {"-h", "-V", "-H"},
                "zstd": {"-h", "-V", "-H"},
@@ -28777,8 +28777,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     # --threads/--patch-from -h -) - untuk zstd, nilai
     # yang berawalan "-" (bukan "-" telanjang) tak
     # ditelan, jadi huruf info sesudahnya tetap bebas.
-    # Singkatan panjang BELUM diselesaikan di sini
-    # (Audit 3455) - pencocokan di bawah eksak.
+    # Singkatan panjang unik diselesaikan seperti
+    # lewati_umum (Audit 2827) + blok patch (Audit
+    # 3427) - "--suffi" gzip adalah --suffix, "--out"
+    # cut adalah --output-delimiter; tanpa ini rantai
+    # singkatan + penjaga naif tetap lolos walau
+    # penjaga sudah sadar-nilai (Audit 3455).
     if perintah in _PEMBACA_STDIN:
         huruf_info = _INFO_HURUF.get(perintah, ())
         if huruf_info:
@@ -28801,6 +28805,30 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                     else:
                         k_info += 2
                     continue
+                if (b_info.startswith("--")
+                        and len(b_info) > 2
+                        and "=" not in b_info):
+                    # Audit 3455: singkatan unik opsi
+                    # panjang bernilai - calon dihitung
+                    # dari bernilai_info (cermin
+                    # lewati_umum); ambigu/asing tak
+                    # ditelan (biner mati) - penilai
+                    # vokab/operand di bawah yang
+                    # memutuskan.
+                    calon_info = [x for x in bernilai_info
+                                  if x.startswith("--")
+                                  and x.startswith(b_info)]
+                    if len(calon_info) == 1:
+                        berikut_info = (
+                            sisa_info[k_info + 1].strip("\"'")
+                            if k_info + 1 < len(sisa_info) else "")
+                        if (perintah == "zstd"
+                                and berikut_info.startswith("-")
+                                and berikut_info != "-"):
+                            k_info += 1
+                        else:
+                            k_info += 2
+                        continue
                 if b_info in huruf_info:
                     return False
                 if (len(b_info) > 2 and b_info.startswith("-")
