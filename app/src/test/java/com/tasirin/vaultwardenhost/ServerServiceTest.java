@@ -157,6 +157,28 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void startPerluRestartTokenAudit3448() {
+        // Audit 3448 (Audit 3466): Start pada proses hidup
+        // dulu no-op - token baru tak diterapkan. Gerbang
+        // ini mengunci keputusan Start-nya: proses hidup +
+        // token berubah = restart; tiga kombinasi lain =
+        // tak perlu (proses mati -> Start berikut memakai
+        // token baru dari bangunEnv; sidik sama -> tak ada
+        // yang berubah). Jalur impor + banner sudah
+        // terkunci tokenBerubah / restartTokenBolehDiminta
+        // (Audit 3444) - yang baru di sini hanyalah syarat
+        // "proses hidup" khas Start.
+        assertTrue(ServerService.startPerluRestartToken(true, "abc", "def"));
+        assertTrue(ServerService.startPerluRestartToken(true, "abc", ""));
+        assertTrue(ServerService.startPerluRestartToken(true, "", "abc"));
+        assertFalse(ServerService.startPerluRestartToken(true, "abc", "abc"));
+        assertFalse(ServerService.startPerluRestartToken(true, "", ""));
+        assertFalse(ServerService.startPerluRestartToken(true, null, ""));
+        assertFalse(ServerService.startPerluRestartToken(false, "abc", "def"));
+        assertFalse(ServerService.startPerluRestartToken(false, "abc", "abc"));
+    }
+
+    @Test
     public void potongPesanGalat_takBelahSurrogate() {
         assertEquals("abc", ServerService.potongPesanGalat("abcdef", 3));
         assertEquals("", ServerService.potongPesanGalat(null, 80));

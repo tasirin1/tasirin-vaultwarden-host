@@ -4185,6 +4185,23 @@ public class SettingsActivity extends Activity {
             TgBackup.schedule(SettingsActivity.this,
                     TgBackup.amanBoolean(sp2, TgBackup.KEY_TG_AUTO, false));
             TgBot.schedule(SettingsActivity.this);
+            // Audit 3448: impor bisa mengganti token admin
+            // selagi server jalan, tapi terapkanImporJson
+            // dulu hanya applyPrefsFromJson + schedule -
+            // token lama tetap berlaku sampai restart
+            // manual. Sambungkan ke penegakan Batch 1
+            // (mintaRestartTokenBilaBerubah) supaya token
+            // lama mati tanpa menunggu tick health atau
+            // kembali ke MainActivity; server mati tak
+            // perlu restart - Start berikut memakai token
+            // baru dari bangunEnv.
+            try {
+                ServerService.mintaRestartTokenBilaBerubah(SettingsActivity.this,
+                        ServerService.sidikTokenAdmin(TgBackup.amanString(sp2,
+                                ServerService.KEY_ADMIN_TOKEN, "")),
+                        ServerService.runningAdminToken, ServerService.running);
+            } catch (Exception ignored) {
+            }
             appendUiLog("[app] Config import selesai.");
             // Audit 3375: prefs SUDAH diterapkan di atas -
             // bila rotasi membuang reload ini, field menampilkan

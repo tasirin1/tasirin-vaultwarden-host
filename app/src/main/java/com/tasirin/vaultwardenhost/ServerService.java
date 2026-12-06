@@ -1686,6 +1686,25 @@ public class ServerService extends Service {
         } else if (isStopDisengaja(process)) {
 
             mulaiSetelahProsesMati.set(true);
+        } else {
+            // Audit 3448: Start pada proses hidup dulu
+            // no-op untuk prosesnya - token admin baru
+            // yang tersimpan (jeda/impor) tak diterapkan.
+            // Sambungkan ke penegakan Batch 1: token
+            // berubah -> minta restart, supaya Start yang
+            // paling intuitif itu sungguh mematikan
+            // token lama. Proses yang sedang dimatikan
+            // sengaja (cabang di atas) tak disentuh.
+            try {
+                SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                String sidikPrefs = sidikTokenAdmin(
+                        TgBackup.amanString(sp, KEY_ADMIN_TOKEN, ""));
+                if (startPerluRestartToken(true, sidikPrefs, runningAdminToken)) {
+                    mintaRestartTokenBilaBerubah(getApplicationContext(), sidikPrefs,
+                            runningAdminToken, true);
+                }
+            } catch (Exception ignored) {
+            }
         }
         batalUtama(healthTick);
         posUtama(healthTick, HEALTH_FAST_INTERVAL_MS);
@@ -4666,6 +4685,21 @@ public class ServerService extends Service {
         String p = sidikPrefs == null ? "" : sidikPrefs.trim();
         String r = sidikRunning == null ? "" : sidikRunning.trim();
         return !p.equals(r);
+    }
+
+    // Audit 3448: seam keputusan Start pada proses
+    // hidup - Start dulu no-op untuk prosesnya (proses
+    // hidup -> startServerAsync() TAK dipanggil), jadi
+    // token baru yang tersimpan lewat jeda/impor tak
+    // pernah diterapkan sampai Stop+Start manual.
+    // Proses hidup + token berubah = Start wajib
+    // me-restart (lewat penegakan Batch 1); proses mati
+    // tak perlu - Start berikut memakai token baru dari
+    // bangunEnv. Predikat murninya tokenBerubah (Audit
+    // 3444); gerbang ini hanya menambah syarat hidup.
+    static boolean startPerluRestartToken(boolean prosesHidup, String sidikPrefs,
+            String sidikRunning) {
+        return prosesHidup && tokenBerubah(sidikPrefs, sidikRunning);
     }
 
     // Audit 3444: gerbang minta-restart - cermin
