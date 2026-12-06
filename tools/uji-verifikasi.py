@@ -4355,6 +4355,23 @@ def _bagian_awal(tmp):
     skenario_substitusi(tmp, 'sub345507',
                         '> >(gzip --suffix -h -; cat >> "$GITHUB_OUTPUT")',
                         'gzip --suffix -h -: bentuk penuh, "-h" nilai --suffix, biner menguras: gerbang gagal (Audit 3455)', False)
+    # Audit 3456: FP 'utmpdump -' - "-" adalah nama
+    # berkas harfiah (biner: "cannot open -", rc=1),
+    # bukan stdin; tanpa operand / dengan /dev/stdin
+    # utmpdump BENAR membaca stdin (kontrol sudah ada:
+    # sub596 telanjang, sub991 -o hasil, sub632 -h).
+    skenario_substitusi(tmp, 'sub345601',
+                        '> >(utmpdump -; cat >> "$GITHUB_OUTPUT")',
+                        'utmpdump -: "-" nama berkas harfiah, biner tak membaca stdin: gerbang lolos (Audit 3456)', True)
+    skenario_substitusi(tmp, 'sub345602',
+                        '> >(utmpdump -o -h -; cat >> "$GITHUB_OUTPUT")',
+                        'utmpdump -o -h -: "-h" nilai -o, "-" tetap nama berkas: gerbang lolos (Audit 3456)', True)
+    skenario_substitusi(tmp, 'sub345603',
+                        '> >(utmpdump /dev/stdin; cat >> "$GITHUB_OUTPUT")',
+                        'utmpdump /dev/stdin: fd-0 DIBACA biner ("Utmp dump of /dev/stdin"): gerbang gagal (Audit 3456)', False)
+    skenario_substitusi(tmp, 'sub345604',
+                        '> >(utmpdump -o hasil -; cat >> "$GITHUB_OUTPUT")',
+                        'utmpdump -o hasil -: "-" operand nama berkas, biner gagal buka: gerbang lolos (Audit 3456)', True)
 
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',

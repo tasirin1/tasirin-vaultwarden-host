@@ -1136,6 +1136,9 @@ _PEMBACA_STDIN = {"cat", "tee", "head", "tail", "wc", "dd", "sort",
                   "pl2pm",
                   # Audit 1378: utmpdump tanpa operand
                   # membaca rekaman dari stdin.
+                  # Audit 3456: TAPI "-" bagi utmpdump
+                  # adalah nama berkas harfiah, bukan
+                  # stdin (biner: "cannot open -").
                   # Audit 1425-1427/1429: keluarga server
                   # Assuan & pengurai NSS — tanpa operand
                   # membaca protokol/objek dari stdin.
@@ -26113,11 +26116,15 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     # sendiri dan '-' di slotnya harfiah - normalisasi
     # membalik vonis terprobe mereka, jadi ketiganya
     # ikut dikecualikan.
+    # Audit 3456: utmpdump sekelas - '-' di slotnya
+    # nama berkas harfiah ("cannot open -") tapi
+    # /dev/stdin DIBACA ("Utmp dump of /dev/stdin",
+    # terprobe); normalisasi membalik vonis itu.
     if perintah not in ("openssl", "cpio", "hexdump", "hd",
                         "xxd", "make", "date", "sysctl", "nft",
                         "file", "gm", "awk", "mawk", "nawk",
                         "gawk", "dd", "wayland-scanner",
-                        "skopeo"):
+                        "skopeo", "utmpdump"):
         toks = _normalisasi_fd0(toks)
     if perintah not in _PEMBACA_STDIN:
         # Audit 1039/1040: perintah yang menguras hanya pada
@@ -29483,7 +29490,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # 5.4.5: `< "$FILE" || continue` — berkas "-"
             # tak ada, stdin tak dibaca; tanpa operand
             # justru membaca stdin via $xz -cdfqQ).
-            if perintah in ("lzmore", "xzmore"):
+            # Audit 3456: utmpdump sekelas - "-" adalah
+            # nama berkas harfiah (biner util-linux:
+            # "utmpdump: cannot open -", rc=1, keluar
+            # tanpa membaca stdin - terprobe; tanpa
+            # operand justru membaca stdin).
+            if perintah in ("lzmore", "xzmore", "utmpdump"):
                 return False
             continue
         if t.startswith("-"):
