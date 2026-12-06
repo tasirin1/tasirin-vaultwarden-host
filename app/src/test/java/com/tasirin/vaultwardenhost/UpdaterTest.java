@@ -767,6 +767,50 @@ public class UpdaterTest {
         target.delete();
     }
 
+    // Audit 3434 (tindak lanjut): tautanSimbol kini mendeteksi
+    // Audit 3434 (tindak lanjut): tautan gantung lewat daftar induk -
+    // Audit 3434 (tindak lanjut): perbandingan kanonik saja salah
+    // Audit 3434 (tindak lanjut): menilai bukan-tautan di Temurin 17.
+    @Test
+    public void tautanSimbolAudit3434() throws Exception {
+        assertFalse(Updater.tautanSimbol(null));
+        assertFalse(Updater.tautanSimbol(
+                new java.io.File("/tidak-ada-vw-3434")));
+        java.io.File dir = new java.io.File(
+                System.getProperty("java.io.tmpdir"),
+                "vw-taut-3434-" + System.nanoTime());
+        assertTrue(dir.mkdirs());
+        assertFalse(Updater.tautanSimbol(dir));
+        java.io.File biasa = new java.io.File(dir, "biasa.txt");
+        assertTrue(biasa.createNewFile());
+        assertFalse(Updater.tautanSimbol(biasa));
+        assertFalse(Updater.tautanSimbol(new java.io.File(dir, "hilang.txt")));
+        java.io.File target = new java.io.File(dir, "target.txt");
+        assertTrue(target.createNewFile());
+        java.nio.file.Path hidup = new java.io.File(dir, "hidup").toPath();
+        boolean hidupDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(hidup, target.toPath());
+            hidupDibuat = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            hidupDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", hidupDibuat);
+        assertTrue(Updater.tautanSimbol(hidup.toFile()));
+        java.nio.file.Path gantung = new java.io.File(dir, "gantung").toPath();
+        boolean gantungDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(
+                    gantung, new java.io.File("/tidak-ada-vw-3434").toPath());
+            gantungDibuat = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            gantungDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", gantungDibuat);
+        assertTrue(Updater.tautanSimbol(gantung.toFile()));
+        Updater.deleteRecursive(dir);
+    }
+
     private static java.io.File berkasUmurAudit3435(java.io.File dir, String nama,
             long kiniMs, long umurMenit) throws Exception {
         java.io.File f = new java.io.File(dir, nama);

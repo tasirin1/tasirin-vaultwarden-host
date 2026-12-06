@@ -4277,6 +4277,32 @@ public final class Updater {
             if (induk == null) {
                 return false;
             }
+            // Audit 3434 (tindak lanjut): tautan gantung tak teresolusi
+            // Audit 3434 (tindak lanjut): lewat daftar induk - getCanonicalFile()
+            // Audit 3434 (tindak lanjut): untuk tautan gantung mengembalikan
+            // Audit 3434 (tindak lanjut): jalur induk + nama di JVM tertentu
+            // Audit 3434 (tindak lanjut): (Temurin 17: realpath gagal ENOENT lalu
+            // Audit 3434 (tindak lanjut): JDK jatuh ke induk + nama), sehingga
+            // Audit 3434 (tindak lanjut): sama persis dengan kanonTanpaTautan
+            // Audit 3434 (tindak lanjut): dan perbandingan kanonik salah menilai
+            // Audit 3434 (tindak lanjut): bukan-tautan (CI merah: tes
+            // Audit 3434 (tindak lanjut): deleteRecursiveAudit3434 :764).
+            // Audit 3434 (tindak lanjut): Entri yang ADA di daftar induk tapi
+            // Audit 3434 (tindak lanjut): tak teresolusi = tautan gantung;
+            // Audit 3434 (tindak lanjut): entri yang tak ada = benar hilang.
+            if (!file.exists()) {
+                String[] daftar = induk.list();
+                if (daftar != null) {
+                    for (String nama : daftar) {
+                        if (absolut.getName().equals(nama)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+                // Audit 3434 (tindak lanjut): list() gagal: jatuh ke
+                // Audit 3434 (tindak lanjut): perbandingan kanonik di bawah.
+            }
             File kanonTanpaTautan = new File(induk.getCanonicalFile(), absolut.getName());
             return !absolut.getCanonicalFile().equals(kanonTanpaTautan);
         } catch (Exception e) {
