@@ -64,6 +64,22 @@ public final class Updater {
     private static final String RELEASE_LIST_API =
             "https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host/releases?per_page=30";
 
+    // Audit 3452: ujung API GitHub untuk rilis repo ini -
+    // kanal kedua hash .sha256 (terpisah dari unduhan
+    // artefak di github.com). Dipakai shaRilisViaApi.
+    private static final String RELEASE_API_TAG =
+            "https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host/releases/tags/";
+
+    private static final String RELEASE_API_LATEST =
+            "https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host/releases/latest";
+
+    // Audit 3452: penanda galat hash kanal-kedua tak
+    // cocok - dipakai unduhKeTmp untuk gagal-cepat
+    // (tanpa unduh ulang 3x) dan buangParsialRusak
+    // untuk membuang tmp (pesan memuat "tidak cocok").
+    static final String HASH_API_TAK_COCOK =
+            "Hash .sha256 via GitHub API tidak cocok";
+
     static String normalisasiPinVersi(String v) {
         if (v == null) {
             return null;
@@ -559,16 +575,27 @@ public final class Updater {
 
     private static HttpURLConnection open(Context ctx, String url,
                                           int connectMs, int readMs) throws Exception {
-        return bukaIkutiRedirect(ctx, url, connectMs, readMs, 0);
+        return bukaIkutiRedirect(ctx, url, connectMs, readMs, 0, null);
+    }
+
+    // Audit 3452: varian open dengan header Accept -
+    // unduhan aset rilis lewat api.github.com wajib
+    // Accept: application/octet-stream, kalau tidak
+    // GitHub mengembalikan metadata JSON asetnya,
+    // bukan isi berkas .sha256-nya.
+    private static HttpURLConnection openTerima(Context ctx, String url,
+                                                int connectMs, int readMs,
+                                                String terima) throws Exception {
+        return bukaIkutiRedirect(ctx, url, connectMs, readMs, 0, terima);
     }
 
     private static HttpURLConnection openRange(Context ctx, String url, long resumeFrom,
                                                int connectMs, int readMs) throws Exception {
-        return bukaIkutiRedirect(ctx, url, connectMs, readMs, resumeFrom);
+        return bukaIkutiRedirect(ctx, url, connectMs, readMs, resumeFrom, null);
     }
 
     private static HttpURLConnection bukaIkutiRedirect(Context ctx, String url,
-            int connectMs, int readMs, long resumeFrom) throws Exception {
+            int connectMs, int readMs, long resumeFrom, String terima) throws Exception {
         String kini = url;
         for (int i = 0; i < 5; i++) {
             HttpURLConnection c = (HttpURLConnection) new URL(kini).openConnection();
@@ -579,6 +606,9 @@ public final class Updater {
                 c.setInstanceFollowRedirects(false);
                 c.setRequestProperty("User-Agent",
                         "Mozilla/5.0 (Linux; Android) TasirinVaultwardenHost");
+                if (terima != null && !terima.isEmpty()) {
+                    c.setRequestProperty("Accept", terima);
+                }
                 if (resumeFrom > 0) {
                     c.setRequestProperty("Range", "bytes=" + resumeFrom + "-");
                 }
@@ -1326,31 +1356,212 @@ public final class Updater {
             @Override
             public String ambil(String urlAkhir) throws IOException {
                 String urlSha = urlAkhir + ".sha256";
+                String hexAset;
                 if (checksumSiap != null && checksumSiap.hex != null
                         && urlSha.equals(urlChecksumSiap)) {
-                    simpan[0] = checksumSiap.hex;
-                    return checksumSiap.hex;
-                }
-                HasilChecksum hasil = fetchChecksumRinci(ctx, urlSha,
-                        connectMs, readMs);
-                if (hasil.hex == null) {
+                    hexAset = checksumSiap.hex;
+                } else {
+                    HasilChecksum hasil = fetchChecksumRinci(ctx, urlSha,
+                            connectMs, readMs);
+                    if (hasil.hex == null) {
 
-                    throw new IOException(pesanNull
-                            + (hasil.sementara
-                                    ? " karena gangguan jaringan/rate-limit - coba lagi nanti."
-                                    : " (aset belum terbit di rilis).")
-                            // Audit 1696: tanpa menanam saran di
-                            // dalam pesan - perender luar yang
-                            // menempelkan saranKoneksi atas rantai
-                            // utuhnya (kini tertangkap "belum
-                            // terbit"); menanam bawaan di sini
-                            // membuatnya tampil dua kali dan salah.
-                            + " Update dibatalkan demi keamanan.");
+                        throw new IOException(pesanNull
+                                + (hasil.sementara
+                                        ? " karena gangguan jaringan/rate-limit - coba lagi nanti."
+                                        : " (aset belum terbit di rilis).")
+                                // Audit 1696: tanpa menanam saran di
+                                // dalam pesan - perender luar yang
+                                // menempelkan saranKoneksi atas rantai
+                                // utuhnya (kini tertangkap "belum
+                                // terbit"); menanam bawaan di sini
+                                // membuatnya tampil dua kali dan salah.
+                                + " Update dibatalkan demi keamanan.");
+                    }
+                    hexAset = hasil.hex;
                 }
-                simpan[0] = hasil.hex;
-                return hasil.hex;
+                // Audit 3452: kanal kedua - hash .sha256 yang
+                // sama diambil ulang lewat GitHub API
+                // (api.github.com, terpisah dari unduhan artefak
+                // di github.com) lalu dicocokkan dengan hash
+                // dari aset rilis. Beda -> tolak pemasangan:
+                // hash dan artefak selama ini berbagi satu
+                // domain kepercayaan (akun repo + token CI
+                // penerbit rilis), jadi kompromi sisi penerbit
+                // bisa mengganti keduanya secara konsisten dan
+                // SHA-256 lolos. Kanal kedua ini BUKAN cosign
+                // penuh (butuh infra signing penerbit, di luar
+                // cakupan) - ia menutup celah "satu kanal
+                // diganti konsisten", bukan kompromi akun
+                // penerbit penuh (penyerang yang menguasai
+                // akun tetap bisa mengganti kedua kanal).
+                // API tak terjangkau (rate-limit / offline
+                // sesudah hash aset berhasil diambil) ->
+                // dicatat + lanjut dengan hash aset (degradasi
+                // eksplisit, bukan diam-diam): menolak update
+                // tiap rate-limit akan mematikan update yang
+                // sah. Di jalur verifikasi ulang (shim/binary
+                // tanpa pin), ambil() yang melempar di sini
+                // membuat shaRilis* mengembalikan null =
+                // TAK_TERJANGKAU (pin sementara, bukan
+                // pemberkatan) - penolakan keras hanya di
+                // jalur unduh/pasang, tempat artefak baru
+                // akan dijalankan.
+                String hashApi = shaRilisViaApi(ctx, urlAkhir);
+                if (hashApi == null) {
+                    ServerService.catatLog("[app] Hash .sha256 via GitHub API"
+                            + " tak terjangkau - verifikasi kanal kedua"
+                            + " dilewati (hash aset rilis tetap dicek).");
+                } else if (!hashDuaKanalCocok(hashApi, hexAset)) {
+                    throw new IOException(HASH_API_TAK_COCOK
+                            + " dengan hash .sha256 aset rilis"
+                            + " - update ditolak.");
+                }
+                simpan[0] = hexAset;
+                return hexAset;
             }
         };
+    }
+
+    // Audit 3452: tag rilis dari URL aset ("/v1.37.3/")
+    // untuk ujung tags API; null bila URL tanpa versi
+    // (jalur latest) - pemanggil memakai ujung latest.
+    static String tagDariUrlAset(String url) {
+        if (url == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = POLA_TAG_URL_ASET.matcher(url);
+        return m.find() ? "v" + m.group(1) : null;
+    }
+
+    // Audit 3452: ujung API GitHub untuk rilis yang
+    // memuat aset ini - tags bila versinya terbaca,
+    // latest bila URL tanpa versi (fallback latest).
+    static String urlApiRilis(String urlAset) {
+        if (urlAset == null) {
+            return null;
+        }
+        String tag = tagDariUrlAset(urlAset);
+        return tag == null ? RELEASE_API_LATEST : RELEASE_API_TAG + tag;
+    }
+
+    // Audit 3452: cari URL API (api.github.com/...
+    // /releases/assets/...) untuk satu nama aset di
+    // dalam JSON rilis GitHub - murni agar teruji JVM.
+    // Pencarian dibatasi ke larik "assets": nama aset
+    // bisa disebut juga di badan rilis, dan tiap aset
+    // membawa "url" API-nya SEBELUM "name"-nya (url
+    // uploader menyusul sesudah nama), jadi URL API
+    // aset itu adalah kecocokan "url" TERDEKAT SEBELUM
+    // "name" target - bukan kecocokan pertama di
+    // dokumen. Tak ketemu -> null (kanal kedua
+    // dilewati, bukan gagal).
+    static String urlApiAsetDariRilisJson(String json, String namaAset) {
+        if (json == null || namaAset == null || namaAset.isEmpty()) {
+            return null;
+        }
+        int awalAset = json.indexOf("\"assets\"");
+        if (awalAset < 0) {
+            return null;
+        }
+        String badan = json.substring(awalAset);
+        java.util.regex.Pattern polaNama = java.util.regex.Pattern.compile(
+                "\"name\"\\s*:\\s*\""
+                        + java.util.regex.Pattern.quote(namaAset) + "\"");
+        java.util.regex.Matcher cariNama = polaNama.matcher(badan);
+        if (!cariNama.find()) {
+            return null;
+        }
+        int batasNama = cariNama.start();
+        java.util.regex.Pattern polaUrl = java.util.regex.Pattern.compile(
+                "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/[^\"]*?"
+                        + "/releases/assets/[^\"]+)\"");
+        java.util.regex.Matcher cariUrl = polaUrl.matcher(badan);
+        String dapat = null;
+        while (cariUrl.find()) {
+            if (cariUrl.start() >= batasNama) {
+                break;
+            }
+            dapat = cariUrl.group(1);
+        }
+        return dapat;
+    }
+
+    // Audit 3452: keputusan cocok dua kanal - kedua
+    // hash wajib ada dan sama (tak peduli huruf
+    // besar/kecil + spasi, seperti expectedHexEquals).
+    // Hash API null/kosong berarti kanal kedua tak
+    // terjangkau -> false (pemanggil membedakan
+    // "tak terjangkau, lewati + catat" dari "beda,
+    // tolak" lewat null-nya sendiri, bukan lewat
+    // seam ini).
+    static boolean hashDuaKanalCocok(String hashApi, String hashAset) {
+        if (hashApi == null || hashAset == null) {
+            return false;
+        }
+        if (hashApi.trim().isEmpty() || hashAset.trim().isEmpty()) {
+            return false;
+        }
+        return expectedHexEquals(hashApi, hashAset);
+    }
+
+    // Audit 3452: ambil isi berkas .sha256 lewat
+    // GitHub API - (1) GET metadata rilis (tags /
+    // latest), cari URL API aset .sha256-nya; (2) GET
+    // URL itu dengan Accept: application/octet-stream
+    // (tanpanya GitHub mengembalikan metadata JSON,
+    // bukan isi berkas). Redirect unduhan aset
+    // mengikuti allowlist host Github yang sama
+    // (objects.githubusercontent.com /
+    // github-production-release-asset-*). Gagal di
+    // titik mana pun (404 / rate-limit / redirect
+    // ditolak / jaringan) -> null: kanal kedua
+    // dilewati + dicatat, bukan gagal total.
+    static String shaRilisViaApi(Context ctx, String urlAset) {
+        try {
+            String urlRilis = urlApiRilis(urlAset);
+            if (urlRilis == null) {
+                return null;
+            }
+            String namaSha = namaAssetDariUrl(urlAset) + ".sha256";
+            HttpURLConnection c = null;
+            String json;
+            try {
+                c = open(ctx, urlRilis, 8000, 8000);
+                if (c.getResponseCode() != 200) {
+                    return null;
+                }
+                json = new String(TgBackup.bacaTerbatas(
+                        c.getInputStream(), 1024 * 1024),
+                        StandardCharsets.UTF_8);
+            } finally {
+                if (c != null) {
+                    c.disconnect();
+                }
+            }
+            String urlApiAset = urlApiAsetDariRilisJson(json, namaSha);
+            if (urlApiAset == null) {
+                return null;
+            }
+            HttpURLConnection a = null;
+            try {
+                a = openTerima(ctx, urlApiAset, 8000, 8000,
+                        "application/octet-stream");
+                if (a.getResponseCode() != 200) {
+                    return null;
+                }
+                String badan = new String(TgBackup.bacaTerbatas(
+                        a.getInputStream(), 1024 * 1024),
+                        StandardCharsets.UTF_8);
+                java.util.List<String> baris = pecahBarisChecksum(badan);
+                return pindaiHexDariBaris(baris, namaAssetDariUrl(urlAset));
+            } finally {
+                if (a != null) {
+                    a.disconnect();
+                }
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     static String unduhKeTmp(Context ctx, String urlAwal, File tmp, String label,
@@ -1414,7 +1625,15 @@ public final class Updater {
                 gagal = e;
                 buangParsialRusak(tmp, e);
 
-                if (!bolehCobaLagiUnduh(e) || coba >= MAX_COBA_UNDUH
+                // Audit 3452: hash kanal-kedua tak cocok
+                // adalah vonis final atas rilis ini, bukan
+                // gangguan sesaat - mengulang unduhan (binary
+                // / web-vault ~150 MB) 3x hanya mengulang
+                // vonis yang sama. Gagal-cepat di sini;
+                // buangParsialRusak di atas sudah membuang
+                // tmp karena pesan memuat "tidak cocok".
+                if (String.valueOf(e.getMessage()).contains(HASH_API_TAK_COCOK)
+                        || !bolehCobaLagiUnduh(e) || coba >= MAX_COBA_UNDUH
                         || mismatchSha >= 2) {
                     break;
                 }
@@ -4051,6 +4270,9 @@ public final class Updater {
         }
         return ada ? n : -1;
     }
+
+    private static final java.util.regex.Pattern POLA_TAG_URL_ASET =
+            java.util.regex.Pattern.compile("/v([0-9]+\\.[0-9]+\\.[0-9]+[^/]*)");
 
     private static final java.util.regex.Pattern POLA_PIN_VERSI =
             java.util.regex.Pattern.compile("[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.]+)?(\\+[A-Za-z0-9.-]+)?");

@@ -2855,6 +2855,102 @@ public class UpdaterTest {
     }
 
     @Test
+    public void tagDanUrlApiRilisAudit3452() {
+        // Audit 3452: tag rilis dibaca dari segmen /vX/
+        // URL aset; URL tanpa versi (jalur latest) tak
+        // punya tag -> ujung API latest. Ujung tags
+        // dipakai shaRilisViaApi sebagai kanal kedua.
+        assertEquals("v1.37.3", Updater.tagDariUrlAset(
+                "https://github.com/tasirin1/tasirin-vaultwarden-host"
+                        + "/releases/download/v1.37.3/vaultwarden-armeabi-v7a"));
+        assertEquals("v1.37.3-beta.1", Updater.tagDariUrlAset(
+                "https://github.com/tasirin1/tasirin-vaultwarden-host"
+                        + "/releases/download/v1.37.3-beta.1/web-vault.zip"));
+        assertNull(Updater.tagDariUrlAset(
+                "https://github.com/tasirin1/tasirin-vaultwarden-host"
+                        + "/releases/latest/download/vaultwarden-armeabi-v7a"));
+        assertNull(Updater.tagDariUrlAset(null));
+        assertEquals("https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host"
+                        + "/releases/tags/v1.37.3",
+                Updater.urlApiRilis(
+                        "https://github.com/tasirin1/tasirin-vaultwarden-host"
+                                + "/releases/download/v1.37.3/vaultwarden-armeabi-v7a"));
+        assertEquals("https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host"
+                        + "/releases/latest",
+                Updater.urlApiRilis(
+                        "https://github.com/tasirin1/tasirin-vaultwarden-host"
+                                + "/releases/latest/download/vaultwarden-armeabi-v7a"));
+        assertNull(Updater.urlApiRilis(null));
+    }
+
+    @Test
+    public void urlApiAsetDariRilisJsonAudit3452() {
+        // Audit 3452: URL API aset .sha256 diambil dari
+        // larik "assets" JSON rilis - nama aset yang
+        // disebut di badan rilis ("body") diabaikan, dan
+        // "url" uploader (sesudah "name") tak tertukar
+        // dengan "url" API aset (sebelum "name").
+        String json = "{\"tag_name\":\"v1.37.3\","
+                + "\"body\":\"Catatan: \\\"name\\\":\\\"vaultwarden-1.37.3.sha256\\\""
+                + " disebut di badan rilis.\","
+                + "\"assets\":["
+                + "{\"url\":\"https://api.github.com/repos/tasirin1/"
+                + "tasirin-vaultwarden-host/releases/assets/111\","
+                + "\"id\":111,\"name\":\"vaultwarden-1.37.3.sha256\","
+                + "\"label\":\"\",\"state\":\"uploaded\","
+                + "\"content_type\":\"text/plain\",\"size\":100,"
+                + "\"download_count\":1,"
+                + "\"browser_download_url\":\"https://github.com/x/"
+                + "vaultwarden-1.37.3.sha256\","
+                + "\"uploader\":{\"login\":\"tasirin1\","
+                + "\"url\":\"https://api.github.com/users/1\"}},"
+                + "{\"url\":\"https://api.github.com/repos/tasirin1/"
+                + "tasirin-vaultwarden-host/releases/assets/222\","
+                + "\"id\":222,\"name\":\"vaultwarden-armeabi-v7a\","
+                + "\"label\":\"\",\"state\":\"uploaded\","
+                + "\"content_type\":\"application/octet-stream\",\"size\":1000,"
+                + "\"download_count\":2,"
+                + "\"browser_download_url\":\"https://github.com/x/"
+                + "vaultwarden-armeabi-v7a\","
+                + "\"uploader\":{\"login\":\"tasirin1\","
+                + "\"url\":\"https://api.github.com/users/1\"}}]}";
+        assertEquals("https://api.github.com/repos/tasirin1/"
+                        + "tasirin-vaultwarden-host/releases/assets/111",
+                Updater.urlApiAsetDariRilisJson(json, "vaultwarden-1.37.3.sha256"));
+        assertEquals("https://api.github.com/repos/tasirin1/"
+                        + "tasirin-vaultwarden-host/releases/assets/222",
+                Updater.urlApiAsetDariRilisJson(json, "vaultwarden-armeabi-v7a"));
+        assertNull(Updater.urlApiAsetDariRilisJson(json, "tak-ada.zip.sha256"));
+        assertNull(Updater.urlApiAsetDariRilisJson(json, ""));
+        assertNull(Updater.urlApiAsetDariRilisJson(json, null));
+        assertNull(Updater.urlApiAsetDariRilisJson(null,
+                "vaultwarden-1.37.3.sha256"));
+        assertNull(Updater.urlApiAsetDariRilisJson("{\"tag_name\":\"v1.0.0\"}",
+                "vaultwarden-1.37.3.sha256"));
+    }
+
+    @Test
+    public void hashDuaKanalCocokAudit3452() {
+        // Audit 3452: hash API vs hash aset - sama
+        // (tak peduli huruf/spasi) -> cocok; beda /
+        // salah satu kosong -> tak cocok. Null API
+        // (kanal tak terjangkau) dinilai tak cocok di
+        // seam ini; pemanggil membedakannya lewat
+        // null (lewati + catat) vs beda (tolak).
+        String hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        assertTrue(Updater.hashDuaKanalCocok(hex, hex));
+        assertTrue(Updater.hashDuaKanalCocok(
+                "  " + hex.toUpperCase(java.util.Locale.US) + "  ", hex));
+        assertFalse(Updater.hashDuaKanalCocok(
+                "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+                hex));
+        assertFalse(Updater.hashDuaKanalCocok(null, hex));
+        assertFalse(Updater.hashDuaKanalCocok(hex, null));
+        assertFalse(Updater.hashDuaKanalCocok("", hex));
+        assertFalse(Updater.hashDuaKanalCocok(hex, "   "));
+    }
+
+    @Test
     public void unduhanLewatBatasWaktu_batasTotal() {
         assertFalse(Updater.unduhanLewatBatasWaktu(1000, 2000, 5000));
         assertTrue(Updater.unduhanLewatBatasWaktu(1000, 7000, 5000));
