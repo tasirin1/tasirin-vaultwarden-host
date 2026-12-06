@@ -7364,6 +7364,52 @@ def _bagian_awal(tmp):
                "PERINGATAN terbit, gerbang lolos "
                "(Audit 2895)", "Izin baru", harus_rc=0)
 
+    # Audit 3457: 15 izin berbahaya/khusus baru dulu
+    # hanya PERINGATAN (gerbang LOLOS) - kini GAGAL.
+    # Satu pabrik kecil untuk kelima wakil keluarga
+    # (storage, telepon, sensor, media, khusus kuat);
+    # kontrol CAMERA (diff2897izin) + VIBRATE
+    # (diff2895izin) di atas jangan rusak.
+    def _diff3457_izin(nama_izin):
+        def _tambah(klon_d):
+            p = os.path.join(klon_d, "app", "src", "main",
+                             "AndroidManifest.xml")
+            with open(p, encoding="utf-8") as f:
+                isi = f.read()
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(isi.replace(
+                    "</manifest>",
+                    "    <uses-permission android:name="
+                    "\"android.permission." + nama_izin
+                    + "\" />\n</manifest>", 1))
+            _sentuh_changelog(klon_d)
+        return _tambah
+    racun_diff("diff345701izin", _diff3457_izin(
+        "READ_EXTERNAL_STORAGE"),
+        "izin berbahaya baru READ_EXTERNAL_STORAGE "
+        "di diff: gerbang gagal (Audit 3457)",
+        "Izin berbahaya baru")
+    racun_diff("diff345702izin", _diff3457_izin(
+        "READ_PHONE_STATE"),
+        "izin berbahaya baru READ_PHONE_STATE di "
+        "diff: gerbang gagal (Audit 3457)",
+        "Izin berbahaya baru")
+    racun_diff("diff345703izin", _diff3457_izin(
+        "BODY_SENSORS"),
+        "izin berbahaya baru BODY_SENSORS di diff: "
+        "gerbang gagal (Audit 3457)",
+        "Izin berbahaya baru")
+    racun_diff("diff345704izin", _diff3457_izin(
+        "REQUEST_INSTALL_PACKAGES"),
+        "izin khusus baru REQUEST_INSTALL_PACKAGES "
+        "di diff: gerbang gagal (Audit 3457)",
+        "Izin berbahaya baru")
+    racun_diff("diff345705izin", _diff3457_izin(
+        "READ_MEDIA_IMAGES"),
+        "izin berbahaya baru READ_MEDIA_IMAGES di "
+        "diff: gerbang gagal (Audit 3457)",
+        "Izin berbahaya baru")
+
     format2922 = klon(tmp, "format2922")
     p_fmt = os.path.join(format2922, "CHANGELOG.md")
     with open(p_fmt, "a", encoding="utf-8") as f:

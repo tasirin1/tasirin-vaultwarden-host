@@ -31089,6 +31089,17 @@ def cek_pola_boros(peringatan, diff):
 # dibutuhkan aplikasi vault di STB/HP - kemunculan BARU-nya
 # di manifest adalah GAGAL, bukan peringatan, karena tak
 # ada cek lain atas deklarasi izin.
+# Audit 3457: daftar dilengkapi - 15 izin berbahaya/khusus
+# lain sebelumnya hanya jadi PERINGATAN dan gerbang tetap
+# LOLOS (fail-open): media API 33, kalender, sensor tubuh,
+# bluetooth/piranti dekat, lokasi media, panggilan, plus
+# tiga izin khusus kuat (pasang APK, semua berkas, overlay)
+# dan dua izin storage/telepon yang dipakai skenario
+# pengunci (READ_EXTERNAL_STORAGE + READ_PHONE_STATE;
+# WRITE_EXTERNAL_STORAGE sekelas). Pilihan yang dipakai:
+# lengkapi daftar - BUKAN jadikan semua izin baru gagal
+# (izin normal seperti VIBRATE tetap peringatan-lolos,
+# skenario diff2895izin).
 IZIN_BERBAHAYA = {
     "android.permission.READ_SMS",
     "android.permission.SEND_SMS",
@@ -31103,6 +31114,29 @@ IZIN_BERBAHAYA = {
     "android.permission.ACCESS_COARSE_LOCATION",
     "android.permission.CALL_PHONE",
     "android.permission.READ_PHONE_NUMBERS",
+    # Audit 3457: storage + telepon (dangerous).
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.READ_PHONE_STATE",
+    # Audit 3457: media API 33 (dangerous).
+    "android.permission.READ_MEDIA_IMAGES",
+    "android.permission.READ_MEDIA_VIDEO",
+    "android.permission.READ_MEDIA_AUDIO",
+    # Audit 3457: dangerous lain API 31-34.
+    "android.permission.READ_CALENDAR",
+    "android.permission.BODY_SENSORS",
+    "android.permission.BLUETOOTH_SCAN",
+    "android.permission.BLUETOOTH_CONNECT",
+    "android.permission.NEARBY_WIFI_DEVICES",
+    "android.permission.ACCESS_MEDIA_LOCATION",
+    "android.permission.ANSWER_PHONE_CALLS",
+    "android.permission.PROCESS_OUTGOING_CALLS",
+    # Audit 3457: izin khusus kuat (bukan dangerous
+    # biasa, tapi sekali diberi dampaknya setara).
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.WRITE_SETTINGS",
 }
 
 

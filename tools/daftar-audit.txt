@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada ce195298bc8a - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 163dadfa98fa - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2494,9 +2494,10 @@ Audit 3452 | 5b9f30a4a804 | - | fix(updater): hash .sha256 kini dicocokkan lewat
 Audit 3453 | b09996930493 | - | fix(updater): log ruang tak terukur jalur web-vault kini terkunci tes (Audit 3453, Audit 3469) | 2
 Audit 3454 | 21422f17c79f | - | fix(gerbang): penjaga _INFO_HURUF kini sadar-nilai, huruf sebagai nilai opsi tak lagi dinilai bantuan (Audit 3454, Audit 3470) | 2
 Audit 3455 | 21422f17c79f | - | fix(gerbang): penjaga _INFO_HURUF kini sadar-nilai, huruf sebagai nilai opsi tak lagi dinilai bantuan (Audit 3454, Audit 3470) | 2
+Audit 3456 | 163dadfa98fa | - | fix(gerbang): operand '-' utmpdump kini dinilai nama berkas, bukan stdin (Audit 3456, Audit 3472) | 2
 Audit 3466 | 5a44aaf5fd4a | - | fix(token): Start + impor kini menerapkan token admin baru (Audit 3448, Audit 3466) | 1
 Audit 3467 | e0835d32b50b | - | fix(updater): binary unduhan segar kini ditolak bila di bawah lantai 1.33.0 (Audit 3450, Audit 3467) | 2
 Audit 3468 | 46553b48b7db | - | fix(updater): binary tanpa pin SHA kini diverifikasi ulang terhadap hash rilis (Audit 3451, Audit 3468) | 1
 Audit 3469 | b09996930493 | - | fix(updater): log ruang tak terukur jalur web-vault kini terkunci tes (Audit 3453, Audit 3469) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3456
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3457
