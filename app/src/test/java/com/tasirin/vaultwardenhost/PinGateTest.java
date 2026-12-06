@@ -100,4 +100,21 @@ public class PinGateTest {
         assertTrue(PinGate.bolehUbahPinTanpaLama(false, true, false));
         assertTrue(PinGate.bolehUbahPinTanpaLama(false, false, false));
     }
+
+    @Test
+    public void bolehSalinTokenTanpaPinAudit3447() {
+        // Audit 3447 (tindak lanjut): tabel kebenaran
+        // yang sama seperti ubah PIN - grace saja tak
+        // pernah cukup untuk menyalin token admin/bot;
+        // tombol salin menyalin getText() apa adanya,
+        // jadi tanpa gerbang ini token bocor dalam grace.
+        assertFalse(PinGate.bolehSalinTokenTanpaPin(true, true, false));
+        assertFalse(PinGate.bolehSalinTokenTanpaPin(true, false, false));
+        assertTrue(PinGate.bolehSalinTokenTanpaPin(true, true, true));
+        assertTrue(PinGate.bolehSalinTokenTanpaPin(true, false, true));
+        // Audit 3447 (tindak lanjut): PIN memang mati -
+        // tak ada PIN lama untuk diverifikasi.
+        assertTrue(PinGate.bolehSalinTokenTanpaPin(false, true, false));
+        assertTrue(PinGate.bolehSalinTokenTanpaPin(false, false, false));
+    }
 }

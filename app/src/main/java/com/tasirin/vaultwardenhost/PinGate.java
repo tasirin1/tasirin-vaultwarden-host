@@ -91,6 +91,26 @@ public final class PinGate {
         return sudahVerifikasiLama;
     }
 
+    // Audit 3447 (tindak lanjut): salin token admin/bot
+    // tak boleh bersandar pada grace saja - alasan yang
+    // sama seperti ubah PIN: grace hanya menunda layar
+    // PIN masuk, bukan bukti pemilik memegang PIN lama.
+    // Tombol salin di SettingsActivity menyalin getText()
+    // apa adanya (teks asli walau field termasking), jadi
+    // dalam grace penyerang bisa menyalin token admin
+    // TANPA menyentuh PIN sama sekali - separuh rantai
+    // D1 yang sama. PIN yang masih aktif hanya boleh
+    // menyalin token bila PIN lama sudah diverifikasi di
+    // alur ini; PIN yang memang mati tak punya PIN lama
+    // untuk diverifikasi.
+    static boolean bolehSalinTokenTanpaPin(boolean pinOn, boolean dalamGrace,
+            boolean sudahVerifikasiLama) {
+        if (!pinOn) {
+            return true;
+        }
+        return sudahVerifikasiLama;
+    }
+
     // Audit 1620: maybeShowPinLock MainActivity dan
     // SettingsActivity tadinya salinan identik — kini satu di
     // sini; pemanggil menyimpan hasil balik ke benderanya.

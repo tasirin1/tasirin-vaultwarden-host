@@ -749,12 +749,14 @@ public class SettingsActivity extends Activity {
         showTgBtn.setOnClickListener(v -> togglePassword(tgTokenInput, showTgBtn));
         showPassBtn.setOnClickListener(v -> togglePassword(backupPassInput, showPassBtn));
         if (copyAdminBtn != null) {
-            copyAdminBtn.setOnClickListener(v -> salinTeks(adminTokenInput.getText().toString(),
-                    getString(R.string.admin_token)));
+            copyAdminBtn.setOnClickListener(v -> mintaSalinToken(
+                    () -> salinTeks(adminTokenInput.getText().toString(),
+                            getString(R.string.admin_token))));
         }
         if (copyTgBtn != null) {
-            copyTgBtn.setOnClickListener(v -> salinTeks(tgTokenInput.getText().toString(),
-                    getString(R.string.label_bot_token)));
+            copyTgBtn.setOnClickListener(v -> mintaSalinToken(
+                    () -> salinTeks(tgTokenInput.getText().toString(),
+                            getString(R.string.label_bot_token))));
         }
         if (certInfoToggle != null) {
             certInfoToggle.setOnClickListener(v -> {
@@ -5841,6 +5843,40 @@ public class SettingsActivity extends Activity {
                 TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
                         PinGate.KEY_PIN_ON, false),
                 PinGate.dalamGraceBersama(), pinLamaTerverifikasi);
+    }
+
+    // Audit 3447 (tindak lanjut): seam keputusan salin
+    // token - gerbang yang sama seperti ubah PIN: PIN
+    // aktif hanya boleh menyalin bila PIN lama sudah
+    // diverifikasi di alur ini; grace saja tak cukup.
+    private boolean bolehSalinToken() {
+        return PinGate.bolehSalinTokenTanpaPin(
+                TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
+                        PinGate.KEY_PIN_ON, false),
+                PinGate.dalamGraceBersama(), pinLamaTerverifikasi);
+    }
+
+    // Audit 3447 (tindak lanjut): salin token admin/bot
+    // hanya jalan sesudah gerbang bolehSalinToken lolos;
+    // bila belum, minta PIN lama lewat PinActivity dengan
+    // pola yang sama seperti ubah PIN (mintaVerifikasiPinLama
+    // + aksi tertunda) - batal menampilkan toast, bukan
+    // menutup activity. Otorisasi sekali pakai dihabiskan
+    // begitu salinan jalan, supaya satu verifikasi tak
+    // membuka salinan token berulang kali.
+    private void mintaSalinToken(Runnable salin) {
+        if (bolehSalinToken()) {
+            pinLamaTerverifikasi = false;
+            salin.run();
+            return;
+        }
+        mintaVerifikasiPinLama(() -> {
+            pinLamaTerverifikasi = false;
+            salin.run();
+        }, () -> {
+            pinLamaTerverifikasi = false;
+            toast(getString(R.string.pin_lama_wajib_salin));
+        });
     }
 
     // Audit 3447: akhiri grace lalu minta PIN lama lewat
