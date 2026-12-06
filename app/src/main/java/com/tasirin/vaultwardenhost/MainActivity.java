@@ -1000,6 +1000,12 @@ public class MainActivity extends Activity {
                     || !ServerService.sidikTokenAdmin(a).equals(raRapi)
                     || !ServerService.sidikDatabaseUrl(db).equals(rdbRapi)
                     || !wv.equals(rwv);
+            // Audit 3444: token berubah -> restart paksa,
+            // bukan sekadar banner - jendela token lama
+            // ditutup hitungan detik sesudah kembali dari
+            // Settings (backstop health tick di service).
+            ServerService.mintaRestartTokenBilaBerubah(this,
+                    ServerService.sidikTokenAdmin(a), raRapi, true);
         }
         restartHint.setVisibility(changed ? View.VISIBLE : View.GONE);
 

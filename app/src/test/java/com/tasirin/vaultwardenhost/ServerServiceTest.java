@@ -126,6 +126,37 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void tokenBerubahAudit3444() {
+        // Audit 3444: sidik sama -> tak berubah, sidik
+        // beda -> berubah; kosong lawan kosong bukan
+        // perubahan (tak ada token di kedua sisi).
+        assertFalse(ServerService.tokenBerubah("abc", "abc"));
+        assertFalse(ServerService.tokenBerubah(" abc ", "abc"));
+        assertFalse(ServerService.tokenBerubah("", ""));
+        assertFalse(ServerService.tokenBerubah(null, ""));
+        assertFalse(ServerService.tokenBerubah("", null));
+        assertTrue(ServerService.tokenBerubah("abc", "def"));
+        assertTrue(ServerService.tokenBerubah("abc", ""));
+        assertTrue(ServerService.tokenBerubah("", "abc"));
+        assertTrue(ServerService.tokenBerubah(null, "abc"));
+        assertTrue(ServerService.tokenBerubah("abc", null));
+    }
+
+    @Test
+    public void restartTokenBolehDimintaAudit3444() {
+        // Audit 3444: gerbang cermin restartIpBolehDiminta -
+        // server mati tak pernah minta; sidik sama tak minta;
+        // sidik yang restart-nya sudah diminta tak minta lagi.
+        assertFalse(ServerService.restartTokenBolehDiminta("abc", "def", false, ""));
+        assertFalse(ServerService.restartTokenBolehDiminta("abc", "abc", true, ""));
+        assertFalse(ServerService.restartTokenBolehDiminta("abc", "def", true, "abc"));
+        assertFalse(ServerService.restartTokenBolehDiminta("abc", "def", true, " abc "));
+        assertTrue(ServerService.restartTokenBolehDiminta("abc", "def", true, ""));
+        assertTrue(ServerService.restartTokenBolehDiminta("abc", "def", true, "xyz"));
+        assertTrue(ServerService.restartTokenBolehDiminta("abc", "", true, ""));
+    }
+
+    @Test
     public void potongPesanGalat_takBelahSurrogate() {
         assertEquals("abc", ServerService.potongPesanGalat("abcdef", 3));
         assertEquals("", ServerService.potongPesanGalat(null, 80));

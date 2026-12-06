@@ -391,6 +391,10 @@ public class ServerService extends Service {
     private static volatile String ipBaruKandidat = "";
     private static volatile int ipBaruHitung = 0;
     private static volatile String ipRestartDiminta = "";
+    // Audit 3444: sidik token yang restart-nya sudah
+    // diminta - mencegah banjir restart tiap tick
+    // selagi proses baru belum mencatat sidiknya.
+    private static volatile String tokenRestartDiminta = "";
     private static volatile long ipBaruSejak = 0;
     private static final long IP_STABIL_MS = 60_000;
 
@@ -2817,6 +2821,10 @@ public class ServerService extends Service {
         runningDataDir = sesi.dataDir;
         runningPort = sesi.port;
         runningAdminToken = sidikTokenAdmin(sesi.adminToken);
+        // Audit 3444: proses baru mencatat sidiknya -
+        // penanda restart token lama gugur supaya rotasi
+        // berikutnya bisa diminta lagi.
+        tokenRestartDiminta = "";
         runningDatabaseUrl = sidikDatabaseUrl(sesi.databaseUrl);
         String wvFrom = Updater.webVaultFromVersion(this);
         runningWvFrom = wvFrom == null ? "" : wvFrom;
@@ -4558,6 +4566,7 @@ public class ServerService extends Service {
             return;
         }
         peringatkanIpBerubah();
+        tegakkanTokenBerubah();
         HasilPing h = pingRinci(this);
 
         if (!pingMilikEpisodeSama(pCek, process, epCek, idEpisodaProsesAktif())) {
@@ -4646,6 +4655,73 @@ public class ServerService extends Service {
                 && healthAktif && prosesHidup
                 && kini != null && !kini.isEmpty() && !kini.equals(diminta)
                 && !"127.0.0.1".equals(kini);
+    }
+
+    // Audit 3444: rotasi token wajib mematikan token
+    // lama - banner pasif di kedua Activity tak cukup.
+    // Predikat murni: sidik token prefs vs sidik proses
+    // yang sedang jalan (keduanya sudah dinormalisasi
+    // sidikTokenAdmin; trim di sini hanya pengaman null).
+    static boolean tokenBerubah(String sidikPrefs, String sidikRunning) {
+        String p = sidikPrefs == null ? "" : sidikPrefs.trim();
+        String r = sidikRunning == null ? "" : sidikRunning.trim();
+        return !p.equals(r);
+    }
+
+    // Audit 3444: gerbang minta-restart - cermin
+    // restartIpBolehDiminta: hanya bila server jalan,
+    // sidik berubah, dan restart untuk sidik ini belum
+    // diminta (mencegah banjir restart tiap tick).
+    static boolean restartTokenBolehDiminta(String sidikPrefs, String sidikRunning,
+            boolean running, String sidikDiminta) {
+        if (!running) {
+            return false;
+        }
+        if (!tokenBerubah(sidikPrefs, sidikRunning)) {
+            return false;
+        }
+        String p = sidikPrefs == null ? "" : sidikPrefs.trim();
+        String d = sidikDiminta == null ? "" : sidikDiminta.trim();
+        return !p.equals(d);
+    }
+
+    // Audit 3444: satu pintu penegakan restart token -
+    // dipakai health tick (backstop bot/impor) dan loop
+    // refresh MainActivity (menutup jendela hitungan
+    // detik sesudah ganti di Settings). Gagal minta ->
+    // penanda dibersihkan agar tick berikut mencoba lagi.
+    static boolean mintaRestartTokenBilaBerubah(Context ctx, String sidikPrefs,
+            String sidikRunning, boolean running) {
+        if (ctx == null || !restartTokenBolehDiminta(sidikPrefs, sidikRunning, running,
+                tokenRestartDiminta)) {
+            return false;
+        }
+        String p = sidikPrefs == null ? "" : sidikPrefs.trim();
+        tokenRestartDiminta = p;
+        catatLog("[app] Token admin berubah - server di-restart otomatis agar token lama mati.");
+        if (!restart(ctx)) {
+            tokenRestartDiminta = "";
+            catatLog("[app] Restart karena token admin berubah gagal diminta;"
+                    + " akan dicoba lagi di tick berikut.");
+            return false;
+        }
+        return true;
+    }
+
+    // Audit 3444: backstop health tick - token yang
+    // berubah lewat bot/impor (tanpa lewat UI) tetap
+    // menutup token lama paling lambat satu tick.
+    private void tegakkanTokenBerubah() {
+        try {
+            if (!running) {
+                return;
+            }
+            SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+            String sidikPrefs = sidikTokenAdmin(TgBackup.amanString(sp, KEY_ADMIN_TOKEN, ""));
+            mintaRestartTokenBilaBerubah(getApplicationContext(), sidikPrefs,
+                    runningAdminToken, true);
+        } catch (Exception ignored) {
+        }
     }
 
     private void peringatkanIpBerubah() {
