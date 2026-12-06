@@ -458,6 +458,30 @@ def cek_workflow_yaml(gagal, peringatan):
                              "\"%s\" — penegakan gerbang tak boleh "
                              "dimatikan lewat workflow (Audit 2889)"
                              % (nama, langkah))
+    # Audit 3459: daftar kelengkapan rilis di build-apk.yml
+    # wajib memuat berkas .sha256 APK, dan berkas itu wajib
+    # diunggah - tanpanya rilis dipromosikan ke latest walau
+    # APK tak bisa diverifikasi manual. Daftar dicari di
+    # dalam loop 'for a in ...' (bukan sekadar di teks -
+    # baris buat/unggah memakai nama yang sama dan tak
+    # membuktikan daftarnya lengkap); teks run aktif
+    # (komentar dibuang) supaya entri yang dikomentari
+    # tak terhitung ada.
+    path_apk = os.path.join(folder, "build-apk.yml")
+    if os.path.isfile(path_apk):
+        with open(path_apk, encoding="utf-8") as f:
+            teks_apk = _teks_run_workflow(
+                _teks_aktif_workflow(f.read()))
+        if not re.search(r"for a in[^;]*\"\$APK_NAME\.sha256\"[^;]*; do",
+                         teks_apk, re.DOTALL):
+            gagal.append("Workflow build-apk.yml kehilangan "
+                         "\"$APK_NAME.sha256\" di daftar kelengkapan rilis "
+                         "— APK tanpa berkas .sha256 pendamping tak bisa "
+                         "diverifikasi manual (Audit 3459)")
+        if "unggah_asset \"$APK_NAME.sha256\"" not in teks_apk:
+            gagal.append("Workflow build-apk.yml kehilangan unggah "
+                         "\"$APK_NAME.sha256\" — berkas .sha256 APK dibuat "
+                         "tapi tak diunggah ke rilis (Audit 3459)")
     yaml = _impor_yaml(gagal)
     if yaml is None:
         return

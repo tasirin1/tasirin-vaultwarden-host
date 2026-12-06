@@ -7139,6 +7139,38 @@ def _bagian_awal(tmp):
                    "workflow tanpa kunci jobs: gerbang "
                    "gagal (Audit 2908)", "tanpa kunci on/jobs")
 
+    # Audit 3459: APK rilis tanpa berkas .sha256
+    # pendamping - daftar kelengkapan dan unggahnya
+    # dikunci gerbang supaya penghapusan diam-diam
+    # ketahuan sebelum rilis dipromosikan ke latest.
+    def _wf3459_daftar(klon_w):
+        p = os.path.join(klon_w, ".github", "workflows",
+                         "build-apk.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "\"$APK_NAME\" \"$APK_NAME.sha256\"; do",
+                "\"$APK_NAME\"; do", 1))
+    racun_workflow("wf3459daftar", _wf3459_daftar,
+                   "berkas .sha256 APK hilang dari daftar "
+                   "kelengkapan: gerbang gagal (Audit 3459)",
+                   "daftar kelengkapan rilis")
+
+    def _wf3459_unggah(klon_w):
+        p = os.path.join(klon_w, ".github", "workflows",
+                         "build-apk.yml")
+        with open(p, encoding="utf-8") as f:
+            isi = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(isi.replace(
+                "if ! unggah_asset \"$APK_NAME.sha256\"; then",
+                "if ! true; then", 1))
+    racun_workflow("wf3459unggah", _wf3459_unggah,
+                   "unggah berkas .sha256 APK dihapus: "
+                   "gerbang gagal (Audit 3459)",
+                   "kehilangan unggah")
+
     def racun_diff(nama, ubah, label, frag, harus_rc=1):
         klon_d = klon(tmp, nama)
         ubah(klon_d)

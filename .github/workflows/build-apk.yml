@@ -405,8 +405,37 @@ jobs:
           fi
           echo "Digest APK terverifikasi di $TAG: $LOKAL_DIGEST"
 
+          # Audit 3459: berkas pendamping .sha256 (cermin
+          # build-binary.yml - ketiga aset non-APK di sana
+          # dibuat dengan sha256sum yang sama lalu diunggah
+          # dan diverifikasi isinya) supaya APK rilis bisa
+          # diverifikasi manual tanpa mengandalkan digest
+          # API GitHub saja. Pola ulang 3x cermin cek digest
+          # di atas - aset rilis kadang belum terbaca sesaat
+          # sesudah unggah.
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          if ! unggah_asset "$APK_NAME.sha256"; then
+            echo "::error::Gagal mengunggah $APK_NAME.sha256"
+            exit 1
+          fi
+          OK_SHA=false
+          for t in 1 2 3; do
+            rm -f /tmp/cek-apk.sha256
+            if gh release download "$TAG" -p "$APK_NAME.sha256" \
+                -O /tmp/cek-apk.sha256 2>/dev/null \
+                && cmp -s /tmp/cek-apk.sha256 "$APK_NAME.sha256"; then
+              echo "Berkas $APK_NAME.sha256 terverifikasi di $TAG (cek $t/3)"
+              OK_SHA=true
+              break
+            fi
+            echo "Isi $APK_NAME.sha256 di rilis belum cocok, cek $t/3"
+            sleep 10
+          done
+          [ "$OK_SHA" = true ] || { echo "::error::Isi $APK_NAME.sha256 di rilis tidak sama dengan checksum lokal"; exit 1; }
+
           # Audit 1489: promosikan rilis ke latest HANYA bila sudah
-          # lengkap (6 aset non-APK dari build-binary + APK ini).
+          # lengkap (6 aset non-APK dari build-binary + APK ini
+          # + berkas .sha256-nya - Audit 3459).
           # Alias releases/latest/download/ adalah fallback unduhan
           # aplikasi (Audit 1267) — latest yang tak lengkap bisa
           # menyajikan aset basi/hilang. Belum lengkap = lewati
@@ -415,7 +444,7 @@ jobs:
           LENGKAP=true
           for a in vaultwarden-armeabi-v7a vaultwarden-armeabi-v7a.sha256 \
               libgetrandom-shim-armeabi-v7a.so libgetrandom-shim-armeabi-v7a.so.sha256 \
-              web-vault.zip web-vault.zip.sha256 "$APK_NAME"; do
+              web-vault.zip web-vault.zip.sha256 "$APK_NAME" "$APK_NAME.sha256"; do
             if ! printf '%s\n' "$ASET" | grep -qx "$a"; then
               LENGKAP=false
               echo "Aset $a belum ada di $TAG - latest tidak diubah."

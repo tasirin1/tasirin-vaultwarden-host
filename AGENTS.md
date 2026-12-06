@@ -348,10 +348,10 @@ Sengaja tanpa `workflow_run`: rilis binary bulanan tak ikut membangun APK
    (APK debug tidak pernah di-assemble di CI)
    (wajib signed: build gagal keras bila satu saja dari 4 secret signing
    kosong — APK release tidak boleh terbit unsigned), cek ukuran APK,
-   upload **hanya asset APK**.
+   upload asset APK + berkas `.sha256`-nya.
 
-Release GitHub bernama `v<versi-vaultwarden>` berisi 7 asset: APK signed
-(dari workflow APK), `vaultwarden-armeabi-v7a` + `.sha256`,
+Release GitHub bernama `v<versi-vaultwarden>` berisi 8 asset: APK signed
++ `.sha256` (dari workflow APK), `vaultwarden-armeabi-v7a` + `.sha256`,
 `libgetrandom-shim-armeabi-v7a.so` + `.sha256` (shim `LD_PRELOAD` untuk STB
 kernel lama, dibangun dari `shim/`), `web-vault.zip` + `.sha256` (6 terakhir
 dari workflow binary).
@@ -465,7 +465,7 @@ gh release view v<versi> --json assets -q '.assets[].name'
 
 Jangan menjalankan `gh run watch` kecuali pengguna eksplisit menyuruh
 memantau (aturan #14: push-andai saja, hemat token/polling).
-Pastikan conclusion `success` dan release punya 7 asset. Bila job
+Pastikan conclusion `success` dan release punya 8 asset. Bila job
 "Verifikasi Patch" merah, perbaikannya berdasar annotations di tab Files
 (lihat bullet di atas), bukan tebak-tebakan. Ini satu-satunya
 cara verifikasi yang sah (tidak ada verifikasi lokal). Verifikasi **favicon
