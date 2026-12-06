@@ -2712,13 +2712,13 @@ _INFO_HURUF = {"cpan": {"-v", "-V", "-h"},
                # bukan alias _VOKAB_SK). Yang BUKAN
                # temuan sengaja tak masuk: -H gzip, -V
                # c++filt (tak sah), -V shasum (tak sah) -
-               # ketiganya sudah False benar. RESIDU: penjaga
-               # :28690 naif (any) - huruf yang menjadi
-               # NILAI opsi bernilai string tetap dinilai
-               # bantuan, padahal biner menguras (terprobe:
-               # gzip -S -h mengompresi MARKER; xz -S -h
-               # sekelas). Perbaikannya (penjaga sadar-nilai)
-               # di luar cakupan Rendah ini.
+               # ketiganya sudah False benar. Audit 3454:
+               # penjaga naif di bawah SUDAH diperbaiki -
+               # huruf yang menjadi NILAI opsi bernilai
+               # kini dilewati (penyusuran sadar-nilai),
+               # jadi "gzip -S -h" menguras seperti
+               # binernya; yang masih terbuka hanya
+               # singkatan panjang (Audit 3455).
                "gzip": {"-h", "-V"},
                "xz": {"-h", "-V", "-H"},
                "zstd": {"-h", "-V", "-H"},
@@ -3092,7 +3092,16 @@ _OPSI_BERNILAI = {
     "piconv": {"-f", "--from", "-t", "--to", "-o", "--output",
                # Audit 1289: -S/--scheme (juga -C & -s).
                "-S", "--scheme", "-C", "-s", "--string"},
-    "pod2text": {"-o", "--output", "-w", "--width", "-i",
+    # Audit 3454: -o pod2text BUKAN bernilai - man
+    # pod2text: -o/--overstrike adalah BENDERA, dan
+    # tak ada opsi --output (masukan/keluaran adalah
+    # operand posisi); entri lama "-o"/"--output"
+    # membuat "-h" sesudah -o tertelan sebagai nilai,
+    # padahal biner mencetak Usage (terprobe).
+    # _VOKAB_SK pod2text sudah benar ('o' bendera,
+    # "output" tak ada di panjang) - hanya tabel ini
+    # yang salah.
+    "pod2text": {"-w", "--width", "-i",
                  "--indent", "-q", "--quotes", "--errors",
                  # Audit 1290: -e/--encoding, --guesswork,
                  # -m/--margin.
@@ -23968,6 +23977,40 @@ def _tipe_nilai_sah_66(jenis, nilai):
         dasar = v.split("//", 1)[0]
         return re.sub(r"[^A-Z0-9]", "", dasar.upper()) \
             in _CHARSET_ICONV_66
+    if jenis == "enum-demangle-cxxfilt":
+        # Audit 3454: gaya demangling c++filt -
+        # himpunan tertutup dari `c++filt --help`
+        # setempat (none/auto/gnu-v3/java/gnat/
+        # dlang/rust); "-h" sebagai nilai mati
+        # "unknown demangling style" (terprobe).
+        return v in ("none", "auto", "gnu-v3", "java",
+                     "gnat", "dlang", "rust")
+    if jenis == "akar-absolut":
+        # Audit 3454: -R/--root chpasswd/newusers/
+        # chgpasswd wajib jalur absolut (biner:
+        # "invalid chroot path '-h', only absolute
+        # paths are supported", terprobe).
+        return v.startswith("/")
+    if jenis == "ukuran-xz":
+        # Audit 3454: ukuran xz (--block-size) -
+        # bilangan desimal non-negatif + sufiks
+        # [KMGkmg](B|iB|i)? (cermin bagian numerik
+        # memlimit-xz, tanpa "%" - persen hanya
+        # milik --memlimit).
+        return re.fullmatch(
+            r"\d{1,18}([KMGkmg](B|iB|i)?)?", v) is not None
+    if jenis == "daftar-ukuran-xz":
+        # Audit 3454: --block-list xz - daftar ukuran
+        # dipisah koma, tiap butir ukuran-xz.
+        butir = v.split(",")
+        return bool(butir) and all(
+            _tipe_nilai_sah_66("ukuran-xz", x)
+            for x in butir)
+    if jenis == "enum-errors-pod2text":
+        # Audit 3454: --errors pod2text - die/stderr/
+        # pod/none (man pod2text); nilai asing mati
+        # rc=255 (terprobe: --errors -h -).
+        return v in ("die", "stderr", "pod", "none")
     return True
 
 
@@ -28713,13 +28756,75 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                         if idx_kl == len(b_umum) - 2:
                             lewati_umum = 1
                         break
-    # Audit 1407: bendera info huruf tunggal milik perintah
+    # Audit 3454: bendera info huruf tunggal milik perintah
     # tertentu juga informasional (cpan -v/-V/-h, utmpdump
-    # -h) — penjaga 1102 hanya mengenal bentuk panjang.
-    if perintah in _PEMBACA_STDIN and any(
-            t.strip("\"'") in _INFO_HURUF.get(perintah, ())
-            for t in toks[awal + 1:]):
-        return False
+    # -h) - TAPI hanya bila huruf itu token BEBAS, bukan
+    # NILAI opsi bernilai. Penjaga lama any() di sini
+    # naif - "gzip -S -h -" dinilai bantuan padahal biner
+    # mengompresi stdin dengan sufiks "-h" (residu Audit
+    # 3429). Penyusuran sadar-nilai ini cermin lewati_umum
+    # :28670-an + _PENDAHULU_HURUF :2767 (yang dipakai
+    # _menguras_khusus :23247): token sesudah "--" adalah
+    # operand, bukan bendera; bentuk "--opt=nilai"
+    # menempel dan tak menelan token berikut; klaster
+    # pendek dipindai huruf demi huruf (pola Audit 2622)
+    # - huruf bernilai di ujung menelan token berikut,
+    # di tengah nilainya menempel, huruf info SEBELUM
+    # huruf bernilai adalah bendera bebas. Audit 3454:
+    # zstd TAK menelan nilai mirip-opsi (parser kustomnya
+    # mati "command cannot be separated from its
+    # argument" - terprobe: zstd -o/-D/-T/-M/--format/
+    # --threads/--patch-from -h -) - untuk zstd, nilai
+    # yang berawalan "-" (bukan "-" telanjang) tak
+    # ditelan, jadi huruf info sesudahnya tetap bebas.
+    # Singkatan panjang BELUM diselesaikan di sini
+    # (Audit 3455) - pencocokan di bawah eksak.
+    if perintah in _PEMBACA_STDIN:
+        huruf_info = _INFO_HURUF.get(perintah, ())
+        if huruf_info:
+            bernilai_info = (_OPSI_BERNILAI.get(perintah, set())
+                             | _PENDAHULU_HURUF.get(perintah, set()))
+            sisa_info = toks[awal + 1:]
+            k_info = 0
+            while k_info < len(sisa_info):
+                b_info = sisa_info[k_info].strip("\"'")
+                if b_info == "--":
+                    break
+                if b_info in bernilai_info:
+                    berikut_info = (
+                        sisa_info[k_info + 1].strip("\"'")
+                        if k_info + 1 < len(sisa_info) else "")
+                    if (perintah == "zstd"
+                            and berikut_info.startswith("-")
+                            and berikut_info != "-"):
+                        k_info += 1
+                    else:
+                        k_info += 2
+                    continue
+                if b_info in huruf_info:
+                    return False
+                if (len(b_info) > 2 and b_info.startswith("-")
+                        and not b_info.startswith("--")):
+                    telan_info = False
+                    for idx_kl, ch_kl in enumerate(b_info[1:]):
+                        if "-" + ch_kl in bernilai_info:
+                            if idx_kl == len(b_info) - 2:
+                                telan_info = True
+                            break
+                        if "-" + ch_kl in huruf_info:
+                            return False
+                    if telan_info:
+                        berikut_info = (
+                            sisa_info[k_info + 1].strip("\"'")
+                            if k_info + 1 < len(sisa_info) else "")
+                        if (perintah == "zstd"
+                                and berikut_info.startswith("-")
+                                and berikut_info != "-"):
+                            k_info += 1
+                        else:
+                            k_info += 2
+                        continue
+                k_info += 1
     if perintah == "gpgv":
         # Audit 1690: token bebas = token yang BUKAN nilai
         # opsi bernilai (penyusuran sadar nilai seperti
@@ -28925,20 +29030,45 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "check": "enum-check-xz",
             "F": "enum-format-xz",
             "format": "enum-format-xz",
+            # Audit 3454: --block-size/
+            # --block-list bernilai ukuran
+            # (biner: "-h: Value is not a
+            # non-negative decimal integer").
+            "block-size": "ukuran-xz",
+            "block-list": "daftar-ukuran-xz",
             "memlimit": "memlimit-xz",
             "memlimit-compress": "memlimit-xz",
             "memlimit-decompress": "memlimit-xz",
             "memlimit-mt": "memlimit-xz"},
+        # Audit 3454: gaya demangling c++filt - nilai
+        # "-h" mati "unknown demangling style" (terprobe).
+        "c++filt": {"s": "enum-demangle-cxxfilt",
+                    "format": "enum-demangle-cxxfilt"},
         "chpasswd": {
             "c": "enum-crypt-chpasswd",
             "crypt-method": "enum-crypt-chpasswd",
             "s": "angka0",
-            "sha-rounds": "angka0"},
+            "sha-rounds": "angka0",
+            # Audit 3454: -R/--root wajib jalur absolut
+            # (biner: "invalid chroot path '-h', only
+            # absolute paths are supported", terprobe).
+            "R": "akar-absolut",
+            "root": "akar-absolut"},
         "chgpasswd": {
             "c": "enum-crypt-chpasswd",
             "crypt-method": "enum-crypt-chpasswd",
             "s": "angka0",
-            "sha-rounds": "angka0"},
+            "sha-rounds": "angka0",
+            # Audit 3454: cermin chpasswd - -R/--root
+            # wajib jalur absolut (biner sekeluarga).
+            "R": "akar-absolut",
+            "root": "akar-absolut"},
+        # Audit 3454: newusers sekeluarga chpasswd -
+        # -R/--root wajib jalur absolut (terprobe:
+        # "invalid chroot path '-h'").
+        "newusers": {
+            "R": "akar-absolut",
+            "root": "akar-absolut"},
         "uconv": {
             "f": "charset-uconv",
             "from-code": "charset-uconv",
@@ -28959,7 +29089,17 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "size": "angka0"},
         "pod2text": {
             "w": "angka0",
-            "width": "angka0"},
+            "width": "angka0",
+            # Audit 3454: -i/-m numerik (biner: 'Value
+            # "-h" invalid for option i/m (number
+            # expected)'), --errors enum (biner mati
+            # rc=255 untuk nilai asing).
+            "i": "angka0",
+            "indent": "angka0",
+            "m": "angka0",
+            "margin": "angka0",
+            "left-margin": "angka0",
+            "errors": "enum-errors-pod2text"},
         "unxz": {
             "T": "angka0",
             "threads": "angka0",
@@ -28967,6 +29107,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "check": "enum-check-xz",
             "F": "enum-format-xz",
             "format": "enum-format-xz",
+            # Audit 3454: --block-size/
+            # --block-list bernilai ukuran
+            # (biner: "-h: Value is not a
+            # non-negative decimal integer").
+            "block-size": "ukuran-xz",
+            "block-list": "daftar-ukuran-xz",
             "memlimit": "memlimit-xz",
             "memlimit-compress": "memlimit-xz",
             "memlimit-decompress": "memlimit-xz",
@@ -28978,6 +29124,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "check": "enum-check-xz",
             "F": "enum-format-xz",
             "format": "enum-format-xz",
+            # Audit 3454: --block-size/
+            # --block-list bernilai ukuran
+            # (biner: "-h: Value is not a
+            # non-negative decimal integer").
+            "block-size": "ukuran-xz",
+            "block-list": "daftar-ukuran-xz",
             "memlimit": "memlimit-xz",
             "memlimit-compress": "memlimit-xz",
             "memlimit-decompress": "memlimit-xz",
@@ -28989,6 +29141,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "check": "enum-check-xz",
             "F": "enum-format-xz",
             "format": "enum-format-xz",
+            # Audit 3454: --block-size/
+            # --block-list bernilai ukuran
+            # (biner: "-h: Value is not a
+            # non-negative decimal integer").
+            "block-size": "ukuran-xz",
+            "block-list": "daftar-ukuran-xz",
             "memlimit": "memlimit-xz",
             "memlimit-compress": "memlimit-xz",
             "memlimit-decompress": "memlimit-xz",
@@ -29000,6 +29158,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "check": "enum-check-xz",
             "F": "enum-format-xz",
             "format": "enum-format-xz",
+            # Audit 3454: --block-size/
+            # --block-list bernilai ukuran
+            # (biner: "-h: Value is not a
+            # non-negative decimal integer").
+            "block-size": "ukuran-xz",
+            "block-list": "daftar-ukuran-xz",
             "memlimit": "memlimit-xz",
             "memlimit-compress": "memlimit-xz",
             "memlimit-decompress": "memlimit-xz",
@@ -29011,6 +29175,12 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             "check": "enum-check-xz",
             "F": "enum-format-xz",
             "format": "enum-format-xz",
+            # Audit 3454: --block-size/
+            # --block-list bernilai ukuran
+            # (biner: "-h: Value is not a
+            # non-negative decimal integer").
+            "block-size": "ukuran-xz",
+            "block-list": "daftar-ukuran-xz",
             "memlimit": "memlimit-xz",
             "memlimit-compress": "memlimit-xz",
             "memlimit-decompress": "memlimit-xz",

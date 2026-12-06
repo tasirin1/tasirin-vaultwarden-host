@@ -4281,6 +4281,53 @@ def _bagian_awal(tmp):
     skenario_substitusi(tmp, 'sub344022',
                         '> >(xz -H -; cat >> "$GITHUB_OUTPUT")',
                         'xz -H -: bendera info, biner keluar tanpa baca stdin: gerbang lolos (Audit 3429)', True)
+    # Audit 3454: penjaga _INFO_HURUF sadar-nilai -
+    # huruf info yang menjadi NILAI opsi bernilai
+    # bukan bantuan (biner menguras stdin) - 7 bentuk
+    # pemicu Audit 3454 (gerbang gagal) + 6 kontrol
+    # BENAR yang wajib tetap lolos (nilai "-h" tak
+    # sah / bukan nilai / parser menolak - semua
+    # terprobe biner). Konvensi berkas: False =
+    # gerbang gagal/menguras.
+    skenario_substitusi(tmp, 'sub345401',
+                        '> >(gzip -S -h -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip -S -h -: "-h" nilai --suffix, biner mengompresi stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345402',
+                        '> >(gzip -S -V -; cat >> "$GITHUB_OUTPUT")',
+                        'gzip -S -V -: "-V" nilai --suffix, biner mengompresi stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345403',
+                        '> >(xz -S -h -; cat >> "$GITHUB_OUTPUT")',
+                        'xz -S -h -: "-h" nilai --suffix, biner mengompresi stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345404',
+                        '> >(lzma -S -h -; cat >> "$GITHUB_OUTPUT")',
+                        'lzma -S -h -: "-h" nilai --suffix, biner mengompresi stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345405',
+                        '> >(unxz -S -h -; cat >> "$GITHUB_OUTPUT")',
+                        'unxz -S -h -: "-h" nilai --suffix, biner membaca stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345406',
+                        '> >(cut --output-delimiter -h -f1 -; cat >> "$GITHUB_OUTPUT")',
+                        'cut --output-delimiter -h -f1 -: "-h" nilai delimiter, biner mencetak stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345407',
+                        '> >(pod2text -q -h -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2text -q -h -: "-h" nilai --quotes, biner membaca stdin: gerbang gagal (Audit 3454)', False)
+    skenario_substitusi(tmp, 'sub345408',
+                        '> >(c++filt -s -h -; cat >> "$GITHUB_OUTPUT")',
+                        'c++filt -s -h -: "-h" bukan gaya demangling, biner mati sebelum baca stdin: gerbang lolos (Audit 3454)', True)
+    skenario_substitusi(tmp, 'sub345409',
+                        '> >(pod2text -o -h -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2text -o -h -: -o bendera overstrike, "-h" bantuan: gerbang lolos (Audit 3454)', True)
+    skenario_substitusi(tmp, 'sub345410',
+                        '> >(chpasswd -R -h -; cat >> "$GITHUB_OUTPUT")',
+                        'chpasswd -R -h -: "-h" bukan jalur absolut, biner mati sebelum baca stdin: gerbang lolos (Audit 3454)', True)
+    skenario_substitusi(tmp, 'sub345411',
+                        '> >(zstd -o -h -; cat >> "$GITHUB_OUTPUT")',
+                        'zstd -o -h -: parser zstd tak menelan nilai mirip-opsi, biner mati: gerbang lolos (Audit 3454)', True)
+    skenario_substitusi(tmp, 'sub345412',
+                        '> >(xz --block-size -h -; cat >> "$GITHUB_OUTPUT")',
+                        'xz --block-size -h -: "-h" bukan ukuran, biner mati sebelum baca stdin: gerbang lolos (Audit 3454)', True)
+    skenario_substitusi(tmp, 'sub345413',
+                        '> >(pod2text -i -h -; cat >> "$GITHUB_OUTPUT")',
+                        'pod2text -i -h -: "-h" bukan angka, biner mati sebelum baca stdin: gerbang lolos (Audit 3454)', True)
 
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
