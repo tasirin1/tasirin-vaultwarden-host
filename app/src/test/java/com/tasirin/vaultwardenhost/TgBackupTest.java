@@ -3529,6 +3529,118 @@ public class TgBackupTest {
     }
 
     @Test
+    public void jalurKanonikAmanAudit3446() throws Exception {
+        // Audit 3446: satu aturan kanonik untuk cek pertama,
+        // cek ulang sesudah mkdirs, dan cek pasang*.
+        java.io.File basis = java.nio.file.Files.createTempDirectory("vwkanon").toFile();
+        String basisKanon = basis.getCanonicalPath();
+        String awalan = basisKanon + java.io.File.separator;
+        java.io.File dalam = new java.io.File(basis, "sub/berkas.txt");
+        assertTrue(dalam.getParentFile().mkdirs());
+        assertTrue(dalam.createNewFile());
+        assertTrue(TgBackup.jalurKanonikAman(dalam.getCanonicalPath(), basisKanon, awalan));
+        assertTrue(TgBackup.jalurKanonikAman(basisKanon, basisKanon, awalan));
+        assertFalse(TgBackup.jalurKanonikAman("/etc/passwd", basisKanon, awalan));
+        assertFalse(TgBackup.jalurKanonikAman(null, basisKanon, awalan));
+        assertFalse(TgBackup.jalurKanonikAman(basisKanon, null, awalan));
+        assertFalse(TgBackup.jalurKanonikAman(basisKanon, basisKanon, null));
+        // Audit 3446: symlink ditukar sesudah cek - tautan
+        // ke /proc (ada di runner CI, bukan /data) kanoniknya
+        // jatuh ke luar basis, jadi tertolak.
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(
+                    new java.io.File(basis, "tautan").toPath(),
+                    new java.io.File("/proc").toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        java.io.File lewatTautan = new java.io.File(basis, "tautan/meminfo");
+        assertFalse(TgBackup.jalurKanonikAman(
+                lewatTautan.getCanonicalPath(), basisKanon, awalan));
+    }
+
+    @Test
+    public void gantiAtomikKanonikAmanAudit3446() throws Exception {
+        // Audit 3446: pindah biasa di dalam basis tetap
+        // jalan; staging berupa tautan ke luar ditolak
+        // tanpa menyentuh tujuan.
+        java.io.File basis = java.nio.file.Files.createTempDirectory("vwganti").toFile();
+        java.io.File dari = new java.io.File(basis, "a.restore-tmp");
+        java.nio.file.Files.write(dari.toPath(),
+                "ISI".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.io.File tujuan = new java.io.File(basis, "a.txt");
+        assertTrue(TgBackup.gantiAtomikKanonikAman(basis, dari, tujuan));
+        assertFalse(dari.exists());
+        assertEquals("ISI", new String(java.nio.file.Files.readAllBytes(tujuan.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        java.io.File dariTautan = new java.io.File(basis, "b.restore-tmp");
+        try {
+            java.nio.file.Files.createSymbolicLink(dariTautan.toPath(),
+                    new java.io.File("/proc/meminfo").toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        java.io.File tujuanTautan = new java.io.File(basis, "b.txt");
+        assertFalse(TgBackup.gantiAtomikKanonikAman(basis, dariTautan, tujuanTautan));
+        assertFalse(tujuanTautan.exists());
+        assertTrue(dariTautan.exists() || java.nio.file.Files.isSymbolicLink(dariTautan.toPath()));
+    }
+
+    @Test
+    public void pasangDbRestoreAtomikTolakStagingTautanKeluarAudit3446() throws Exception {
+        // Audit 3446: staging DB berupa tautan ke luar
+        // ditolak sebelum dibaca (checkpoint/integritas/
+        // skema tak boleh membaca isi luar itu); DB lama utuh.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwtautan").toFile();
+        java.io.File db = new java.io.File(dir, "db.sqlite3");
+        java.nio.file.Files.write(db.toPath(),
+                "DB-LAMA".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        boolean tautanDibuat = false;
+        try {
+            java.nio.file.Files.createSymbolicLink(
+                    new java.io.File(dir, TgBackup.namaStagingRestore("db.sqlite3")).toPath(),
+                    new java.io.File("/proc/meminfo").toPath());
+            tautanDibuat = true;
+        } catch (Exception abaikan) {
+            tautanDibuat = false;
+        }
+        org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", tautanDibuat);
+        String hasil = TgBackup.pasangDbRestoreAtomik(dir);
+        assertTrue(hasil != null && hasil.contains("keluar folder data"));
+        assertEquals("DB-LAMA", new String(java.nio.file.Files.readAllBytes(db.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void sidikBerkasAudit3446() throws Exception {
+        // Audit 3446: sidik mengikat isi berkas - isi sama
+        // = sidik sama, isi beda = sidik beda, hilang = null.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("vwsidik").toFile();
+        java.io.File a = new java.io.File(dir, "a.zip");
+        java.io.File b = new java.io.File(dir, "b.zip");
+        java.io.File c = new java.io.File(dir, "c.zip");
+        java.nio.file.Files.write(a.toPath(),
+                "isi-satu".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(b.toPath(),
+                "isi-satu".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(c.toPath(),
+                "isi-dua".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String sa = TgBackup.sidikBerkas(a);
+        assertNotNull(sa);
+        assertEquals(sa, TgBackup.sidikBerkas(b));
+        assertNotEquals(sa, TgBackup.sidikBerkas(c));
+        assertEquals(64, sa.length());
+        assertNull(TgBackup.sidikBerkas(new java.io.File(dir, "tak-ada.zip")));
+        assertNull(TgBackup.sidikBerkas(null));
+    }
+
+    @Test
     public void perluPeringatanRewindAudit3445() {
         java.util.Set<String> a = new java.util.HashSet<>(
                 java.util.Arrays.asList("u1", "u2"));

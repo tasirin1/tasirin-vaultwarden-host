@@ -5047,6 +5047,16 @@ public final class TgBackup {
                     + " server berhenti.");
         }
 
+        // Audit 3446: ikat verifikasi ke ekstraksi - zip
+        // yang sama dibuka 3x terpisah, jadi sidiknya
+        // dicatat di sini dan dicocokkan lagi sesaat
+        // sebelum ekstrak (di bawah).
+        String sidikZip = sidikBerkas(zip);
+        if (sidikZip == null) {
+            throw new IOException("Zip backup tak bisa dibaca ulang sesudah"
+                    + " verifikasi - restore dibatalkan sebelum server berhenti.");
+        }
+
         if (!ServerService.stopAndWait(ctx, ServerService.ANGGARAN_STOP_MIN_MS)) {
             throw new IOException("Server gagal berhenti - restore dibatalkan"
                     + " agar database tidak korup. Stop manual lalu ulangi.");
@@ -5129,6 +5139,20 @@ public final class TgBackup {
         }
         String awalanAman = basePath + File.separator;
 
+        // Audit 3446: zip dicocokkan ke sidik verifikasi -
+        // bila berkasnya diganti di antara verifikasi dan
+        // ekstrak, yang diekstrak bukan yang terverifikasi.
+        // Pola batalnya sama seperti kanon gagal di atas:
+        // pulihkan DB lama lalu lempar.
+        if (!sidikZip.equals(sidikBerkas(zip))) {
+            java.io.IOException zipBerubah = new java.io.IOException("Zip backup berubah"
+                    + " sesudah verifikasi - restore dibatalkan,"
+                    + " database lama dipertahankan.");
+            pulihkanDbLamaAman(dataFolder, dbFile, preBackup,
+                    dbAdaSebelum, zipBerubah);
+            throw zipBerubah;
+        }
+
         boolean adaDb = false;
         boolean adaWalZip = false;
         java.util.List<String> tlsTerStaging = new java.util.ArrayList<>();
@@ -5192,7 +5216,7 @@ public final class TgBackup {
                                         : nama));
                 File outFile = new File(dataFolder, namaTulis);
                 String kanon = outFile.getCanonicalPath();
-                if (!kanon.equals(basePath) && !kanon.startsWith(awalanAman)) {
+                if (!jalurKanonikAman(kanon, basePath, awalanAman)) {
                     try {
                         zis.closeEntry();
                     } catch (Exception ignored) {
@@ -5205,6 +5229,20 @@ public final class TgBackup {
                     File parent = outFile.getParentFile();
                     if (parent != null) {
                         parent.mkdirs();
+                    }
+                    // Audit 3446: cek ulang sesudah mkdirs -
+                    // symlink bisa ditukar di antara cek pertama
+                    // dan tulis (TOCTOU); yang tertukar ke luar
+                    // dilewati + dicatat, bukan ditulis.
+                    String kanonUlang = outFile.getCanonicalPath();
+                    if (!jalurKanonikAman(kanonUlang, basePath, awalanAman)) {
+                        ServerService.catatLog("[restore] Entri dilewati - jalur kanonik"
+                                + " keluar folder data sesudah mkdirs (" + nama + ").");
+                        try {
+                            zis.closeEntry();
+                        } catch (Exception ignored) {
+                        }
+                        continue;
                     }
                     try (FileOutputStream fos = new FileOutputStream(outFile)) {
                         int n;
@@ -5523,13 +5561,79 @@ public final class TgBackup {
                 && TlsCert.ditandatanganiCa(cert, ca);
     }
 
+    // Audit 3446: predikat jalur kanonik aman - satu
+    // aturan yang sama untuk cek pertama ekstraksi, cek
+    // ulang sesudah mkdirs, dan cek pasang*. null =
+    // tak aman (fail-closed).
+    static boolean jalurKanonikAman(String kanon, String basis, String awalanAman) {
+        if (kanon == null || basis == null || awalanAman == null) {
+            return false;
+        }
+        return kanon.equals(basis) || kanon.startsWith(awalanAman);
+    }
+
+    // Audit 3446: pindah atomik hanya bila kanonik
+    // sumber DAN tujuan masih di dalam folder data -
+    // symlink yang ditukar sesudah ekstraksi tak boleh
+    // memindahkan berkas ke luar. false = tolak tanpa
+    // memindah (pemanggil melaporkan seperti gagal).
+    static boolean gantiAtomikKanonikAman(File dataFolder, File dari, File tujuan) {
+        try {
+            String basis = dataFolder.getCanonicalPath();
+            String awalan = basis + File.separator;
+            if (!jalurKanonikAman(dari.getCanonicalPath(), basis, awalan)
+                    || !jalurKanonikAman(tujuan.getCanonicalPath(), basis, awalan)) {
+                ServerService.catatLog("[restore] Pindah atomik ditolak - jalur kanonik"
+                        + " keluar folder data (" + dari + " -> " + tujuan + ").");
+                return false;
+            }
+        } catch (Exception e) {
+            ServerService.catatLog("[restore] Pindah atomik ditolak - kanonik tak terbaca"
+                    + " (" + dari + " -> " + tujuan + "): " + e);
+            return false;
+        }
+        try {
+            ServerService.gantiAtomik(dari, tujuan);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Audit 3446: sidik SHA-256 isi berkas - pengikat
+    // verifikasi ke ekstraksi. null bila tak bisa dibaca
+    // (pemanggil fail-closed).
+    static String sidikBerkas(File berkas) {
+        if (berkas == null || !berkas.isFile()) {
+            return null;
+        }
+        try (java.io.FileInputStream in = new java.io.FileInputStream(berkas)) {
+            java.security.MessageDigest md = Util.mdSha256();
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                md.update(buf, 0, n);
+            }
+            return Updater.toHex(md.digest());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     static void pasangTlsRestore(File dataFolder, java.util.List<String> daftar)
             throws Exception {
         for (String nama : daftar) {
             File staging = new File(dataFolder, namaStagingTls(nama));
             if (staging.isFile()) {
                 File tujuan = new File(dataFolder, nama);
-                ServerService.gantiAtomik(staging, tujuan);
+                // Audit 3446: staging dibaca/dipindah di sini -
+                // kanoniknya diperiksa dulu (lihat
+                // gantiAtomikKanonikAman); tolak = lempar
+                // seperti gagal pasang (pemanggil rollback TLS).
+                if (!gantiAtomikKanonikAman(dataFolder, staging, tujuan)) {
+                    throw new IOException("Pindah TLS ditolak - jalur kanonik keluar"
+                            + " folder data (" + nama + ").");
+                }
                 // Audit 1569: kunci hasil restore diketatkan
                 // seperti kunci buatan baru (TlsCert).
                 if (TlsCert.namaBerkasKunci(nama)) {
@@ -5698,7 +5802,14 @@ public final class TgBackup {
             if (dari.isFile()) {
                 File tujuan = new File(dataFolder, nama);
                 try {
-                    ServerService.gantiAtomik(dari, tujuan);
+                    // Audit 3446: staging dipindah di sini -
+                    // kanoniknya diperiksa dulu (lihat
+                    // gantiAtomikKanonikAman); tolak = gagal
+                    // seperti pindah biasa (masuk daftar gagal).
+                    if (!gantiAtomikKanonikAman(dataFolder, dari, tujuan)) {
+                        throw new IOException("Pindah lampiran ditolak - jalur kanonik"
+                                + " keluar folder data (" + nama + ").");
+                    }
                     // Audit 1569: rsa_key hasil restore juga
                     // diketatkan.
                     // Audit 1575: pengetatan hanya untuk
@@ -5718,9 +5829,10 @@ public final class TgBackup {
                     boolean pulih = false;
                     if (namaKunciLampiran(nama) && dari.isFile()) {
                         try {
-                            ServerService.gantiAtomik(dari, tujuan);
-                            TlsCert.ketatkanIzinKunci(tujuan);
-                            pulih = true;
+                            if (gantiAtomikKanonikAman(dataFolder, dari, tujuan)) {
+                                TlsCert.ketatkanIzinKunci(tujuan);
+                                pulih = true;
+                            }
                         } catch (Exception e2) {
                         }
                     }
@@ -5867,6 +5979,25 @@ public final class TgBackup {
         File staging = new File(dataFolder, namaStagingRestore("db.sqlite3"));
         if (!staging.isFile()) {
             return "tidak berisi db.sqlite3";
+        }
+
+        // Audit 3446: staging dibaca di bawah (checkpoint
+        // WAL, cek SQLite/skema, swap) - kanoniknya wajib
+        // diperiksa DULU, bukan sesudah dibaca: symlink yang
+        // ditukar sesudah ekstraksi bisa mengarah ke luar
+        // dan isi luar itu yang lolos cek lalu terpasang.
+        boolean stagingAman;
+        try {
+            String basisDb = dataFolder.getCanonicalPath();
+            stagingAman = jalurKanonikAman(staging.getCanonicalPath(), basisDb,
+                    basisDb + File.separator);
+        } catch (Exception eKanon) {
+            stagingAman = false;
+        }
+        if (!stagingAman) {
+            ServerService.catatLog("[restore] DB staging ditolak - jalur kanonik"
+                    + " keluar folder data.");
+            return "db staging keluar folder data - symlink ditukar sesudah ekstraksi";
         }
 
         // Audit 2818: hasil checkpoint tak lagi dibuang - WAL
