@@ -2830,6 +2830,88 @@ _PENDAHULU_HURUF = {
     "pee": set(),
 }
 
+# Audit 3460: opsi bernilai ftp/telnet/fzf/delta - dipakai
+# cabang w7 Audit 3460 di bawah + pendahulu _ada_informatif
+# (tanda --help/--version yang menjadi nilai opsi ini bukan
+# panggilan bantuan). Sumber: man ftp (FreeBSD 15: -o/-P/
+# -q/-r/-s/-T/-N/-u), man telnet (OpenBSD 5.8: -b/-e/-l/
+# -n/-V; -S/-X varian inetutils), Usage fzf (junegunn/fzf
+# komit aa259fdc: opsi =NILAI di bawah; opsi [=NILAI]
+# seperti --border/--tmux/--listen/--multi/--gap TIDAK
+# masuk - nilainya hanya bentuk =), man delta (Debian
+# testing: semua --opsi <NILAI> + -@/-w).
+_BERNILAI_FTP = frozenset({
+    "-o", "-P", "-q", "-r", "-s", "-T", "-N", "-u"})
+_BERNILAI_TELNET = frozenset({
+    "-b", "-e", "-l", "-n", "-S", "-X", "-V"})
+_BERNILAI_FZF = frozenset({
+    "--scheme", "--nth", "--with-nth", "--accept-nth",
+    "--delimiter", "--tail", "--tiebreak", "--height",
+    "--min-height", "--color", "--layout", "--margin",
+    "--padding", "--border-label", "--border-label-pos",
+    "--list-label", "--list-label-pos", "--input-label",
+    "--input-label-pos", "--header-label", "--footer-label",
+    "--preview-label", "--preview-label-pos", "--prompt",
+    "--info", "--info-command", "--ghost", "--separator",
+    "--jump-labels", "--pointer", "--marker",
+    "--marker-multi-line", "--ellipsis", "--gutter",
+    "--gutter-raw", "--tabstop", "--preview", "--preview-window",
+    "--header", "--header-lines", "--footer", "--query",
+    "--filter", "--expect", "--bind", "--with-shell", "--walker",
+    "--walker-root", "--walker-skip", "--history",
+    "--history-size", "--style", "--scroll-off", "--hscroll-off",
+    "-n", "-d", "-q", "-f"})
+_BERNILAI_DELTA = frozenset({
+    "--24-bit-color", "--blame-code-style", "--blame-format",
+    "--blame-palette", "--blame-separator-format",
+    "--blame-separator-style", "--blame-timestamp-format",
+    "--blame-timestamp-output-format", "--commit-decoration-style",
+    "--commit-regex", "--commit-style", "--config",
+    "--default-language", "--detect-dark-light", "--diff-args",
+    "--diff-stat-align-width", "--features", "--file-added-label",
+    "--file-copied-label", "--file-decoration-style",
+    "--file-modified-label", "--file-removed-label",
+    "--file-renamed-label", "--file-style", "--file-transformation",
+    "--generate-completion", "--grep-context-line-style",
+    "--grep-file-style", "--grep-header-decoration-style",
+    "--grep-header-file-style", "--grep-line-number-style",
+    "--grep-match-line-style", "--grep-match-word-style",
+    "--grep-output-type", "--grep-separator-symbol",
+    "--hunk-header-decoration-style", "--hunk-header-file-style",
+    "--hunk-header-line-number-style", "--hunk-header-style",
+    "--hunk-label", "--hyperlinks-commit-link-format",
+    "--hyperlinks-file-link-format", "--inline-hint-style",
+    "--inspect-raw-lines", "--line-buffer-size",
+    "--line-fill-method", "--line-numbers-left-format",
+    "--line-numbers-left-style", "--line-numbers-minus-style",
+    "--line-numbers-plus-style", "--line-numbers-right-format",
+    "--line-numbers-right-style", "--line-numbers-zero-style",
+    "--map-styles", "--max-line-distance", "--max-line-length",
+    "--max-syntax-highlighting-length",
+    "--merge-conflict-begin-symbol", "--merge-conflict-end-symbol",
+    "--merge-conflict-ours-diff-header-decoration-style",
+    "--merge-conflict-ours-diff-header-style",
+    "--merge-conflict-theirs-diff-header-decoration-style",
+    "--merge-conflict-theirs-diff-header-style",
+    "--minus-empty-line-marker-style", "--minus-emph-style",
+    "--minus-non-emph-style", "--minus-style", "--navigate-regex",
+    "--pager", "--paging", "--plus-empty-line-marker-style",
+    "--plus-emph-style", "--plus-non-emph-style", "--plus-style",
+    "--right-arrow", "--syntax-theme", "--tabs", "--true-color",
+    "--whitespace-error-style", "--width", "--word-diff-regex",
+    "--wrap-left-symbol", "--wrap-max-lines", "--wrap-right-percent",
+    "--wrap-right-prefix-symbol", "--wrap-right-symbol",
+    "--zero-style", "-@", "-w"})
+# Audit 3460: bendera delta yang mencetak lalu keluar tanpa
+# membaca stdin (run_app main.rs: hasil subcommand langsung
+# dikembalikan). --parse-ansi/--show-syntax-themes/
+# --show-themes TIDAK masuk: ketiganya membaca stdin bila
+# dipipa (man: "If diff output is supplied on standard
+# input then this will be used for the demo").
+_INFO_DELTA = frozenset({
+    "--generate-completion", "--list-languages",
+    "--list-syntax-themes", "--show-colors", "--show-config"})
+
 _OPSI_BERNILAI = {
     "head": {"-n", "-c", "--lines", "--bytes"},
     "tail": {"-n", "-c", "--lines", "--bytes", "--pid", "--sleep", "-s",
@@ -13437,6 +13519,302 @@ def _menguras_khusus_w7(perintah, toks, awal, _ada_informatif):
         if "\x00gantung" in ops_rsh:
             return False
         return len(ops_rsh) >= 1
+    if perintah == "ftp":
+        # Audit 3460: ftp membaca perintah dari stdin - man
+        # ftp (FreeBSD 15): tanpa host, ftp "will enter its
+        # command interpreter and await instructions from
+        # the user" (prompt ftp>); dengan host, "will
+        # immediately attempt to establish a connection"
+        # lalu interpreter yang sama membaca perintah dari
+        # stdin; "An end of file will also terminate the
+        # session and exit".
+        # Audit 3460: "-" sebagai host TAK keluar: sumber
+        # BSD ftp main.c (Net2/4.4BSD/OpenBSD 4.6/NetBSD)
+        # memanggil setpeer(...) lalu JATUH ke loop
+        # cmdscanner tanpa syarat - setpeer yang gagal
+        # (host tak dikenal) tak pernah exit; OpenBSD 4.6
+        # bahkan mengulang setpeer bila -r dipakai lalu
+        # tetap lanjut ke cmdscanner. Jadi ftp - tetap
+        # membaca stdin.
+        # Audit 3460: bentuk auto-fetch TIDAK membaca
+        # stdin - man: "The last five arguments will fetch
+        # a file ... into the current directory. This is
+        # ideal for scripts" (URL ftp:// http:// https://
+        # file:// dan host:[path]); ftp -u URL file [...]
+        # mengunggah lalu keluar, juga tanpa interpreter.
+        # Audit 3460: pengecualian literal IPv6 (hanya
+        # heksadesimal + titik-dua, minimal 2 titik-dua,
+        # opsional kurung siku) - zona IPv6 (fe80::1%eth0)
+        # tak tertangani, residu. Bentuk host:21 ikut
+        # auto-fetch per grammar host:[path] terdokumentasi.
+        # Audit 3476: skenario pengunci di bawah.
+        bernilai_ft = _BERNILAI_FTP
+        huruf_ft = {t[1] for t in bernilai_ft if len(t) == 2}
+        ops_ft = []
+        unggah_ft = False
+        i_ft = 0
+        while i_ft < len(mentah):
+            t_ft = mentah[i_ft]
+            if t_ft == "--":
+                ops_ft.extend(mentah[i_ft + 1:])
+                break
+            if t_ft == "-u":
+                unggah_ft = True
+                i_ft += 1
+                continue
+            if t_ft in bernilai_ft:
+                if i_ft + 1 >= len(mentah):
+                    return False
+                i_ft += 2
+                continue
+            if t_ft.startswith("--"):
+                i_ft += 1
+                continue
+            if t_ft.startswith("-") and len(t_ft) > 1:
+                k_ft = 1
+                h_ft = None
+                while k_ft < len(t_ft):
+                    h_ft = t_ft[k_ft]
+                    if h_ft in huruf_ft:
+                        break
+                    k_ft += 1
+                if h_ft in huruf_ft:
+                    if h_ft == "u":
+                        unggah_ft = True
+                    if k_ft + 1 < len(t_ft):
+                        i_ft += 1
+                    elif i_ft + 1 >= len(mentah):
+                        return False
+                    else:
+                        i_ft += 2
+                else:
+                    i_ft += 1
+                continue
+            ops_ft.append(t_ft)
+            i_ft += 1
+        if unggah_ft:
+            return False
+        if not ops_ft:
+            return True
+        pertama_ft = ops_ft[0]
+        if "://" in pertama_ft:
+            return False
+        if (":" in pertama_ft
+                and not re.fullmatch(
+                    r"\[?[0-9a-fA-F:.]+\]?", pertama_ft)):
+            return False
+        return True
+    if perintah == "telnet":
+        # Audit 3460: telnet membaca stdin - man telnet
+        # (OpenBSD 5.8): tanpa host masuk command mode
+        # (prompt telnet>); dengan host, "performs an open
+        # command with those arguments"; sesudah koneksi,
+        # input mode "character at a time" / "old line by
+        # line" (teks diketik dikirim ke host); "An
+        # end-of-file (in command mode) will also close a
+        # session and exit."
+        # Audit 3460: "-" sebagai host TIDAK membaca stdin:
+        # sumber 4.4BSD telnet main.c - bila ada argumen
+        # host, tn(...) dipanggil lalu main RETURN (kedua
+        # cabang), tak pernah jatuh ke loop command; jadi
+        # telnet - (open gagal) keluar tanpa baca stdin.
+        # Port kedua menempel minus (host -23): implementasi
+        # tak sepakat (BSD berhenti di host, GNU mengurai
+        # -23 sebagai opsi) - residu, tak diskenariokan.
+        # Audit 3476: skenario pengunci di bawah.
+        bernilai_tn = _BERNILAI_TELNET
+        huruf_tn = {t[1] for t in bernilai_tn if len(t) == 2}
+        ops_tn = []
+        i_tn = 0
+        while i_tn < len(mentah):
+            t_tn = mentah[i_tn]
+            if t_tn == "--":
+                ops_tn.extend(mentah[i_tn + 1:])
+                break
+            if t_tn in bernilai_tn:
+                if i_tn + 1 >= len(mentah):
+                    return False
+                i_tn += 2
+                continue
+            if t_tn.startswith("--"):
+                i_tn += 1
+                continue
+            if t_tn.startswith("-") and len(t_tn) > 1:
+                k_tn = 1
+                h_tn = None
+                while k_tn < len(t_tn):
+                    h_tn = t_tn[k_tn]
+                    if h_tn in huruf_tn:
+                        break
+                    k_tn += 1
+                if h_tn in huruf_tn:
+                    if k_tn + 1 < len(t_tn):
+                        i_tn += 1
+                    elif i_tn + 1 >= len(mentah):
+                        return False
+                    else:
+                        i_tn += 2
+                else:
+                    i_tn += 1
+                continue
+            ops_tn.append(t_tn)
+            i_tn += 1
+        if not ops_tn:
+            return True
+        if ops_tn[0] == "-":
+            return False
+        if len(ops_tn) >= 2:
+            port_tn = ops_tn[1]
+            if port_tn == "-":
+                return False
+            if re.fullmatch(r"\+?\d{1,18}", port_tn):
+                if not 1 <= int(port_tn) <= 65535:
+                    return False
+        return True
+    if perintah == "fzf":
+        # Audit 3460: fzf membaca stdin bila dipipa - README
+        # resmi junegunn/fzf: "fzf will launch interactive
+        # finder, read the list from STDIN, and write the
+        # selected item to STDOUT. Without STDIN pipe, fzf
+        # will use find command to fetch the list of
+        # files". Premis gerbang adalah stdin dipipa, jadi
+        # bentuk telanjang menguras; --filter/-f dan
+        # --query/-q juga membaca stdin lalu keluar.
+        # Audit 3460: "-" tunggal dan argumen posisi lain
+        # vonis konservatif False - man fzf SYNOPSIS hanya
+        # "fzf [options]" (tak ada argumen posisi
+        # terdokumentasi) dan parseOptions (src/options.go)
+        # tak berhasil dibaca penuh; perilaku "-" tunggal
+        # tak ditetapkan dari sumber yang bisa dibaca.
+        # Audit 3460: --man/--bash/--zsh/--fish mencetak
+        # lalu keluar tanpa stdin. Opsi [=NILAI] (--border/
+        # --tmux/--listen/--multi/--gap/--gap-line/
+        # --scrollbar/--header-lines-border) hanya menelan
+        # nilai bentuk =; bila ditulis terpisah, token itu
+        # terhitung posisi (terbatas, didokumentasikan).
+        # Audit 3476: skenario pengunci di bawah.
+        bernilai_fz = _BERNILAI_FZF
+        huruf_fz = {t[1] for t in bernilai_fz if len(t) == 2}
+        i_fz = 0
+        while i_fz < len(mentah):
+            t_fz = mentah[i_fz]
+            if t_fz == "--":
+                return len(mentah) - (i_fz + 1) == 0
+            if t_fz.startswith("--"):
+                dasar_fz = t_fz[2:].split("=", 1)[0]
+                nama_fz = "--" + dasar_fz
+                if nama_fz in ("--man", "--bash", "--zsh",
+                               "--fish"):
+                    return False
+                if nama_fz in bernilai_fz:
+                    if "=" in t_fz:
+                        i_fz += 1
+                        continue
+                    if i_fz + 1 >= len(mentah):
+                        return False
+                    i_fz += 2
+                    continue
+                i_fz += 1
+                continue
+            if t_fz.startswith("+"):
+                i_fz += 1
+                continue
+            if t_fz.startswith("-") and len(t_fz) > 1:
+                k_fz = 1
+                h_fz = None
+                while k_fz < len(t_fz):
+                    h_fz = t_fz[k_fz]
+                    if h_fz == "m":
+                        sisa_fz = t_fz[k_fz + 1:]
+                        if sisa_fz == "" or sisa_fz.isdigit():
+                            i_fz += 1
+                            h_fz = None
+                            break
+                        k_fz += 1
+                        continue
+                    if h_fz in huruf_fz:
+                        break
+                    k_fz += 1
+                if h_fz is None:
+                    continue
+                if h_fz in huruf_fz:
+                    if k_fz + 1 < len(t_fz):
+                        i_fz += 1
+                    elif i_fz + 1 >= len(mentah):
+                        return False
+                    else:
+                        i_fz += 2
+                else:
+                    i_fz += 1
+                continue
+            return False
+        return True
+    if perintah == "delta":
+        # Audit 3460: delta membaca stdin kecuali mode diff
+        # dua-berkas - sumber CURRENT src/main.rs (komit
+        # f85c46ba): Call::DeltaDiff(minus, plus) = "Two
+        # positional file arguments" -> subcommand diff/git
+        # diff yang stdout-nya dipipa ke delta, stdin TAK
+        # dibaca; Call::Delta(_) = "Default mode" -> baca
+        # stdin (bila stdin terminal, cetak petunjuk lalu
+        # keluar). Man (Debian testing): "delta file1
+        # file2 is equivalent to diff -u file1 file2 |
+        # delta". Jadi 0/1 operand menguras, 2+ tidak.
+        # Audit 3460: --parse-ansi/--show-syntax-themes/
+        # --show-themes membaca stdin bila dipipa (man:
+        # "If diff output is supplied on standard input
+        # then this will be used for the demo") - tetap
+        # True di sini. --generate-completion sekaligus
+        # bernilai DAN info: info dicek dulu.
+        # Audit 3476: skenario pengunci di bawah.
+        bernilai_dl = _BERNILAI_DELTA
+        huruf_dl = {t[1] for t in bernilai_dl if len(t) == 2}
+        info_dl = _INFO_DELTA
+        ops_dl = []
+        i_dl = 0
+        while i_dl < len(mentah):
+            t_dl = mentah[i_dl]
+            if t_dl == "--":
+                ops_dl.extend(mentah[i_dl + 1:])
+                break
+            if t_dl.startswith("--"):
+                dasar_dl = t_dl[2:].split("=", 1)[0]
+                nama_dl = "--" + dasar_dl
+                if nama_dl in info_dl:
+                    return False
+                if nama_dl in bernilai_dl:
+                    if "=" in t_dl:
+                        i_dl += 1
+                        continue
+                    if i_dl + 1 >= len(mentah):
+                        return False
+                    i_dl += 2
+                    continue
+                i_dl += 1
+                continue
+            if t_dl.startswith("-") and len(t_dl) > 1:
+                k_dl = 1
+                h_dl = None
+                while k_dl < len(t_dl):
+                    h_dl = t_dl[k_dl]
+                    if h_dl in ("h", "V"):
+                        return False
+                    if h_dl in huruf_dl:
+                        break
+                    k_dl += 1
+                if h_dl in huruf_dl:
+                    if k_dl + 1 < len(t_dl):
+                        i_dl += 1
+                    elif i_dl + 1 >= len(mentah):
+                        return False
+                    else:
+                        i_dl += 2
+                else:
+                    i_dl += 1
+                continue
+            ops_dl.append(t_dl)
+            i_dl += 1
+        return len(ops_dl) < 2
     return None
 
 
@@ -23207,6 +23585,25 @@ def _menguras_khusus(perintah, toks, awal):
                               "-nullvalue", "-newline", "-nonce",
                               "-vfs", "-mmap", "-maxsize",
                               "-lookaside", "-pagecache"))
+        if perintah == "ftp":
+            # Audit 3460: nilai opsi bernilai ftp menelan
+            # --help/--version (mis. ftp -o --help: "--help"
+            # adalah nama berkas keluaran, ftp tetap masuk
+            # interpreter dan membaca stdin).
+            pendahulu.update(_BERNILAI_FTP)
+        if perintah == "telnet":
+            # Audit 3460: sama untuk telnet (mis. telnet -l
+            # --help: "--help" adalah nama pengguna).
+            pendahulu.update(_BERNILAI_TELNET)
+        if perintah == "fzf":
+            # Audit 3460: sama untuk fzf (mis. fzf --query
+            # --help: "--help" adalah kueri awal).
+            pendahulu.update(_BERNILAI_FZF)
+        if perintah == "delta":
+            # Audit 3460: sama untuk delta (mis. delta
+            # --config --help: "--help" adalah jalur
+            # konfigurasi).
+            pendahulu.update(_BERNILAI_DELTA)
         # Audit 2453: pendahulu khas docopt -
         # nilai opsi bernilai qsv/xsv dimakan
         # verbatim, termasuk -h/-V.
@@ -26296,6 +26693,9 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                         "gh",
                         # Audit 1405: npm (init interaktif).
                         "npm",
+                        # Audit 3460: ftp/telnet/fzf/delta -
+                        # pembaca stdin bentuk-khas (cabang w7).
+                        "ftp", "telnet", "fzf", "delta",
                         "gm"):
             # Audit 1059-1072: penilai subcommand/bentuk khas.
             return xargs_sendiri or _menguras_khusus(

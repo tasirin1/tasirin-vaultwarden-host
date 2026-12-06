@@ -4373,6 +4373,127 @@ def _bagian_awal(tmp):
                         '> >(utmpdump -o hasil -; cat >> "$GITHUB_OUTPUT")',
                         'utmpdump -o hasil -: "-" operand nama berkas, biner gagal buka: gerbang lolos (Audit 3456)', True)
 
+    # Audit 3460/3476: ftp/telnet/fzf/delta kini dimodelkan -
+    # vonis dari dokumentasi otoritatif (man FreeBSD/OpenBSD,
+    # README fzf, source main.rs delta), bukan tebakan.
+    skenario_substitusi(tmp, 'sub346001',
+                        '> >(ftp; cat >> "$GITHUB_OUTPUT")',
+                        'ftp telanjang: interpreter baca perintah dari stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346002',
+                        '> >(ftp -; cat >> "$GITHUB_OUTPUT")',
+                        'ftp -: host "-" gagal setpeer lalu jatuh ke interpreter: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346003',
+                        '> >(ftp host; cat >> "$GITHUB_OUTPUT")',
+                        'ftp host: sambung lalu interpreter baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346004',
+                        '> >(ftp 127.0.0.1; cat >> "$GITHUB_OUTPUT")',
+                        'ftp 127.0.0.1: host lalu interpreter: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346005',
+                        '> >(ftp host 21; cat >> "$GITHUB_OUTPUT")',
+                        'ftp host 21: host+port lalu interpreter: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346006',
+                        '> >(ftp -n host; cat >> "$GITHUB_OUTPUT")',
+                        'ftp -n host: bendera lalu interpreter: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346007',
+                        '> >(ftp ftp://host/file; cat >> "$GITHUB_OUTPUT")',
+                        'ftp ftp://host/file: auto-fetch, tak baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346008',
+                        '> >(ftp host:/file; cat >> "$GITHUB_OUTPUT")',
+                        'ftp host:/file: bentuk host:path auto-fetch: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346009',
+                        '> >(ftp -u ftp://host/file local.txt; cat >> "$GITHUB_OUTPUT")',
+                        'ftp -u URL: unggah lalu keluar, tanpa interpreter: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346010',
+                        '> >(ftp --help; cat >> "$GITHUB_OUTPUT")',
+                        'ftp --help: bantuan, tak baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346011',
+                        '> >(telnet; cat >> "$GITHUB_OUTPUT")',
+                        'telnet telanjang: command mode baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346012',
+                        '> >(telnet 127.0.0.1; cat >> "$GITHUB_OUTPUT")',
+                        'telnet 127.0.0.1: sambung lalu stdin dikirim ke host: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346013',
+                        '> >(telnet host 23; cat >> "$GITHUB_OUTPUT")',
+                        'telnet host 23: host+port lalu stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346014',
+                        '> >(telnet -; cat >> "$GITHUB_OUTPUT")',
+                        'telnet -: open gagal lalu proses keluar, tanpa baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346015',
+                        '> >(telnet -l user host; cat >> "$GITHUB_OUTPUT")',
+                        'telnet -l user host: opsi bernilai lalu stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346016',
+                        '> >(telnet --help; cat >> "$GITHUB_OUTPUT")',
+                        'telnet --help: bantuan, tak baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346017',
+                        '> >(fzf; cat >> "$GITHUB_OUTPUT")',
+                        'fzf telanjang: baca daftar dari stdin bila dipipa: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346018',
+                        '> >(fzf --filter x; cat >> "$GITHUB_OUTPUT")',
+                        'fzf --filter x: saring stdin lalu keluar: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346019',
+                        '> >(fzf -f x; cat >> "$GITHUB_OUTPUT")',
+                        'fzf -f x: filter pendek, baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346020',
+                        '> >(fzf --query foo; cat >> "$GITHUB_OUTPUT")',
+                        'fzf --query foo: kueri awal, daftar tetap dari stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346021',
+                        '> >(fzf -; cat >> "$GITHUB_OUTPUT")',
+                        'fzf -: posisi tak terdokumentasi, vonis konservatif terbuka: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346022',
+                        '> >(fzf --help; cat >> "$GITHUB_OUTPUT")',
+                        'fzf --help: bantuan, tak baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346023',
+                        '> >(fzf --man; cat >> "$GITHUB_OUTPUT")',
+                        'fzf --man: cetak man lalu keluar: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346024',
+                        '> >(fzf --query --help; cat >> "$GITHUB_OUTPUT")',
+                        'fzf --query --help: "--help" adalah nilai --query, fzf baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346025',
+                        '> >(delta; cat >> "$GITHUB_OUTPUT")',
+                        'delta telanjang: mode default baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346026',
+                        '> >(delta -; cat >> "$GITHUB_OUTPUT")',
+                        'delta -: satu posisi, mode default baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346027',
+                        '> >(delta a.txt; cat >> "$GITHUB_OUTPUT")',
+                        'delta a.txt: satu berkas, mode default baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346028',
+                        '> >(delta a.txt b.txt; cat >> "$GITHUB_OUTPUT")',
+                        'delta a.txt b.txt: dua berkas, diff subcommand tanpa stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346029',
+                        '> >(delta --config a.txt b.txt; cat >> "$GITHUB_OUTPUT")',
+                        'delta --config a.txt b.txt: --config menelan a.txt, sisa 1 posisi: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346030',
+                        '> >(delta --help; cat >> "$GITHUB_OUTPUT")',
+                        'delta --help: bantuan, tak baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346031',
+                        '> >(delta -h; cat >> "$GITHUB_OUTPUT")',
+                        'delta -h: bantuan huruf, tak baca stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346032',
+                        '> >(delta --show-config; cat >> "$GITHUB_OUTPUT")',
+                        'delta --show-config: cetak config lalu keluar: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346033',
+                        '> >(delta --config --help; cat >> "$GITHUB_OUTPUT")',
+                        'delta --config --help: "--help" adalah nilai --config, delta baca stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346034',
+                        '> >(sftp; cat >> "$GITHUB_OUTPUT")',
+                        'sftp telanjang: kontrol, tetap menguras: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346035',
+                        '> >(sftp -b - host; cat >> "$GITHUB_OUTPUT")',
+                        'sftp -b - host: kontrol, batch dari stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346036',
+                        '> >(rsync --files-from=-; cat >> "$GITHUB_OUTPUT")',
+                        'rsync --files-from=-: kontrol, daftar dari stdin: gerbang gagal (Audit 3460)', False)
+    skenario_substitusi(tmp, 'sub346037',
+                        '> >(scp -; cat >> "$GITHUB_OUTPUT")',
+                        'scp -: kontrol, "-" bukan stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346038',
+                        '> >(just -; cat >> "$GITHUB_OUTPUT")',
+                        'just -: kontrol, "-" bukan stdin: gerbang lolos (Audit 3460)', True)
+    skenario_substitusi(tmp, 'sub346039',
+                        '> >(fd -; cat >> "$GITHUB_OUTPUT")',
+                        'fd -: kontrol, "-" bukan stdin: gerbang lolos (Audit 3460)', True)
+
     skenario_substitusi(tmp, 'sub186',
                         '> >(zip -@; cat >> "$GITHUB_OUTPUT")',
                         'zip -@ tanpa arsip: gerbang lolos (Audit 1094)', True)
