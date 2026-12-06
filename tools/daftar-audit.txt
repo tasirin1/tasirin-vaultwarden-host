@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 01fe9850e496 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada cba8338c1f21 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2480,5 +2480,6 @@ Audit 3435 | a018967c76e5 | - | fix(backup): seam sapuTmpUnduhBasiStatis + tes a
 Audit 3436 | 86ae6376d1ce | - | fix(tls): lima jalur return-null ensure() kini mencatat penyebabnya (Audit 3426, Audit 3436) | 1
 Audit 3437 | 01fe9850e496 | - | fix(izin): folderPribadiAplikasi kini menolak segmen .. (Audit 3437) | 2
 Audit 3438 | 98a494270ddf | - | fix(gerbang): singkatan opsi panjang getopt_long kini diselesaikan di blok patch dan loop operand (Audit 3427, Audit 3438) | 1
+Audit 3441 | bf2d4c6a5ec9 | - | fix(tes): tes kedua cabang substansi kembalikanPasanganTls (Audit 3441) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3441
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3447

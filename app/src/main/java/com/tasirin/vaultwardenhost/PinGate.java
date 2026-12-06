@@ -77,6 +77,20 @@ public final class PinGate {
         return putus == KUNCI_BUKA || putus == KUNCI_RUSAK;
     }
 
+    // Audit 3447: ubah PIN (matikan/ganti) tak boleh
+    // bersandar pada grace saja - grace hanya menunda
+    // layar PIN masuk, bukan bukti pemilik memegang PIN
+    // lama. PIN yang masih aktif hanya boleh diubah bila
+    // PIN lama sudah diverifikasi di alur ini; PIN yang
+    // memang mati tak punya PIN lama untuk diverifikasi.
+    static boolean bolehUbahPinTanpaLama(boolean pinOn, boolean dalamGrace,
+            boolean sudahVerifikasiLama) {
+        if (!pinOn) {
+            return true;
+        }
+        return sudahVerifikasiLama;
+    }
+
     // Audit 1620: maybeShowPinLock MainActivity dan
     // SettingsActivity tadinya salinan identik — kini satu di
     // sini; pemanggil menyimpan hasil balik ke benderanya.

@@ -42,6 +42,7 @@ public class SettingsActivity extends Activity {
 
     private static final int REQ_WRITE = 1001;
     private static final int REQ_PIN = 1005;
+    private static final int REQ_PIN_UBAH = 1006;
     private static final int REQ_RESTORE = 1002;
     private static final int REQ_IMPORT = 1003;
     private static final int REQ_SHARE_CONFIG = 1004;
@@ -79,6 +80,13 @@ public class SettingsActivity extends Activity {
 
     private boolean pinDialogBoleh = true;
 
+    // Audit 3447: PIN lama sudah diverifikasi di alur
+    // ubah PIN ini (sekali pakai, bukan grace) + aksi
+    // yang menunggu hasil verifikasi itu.
+    private boolean pinLamaTerverifikasi = false;
+    private Runnable aksiPinTertunda = null;
+    private Runnable batalPinTertunda = null;
+
     private char[] pinGantiKandidat = null;
 
     private volatile boolean pinAktifJalan = false;
@@ -102,6 +110,7 @@ public class SettingsActivity extends Activity {
     private static final String STATE_RESTORE_TG_KUNCI = "restore_tg_kunci";
     private static final String STATE_RESTORE_PILIH_PATH = "restore_pilih_path";
     private static final String STATE_KONFIRMASI_KUNCI = "konfirmasi_kunci";
+    private static final String STATE_PIN_LAMA_TERVERIFIKASI = "pin_lama_terverifikasi";
     private static final String STATE_KONFIRMASI_JUDUL = "konfirmasi_judul";
     private static final String STATE_KONFIRMASI_PESAN = "konfirmasi_pesan";
     private static final String STATE_KONFIRMASI_URI = "konfirmasi_uri";
@@ -543,6 +552,12 @@ public class SettingsActivity extends Activity {
                 salinanRestorePilihAktif = new File(pathRestorePilih);
             }
             konfirmasiKunci = savedInstanceState.getString(STATE_KONFIRMASI_KUNCI);
+            // Audit 3447: otorisasi PIN lama ikut rotasi
+            // bersama dialog konfirmasinya - tanpa ini
+            // dialog yang dipulihkan sesudah rotasi
+            // ditolak pertahanan dalam matikanPin.
+            pinLamaTerverifikasi = savedInstanceState.getBoolean(
+                    STATE_PIN_LAMA_TERVERIFIKASI, false);
             konfirmasiJudul = savedInstanceState.getString(STATE_KONFIRMASI_JUDUL);
             konfirmasiPesan = savedInstanceState.getString(STATE_KONFIRMASI_PESAN);
             String uriKonfirmasi = savedInstanceState.getString(STATE_KONFIRMASI_URI);
@@ -928,24 +943,18 @@ public class SettingsActivity extends Activity {
                         buangKandidatPin();
                         return;
                     }
-
-                    DialogAman.tampil(SettingsActivity.this,
-                            new AlertDialog.Builder(SettingsActivity.this)
-                            .setTitle(getString(R.string.pin_ganti_judul))
-                            .setMessage(getString(R.string.pin_ganti_pesan))
-                            .setPositiveButton(android.R.string.ok,
-                                    (d, w) -> tulisHashPin(pin, seq, true, true))
-                            .setNegativeButton(getString(R.string.batal), (d, w) -> {
-                                buangKandidatPin();
-                                bersihkanPin(pinInput);
-                            })
-                            // Audit 2956: batal lewat Back / sentuhan
-                            // di luar dialog juga wajib membersihkan
-                            // kandidat - tanpa ini kandidat basi
-                            // menelan upaya ganti PIN yang sama
-                            // selama sisa sesi.
-                            .setOnCancelListener(d -> buangKandidatPin())
-                            .create());
+                    // Audit 3447: dialog ganti PIN hanya
+                    // boleh tampil sesudah PIN lama
+                    // diverifikasi - grace saja tak cukup.
+                    if (!bolehUbahPin()) {
+                        mintaVerifikasiPinLama(() -> tampilkanDialogGantiPin(pin, seq),
+                                () -> {
+                                    buangKandidatPin();
+                                    bersihkanPin(pinInput);
+                                });
+                        return;
+                    }
+                    tampilkanDialogGantiPin(pin, seq);
                 };
                 ui.postDelayed(pinTunda, 800);
             }
@@ -970,9 +979,21 @@ public class SettingsActivity extends Activity {
                 pinCentangProgram = true;
                 b.setChecked(true);
                 pinCentangProgram = false;
+                // Audit 3447: matikan PIN hanya boleh
+                // ditawarkan sesudah PIN lama
+                // diverifikasi - grace saja tak cukup.
+                if (!bolehUbahPin()) {
+                    mintaVerifikasiPinLama(() -> confirm(KUNCI_KONFIRM_PIN_OFF,
+                            getString(R.string.pin_off_judul), getString(R.string.pin_off_pesan),
+                            this::matikanPinTerkonfirmasi,
+                            () -> pinLamaTerverifikasi = false),
+                            () -> pinLamaTerverifikasi = false);
+                    return;
+                }
                 confirm(KUNCI_KONFIRM_PIN_OFF,
                         getString(R.string.pin_off_judul), getString(R.string.pin_off_pesan),
-                        this::matikanPinTerkonfirmasi, null);
+                        this::matikanPinTerkonfirmasi,
+                        () -> pinLamaTerverifikasi = false);
                 return;
             }
             String fieldPin = pinInput.getText() == null ? ""
@@ -1186,7 +1207,14 @@ public class SettingsActivity extends Activity {
         if (konfirmasiKunci != null && !konfirmasiTampil) {
             Runnable aksi = aksiKonfirmasi(konfirmasiKunci);
             if (aksi != null) {
-                confirm(konfirmasiKunci, konfirmasiJudul, konfirmasiPesan, aksi, null);
+                // Audit 3447: dialog PIN-off yang dipulihkan
+                // membawa otorisasi sekali pakai - bila
+                // pengguna membatalkannya, otorisasi wajib
+                // ikut gugur supaya uncheck berikutnya tak
+                // lolos tanpa verifikasi PIN lama lagi.
+                confirm(konfirmasiKunci, konfirmasiJudul, konfirmasiPesan, aksi,
+                        KUNCI_KONFIRM_PIN_OFF.equals(konfirmasiKunci)
+                                ? () -> pinLamaTerverifikasi = false : null);
             } else {
                 konfirmasiKunci = null;
                 konfirmasiJudul = null;
@@ -1236,6 +1264,7 @@ public class SettingsActivity extends Activity {
                 outState.putString(STATE_KONFIRMASI_URI, konfirmasiUri.toString());
             }
         }
+        outState.putBoolean(STATE_PIN_LAMA_TERVERIFIKASI, pinLamaTerverifikasi);
     }
 
     @Override
@@ -2529,6 +2558,27 @@ public class SettingsActivity extends Activity {
                     getString(R.string.restore_db_judul),
                     getString(R.string.restore_db_pesan),
                     () -> runBusy(() -> restoreDatabase(uri, dataDir)), null);
+        }
+        if (requestCode == REQ_PIN_UBAH) {
+            // Audit 3447: hasil verifikasi PIN lama -
+            // OK berarti PIN lama benar: catat buka baru
+            // lalu jalankan aksi tertunda; batal berarti
+            // alur ubah PIN gugur, activity TETAP jalan
+            // (beda dari REQ_PIN yang finish()).
+            Runnable tertunda = aksiPinTertunda;
+            Runnable batal = batalPinTertunda;
+            aksiPinTertunda = null;
+            batalPinTertunda = null;
+            if (resultCode == RESULT_OK) {
+                PinGate.catatPinDibuka();
+                pinLamaTerverifikasi = true;
+                if (tertunda != null) {
+                    tertunda.run();
+                }
+            } else if (batal != null) {
+                batal.run();
+            }
+            return;
         }
         if (requestCode == REQ_PIN) {
             pinBukaJalan = false;
@@ -5515,6 +5565,19 @@ public class SettingsActivity extends Activity {
     }
 
     private void matikanPinTerkonfirmasi() {
+        // Audit 3447: pertahanan dalam - dialog Ya/Batal
+        // hanya bisa tampil lewat gerbang bolehUbahPin
+        // (atau pemulihan rotasinya yang sudah lolos
+        // gerbang); bila verifikasi tak dipegang, tolak
+        // dan kembalikan centang, jangan matikan PIN.
+        if (!bolehUbahPin()) {
+            pinCentangProgram = true;
+            pinEnabledCheck.setChecked(true);
+            pinCentangProgram = false;
+            toast(getString(R.string.pin_lama_wajib));
+            return;
+        }
+        pinLamaTerverifikasi = false;
         // Audit 3145: tugas hash ganti-PIN yang sedang
         // berjalan (tulisHashPin, dijaga seq != pinSeq)
         // tak dibatalkan saat PIN dimatikan - hashnya
@@ -5767,6 +5830,63 @@ public class SettingsActivity extends Activity {
             java.util.Arrays.fill(pinTertundaArray, '\0');
             pinTertundaArray = null;
         }
+    }
+
+    // Audit 3447: seam keputusan ubah PIN - dibaca
+    // dari prefs (bukan dari centang yang bisa diputar
+    // program) + grace saat ini + verifikasi lama alur
+    // ini; predikat murninya di PinGate.
+    private boolean bolehUbahPin() {
+        return PinGate.bolehUbahPinTanpaLama(
+                TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
+                        PinGate.KEY_PIN_ON, false),
+                PinGate.dalamGraceBersama(), pinLamaTerverifikasi);
+    }
+
+    // Audit 3447: akhiri grace lalu minta PIN lama lewat
+    // PinActivity; aksi tertunda hanya jalan bila PIN
+    // lama benar, batal dibersihkan bila pengguna mundur.
+    private void mintaVerifikasiPinLama(Runnable sesudah, Runnable batal) {
+        aksiPinTertunda = sesudah;
+        batalPinTertunda = batal;
+        PinGate.kunciBersama();
+        boolean jalan = PinGate.tampilkanBilaPerlu(this, REQ_PIN_UBAH, false);
+        if (!jalan && !isFinishing() && !isDestroyed()) {
+            aksiPinTertunda = null;
+            batalPinTertunda = null;
+            sesudah.run();
+        }
+    }
+
+    // Audit 3447: dialog konfirmasi ganti PIN (dipindah
+    // utuh dari penunda ketik) - hanya dipanggil sesudah
+    // gerbang bolehUbahPin lolos; otorisasi sekali pakai
+    // dihabiskan di ketiga jalan keluar dialog.
+    private void tampilkanDialogGantiPin(final char[] pin, final int seq) {
+        DialogAman.tampil(SettingsActivity.this,
+                new AlertDialog.Builder(SettingsActivity.this)
+                .setTitle(getString(R.string.pin_ganti_judul))
+                .setMessage(getString(R.string.pin_ganti_pesan))
+                .setPositiveButton(android.R.string.ok,
+                        (d, w) -> {
+                            pinLamaTerverifikasi = false;
+                            tulisHashPin(pin, seq, true, true);
+                        })
+                .setNegativeButton(getString(R.string.batal), (d, w) -> {
+                    pinLamaTerverifikasi = false;
+                    buangKandidatPin();
+                    bersihkanPin(pinInput);
+                })
+                // Audit 2956: batal lewat Back / sentuhan
+                // di luar dialog juga wajib membersihkan
+                // kandidat - tanpa ini kandidat basi
+                // menelan upaya ganti PIN yang sama
+                // selama sisa sesi.
+                .setOnCancelListener(d -> {
+                    pinLamaTerverifikasi = false;
+                    buangKandidatPin();
+                })
+                .create());
     }
 
     private void tulisHashPin(final char[] pin, final int seq,

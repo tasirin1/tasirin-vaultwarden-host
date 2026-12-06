@@ -85,4 +85,19 @@ public class PinGateTest {
         assertEquals(PinGate.KUNCI_BUKA,
                 PinGate.putusKunci(true, false, "pbkdf2"));
     }
+
+    @Test
+    public void bolehUbahPinTanpaLamaAudit3447() {
+        // Audit 3447: grace saja tak pernah cukup -
+        // pemegang HP dalam 30 detik sesudah buka tetap
+        // wajib memasukkan PIN lama untuk matikan/ganti.
+        assertFalse(PinGate.bolehUbahPinTanpaLama(true, true, false));
+        assertFalse(PinGate.bolehUbahPinTanpaLama(true, false, false));
+        assertTrue(PinGate.bolehUbahPinTanpaLama(true, true, true));
+        assertTrue(PinGate.bolehUbahPinTanpaLama(true, false, true));
+        // Audit 3447: PIN memang mati - tak ada PIN
+        // lama untuk diverifikasi.
+        assertTrue(PinGate.bolehUbahPinTanpaLama(false, true, false));
+        assertTrue(PinGate.bolehUbahPinTanpaLama(false, false, false));
+    }
 }
