@@ -5298,6 +5298,38 @@ public final class TgBackup {
             throw dbRusak;
         }
 
+        // Audit 3445: DB baru sudah terpasang (titik tak
+        // kembali) - bandingkan identitas live (pre-backup)
+        // vs hasil restore, lalu hapus semua sesi perangkat
+        // tanpa syarat (lihat kosongkanDevicesRestore).
+        String peringatanRewind = "";
+        {
+            java.util.Set<String> usersLive = bacaIdDb(preBackup, "users");
+            java.util.Set<String> usersBackup = bacaIdDb(dbFile, "users");
+            java.util.Set<String> devicesLive = bacaIdDb(preBackup, "devices");
+            java.util.Set<String> devicesBackup = bacaIdDb(dbFile, "devices");
+            boolean rewind = perluPeringatanRewind(usersLive, usersBackup)
+                    || perluPeringatanRewind(devicesLive, devicesBackup);
+            int sesiDihapus = kosongkanDevicesRestore(dbFile);
+            if (rewind) {
+                peringatanRewind = " Peringatan: restore ini me-rewind pengguna/perangkat"
+                        + " - pengguna atau perangkat yang dibuat/dicabut sesudah backup"
+                        + " dibuat akan hilang atau aktif lagi. Periksa daftar pengguna"
+                        + " di admin panel; pengguna yang dicabut harus dicabut ulang.";
+            }
+            if (sesiDihapus >= 0) {
+                peringatanRewind += " Semua sesi perangkat dihapus (" + sesiDihapus
+                        + " perangkat) - login ulang di semua aplikasi/klien.";
+            } else {
+                peringatanRewind += " Peringatan: sesi perangkat GAGAL dihapus - perangkat"
+                        + " dari backup masih bisa login dengan token lamanya;"
+                        + " cabut manual di admin panel.";
+            }
+            ServerService.catatLog("[restore] Rewind: " + (rewind ? "YA" : "tidak")
+                    + ", sesi perangkat dihapus: "
+                    + (sesiDihapus >= 0 ? Integer.toString(sesiDihapus) : "GAGAL") + ".");
+        }
+
         String peringatanTls = "";
         boolean tlsSiap = tlsTerStaging.isEmpty()
                 || tlsRestoreSiapPasang(dataFolder, tlsTerStaging);
@@ -5437,7 +5469,7 @@ public final class TgBackup {
                                         + " sempat ter-checkpoint ke berkas utama"
                                         + " TIDAK ikut dipulihkan.")
                         : "")
-                + peringatanTls + peringatan + peringatanLamp;
+                + peringatanTls + peringatan + peringatanLamp + peringatanRewind;
     }
 
     static final String[] ENTRI_TLS_RESTORE = {"tls/ca.pem", "tls/ca-key.pem",
@@ -5731,6 +5763,105 @@ public final class TgBackup {
     // terakhir - dibaca penyusun pesan restore agar bisa
     // membedakan "WAL tergabung" dari "WAL gagal tergabung".
     static volatile boolean walRestoreTerakhirTergabung = true;
+
+    // Audit 3445: seam keputusan peringatan rewind
+    // restore - himpunan identitas (uuid) live vs
+    // backup. Berbeda = restore akan menghilangkan
+    // anggota live yang tak ada di backup, atau
+    // menghidupkan lagi anggota backup yang sudah
+    // dicabut. Live kosong = populasi baru di install
+    // segar, bukan rewind. Tak terbaca (null) = tak
+    // bisa dibuktikan aman, jadi beri peringatan.
+    static boolean perluPeringatanRewind(java.util.Set<String> live,
+            java.util.Set<String> backup) {
+        if (live == null || backup == null) {
+            return true;
+        }
+        if (live.isEmpty()) {
+            return false;
+        }
+        return !live.equals(backup);
+    }
+
+    // Audit 3445: baca kolom identitas (uuid - skema
+    // Vaultwarden: users/devices berkunci uuid, bukan
+    // id) satu tabel dari berkas DB. Berkas tak ada =
+    // himpunan kosong (tak ada data live); gagal buka/
+    // baca = null (tak bisa dibuktikan aman).
+    static java.util.Set<String> bacaIdDb(File dbFile, String tabel) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (dbFile == null || !dbFile.isFile()) {
+            return out;
+        }
+        if (!"users".equals(tabel) && !"devices".equals(tabel)) {
+            return null;
+        }
+        SQLiteDatabase db = null;
+        android.database.Cursor c = null;
+        try {
+            db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READONLY);
+            c = db.rawQuery("SELECT uuid FROM " + tabel, null);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String v = c.getString(0);
+                    if (v != null) {
+                        out.add(v);
+                    }
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            ServerService.catatLog("[restore] Gagal membaca " + tabel + " dari "
+                    + dbFile.getName() + " (" + e + ") - peringatan rewind ditampilkan.");
+            return null;
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Exception ignored) {
+                }
+            }
+            if (db != null) {
+                try {
+                    db.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    // Audit 3445: invalidasi sesi sesudah restore -
+    // hapus SELURUH baris devices dari DB hasil restore
+    // (refresh token lama ikut terhapus). Perbandingan
+    // himpunan uuid tak menangkap token yang dirotasi
+    // untuk uuid yang sama, jadi pengosongan tanpa
+    // syarat adalah yang menutup lubang itu. Nilai balik
+    // = jumlah sesi dihapus, -1 bila gagal (pemanggil
+    // wajib memperingatkan, bukan diam).
+    static int kosongkanDevicesRestore(File dbFile) {
+        if (dbFile == null || !dbFile.isFile()) {
+            return -1;
+        }
+        SQLiteDatabase db = null;
+        try {
+            db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READWRITE);
+            int hapus = db.delete("devices", null, null);
+            return hapus;
+        } catch (Exception e) {
+            ServerService.catatLog("[restore] Gagal mengosongkan devices sesudah"
+                    + " restore (" + e + ") - sesi dari backup masih berlaku.");
+            return -1;
+        } finally {
+            if (db != null) {
+                try {
+                    db.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
 
     static String pasangDbRestoreAtomik(File dataFolder) throws Exception {
         File staging = new File(dataFolder, namaStagingRestore("db.sqlite3"));

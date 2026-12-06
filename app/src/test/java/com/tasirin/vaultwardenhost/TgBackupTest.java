@@ -3529,6 +3529,33 @@ public class TgBackupTest {
     }
 
     @Test
+    public void perluPeringatanRewindAudit3445() {
+        java.util.Set<String> a = new java.util.HashSet<>(
+                java.util.Arrays.asList("u1", "u2"));
+        java.util.Set<String> sama = new java.util.HashSet<>(
+                java.util.Arrays.asList("u2", "u1"));
+        java.util.Set<String> hilang = new java.util.HashSet<>(
+                java.util.Arrays.asList("u1"));
+        java.util.Set<String> bangkit = new java.util.HashSet<>(
+                java.util.Arrays.asList("u1", "u2", "u3"));
+        java.util.Set<String> kosong = new java.util.HashSet<>();
+        // Audit 3445: sama -> diam; live kehilangan anggota
+        // -> peringatan; backup membawa anggota baru ->
+        // peringatan (bangkit sesudah dicabut).
+        assertFalse(TgBackup.perluPeringatanRewind(a, sama));
+        assertTrue(TgBackup.perluPeringatanRewind(a, hilang));
+        assertTrue(TgBackup.perluPeringatanRewind(a, bangkit));
+        // Audit 3445: live kosong = populasi baru di install
+        // segar, bukan rewind - diam walau backup berisi data.
+        assertFalse(TgBackup.perluPeringatanRewind(kosong, bangkit));
+        assertFalse(TgBackup.perluPeringatanRewind(kosong, kosong));
+        // Audit 3445: tak terbaca = tak bisa dibuktikan aman.
+        assertTrue(TgBackup.perluPeringatanRewind(null, sama));
+        assertTrue(TgBackup.perluPeringatanRewind(a, null));
+        assertTrue(TgBackup.perluPeringatanRewind(null, null));
+    }
+
+    @Test
     public void skemaVaultwardenCocok_wajibTabelInti() {
         java.util.Set<String> lengkap = new java.util.HashSet<>(
                 java.util.Arrays.asList("users", "ciphers", "folders",
