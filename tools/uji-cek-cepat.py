@@ -103,6 +103,39 @@ def _bagian_awal(tmp):
                 rc != 0 and rc != 124 and "pola rahasia" in out)
         shutil.rmtree(slack, ignore_errors=True)
 
+    # Audit 3458: empat format kunci API modern ikut
+    # tertangkap pola - keempatnya lolos sebelum perbaikan
+    # (baru ketahuan gitleaks CI sesudah push). Vektor
+    # DIBANGUN lewat "".join dari potongan telanjang
+    # (cermin "-".join Audit 3256/49751c36) - tiap
+    # potongan sesudah awalan < 8 aksara alfanumerik
+    # berurutan, jadi tak ada literal kunci utuh di
+    # berkas ini yang bisa dikenali gitleaks maupun
+    # cek-cepat lokal sendiri. Badan persis meniru
+    # hitungan pola: Google 35, OpenAI 48, npm 36,
+    # GitLab 20.
+    for nama_kunci, token_kunci in (
+            ("google", "".join(["AIza", "SyD1234",
+                               "aBcDeFg", "HiJkLmN",
+                               "OpQrStU", "VwXyZ12"])),
+            ("openai", "".join(["sk-", "AbCdEfG",
+                               "HiJkLmN", "OpQrStU",
+                               "VwXyZ12", "3456789",
+                               "AbCdEfG", "HiJkLm"])),
+            ("npm", "".join(["npm_", "AbCdEfG",
+                            "HiJkLmN", "OpQrStU",
+                            "VwXyZ12", "3456789", "A"])),
+            ("gitlab", "".join(["glpat-", "AbCdEfG",
+                               "HiJkLmN", "OpQrSt"]))):
+        kunci = klon(tmp, "kunci-" + nama_kunci)
+        tanam(kunci, "catatan-kunci-" + nama_kunci + ".txt",
+              "kunci uji: " + token_kunci + "\n", "w")
+        rc, out = jalan(kunci, ["bash", SKRIP])
+        periksa("kunci API " + nama_kunci
+                + " tertangkap (Audit 3458)",
+                rc != 0 and rc != 124 and "pola rahasia" in out)
+        shutil.rmtree(kunci, ignore_errors=True)
+
     namatoken = klon(tmp, "namatoken")
     tanam(namatoken, token_palsu + ".txt",
           "teks jinak biasa saja.\n", "w")

@@ -592,6 +592,19 @@ public class LogActivity extends Activity {
 
     private static final java.util.regex.Pattern POLA_TOKEN_MENTAH =
             java.util.regex.Pattern.compile("(?<!\\w)\\d{6,12}:[A-Za-z0-9_-]{10,}");
+
+    // Audit 3458: empat format kunci API modern (Google,
+    // OpenAI lawas, npm, GitLab PAT) - dulu lolos
+    // samarkanLog telanjang ke log/crashlog; hitungan
+    // persis meniru aturan gitleaks. Bentuk pola SAMA
+    // maknanya dengan POLA_TOKEN cek-cepat (penjaga
+    // batas kata di awalan OpenAI + titik-dua di kelas
+    // Google dan GitLab - di shell kedua kelas itu
+    // dieja POSIX [[:alnum:]] karena Java tak
+    // mengenalnya; baris pola di sini aman lewat
+    // tanda kutip penutupnya).
+    private static final java.util.regex.Pattern POLA_KUNCI_API =
+            java.util.regex.Pattern.compile("AIza[A-Za-z0-9_:-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[A-Za-z0-9_:-]{20}");
     private static final java.util.regex.Pattern POLA_BOT_URL =
             java.util.regex.Pattern.compile("(?i)(api\\.telegram\\.org/bot)[A-Za-z0-9_-]+:[A-Za-z0-9_-]{6,}");
     private static final java.util.regex.Pattern POLA_ADMIN_ENV =
@@ -689,7 +702,7 @@ public class LogActivity extends Activity {
                 || t.contains("172.") || t.contains("127.0.0.1:")
                 || adaEmail(t) || adaIpPublik(t) || adaIp6(t) || adaPathAbsolut(t)
                 || adaUrlDatabase(t)
-                || adaBentukTokenMentah(t);
+                || adaBentukTokenMentah(t) || adaKunciApi(t);
     }
 
     static boolean pindaiKunciRahasia(String t) {
@@ -965,6 +978,15 @@ public class LogActivity extends Activity {
             r = POLA_TOKEN_MENTAH.matcher(r).replaceAll("***:***");
         }
 
+        // Audit 3458: kunci API modern ikut disamarkan
+        // telanjang - dulu hanya token Telegram mentah
+        // yang punya jalur tanpa kata kunci. Penjaga
+        // batas kata di sekitar awalan OpenAI ikut
+        // dipertahankan di hasil ($1/$2).
+        if (adaKunciApi(r)) {
+            r = POLA_KUNCI_API.matcher(r).replaceAll("$1***$2");
+        }
+
         if ((topeng & BIT_TELEGRAM) != 0) {
             r = POLA_BOT_URL.matcher(r).replaceAll("$1***:***");
         }
@@ -1067,6 +1089,15 @@ public class LogActivity extends Activity {
             digit = 0;
         }
         return false;
+    }
+
+    // Audit 3458: gerbang pola kunci API - cermin
+    // adaEmail/adaIpPublik (regex penuh, bukan
+    // sekadar awalan): awalan saja tanpa badan
+    // sepanjang hitungan tak boleh menyalakan
+    // butuhSamaran.
+    static boolean adaKunciApi(String t) {
+        return t != null && POLA_KUNCI_API.matcher(t).find();
     }
 
     static boolean adaEmail(String t) {

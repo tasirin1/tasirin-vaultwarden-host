@@ -112,6 +112,78 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_kunciGoogleTersamarAudit3458() {
+        // Audit 3458: kunci Google telanjang tersamar;
+        // yang 1 aksara lebih pendek tampil (bukan kunci).
+        // Vektor DIBANGUN dari potongan < 8 aksara -
+        // literal utuh memicu gitleaks CI (49751c36).
+        String kunci = "AIza" + "SyD1234" + "aBcDeFg" + "HiJkLmN"
+                + "OpQrStU" + "VwXyZ12";
+        assertTrue(LogActivity.butuhSamaran("x " + kunci + " y"));
+        assertTrue(LogActivity.adaKunciApi("x " + kunci + " y"));
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + kunci + " y"));
+        String pendek = "AIza" + "SyD1234" + "aBcDeFg" + "HiJkLmN"
+                + "OpQrStU" + "VwXyZ1";
+        assertFalse(LogActivity.butuhSamaran("x " + pendek + " y"));
+        assertFalse(LogActivity.adaKunciApi("x " + pendek + " y"));
+        assertEquals("x " + pendek + " y",
+                LogActivity.samarkanLog("x " + pendek + " y"));
+    }
+
+    @Test
+    public void samarkanLog_kunciOpenaiTersamarAudit3458() {
+        // Audit 3458: kunci OpenAI lawas telanjang
+        // tersamar; yang 1 aksara lebih pendek tampil.
+        String kunci = "sk-" + "AbCdEfG" + "HiJkLmN" + "OpQrStU"
+                + "VwXyZ12" + "3456789" + "AbCdEfG" + "HiJkLm";
+        assertTrue(LogActivity.butuhSamaran("x " + kunci + " y"));
+        assertTrue(LogActivity.adaKunciApi("x " + kunci + " y"));
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + kunci + " y"));
+        String pendek = "sk-" + "AbCdEfG" + "HiJkLmN" + "OpQrStU"
+                + "VwXyZ12" + "3456789" + "AbCdEfG" + "HiJkL";
+        assertFalse(LogActivity.butuhSamaran("x " + pendek + " y"));
+        assertFalse(LogActivity.adaKunciApi("x " + pendek + " y"));
+        assertEquals("x " + pendek + " y",
+                LogActivity.samarkanLog("x " + pendek + " y"));
+    }
+
+    @Test
+    public void samarkanLog_tokenNpmTersamarAudit3458() {
+        // Audit 3458: token npm telanjang tersamar;
+        // yang 1 aksara lebih pendek tampil.
+        String kunci = "npm_" + "AbCdEfG" + "HiJkLmN" + "OpQrStU"
+                + "VwXyZ12" + "3456789" + "A";
+        assertTrue(LogActivity.butuhSamaran("x " + kunci + " y"));
+        assertTrue(LogActivity.adaKunciApi("x " + kunci + " y"));
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + kunci + " y"));
+        String pendek = "npm_" + "AbCdEfG" + "HiJkLmN" + "OpQrStU"
+                + "VwXyZ12" + "3456789";
+        assertFalse(LogActivity.butuhSamaran("x " + pendek + " y"));
+        assertFalse(LogActivity.adaKunciApi("x " + pendek + " y"));
+        assertEquals("x " + pendek + " y",
+                LogActivity.samarkanLog("x " + pendek + " y"));
+    }
+
+    @Test
+    public void samarkanLog_tokenGitlabTersamarAudit3458() {
+        // Audit 3458: PAT GitLab telanjang tersamar;
+        // yang 1 aksara lebih pendek tampil.
+        String kunci = "glpat-" + "AbCdEfG" + "HiJkLmN" + "OpQrSt";
+        assertTrue(LogActivity.butuhSamaran("x " + kunci + " y"));
+        assertTrue(LogActivity.adaKunciApi("x " + kunci + " y"));
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + kunci + " y"));
+        String pendek = "glpat-" + "AbCdEfG" + "HiJkLmN" + "OpQrS";
+        assertFalse(LogActivity.butuhSamaran("x " + pendek + " y"));
+        assertFalse(LogActivity.adaKunciApi("x " + pendek + " y"));
+        assertEquals("x " + pendek + " y",
+                LogActivity.samarkanLog("x " + pendek + " y"));
+    }
+
+    @Test
     public void samarkanLog_ipv6Tersamar() {
         String r = LogActivity.samarkanLog(
                 "koneksi dari 2401:1700:1a2b:3c4d:5e6f:7a8b:9c0d:1e2f gagal");

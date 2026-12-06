@@ -108,7 +108,29 @@ fi
 # menyambung jadi satu ekor kelas aksara - terbukti lokal).
 # Komentar ini SENGAJA tak menulis awalan token secara harfiah
 # dengan strip di belakangnya (lihat kenaHeader di bawah).
-POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}'
+# Audit 3458: empat format kunci API modern ikut
+# ditangkap - sebelumnya lolos gerbang lokal dan baru
+# ketahuan gitleaks CI sesudah push (saat secret sudah
+# masuk histori remote): kunci Google, kunci OpenAI
+# lawas, token npm, PAT GitLab. Hitungan persis
+# meniru aturan gitleaks (bukan {n,} - kuncinya
+# memang sepanjang itu); regex tak berjangkar, jadi
+# ekor yang lebih panjang tetap tertangkap 35/48/
+# 36/20 pertamanya. Dua penyesuaian bentuk supaya
+# baris pola ini sendiri tak menyambung jadi kunci
+# palsu di fase bungkus (terbukti lokal): kelas
+# Google dan GitLab dieja POSIX [[:alnum:]] -
+# titik-dua hasil kupasannya memutus rantai tepat
+# sesudah awalan (ejaan rentang yang sama maknanya
+# di Java - Java tak mengenal kelas POSIX - dan
+# baris pola di sana aman lewat tanda kutip
+# penutupnya), dan awalan OpenAI berpenjaga batas
+# kata di kedua sisi - pasangan huruf itu muncul di
+# tengah kata biasa (ekor kata berakhiran sk yang
+# diikuti tanda minus dan angka di gerbang
+# verifikasi-patch, diikuti 48 aksara hasil kupasan,
+# dulu ikut tertangkap tanpa penjaga).
+POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
 # Audit 1505: pola bungkus juga menoleransi sisipan di TENGAH
 # frasa (PRIVATE ... KEY), bukan hanya di antara BEGIN dan
