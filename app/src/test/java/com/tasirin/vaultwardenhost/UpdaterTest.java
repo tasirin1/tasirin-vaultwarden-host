@@ -65,6 +65,25 @@ public class UpdaterTest {
     }
 
     @Test
+    public void hasilUnduhDiBawahLantaiAudit3450() {
+        // Audit 3450 (Audit 3467): keputusan penegakan
+        // lantai di titik pasang unduhan segar - yang
+        // dinilai versi TERDETEKSI hasil detectVersion,
+        // bukan versi diminta/pin. Di bawah lantai ditolak
+        // walau asetnya genuine (SHA-256 ASLI tak
+        // menghentikan downgrade); tepat di lantai dan di
+        // atasnya lolos; tak terbaca lolos (detectVersion
+        // null sudah dilempar sebelum seam dipanggil).
+        assertTrue(Updater.hasilUnduhDiBawahLantai("1.32.0"));
+        assertTrue(Updater.hasilUnduhDiBawahLantai("1.29.0"));
+        assertTrue(Updater.hasilUnduhDiBawahLantai("1.32.9"));
+        assertFalse(Updater.hasilUnduhDiBawahLantai("1.33.0"));
+        assertFalse(Updater.hasilUnduhDiBawahLantai("1.37.5"));
+        assertFalse(Updater.hasilUnduhDiBawahLantai(""));
+        assertFalse(Updater.hasilUnduhDiBawahLantai(null));
+    }
+
+    @Test
     public void pinWebVaultDitolak_hanyaBawahLantai() {
         // Audit 3262: cermin pinBinaryDitolak_hanyaBawahLantai
         // untuk jalur web-vault - keputusan penegakan lantai

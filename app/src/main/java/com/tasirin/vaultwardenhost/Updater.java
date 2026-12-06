@@ -2227,6 +2227,23 @@ public final class Updater {
                     throw new IOException(pesanUjiAsapGagal(
                             KernelCompat.kernelSekarang(), shimAda));
                 }
+                // Audit 3450: lantai 1.33.0 dulu hanya
+                // ditegakkan pada versi YANG DIMINTA (pin /
+                // eksplisit) dan binary cache yang SUDAH ADA
+                // - unduhan segar langsung dipasang tanpa
+                // membandingkan hasil detectVersion dengan
+                // VERSI_MINIMUM_BINARY, jadi binary genuine
+                // di bawah lantai (rollback latest / aset
+                // lama, SHA-256-nya ASLI) terpasang senyap
+                // dan membawa CVE-2025-24364. Tolak SEBELUM
+                // pasangHasilUnduh; tmp dibuang supaya tak
+                // ada yang memakai berkas rentan itu.
+                if (hasilUnduhDiBawahLantai(asap)) {
+                    tmp.delete();
+                    throw new IOException("Binary v" + asap
+                            + " di bawah lantai aman v" + VERSI_MINIMUM_BINARY
+                            + " - update ditolak.");
+                }
                 try {
                     pasangHasilUnduh(tmp, out, expectedSha, hexUnduh[0]);
                 } catch (IOException e) {
@@ -3692,6 +3709,21 @@ public final class Updater {
             return false;
         }
         return bandingVersi(versi, VERSI_MINIMUM_BINARY) < 0;
+    }
+
+    // Audit 3450: keputusan penegakan lantai di titik
+    // pasang unduhan segar - versi TERDETEKSI dari hasil
+    // detectVersion (bukan versi yang diminta, bukan pin)
+    // yang menentukan: rilis latest yang di-rollback
+    // upstream / aset lama yang genuine tapi rentan tetap
+    // membawa versi di bawah lantai. Cermin
+    // pinBinaryDitolak, murni agar teruji JVM (Audit 3467).
+    // Versi tak terbaca (null/kosong) lolos seperti pola
+    // versiDiBawahLantai - di titik ini detectVersion null
+    // sudah dilempar sebelum seam dipanggil, jadi lolos
+    // hanya berarti "tak terbukti di bawah lantai".
+    static boolean hasilUnduhDiBawahLantai(String versiTerdeteksi) {
+        return versiDiBawahLantai(versiTerdeteksi);
     }
 
     // Audit 3058: keputusan penegakan lantai di titik
