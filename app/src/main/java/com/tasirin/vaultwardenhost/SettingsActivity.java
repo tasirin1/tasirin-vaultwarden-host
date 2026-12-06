@@ -3742,7 +3742,12 @@ public class SettingsActivity extends Activity {
             boolean segar = pending != null
                     && SystemClock.elapsedRealtime() - exportPlainPada < EXPORT_PLAIN_TTL_MS;
             String pendingNamaSegar = segar && pending != null ? pending.getName() : null;
-            File[] sisa = getCacheDir().listFiles();
+            // Audit 3449: situs getCacheDir() mentah terakhir -
+            // NPE saat cache null dulu ditelan catch di bawah
+            // tanpa log; kini cacheDirAtauGagal menolak dini
+            // dengan pesan jelas, seperti 13 situs lain di
+            // berkas ini.
+            File[] sisa = cacheDirAtauGagal(getCacheDir()).listFiles();
             if (sisa != null) {
                 for (File f : sisa) {
                     String n = f.getName();
@@ -3846,7 +3851,13 @@ public class SettingsActivity extends Activity {
                 }
             }
             batasiFileExportCache(pendingNamaSegar, sisa);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // Audit 3449: kegagalan sapu (termasuk cache tak
+            // tersedia dari cacheDirAtauGagal di atas) dulu
+            // ditelan tanpa jejak - berkas ekspor polos /
+            // salinan restore tertinggal tanpa kabar. Kini
+            // dicatat supaya tertundanya sapuan terlihat.
+            appendUiLog("[app] Sapuan cache ekspor gagal: " + e);
         }
     }
 
@@ -4425,7 +4436,12 @@ public class SettingsActivity extends Activity {
             File rotasi = imporRotasiFile;
             String pathRotasi = rotasi == null ? null
                     : rotasi.getAbsolutePath();
-            File[] sisa = getCacheDir().listFiles();
+            // Audit 3449: situs getCacheDir() mentah terakhir -
+            // NPE saat cache null dulu ditelan catch di bawah
+            // tanpa log; kini cacheDirAtauGagal menolak dini
+            // dengan pesan jelas, seperti 13 situs lain di
+            // berkas ini.
+            File[] sisa = cacheDirAtauGagal(getCacheDir()).listFiles();
             if (sisa != null) {
                 for (File f : sisa) {
                     // Berkas impor yang dialog passwordnya sedang
@@ -4442,7 +4458,13 @@ public class SettingsActivity extends Activity {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // Audit 3449: kegagalan sapu (termasuk cache tak
+            // tersedia dari cacheDirAtauGagal di atas) dulu
+            // ditelan tanpa jejak - salinan impor terdekripsi
+            // / restore tertinggal tanpa kabar. Kini dicatat
+            // supaya tertundanya sapuan terlihat.
+            appendUiLog("[app] Sapuan sisa impor gagal: " + e);
         }
     }
 
