@@ -12,6 +12,20 @@ public class ServerServiceTest {
 
 
     @Test
+    public void bacaBarisBatasAudit3586() throws Exception {
+        // Audit 3586: baris normal utuh, baris raksasa null,
+        // EOF bersih null, CRLF ternormalisasi.
+        java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.StringReader("satu\r\ndua\n"));
+        assertEquals("satu", ServerService.bacaBarisBatas(r, 4096));
+        assertEquals("dua", ServerService.bacaBarisBatas(r, 4096));
+        assertNull(ServerService.bacaBarisBatas(r, 4096));
+        java.io.BufferedReader besar = new java.io.BufferedReader(
+                new java.io.StringReader(besar3586()));
+        assertNull(ServerService.bacaBarisBatas(besar, 4096));
+    }
+
+    @Test
     public void isPortBusy_portHanyaIpv6TakMenolakAudit3584()
             throws Exception {
         // Audit 3584: pemegang [::]:port v6only tak membuat
@@ -3510,5 +3524,10 @@ public class ServerServiceTest {
         assertEquals(mati, ServerService.pesanLanMati(null));
         assertEquals(mati, ServerService.pesanLanMati(
                 java.util.Arrays.asList("", null)));
+    }
+    private static String besar3586() {
+        char[] isi = new char[5000];
+        java.util.Arrays.fill(isi, 'x');
+        return new String(isi);
     }
 }

@@ -3909,10 +3909,16 @@ public class ServerService extends Service {
                         new java.io.InputStreamReader(
                                 new java.io.FileInputStream(raf.getFD()),
                                 StandardCharsets.UTF_8))) {
+            // Audit 3586: cap total + per baris - berkas
+            // tanaman ratusan MB tak menyedot memori.
             StringBuilder sb = new StringBuilder();
             String line;
-            while ((line = r.readLine()) != null) {
+            while ((line = bacaBarisBatas(r, 8192)) != null) {
                 sb.append(line).append('\n');
+                if (sb.length() >= 512_000) {
+                    sb.append("[crash log dipotong]\n");
+                    break;
+                }
             }
             return sb.toString();
         }
@@ -6706,10 +6712,35 @@ public class ServerService extends Service {
         return sb.toString();
     }
 
+    // Audit 3586: baca satu baris ber-cap - baris lebih
+    // panjang dari cap dibaca null (tak terbaca), bukan
+    // disedot utuh ke memori. Null juga di EOF bersih.
+    static String bacaBarisBatas(BufferedReader r, int maks)
+            throws java.io.IOException {
+        StringBuilder sb = new StringBuilder();
+        int c;
+        boolean ada = false;
+        while ((c = r.read()) != -1) {
+            ada = true;
+            if (c == '\n') {
+                break;
+            }
+            if (c != '\r') {
+                sb.append((char) c);
+                if (sb.length() > maks) {
+                    return null;
+                }
+            }
+        }
+        return ada ? sb.toString() : null;
+    }
+
     private static String readText(File f) {
         try (BufferedReader r = new BufferedReader(
                 new InputStreamReader(new java.io.FileInputStream(f), StandardCharsets.UTF_8))) {
-            return r.readLine();
+            // Audit 3586: penanda sebaris (ips/version)
+            // ber-cap 4 KB.
+            return bacaBarisBatas(r, 4096);
         } catch (Exception e) {
             return null;
         }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Baca penanda + crash log ber-cap ukuran (Audit 3586)
+
+- `readText` (penanda `ips.txt`/`version.txt`) kini membaca baris pertama ber-cap 4 KB dan crash log ber-cap per baris 8 KB + total 512 KB. Berkas tanaman/terkorupsi ratusan MB di folder data tak lagi membuat Start/health menggantung atau OOM.
+
 ## [Belum rilis] — Catch cleanupTempFiles menghormati staging aktif (Audit 3585)
 
 - Pengecualian di tengah sapuan sisa staging web-vault tak lagi menghapus `web-vault.new` tanpa cek: jalur catch kini menghormati `stagingAktif` yang sama dengan jalur normal, jadi staging unduhan yang sedang berjalan tak terhapus dan unduhan tak perlu diulang.
