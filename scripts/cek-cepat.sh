@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+# Audit 3625: semua pemeriksaan di skrip ini
+# berorientasi byte (pola token/header ASCII, kupasan
+# byte Unicode) - locale UTF-8 membuat gawk/grep
+# mode multibyte jauh lebih lambat (terukur lokal
+# 50,7 dtk vs 12,5 dtk) dan regex rentang byte bisa
+# fatal. Paksa locale C agar cepat + deterministik.
+export LC_ALL=C
 gagal=0
 
 if [ "${GITHUB_ACTIONS:-}" = "true" ]; then ANO_ERR="::error::"; else ANO_ERR=""; fi
@@ -234,13 +241,17 @@ RAHASIA_HDR=""
 # keluarannya kosong = kandidat dianggap biner
 # (gagal-terbuka terkendali, bukan mati diam).
 biner_atau_tak_teruji() {
-  if ! command -v od >/dev/null 2>&1; then return 0; fi
-  # Audit 2067: alirkan lewat awk (berhenti di
-  # NUL pertama, ingatan terbatas) - jangan
-  # tampung seluruh keluaran od ke variabel.
-  # Keluaran KOSONG tetap dianggap biner (2032).
-  hasil_od="$(od -An -tx1 2>/dev/null | awk '{ if (index($0, " 00") > 0) { print "ada"; exit } } END { if (NR == 0) print "ada" }' || true)"
-  [ -n "$hasil_od" ]
+  # Audit 3625: NUL dicari awk RS=NUL dengan sentinel
+  # di kedua ujung (od -tx1 mengembang ~4x dan jadi
+  # fase termahal kedua). Sentinel awal NUL + akhir
+  # 'x': n>=3 = ada NUL sungguhan; n==2 dan total 1
+  # = masukan kosong (tetap dianggap biner, 2032).
+  hasil_nul="$({ printf '\0'; head -c 16777216; printf 'x'; } 2>/dev/null | awk 'BEGIN { RS = "\0" } { n++; total += length($0); if (n >= 3) exit } END { print n + 0, total + 0 }' || true)"
+  case "$hasil_nul" in
+    "2 1"|3*|4*|5*|6*|7*|8*|9*) return 0 ;;
+    "2 "*) return 1 ;;
+    *) return 0 ;;
+  esac
 }
 while IFS= read -r -d '' f_hdr; do
   [ -n "$f_hdr" ] || continue
@@ -505,18 +516,18 @@ function kenaPola(b) {
 }
 function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   $0 = line
-  gsub(/\0/, "")
+  if (index($0, "\0")) gsub(/\0/, "")
   # Audit 1885: dekode escape heksa \xHH dan oktal \NNN
   # (bentuk $'...' dan printf) ke aksara aslinya sebelum
   # kupasan lain - token ter-encode tersambung kembali.
   # Nilai byte dihitung dari indeks heksa (portabel
   # mawk/gawk, tanpa strtonum).
-  while (match($0, /\\x[0-9a-fA-F][0-9a-fA-F]/)) {
+  while (index($0, "\\x") && match($0, /\\x[0-9a-fA-F][0-9a-fA-F]/)) {
     hx = substr($0, RSTART + 2, 2)
     hv = (index("0123456789abcdef", tolower(substr(hx, 1, 1))) - 1) * 16 + (index("0123456789abcdef", tolower(substr(hx, 2, 1))) - 1)
     $0 = substr($0, 1, RSTART - 1) sprintf("%c", hv) substr($0, RSTART + 4)
   }
-  while (match($0, /\\[0-7][0-7][0-7]/)) {
+  while (index($0, "\\") && match($0, /\\[0-7][0-7][0-7]/)) {
     ox = substr($0, RSTART + 1, 3)
     ov = (substr(ox, 1, 1) + 0) * 64 + (substr(ox, 2, 1) + 0) * 8 + (substr(ox, 3, 1) + 0)
     $0 = substr($0, 1, RSTART - 1) sprintf("%c", ov) substr($0, RSTART + 4)
@@ -526,7 +537,7 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   # di atasnya %c memotong ke byte rendah, yang untuk
   # keluarga spasi/tak-terlihat jatuh ke kelas yang
   # ikut terlarut perataan (atau memutus rantai).
-  while (match($0, /\\u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)) {
+  while (index($0, "\\u") && match($0, /\\u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)) {
     ux = substr($0, RSTART + 2, 4)
     uv = (index("0123456789abcdef", tolower(substr(ux, 1, 1))) - 1) * 4096 + (index("0123456789abcdef", tolower(substr(ux, 2, 1))) - 1) * 256 + (index("0123456789abcdef", tolower(substr(ux, 3, 1))) - 1) * 16 + (index("0123456789abcdef", tolower(substr(ux, 4, 1))) - 1)
     $0 = substr($0, 1, RSTART - 1) sprintf("%c", uv) substr($0, RSTART + 6)
@@ -534,7 +545,7 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   # Audit 1924: escape unicode modal \U + 8 digit -
   # nilai aksara token di bawah 0x80 persis, di atasnya
   # terpotong byte rendah seperti \u (1889).
-  while (match($0, /\\U[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)) {
+  while (index($0, "\\U") && match($0, /\\U[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)) {
     wx = substr($0, RSTART + 2, 8)
     wv = 0
     for (wi = 1; wi <= 8; wi++) wv = wv * 16 + (index("0123456789abcdef", tolower(substr(wx, wi, 1))) - 1)
@@ -543,53 +554,41 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   # Audit 1889: oktal dua digit ($'\72' = ':') juga
   # didekode - gelung 3 digit di atas sudah menghabiskan
   # bentuk panjangnya lebih dulu.
-  while (match($0, /\\[0-7][0-7]/)) {
+  while (index($0, "\\") && match($0, /\\[0-7][0-7]/)) {
     ox = substr($0, RSTART + 1, 2)
     ov = (substr(ox, 1, 1) + 0) * 8 + (substr(ox, 2, 1) + 0)
     $0 = substr($0, 1, RSTART - 1) sprintf("%c", ov) substr($0, RSTART + 3)
   }
-  sub(/^[[:space:]]*\/\*/, ""); sub(/^[[:space:]]*\*+/, ""); sub(/\*\/[[:space:]]*$/, "")
-  gsub(/\\[tnr]/, "")
-  gsub(/#/, ""); gsub(/[!;*.,\/<>|\\]/, ""); gsub("\047", ""); gsub(SUBSEP, "")
-  gsub(/[\001-\010\016-\037\177]/, "")
-  gsub(/[@=+%&~$^?{}\[\]]/, "")
-  gsub("\357\273\277", "")
-  gsub("\302\240", ""); gsub("\342\200\203", "")
+  # Audit 3625: penjaga index() + gsub gabungan -
+  # dulu belasan gsub per baris (154 ribu baris).
+  # Kelas gabungan setara himpunan gsub lama
+  # (SUBSEP \034 termasuk rentang \016-\037);
+  # urutan \[tnr] tetap sebelum backslash dikupas.
+  if (index($0, "/") || index($0, "*")) { sub(/^[[:space:]]*\/\*/, ""); sub(/^[[:space:]]*\*+/, ""); sub(/\*\/[[:space:]]*$/, "") }
+  if (index($0, "\\")) gsub(/\\[tnr]/, "")
+  gsub(/[!#;*.,\/<>|\\\047\001-\010\016-\037\177@=+%&~$^?{}\[\]]/, "")
   # Audit 1882: aksara tak terlihat (ZWSP/ZWNJ/ZWJ/word
   # joiner/soft hyphen) yang menyela token ikut dikupas.
-  gsub("\342\200\213", ""); gsub("\342\200\214", "")
-  gsub("\342\200\215", ""); gsub("\342\201\240", "")
-  gsub("\302\255", "")
   # Audit 1883: keluarga spasi Unicode lain (en/em/
   # thin/narrow/hair/ideografis) ikut dikupas.
-  gsub("\342\200\200", ""); gsub("\342\200\201", "")
-  gsub("\342\200\202", ""); gsub("\342\200\204", "")
-  gsub("\342\200\205", ""); gsub("\342\200\206", "")
-  gsub("\342\200\207", ""); gsub("\342\200\210", "")
-  gsub("\342\200\211", ""); gsub("\342\200\212", "")
-  gsub("\342\200\250", ""); gsub("\342\200\251", "")
-  gsub("\342\200\257", ""); gsub("\342\201\237", "")
-  gsub("\343\200\200", "")
   # Audit 2891: NEL (U+0085), kontrol bidi (U+202A-202E),
   # dan isolate (U+2066-2069) yang menyela token ikut dikupas.
-  gsub("\302\205", "")
-  gsub("\342\200\252", ""); gsub("\342\200\253", "")
-  gsub("\342\200\254", ""); gsub("\342\200\255", "")
-  gsub("\342\200\256", "")
-  gsub("\342\201\246", ""); gsub("\342\201\247", "")
-  gsub("\342\201\250", ""); gsub("\342\201\251", "")
-  awal = $0; sub(/^[[:space:]]*/, "", awal); hd = 0
-  if (match(awal, /^[0-9]+/)) hd = RLENGTH
-  if (ekordgt + hd >= 5 && substr(awal, hd + 1, 1) == ":" && substr(awal, hd + 2, 1) ~ /[[:space:]]/) {
-    sp = length($0) - length(awal); pos = sp + hd + 1
-    $0 = substr($0, 1, pos - 1) SUBSEP substr($0, pos + 2)
+  if ($0 ~ "[\302-\357]") { while (gsub("\357\273\277|\302\240|\342\200\203|\342\200\213|\342\200\214|\342\200\215|\342\201\240|\302\255|\342\200\200|\342\200\201|\342\200\202|\342\200\204|\342\200\205|\342\200\206|\342\200\207|\342\200\210|\342\200\211|\342\200\212|\342\200\250|\342\200\251|\342\200\257|\342\201\237|\343\200\200|\302\205|\342\200\252|\342\200\253|\342\200\254|\342\200\255|\342\200\256|\342\201\246|\342\201\247|\342\201\250|\342\201\251", "")) {} }
+  if (ekordgt > 0) {
+    awal = $0; sub(/^[[:space:]]*/, "", awal); hd = 0
+    if (match(awal, /^[0-9]+/)) hd = RLENGTH
+    if (ekordgt + hd >= 5 && substr(awal, hd + 1, 1) == ":" && substr(awal, hd + 2, 1) ~ /[[:space:]]/) {
+      sp = length($0) - length(awal); pos = sp + hd + 1
+      $0 = substr($0, 1, pos - 1) SUBSEP substr($0, pos + 2)
+    }
   }
-  while (match($0, /[0-9][0-9][0-9][0-9][0-9]:[[:space:]]/)) {
-    $0 = substr($0, 1, RSTART + 4) SUBSEP substr($0, RSTART + 7)
+  if (index($0, ":") || index($0, SUBSEP)) {
+    while (match($0, /[0-9][0-9][0-9][0-9][0-9]:[[:space:]]/)) {
+      $0 = substr($0, 1, RSTART + 4) SUBSEP substr($0, RSTART + 7)
+    }
+    gsub(/:[[:space:]]/, " "); gsub(SUBSEP, ":")
   }
-  gsub(/:[[:space:]]/, " "); gsub(SUBSEP, ":")
-  s = $0; gsub(/[[:space:]\r]/, "", s)
-  if (s != "-----" && s ~ /^[^A-Za-z0-9]*$/) { return "" }
+  if ($0 !~ /[A-Za-z0-9]/) { s = $0; gsub(/[[:space:]\r]/, "", s); if (s != "-----") { return "" } }
   if ($0 ~ /[0-9]/) {
     ekort = $0; sub(/[ \t\r\013\014]+$/, "", ekort)
     if (ekort ~ /^[0-9]+$/) { ekordgt = ekordgt + length(ekort) }
@@ -602,7 +601,7 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   # yang tak diapit (rakitan string berpetik di kode
   # uji) dibiarkan - fixture token yang memang dirakit
   # dari potongan tidak ikut tertangkap.
-  while (match($0, /[A-Za-z0-9]["()`][A-Za-z0-9]/)) {
+  while ($0 ~ /["()`]/ && match($0, /[A-Za-z0-9]["()`][A-Za-z0-9]/)) {
     $0 = substr($0, 1, RSTART) substr($0, RSTART + 2)
   }
   return $0
@@ -610,9 +609,17 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
 BEGIN {
   for (i = 1; i < ARGC; i++) {
     f = ARGV[i]
-    blob = ""; ekordgt = 0; kena = 0
+    blob = ""; ekordgt = 0; kena = 0; npot = 0; panjang = 0; delete potongan
     while ((getline baris < f) > 0) {
-      blob = blob proses(baris)
+      hasil_proses = proses(baris)
+      potongan[++npot] = hasil_proses; panjang += length(hasil_proses)
+      if (panjang > 65536) {
+        blob = ""
+        for (j = 1; j <= npot; j++) blob = blob potongan[j]
+        if (kenaPola(blob)) kena = 1
+        blob = substr(blob, length(blob) - 8191)
+        delete potongan; potongan[1] = blob; npot = 1; panjang = length(blob)
+      }
       # Audit 1967: jendela geser - akumulasi blob
       # utuh kuadratik di mawk (berkas 8 MB = menit).
       # Rentang kecocokan pola bungkus pendek (awalan
@@ -620,12 +627,16 @@ BEGIN {
       # 8192), jadi ekor 8192 aksara terakhir cukup
       # memuatnya; kecocokan diperiksa sebelum
       # pemangkasan dan sekali di akhir berkas.
-      if (length(blob) > 8192) {
-        if (kenaPola(blob)) kena = 1
-        blob = substr(blob, length(blob) - 8191)
-      }
+      # Audit 3625: pemeriksaan dibatch per 65536
+      # aksara (dulu per baris sesudah 8192, jadi blob
+      # 8 KB diuji regex ratusan ribu kali) dan
+      # potongan ditampung array, baru digabung saat
+      # pemeriksaan - tumpang-tindih ekor 8192 tetap
+      # menjamin kecocokan lintas pangkasan tertangkap.
     }
     close(f)
+    blob = ""
+    for (j = 1; j <= npot; j++) blob = blob potongan[j]
     if (kena || kenaPola(blob)) { nama2130 = f; gsub(/\\/, "\\\\", nama2130); gsub(/\n/, "\\n", nama2130); print nama2130 }
   }
   exit

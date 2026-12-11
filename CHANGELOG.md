@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — cek-cepat jauh lebih cepat (Audit 3625)
+
+- Perbaikan: gerbang lokal tak lagi timeout di CI — locale dipaksa C (mode multibyte UTF-8 terukur 50,7 dtk vs 12,5 dtk lokal), pemeriksaan bungkus dibatch per 64 KB, kupasan per baris digabung, dan pencarian NUL tak lagi lewat od. Hasil lokal 12,5 dtk menjadi sekitar 4 dtk tanpa melemahkan deteksi.
+
 ## [Belum rilis] — Koreksi escape pola URL database (Audit 3614)
 
 - Perbaikan: pola URL database memakai escape tunggal yang ilegal di string Java; digandakan.
