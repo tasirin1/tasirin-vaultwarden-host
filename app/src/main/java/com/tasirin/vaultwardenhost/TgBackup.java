@@ -3330,6 +3330,21 @@ public final class TgBackup {
         cleanupOldBackups(backupDir, null);
     }
 
+    // Audit 3600: tmp unik enkripsi/dekripsi/plain
+    // (vwtg-enc-*.tmp dkk) ikut disapu retensi bila basi -
+    // kematian proses di tengah tulis tak lagi menumpuk
+    // ciphertext parsial seukuran backup selamanya.
+    static boolean tmpYatimPerluSapu(String nama) {
+        if (nama == null || !nama.endsWith(".tmp")) {
+            return false;
+        }
+        String dasar = nama.substring(0, nama.length() - 4);
+        return isFileBackup(dasar)
+                || nama.startsWith("vwtg-enc-")
+                || nama.startsWith(PREFIX_DEC_TMP)
+                || nama.startsWith(PREFIX_PLAIN_TMP);
+    }
+
     public static void cleanupOldBackups(File backupDir, File lindungi) {
         if (backupDir == null) {
             return;
@@ -3343,8 +3358,7 @@ public final class TgBackup {
         for (File f : all) {
             String nama = f.getName();
             if (nama.endsWith(".tmp")) {
-                String dasar = nama.substring(0, nama.length() - 4);
-                if (isFileBackup(dasar)) {
+                if (tmpYatimPerluSapu(nama)) {
                     long cap = f.lastModified();
                     boolean basi = sekarang - cap > TMP_BASI_MS;
                     boolean depanStabil = cap - sekarang >= TMP_BASI_MS

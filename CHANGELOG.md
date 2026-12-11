@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tmp enkripsi yatim disapu retensi (Audit 3600)
+
+- `cleanupOldBackups` kini juga menyapu tmp unik `vwtg-enc-*.tmp` (dan cermin dekripsi/plain) yang basi, bukan hanya tmp berdasar nama backup. Kematian proses di tengah enkripsi tak lagi menumpuk ciphertext parsial seukuran backup selamanya.
+
 ## [Belum rilis] — Ekstraksi restore separser dengan verifikasi (Audit 3599)
 
 - Ekstraksi restore kini membaca lewat `ZipFile` (central directory) yang sama dengan verifikasi dan pindai, bukan `ZipInputStream` (local header): entri tambahan/ganda yang hanya ada di local header tak lagi bisa menyelinap terpasang. Nama ternormalisasi ganda di ekstraksi juga ditolak terang.

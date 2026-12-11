@@ -2808,6 +2808,17 @@ public class TgBackupTest {
     }
 
     @Test
+    public void tmpYatimPerluSapuAudit3600() {
+        assertTrue(TgBackup.tmpYatimPerluSapu(
+                TgBackup.namaTmpEnkripsi("backup-telegram-x.enc", "u1")));
+        assertTrue(TgBackup.tmpYatimPerluSapu("vwtg-dec-u1-x.tmp"));
+        assertTrue(TgBackup.tmpYatimPerluSapu("vwtg-plain-u1-x.tmp"));
+        assertFalse(TgBackup.tmpYatimPerluSapu("lain.tmp"));
+        assertFalse(TgBackup.tmpYatimPerluSapu("vwtg-enc-u1-x.enc"));
+        assertFalse(TgBackup.tmpYatimPerluSapu(null));
+    }
+
+    @Test
     public void entriEkstrakGandaAudit3599() {
         java.util.Set<String> terlihat = new java.util.HashSet<>();
         assertFalse(TgBackup.entriEkstrakGanda(terlihat, "db.sqlite3"));
