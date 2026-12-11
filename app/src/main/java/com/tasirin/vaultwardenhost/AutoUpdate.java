@@ -458,7 +458,7 @@ public final class AutoUpdate {
                             // Audit 3528: retry unduh menilai
                             // ulang tanpa-kuota (Wi-Fi bisa
                             // putus di tengah jalan).
-                            Updater.pasangPenjagaTanpaKuota();
+                            Updater.pasangPenjagaTanpaKuota(latest);
                             try {
                                 msgBin = Updater.tryUpdateTarget(ctx, latest);
                             } finally {
@@ -585,7 +585,7 @@ public final class AutoUpdate {
                                         System.currentTimeMillis())) {
                                     // Audit 3528: cermin penjaga
                                     // tanpa-kuota jalur binary.
-                                    Updater.pasangPenjagaTanpaKuota();
+                                    Updater.pasangPenjagaTanpaKuota(targetWv);
                                     try {
                                         msgWv = Updater.updateWebVaultTarget(ctx, targetWv);
                                     } finally {

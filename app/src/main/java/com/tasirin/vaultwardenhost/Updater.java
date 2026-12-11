@@ -1382,12 +1382,38 @@ public final class Updater {
     private static final ThreadLocal<Boolean> HANYA_TANPA_KUOTA =
             new ThreadLocal<>();
 
+    // Audit 3612: target hasil soak jalur otomatis -
+    // shim yang diunduh di dalam jalur itu wajib dari
+    // rilis target yang sama, bukan latest yang belum soak.
+    private static final ThreadLocal<String> TARGET_SOAK_OTOMATIS =
+            new ThreadLocal<>();
+
     public static void pasangPenjagaTanpaKuota() {
+        pasangPenjagaTanpaKuota(null);
+    }
+
+    public static void pasangPenjagaTanpaKuota(String targetSoak) {
         HANYA_TANPA_KUOTA.set(Boolean.TRUE);
+        if (targetSoak == null || targetSoak.trim().isEmpty()) {
+            TARGET_SOAK_OTOMATIS.remove();
+        } else {
+            TARGET_SOAK_OTOMATIS.set(targetSoak.trim());
+        }
     }
 
     public static void lepasPenjagaTanpaKuota() {
         HANYA_TANPA_KUOTA.remove();
+        TARGET_SOAK_OTOMATIS.remove();
+    }
+
+    // Audit 3612: versi shim jalur otomatis = target soak;
+    // jalur manual tetap latest.
+    static String shimVersiUnduh(boolean otomatis, String targetSoak,
+            String latest) {
+        if (otomatis && targetSoak != null && !targetSoak.trim().isEmpty()) {
+            return targetSoak.trim();
+        }
+        return latest;
     }
 
     static boolean bolehLanjutUnduhOtomatis(boolean penjagaAda,
@@ -3451,7 +3477,16 @@ public final class Updater {
     }
 
     private static String downloadShimInner(Context ctx, File out) throws Exception {
-        String latest = latestVersion(ctx);
+        boolean otomatis = Boolean.TRUE.equals(HANYA_TANPA_KUOTA.get());
+        String targetSoak = TARGET_SOAK_OTOMATIS.get();
+        String latest = shimVersiUnduh(otomatis, targetSoak,
+                otomatis && targetSoak != null ? null : latestVersion(ctx));
+        if (otomatis && (latest == null || latest.isEmpty())) {
+            // Audit 3612: tanpa target soak, shim otomatis
+            // ditunda - jangan jatuh ke latest belum soak.
+            throw new IOException("Unduh shim otomatis ditunda:"
+                    + " target rilis hasil soak belum ada.");
+        }
         boolean known = latest != null && !latest.isEmpty();
         String assetUrl = shimAssetUrl(latest);
         File binDir = out.getParentFile();
@@ -3473,7 +3508,10 @@ public final class Updater {
                     new UrlCadangan() {
                         @Override
                         public String ganti(String url, int kode) throws IOException {
-                            if (known && !url.startsWith(RELEASE_LATEST_URL)) {
+                            // Audit 3612: fallback latest dilarang
+                            // di jalur otomatis (belum soak).
+                            if (!otomatis && known
+                                    && !url.startsWith(RELEASE_LATEST_URL)) {
 
                                 urlShimAkhir[0] = RELEASE_LATEST_URL + KernelCompat.SHIM_ASSET;
                                 return urlShimAkhir[0];

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Shim otomatis ikut soak (Audit 3612)
+
+- Perbaikan: shim getrandom di jalur auto-update diunduh dari rilis target hasil soak yang sama, tanpa fallback latest.
+
 ## [Belum rilis] — Callback cek berkala tak hilang (Audit 3611)
 
 - Perbaikan: pembuatan thread cek berkala menangkap Throwable agar callback selesai tetap jalan, dan batas wakelock naik ke 150 menit menutup anggaran unduh sah.

@@ -1695,6 +1695,10 @@ public class UpdaterTest {
     public void assetUrl_tanpaVersiPakaiLatestDownload() {
         assertTrue(Updater.binaryAssetUrl(null, "armeabi-v7a").contains("/latest/download/"));
         assertTrue(Updater.shimAssetUrl("").contains("/latest/download/"));
+        // Audit 3612: shim otomatis dari target soak.
+        assertEquals("1.37.0", Updater.shimVersiUnduh(true, "1.37.0", "1.38.0"));
+        assertEquals("1.38.0", Updater.shimVersiUnduh(false, "1.37.0", "1.38.0"));
+        assertEquals(null, Updater.shimVersiUnduh(true, null, null));
     }
 
     @Test
