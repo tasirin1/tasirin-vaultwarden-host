@@ -6734,9 +6734,46 @@ public final class TgBackup {
         }
     }
 
+    // Audit 3603: nilai lama polos yang kebetulan diawali
+    // "enc1:" bukan ciphertext - bentuk ciphertext sah =
+    // base64 kanonik yang terdekode lebih panjang dari
+    // IV 12 + tag GCM 16 byte. Bentuk tak sah dibaca
+    // sebagai plaintext warisan dan disembuhkan
+    // healkanStringPrefs; bentuk sah yang gagal dekripsi
+    // (kunci hilang) tetap dianggap kosong.
+    static boolean bentukCiphertextSah(String sisa) {
+        if (sisa == null || sisa.isEmpty() || sisa.length() % 4 != 0) {
+            return false;
+        }
+        int pad = 0;
+        for (int i = 0; i < sisa.length(); i++) {
+            char c = sisa.charAt(i);
+            if (c == '=') {
+                pad++;
+                if (pad > 2) {
+                    return false;
+                }
+            } else if (pad > 0 || !(c >= 'A' && c <= 'Z'
+                    || c >= 'a' && c <= 'z' || c >= '0' && c <= '9'
+                    || c == '+' || c == '/')) {
+                return false;
+            }
+        }
+        int terdekode = sisa.length() / 4 * 3 - pad;
+        return terdekode > 12 + 16;
+    }
+
+    static boolean nilaiEncWarisanPolos(String tersimpan) {
+        return tersimpan != null
+                && tersimpan.startsWith(RahasiaKripto.AWALAN)
+                && !bentukCiphertextSah(tersimpan.substring(
+                        RahasiaKripto.AWALAN.length()));
+    }
+
     static String bukaUntuk(String kunci, String tersimpan, String bawaan) {
         if (tersimpan == null || !kunciRahasia(kunci)
-                || !tersimpan.startsWith(RahasiaKripto.AWALAN)) {
+                || !tersimpan.startsWith(RahasiaKripto.AWALAN)
+                || nilaiEncWarisanPolos(tersimpan)) {
             return tersimpan;
         }
         javax.crypto.SecretKey k = kunciEnkripsi();
@@ -6986,7 +7023,8 @@ public final class TgBackup {
                 if (sv instanceof String) {
                     String svs = (String) sv;
                     if (!svs.isEmpty()
-                            && !svs.startsWith(RahasiaKripto.AWALAN)) {
+                            && (!svs.startsWith(RahasiaKripto.AWALAN)
+                                    || nilaiEncWarisanPolos(svs))) {
                         ed.putString(k, simpanUntuk(k, svs));
                         ubah = true;
                     }

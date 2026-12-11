@@ -2808,6 +2808,22 @@ public class TgBackupTest {
     }
 
     @Test
+    public void nilaiEncWarisanPolosAudit3603() {
+        assertTrue(TgBackup.nilaiEncWarisanPolos("enc1:sesuatu"));
+        assertTrue(TgBackup.nilaiEncWarisanPolos("enc1:"));
+        assertTrue(TgBackup.nilaiEncWarisanPolos("enc1:abc"));
+        // Audit 3603: 40 byte terdekode = bentuk sah.
+        StringBuilder sbSah = new StringBuilder("enc1:");
+        for (int i = 0; i < 13; i++) {
+            sbSah.append("QUJD");
+        }
+        String sah = sbSah.append("QQ==").toString();
+        assertFalse(TgBackup.nilaiEncWarisanPolos(sah));
+        assertFalse(TgBackup.nilaiEncWarisanPolos("polos"));
+        assertFalse(TgBackup.nilaiEncWarisanPolos(null));
+    }
+
+    @Test
     public void stagingRollbackUnikAudit3602() {
         assertFalse(TgBackup.namaStagingRollback("key.pem", "u1")
                 .equals(TgBackup.namaStagingRollback("key.pem", "u2")));

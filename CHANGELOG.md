@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rahasia lama berawalan enc1: terbaca (Audit 3603)
+
+- Nilai rahasia warisan polos yang kebetulan diawali `enc1:` kini dibedakan dari ciphertext sungguhan lewat bentuk base64 + panjang minimum IV+tag: bentuk tak sah dibaca sebagai plaintext lama dan dienkripsi ulang oleh penyembuhan prefs, bukan terbaca kosong selamanya. Ciphertext sah yang gagal dekripsi tetap dianggap kosong.
+
 ## [Belum rilis] — Staging rollback TLS tak mengikuti symlink (Audit 3602)
 
 - Staging rollback TLS kini berjalur unik acak dan dibuat eksklusif seperti tmp enkripsi; symlink yang ditanam di jalur prediktabel lama tak diikuti saat rollback dan tak dipindah menjadi berkas live. Sisa staging rollback juga ikut disapu pembersihan staging TLS.
