@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sidik berkas TLS berbatas ukuran (Audit 3539)
+
+- CRC sidik isi dulu membaca seluruh berkas sertifikat/kunci tanpa batas, sehingga berkas terganti ratusan MB membuat tiap cek kesiapan Start menggantung membaca ulang. Di atas 256 KB kini dipakai sentinel dari panjang berkas tanpa membaca isi.
+
 ## [Belum rilis] — Ensure TLS dari UI thread tercatat di log aplikasi (Audit 3538)
 
 - Jalur ensure() yang dibatalkan karena dipanggil dari UI thread dulu hanya mencatat ke logcat, sehingga Start gagal tanpa jejak penyebab terlihat pengguna. Kini tercatat ke log aplikasi seperti jalur gagal ensure lain.

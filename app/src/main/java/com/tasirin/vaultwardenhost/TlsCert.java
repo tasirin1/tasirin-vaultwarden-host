@@ -151,7 +151,22 @@ public final class TlsCert {
     // sebelumnya menyajikan vonis basi. Berkas
     // sertifikat kecil; CRC penuh tetap jauh
     // lebih murah daripada parse X.509 ulang.
+    // Audit 3539: berkas sertifikat/kunci sah kecil; di atas
+    // batas ini sidik tak membaca seluruh isi (berkas terganti
+    // ratusan MB dulu membuat tiap cek kesiapan menggantung).
+    // Sentinel negatif dari panjang berkas tetap membedakan
+    // ukuran, dan kunciStat ikut memuat mtime.
+    static final long BATAS_SIDIK_ISI = 256L * 1024;
+
+    static boolean ukuranSidikWajar(long panjang) {
+        return panjang >= 0 && panjang <= BATAS_SIDIK_ISI;
+    }
+
     static long sidikIsi(File f) throws java.io.IOException {
+        long panjang = f.length();
+        if (!ukuranSidikWajar(panjang)) {
+            return -1L - panjang;
+        }
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {
             byte[] buf = new byte[8192];

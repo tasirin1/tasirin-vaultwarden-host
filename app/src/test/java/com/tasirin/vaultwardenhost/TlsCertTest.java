@@ -15,6 +15,22 @@ import java.nio.file.Files;
 public class TlsCertTest {
 
     @Test
+    public void ukuranSidikWajarAudit3539() throws Exception {
+        // Audit 3539: berkas raksasa tak di-CRC penuh.
+        assertTrue(TlsCert.ukuranSidikWajar(2048));
+        assertTrue(TlsCert.ukuranSidikWajar(TlsCert.BATAS_SIDIK_ISI));
+        assertFalse(TlsCert.ukuranSidikWajar(TlsCert.BATAS_SIDIK_ISI + 1));
+        File besar = File.createTempFile("tlsbesar", ".pem");
+        try (java.io.RandomAccessFile raf =
+                new java.io.RandomAccessFile(besar, "rw")) {
+            raf.setLength(TlsCert.BATAS_SIDIK_ISI + 1000);
+        }
+        assertEquals(-1L - (TlsCert.BATAS_SIDIK_ISI + 1000),
+                TlsCert.sidikIsi(besar));
+        besar.delete();
+    }
+
+    @Test
     public void namaSisaResetTlsAudit3534() {
         // Audit 3534: staging restore kunci lama ikut sapu.
         assertTrue(TlsCert.namaSisaResetTls("ca-key.pem.restore-tmp"));
