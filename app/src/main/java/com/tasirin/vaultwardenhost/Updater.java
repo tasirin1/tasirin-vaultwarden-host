@@ -2158,6 +2158,21 @@ public final class Updater {
             } catch (Exception ignored) {
                 sp = null;
             }
+            // Audit 3479: jangan spawn --version pada
+            // binary yang hashnya belum terverifikasi -
+            // memo sidik di atas tak menembak berarti isi
+            // berkas berubah sejak versi tercatat. Hanya
+            // berkas yang hashnya cocok pin tercatat
+            // (permanen/sementara) yang boleh dieksekusi
+            // untuk membaca versi; selain itu versi tak
+            // diketahui (null) dan pemanggil mengunduh
+            // ulang terverifikasi.
+            String pinVersi = sp == null ? ""
+                    : TgBackup.amanString(sp, KEY_BIN_SHA_PIN, "");
+            if (pinVersi == null || pinVersi.isEmpty()
+                    || !expectedHexEquals(pinVersi, sidik)) {
+                return null;
+            }
             String versi = detectVersion(ctx, berkas);
             if (versi != null && sp != null && !sidik.isEmpty()) {
                 try {
@@ -2732,39 +2747,83 @@ public final class Updater {
     // rilis. Versi tak terbaca (smoke test gagal) ->
     // tolak: binary yang tak bisa jalan tak perlu
     // diverifikasi hash-nya.
+    // Audit 3479: kandidat versi untuk verifikasi
+    // tanpa pin TANPA mengeksekusi binary - urutan
+    // otoritatif: versi tercatat yang terikat sidik
+    // isi berkas ini, penanda versi terpasang, lalu
+    // latest. Murni agar teruji JVM.
+    static java.util.List<String> versiKandidatTanpaPin(
+            String tercatatSidik, String penanda, String latest) {
+        java.util.List<String> hasil = new java.util.ArrayList<>();
+        for (String v : new String[]{tercatatSidik, penanda, latest}) {
+            String bersih = v == null ? "" : v.trim();
+            if (!bersih.isEmpty() && !hasil.contains(bersih)) {
+                hasil.add(bersih);
+            }
+        }
+        return hasil;
+    }
+
     private static boolean verifikasiTanpaPin(Context ctx, SharedPreferences sp,
             File f) {
-        String versi = detectVersion(ctx, f);
-        if (versi == null) {
-            ServerService.catatLog("[app] Binary tanpa pin SHA ditolak:"
-                    + " versi tak terbaca (smoke test --version gagal)"
-                    + " - diunduh ulang.");
-            return false;
-        }
-        String shaRilis = shaRilisBinaryVersi(ctx, versi);
-        int putus = putusVerifikasiTanpaPin(shaRilis, sha256Hex(f));
-        if (putus == VERIF_TANPA_PIN_COCOK) {
-            try {
-                sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
-                        .remove(KEY_BIN_PIN_SEMENTARA)
-                        .remove(KEY_BIN_VERIF_GAGAL_AT).apply();
-            } catch (Exception ignored) {
-            }
-            ServerService.catatLog("[app] Binary tanpa pin SHA terverifikasi"
-                    + " terhadap hash rilis v" + versi + " - pin dicatat.");
-            return true;
-        }
-        if (putus == VERIF_TANPA_PIN_TAK_COCOK) {
-            ServerService.catatLog("[app] Binary tanpa pin SHA DITOLAK:"
-                    + " hash tak cocok dengan hash rilis v" + versi
-                    + " - diunduh ulang.");
-            return false;
-        }
+        // Audit 3479: hash dulu, eksekusi belakangan -
+        // dulu detectVersion men-spawn binary cache
+        // SEBELUM hashnya dibandingkan apa pun, jadi
+        // binary pengganti sudah jalan sebagai UID
+        // aplikasi sebelum ditolak. Kini versi dicari
+        // dari catatan (memo sidik / penanda / latest)
+        // dan hash berkas dibandingkan hash rilis
+        // kandidat itu tanpa menjalankan berkasnya.
         String shaBerkas = sha256Hex(f);
         if (shaBerkas == null || shaBerkas.isEmpty()) {
             ServerService.catatLog("[app] Binary tanpa pin SHA ditolak:"
                     + " hash berkas tak terbaca - diunduh ulang.");
             return false;
+        }
+        String tercatatSidik = "";
+        if (shaBerkas.equals(TgBackup.amanString(sp, KEY_VERSI_FP, ""))) {
+            tercatatSidik = TgBackup.amanString(sp, KEY_VERSI_FILE, "");
+        }
+        String penanda = TgBackup.amanString(
+                sp, ServerService.KEY_UPDATE_VERSION, "");
+        String latest = null;
+        try {
+            latest = latestVersion(ctx);
+        } catch (Exception ignored) {
+        }
+        java.util.List<String> kandidat = versiKandidatTanpaPin(
+                tercatatSidik, penanda, latest);
+        for (int i = 0; i < kandidat.size(); i++) {
+            String versi = kandidat.get(i);
+            String shaRilis = shaRilisBinaryVersi(ctx, versi);
+            int putus = putusVerifikasiTanpaPin(shaRilis, shaBerkas);
+            if (putus == VERIF_TANPA_PIN_COCOK) {
+                try {
+                    sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
+                            .remove(KEY_BIN_PIN_SEMENTARA)
+                            .remove(KEY_BIN_VERIF_GAGAL_AT)
+                            .putString(KEY_VERSI_FP, shaBerkas)
+                            .putString(KEY_VERSI_FILE, versi).apply();
+                } catch (Exception ignored) {
+                }
+                ServerService.catatLog("[app] Binary tanpa pin SHA terverifikasi"
+                        + " terhadap hash rilis v" + versi + " - pin dicatat.");
+                return true;
+            }
+            if (putus == VERIF_TANPA_PIN_TAK_COCOK && i == 0
+                    && tercatatSidik != null
+                    && !tercatatSidik.trim().isEmpty()) {
+                // Audit 3479: kandidat otoritatif (versi
+                // terikat sidik isi ini) hash rilisnya
+                // terjangkau tapi beda - bukti penggantian,
+                // tolak. Mismatch kandidat penanda/latest
+                // saja tak membuktikan apa pun (berkas bisa
+                // versi sah lain), jadi tak menolak.
+                ServerService.catatLog("[app] Binary tanpa pin SHA DITOLAK:"
+                        + " hash tak cocok dengan hash rilis v" + versi
+                        + " - diunduh ulang.");
+                return false;
+            }
         }
         try {
             sp.edit().putString(KEY_BIN_SHA_PIN, shaBerkas)
@@ -2792,6 +2851,18 @@ public final class Updater {
         long kini = System.currentTimeMillis();
         if (dalamJedaCek(TgBackup.amanLong(sp, KEY_BIN_VERIF_GAGAL_AT, 0), kini)) {
             return binaryUtuh(f, pin);
+        }
+        // Audit 3479: hash dibandingkan pin sementara
+        // DULU - berkas yang sudah berganti ditolak
+        // tanpa dieksekusi --version. detectVersion di
+        // bawah hanya jalan pada berkas yang hashnya
+        // persis pin tercatat (isi yang sama dengan
+        // yang dulu diterima sementara).
+        if (!binaryUtuh(f, pin)) {
+            ServerService.catatLog("[app] Binary pin sementara DITOLAK:"
+                    + " hash tak cocok dengan pin sementara tercatat"
+                    + " - diunduh ulang.");
+            return false;
         }
         String versi = detectVersion(ctx, f);
         if (versi == null) {

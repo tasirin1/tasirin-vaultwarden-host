@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Binary cache tak lagi dieksekusi sebelum hash terverifikasi (Audit 3479)
+
+- `verifikasiPinSementara` membandingkan hash terhadap pin sementara dulu; berkas berganti ditolak tanpa spawn `--version`. `verifikasiTanpaPin` tak lagi mengeksekusi binary untuk membaca versi: kandidat versi dari memo sidik/penanda/latest, hash berkas dibandingkan hash rilis kandidat; mismatch kandidat otoritatif (terikat sidik) menolak, selain itu pin sementara dicatat tanpa eksekusi. `versiFileBinary` hanya men-spawn berkas yang hashnya cocok pin tercatat, selain itu versi tak diketahui. Tes baru `versiKandidatTanpaPinAudit3479`.
+
 ## [Belum rilis] — Penugasan majemuk SDK ikut dinilai gerbang (Audit 3478)
 
 - `nilai_target_sdk`/`nilai_min_sdk` kini menilai penugasan berurutan termasuk majemuk (`+= -= *= /= %=`) dan `++`/`--`: `targetSdk = 28` + `targetSdk += 6` kini terbaca 34 dan GAGAL aturan repo #4, `minSdk += 8` terbaca 29 dan GAGAL. Dua skenario suite baru (`sdk3478plus`/`sdk3478minplus`).

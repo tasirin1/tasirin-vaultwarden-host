@@ -2841,6 +2841,20 @@ public class UpdaterTest {
     }
 
     @Test
+    public void versiKandidatTanpaPinAudit3479() {
+        // Audit 3479: kandidat versi verifikasi tanpa
+        // pin tanpa mengeksekusi binary - urutan
+        // otoritatif tercatat-sidik, penanda, latest;
+        // kosong/null dibuang, duplikat dilipat.
+        assertEquals(java.util.Arrays.asList("1.37.3", "1.37.4"),
+                Updater.versiKandidatTanpaPin("1.37.3", "1.37.4", "1.37.4"));
+        assertEquals(java.util.Arrays.asList("1.37.4"),
+                Updater.versiKandidatTanpaPin("", null, " 1.37.4 "));
+        assertEquals(java.util.Collections.emptyList(),
+                Updater.versiKandidatTanpaPin(null, "", "  "));
+    }
+
+    @Test
     public void detectVersionAudit3468() throws Exception {
         // Audit 3468: smoke test --version adalah
         // satu-satunya penjamin binary tanpa pin SHA -
