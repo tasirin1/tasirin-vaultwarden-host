@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Payload web-vault tanpa vw-version.json terbaca ditolak (Audit 3569)
+
+- Payload staging web-vault yang versi nyatanya tak terbaca (`vw-version.json` hilang, rusak, terlalu besar, atau terlewat filter entri) kini ditolak sebelum swap, cermin `detectVersion` null di jalur binary. Dulu penilaian lantai jatuh ke versi target dan anti-downgrade fallback selalu lolos untuk versi null, sehingga payload lama tanpa versi bisa menggantikan yang lebih baru secara senyap. Zip yang sama dicatat gagal agar tak diunduh ulang sia-sia.
+
 ## [Belum rilis] — Sidik payload web-vault mencakup seluruh pohon dan dicek jalur otomatis (Audit 3568)
 
 - Sidik integritas payload web-vault kini meng-hash seluruh pohon berkas (nama relatif + ukuran + isi, termasuk aset JS/CSS di `assets/`), bukan hanya `index.html` + `vw-version.json`. Cek update berkala menilai integritas payload walau penanda versi sudah sama dengan target, jadi payload yang diubah sesudah pasang memicu unduh ulang terverifikasi alih-alih dinilai terbaru selamanya. Instalasi lama tanpa sidik tercatat tak lagi diberkati garis dasar apa adanya: payloadnya diunduh ulang terverifikasi SHA rilis sekali, lalu sidiknya dicatat.

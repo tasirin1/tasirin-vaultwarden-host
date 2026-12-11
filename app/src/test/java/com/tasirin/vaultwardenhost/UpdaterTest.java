@@ -2939,6 +2939,16 @@ public class UpdaterTest {
     }
 
     @Test
+    public void versiStagingWvTerbacaAudit3569() {
+        // Audit 3569: versi nyata terbaca lolos gerbang.
+        assertTrue(Updater.versiStagingWvTerbaca("1.37.5"));
+        // Audit 3569: hilang/rusak = null/kosong, ditolak.
+        assertFalse(Updater.versiStagingWvTerbaca(null));
+        assertFalse(Updater.versiStagingWvTerbaca(""));
+        assertFalse(Updater.versiStagingWvTerbaca("  "));
+    }
+
+    @Test
     public void fallbackDowngradeAudit3487() {
         // Audit 3487: versi nyata fallback lebih lama dari
         // Audit 3487: terpasang = downgrade, wajib ditolak.

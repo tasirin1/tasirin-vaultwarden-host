@@ -4303,6 +4303,22 @@ public final class Updater {
             // dicatat gagal agar tak diunduh ulang sia-sia.
             String versiStaging = readWvVersion(
                     new File(newDir, "vw-version.json"));
+            // Audit 3569: versi nyata staging tak terbaca
+            // (vw-version.json hilang/rusak/>16 KB/terlewat
+            // filter) wajib ditolak sebelum swap, cermin
+            // detectVersion null di jalur binary - dulu
+            // wvUnduhDiBawahLantai jatuh ke versi target dan
+            // fallbackDowngrade(null, ...) selalu false, jadi
+            // payload lama tanpa versi lolos lantai +
+            // anti-downgrade dan penurunannya senyap.
+            if (!versiStagingWvTerbaca(versiStaging)) {
+                catatZipGagal(penandaGagal, tmpZip, expectedSha);
+                lepasStagingAktif(newDir);
+                deleteRecursive(newDir);
+                throw new IOException("Web vault hasil unduhan tidak"
+                        + " memuat vw-version.json yang terbaca"
+                        + " - versi lama dipertahankan.");
+            }
             if (wvUnduhDiBawahLantai(versiStaging, latest)) {
                 catatZipGagal(penandaGagal, tmpZip, expectedSha);
                 lepasStagingAktif(newDir);
@@ -4723,6 +4739,12 @@ public final class Updater {
     // tak terbaca jatuh ke versi target teresolusi (latest
     // hasil latestVersion tak melewati cek versi diminta);
     // keduanya tak terbaca = tak terbukti di bawah lantai.
+    // Audit 3569: versi nyata payload staging wajib
+    // terbaca sebelum swap (lihat titik pasang).
+    static boolean versiStagingWvTerbaca(String versiStaging) {
+        return versiStaging != null && !versiStaging.trim().isEmpty();
+    }
+
     static boolean wvUnduhDiBawahLantai(String versiStaging,
             String versiTarget) {
         if (versiStaging != null && !versiStaging.isEmpty()) {
