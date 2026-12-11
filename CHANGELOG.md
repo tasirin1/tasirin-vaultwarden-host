@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — cek-cepat menangkap kunci Anthropic/Stripe/HF/PyPI (Audit 3556)
+
+- Format kunci Anthropic, Stripe, Hugging Face, dan PyPI dulu lolos cek-cepat dan baru ketahuan Gitleaks sesudah masuk histori remote. POLA_TOKEN kini mencakup keempatnya dengan ambang panjang kunci asli.
+
 ## [Belum rilis] — Daftar berkas git memakai -z, nama ber-tab tertangkap (Audit 3555)
 
 - Berkas terlarang ber-tab di nama dulu lolos gerbang karena daftar nama git dikutip gaya-C dan tak ditemukan di disk. Daftar berkas berubah/tak terlacak/status kini memakai pemisah NUL (-z).

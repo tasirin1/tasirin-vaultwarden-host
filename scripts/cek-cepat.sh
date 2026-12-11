@@ -126,11 +126,17 @@ fi
 # baris pola di sana aman lewat tanda kutip
 # penutupnya), dan awalan OpenAI berpenjaga batas
 # kata di kedua sisi - pasangan huruf itu muncul di
+# Audit 3556: empat format lain ikut ditangkap -
+# kunci Anthropic, kunci Stripe live/test, token
+# Hugging Face, token PyPI; sebelumnya lolos rc=0
+# (terbukti klon scratch) dan baru ketahuan gitleaks
+# sesudah masuk histori remote. Kelas aksara dieja
+# POSIX di tempat yang sama alasannya dengan di atas.
 # tengah kata biasa (ekor kata berakhiran sk yang
 # diikuti tanda minus dan angka di gerbang
 # verifikasi-patch, diikuti 48 aksara hasil kupasan,
 # dulu ikut tertangkap tanpa penjaga).
-POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}'
+POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
 # Audit 1505: pola bungkus juga menoleransi sisipan di TENGAH
 # frasa (PRIVATE ... KEY), bukan hanya di antara BEGIN dan

@@ -136,6 +136,31 @@ def _bagian_awal(tmp):
                 rc != 0 and rc != 124 and "pola rahasia" in out)
         shutil.rmtree(kunci, ignore_errors=True)
 
+    # Audit 3556: kunci Anthropic/Stripe/HF/PyPI ikut
+    # tertangkap; vektor dibangun penggabungan potongan.
+    for nama_kunci2, token_kunci2 in (
+            ("anthropic", "".join(["sk-", "ant-", "api03-",
+                                   "AbCdEfG", "HiJkLmN",
+                                   "OpQrStU", "VwXyZ12",
+                                   "3456789", "AbCdEfG"])),
+            ("stripe", "".join(["sk_", "live_", "AbCdEfG",
+                                "HiJkLmN", "OpQrStU",
+                                "VwXyZ12"])),
+            ("huggingface", "".join(["hf_", "AbCdEfG",
+                                     "HiJkLmN", "OpQrStU",
+                                     "VwXyZ12", "3456789"])),
+            ("pypi", "".join(["pypi-", "AbCdEfG", "HiJkLmN",
+                              "OpQrStU", "VwXyZ12",
+                              "3456789", "AbCdEfG"]))):
+        kunci2 = klon(tmp, "kunci2-" + nama_kunci2)
+        tanam(kunci2, "catatan-kunci2-" + nama_kunci2 + ".txt",
+              "kunci uji: " + token_kunci2 + "\n", "w")
+        rc, out = jalan(kunci2, ["bash", SKRIP])
+        periksa("kunci API " + nama_kunci2
+                + " tertangkap (Audit 3556)",
+                rc != 0 and rc != 124 and "pola rahasia" in out)
+        shutil.rmtree(kunci2, ignore_errors=True)
+
     namatoken = klon(tmp, "namatoken")
     tanam(namatoken, token_palsu + ".txt",
           "teks jinak biasa saja.\n", "w")
