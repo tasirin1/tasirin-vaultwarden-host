@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rantai poll hanya untuk update chat resmi (Audit 3594)
+
+- Rantai poll sesudah batch kini hanya jalan bila ada pesan/callback segar dari chat resmi. Pesan asing, suntingan, dan postingan kanal tak lagi memperbarui long-poll + wakelock terus-menerus sehingga perangkat bisa tidur; alarm berkala tetap membangunkan poll.
+
 ## [Belum rilis] — Banjir PIN asing tak memaksa commit per pesan (Audit 3593)
 
 - Catatan hapus tertunda untuk pesan asing kini `apply()`; commit offset di akhir `pollOnce` menulis seluruh berkas prefs termasuk entri itu, dan kematian proses sebelumnya membuat Telegram mengirim ulang update-nya sehingga entri tercatat lagi. Entri milik sendiri tetap `commit()` langsung.

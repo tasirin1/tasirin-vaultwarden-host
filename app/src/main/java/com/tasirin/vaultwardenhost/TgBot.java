@@ -636,9 +636,44 @@ public final class TgBot {
         });
     }
 
-    @SuppressLint("ApplySharedPref")
-    static boolean pollPerluLanjutan(int jumlahUpdate) {
-        return jumlahUpdate > 0;
+    static boolean pollPerluLanjutan(int jumlahUpdateResmi) {
+        return jumlahUpdateResmi > 0;
+    }
+
+    // Audit 3594: rantai poll hanya untuk update segar
+    // dari chat resmi (pesan/callback) - pesan asing,
+    // suntingan, dan postingan kanal tak lagi merantai
+    // long-poll + wakelock tanpa henti.
+    static boolean updateMemicuRantaiPoll(String jenis, boolean chatResmi) {
+        return chatResmi && ("message".equals(jenis)
+                || "callback_query".equals(jenis));
+    }
+
+    static boolean updateDariChatResmi(JSONObject upd, String chatKonfig) {
+        try {
+            String[] jenis = {"message", "callback_query",
+                    "edited_message", "channel_post",
+                    "edited_channel_post", "business_message"};
+            for (String j : jenis) {
+                JSONObject isi = upd.optJSONObject(j);
+                if (isi == null) {
+                    continue;
+                }
+                JSONObject pesan = "callback_query".equals(j)
+                        ? isi.optJSONObject("message") : isi;
+                JSONObject c = pesan == null ? null
+                        : pesan.optJSONObject("chat");
+                if (c == null) {
+                    return false;
+                }
+                return updateMemicuRantaiPoll(j,
+                        Util.cocokChatBanyak(chatKonfig,
+                                c.optLong("id", -1),
+                                c.optString("username", "")));
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     // Peringatan lint ApplySharedPref ditekan dengan
@@ -654,7 +689,7 @@ public final class TgBot {
             return;
         }
         final Context ctxPoll = ctx;
-        int jumlahUpdate = 0;
+        int jumlahUpdateResmi = 0;
         try {
             SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE);
             // Audit 3402: proses yang hanya menjalankan poll bot
@@ -735,7 +770,7 @@ public final class TgBot {
             try {
                 JSONObject root = new JSONObject(body);
                 JSONArray arr = root.optJSONArray("result");
-                jumlahUpdate = arr == null ? 0 : arr.length();
+
                 if (arr != null) {
                     int updateRusak = 0;
                     String contohGalatUpdate = null;
@@ -753,6 +788,9 @@ public final class TgBot {
                             continue;
                         }
                         newOffset = Math.max(newOffset, upd.optLong("update_id", 0) + 1);
+                        if (updateDariChatResmi(upd, chatKonfig)) {
+                            jumlahUpdateResmi++;
+                        }
                         try {
                             JSONObject cb = upd.optJSONObject("callback_query");
                             if (cb != null) {
@@ -1175,7 +1213,7 @@ public final class TgBot {
             // (long-poll 50 dtk tanpa update). POLLING
             // sudah dilepas di atas sebelum rantai dipasang,
             // jadi tak ada balapan dengan siklus alarm.
-            if (pollPerluLanjutan(jumlahUpdate)) {
+            if (pollPerluLanjutan(jumlahUpdateResmi)) {
                 pollRantaiDenganWakelock(ctxPoll);
             }
         }

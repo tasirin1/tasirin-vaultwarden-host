@@ -3497,6 +3497,16 @@ public class TgBotTest {
     }
 
     @Test
+    public void updateMemicuRantaiPollAudit3594() {
+        assertTrue(TgBot.updateMemicuRantaiPoll("message", true));
+        assertTrue(TgBot.updateMemicuRantaiPoll("callback_query", true));
+        assertFalse(TgBot.updateMemicuRantaiPoll("message", false));
+        assertFalse(TgBot.updateMemicuRantaiPoll("edited_message", true));
+        assertFalse(TgBot.updateMemicuRantaiPoll("channel_post", true));
+        assertFalse(TgBot.updateMemicuRantaiPoll(null, true));
+    }
+
+    @Test
     public void catatHapusPerluCommitLangsungAudit3593() {
         assertTrue(TgBot.catatHapusPerluCommitLangsung(false));
         assertFalse(TgBot.catatHapusPerluCommitLangsung(true));
