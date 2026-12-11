@@ -7390,6 +7390,13 @@ public final class TgBackup {
             new java.util.HashMap<>();
     private static final long MEMO_BEBAS_TTL_MS = 30_000;
 
+    // Audit 3489: kesegaran memo ruang bebas - murni agar
+    // teruji JVM. Stempel masa depan (jam monotonik tak
+    // pernah mundur, jadi hanya dari memo rusak) tak segar.
+    static boolean memoBebasMasihSegar(long stempel, long kini) {
+        return kini >= stempel && kini - stempel < MEMO_BEBAS_TTL_MS;
+    }
+
     public static long freeBytes(Context ctx, String dirPath) {
         if (dirPath != null) {
             long now = SystemClock.elapsedRealtime();
@@ -7398,7 +7405,7 @@ public final class TgBackup {
                     MEMO_BEBAS.clear();
                 }
                 long[] hit = MEMO_BEBAS.get(dirPath);
-                if (hit != null && now - hit[1] < MEMO_BEBAS_TTL_MS) {
+                if (hit != null && memoBebasMasihSegar(hit[1], now)) {
                     return hit[0];
                 }
             }
@@ -7409,6 +7416,24 @@ public final class TgBackup {
             return nilai;
         }
         return freeBytes(dirPath);
+    }
+
+    // Audit 3489: ukur ruang bebas TANPA memo - gerbang yang
+    // menilai sesudah penulisan besar (ekstrak web-vault
+    // sesudah zip terunduh) tak boleh menerima sisa ruang
+    // sebelum penulisan itu; memo 30 detik melebihkan sisa
+    // sebesar zip dan ekstrak mengisi disk di tengah jalan.
+    // Hasil segar ikut menyegarkan memo.
+    public static long freeBytesSegar(Context ctx, String dirPath) {
+        if (dirPath == null) {
+            return freeBytes(dirPath);
+        }
+        long nilai = freeBytesAktual(ctx, dirPath);
+        synchronized (MEMO_BEBAS) {
+            MEMO_BEBAS.put(dirPath, new long[]{nilai,
+                    SystemClock.elapsedRealtime()});
+        }
+        return nilai;
     }
 
     private static long freeBytesAktual(Context ctx, String dirPath) {

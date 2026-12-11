@@ -19,6 +19,17 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void memoBebasMasihSegarAudit3489() {
+        // Audit 3489: dalam TTL segar, tepat TTL basi.
+        assertTrue(TgBackup.memoBebasMasihSegar(1_000, 1_000));
+        assertTrue(TgBackup.memoBebasMasihSegar(1_000, 30_999));
+        assertFalse(TgBackup.memoBebasMasihSegar(1_000, 31_000));
+        assertFalse(TgBackup.memoBebasMasihSegar(1_000, 999_000));
+        // Audit 3489: stempel masa depan tak segar.
+        assertFalse(TgBackup.memoBebasMasihSegar(5_000, 1_000));
+    }
+
+    @Test
     public void kunciRahasiaMengenaliLimaKunci() {
         assertTrue(TgBackup.kunciRahasia(TgBackup.KEY_TG_TOKEN));
         assertTrue(TgBackup.kunciRahasia(TgBackup.KEY_TG_PASS));

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang ekstrak web-vault mengukur ruang segar (Audit 3489)
+
+- `TgBackup.freeBytesSegar` mengukur sisa ruang tanpa memo 30 detik dan dipakai gerbang ekstrak web-vault: sebelumnya unduhan zip <30 detik membuat cek ekstrak menerima sisa ruang sebelum zip terunduh (kelebihan sebesar zip) sehingga ekstrak bisa mengisi disk di tengah jalan. Predikat kesegaran memo `memoBebasMasihSegar` + tes.
+
 ## [Belum rilis] — Integritas payload web-vault diverifikasi (Audit 3488)
 
 - Sidik SHA-256 payload terpasang (`index.html` + `vw-version.json`) dicatat saat pasang (`wv_payload_sha`) dan diverifikasi sebelum vonis "sudah versi terbaru": payload yang diubah/dipalsukan versinya sesudah pasang kini memicu unduh ulang terverifikasi, bukan dinilai terbaru. Instalasi lama tanpa sidik tercatat mendapat garis dasar dari payload kini + catatan log. Predikat murni `payloadWvBerubah` + tes.

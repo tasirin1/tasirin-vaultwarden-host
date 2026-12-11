@@ -3850,7 +3850,10 @@ public final class Updater {
         // apa pun, dengan angka yang jujur, bukan gagal di
         // tengah ekstrak.
         long totalEkstrak = totalUkuranEntriZip(tmpZip);
-        long bebasEkstrak = TgBackup.freeBytes(ctx, dataDir);
+        // Audit 3489: ukur segar tanpa memo - zip baru saja
+        // terunduh ke folder yang sama, memo 30 detik masih
+        // memuat sisa ruang sebelum unduhan.
+        long bebasEkstrak = TgBackup.freeBytesSegar(ctx, dataDir);
         // Audit 3425: cermin yang sama di gerbang ekstrak -
         // Audit 3425: bebasEkstrak < 0 dulu membuat gerbang
         // Audit 3425: (bebasEkstrak >= 0) gugur diam-diam.
