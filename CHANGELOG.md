@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aksi log asinkron tak menulis di luar jendela PIN (Audit 3543)
+
+- Bagikan/salin/ekspor log yang selesai sesudah activity ditutup atau PIN kedaluwarsa dulu tetap menulis clipboard/berkas, dan chooser bagikan basi bisa muncul pada pembukaan berikutnya. Aksi kini memeriksa jendela PIN sebelum menulis dan chooser tertunda hanya segar 60 detik.
+
 ## [Belum rilis] — Pola kunci API berdampingan/ekor/sk-proj/sk-ant (Audit 3542)
 
 - Penjaga batas pola kunci API lama mengonsumsi aksara batas sehingga kunci sk- kedua yang berdampingan lolos, hitungan persis menyisakan ekor kunci lebih panjang, dan bentuk sk-proj-/sk-ant- tak dikenal. Kini lookbehind, hitungan minimum, dan kedua bentuk modern dikenali.

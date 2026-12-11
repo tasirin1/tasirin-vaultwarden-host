@@ -1169,6 +1169,21 @@ public class LogActivity extends Activity {
 
     private static final Object KUNCI_BAGIKAN = new Object();
     private static volatile String bagikanTertunda = null;
+    // Audit 3543: stempel bagikan tertunda - chooser log lama
+    // tak boleh muncul pada pembukaan berikutnya.
+    private static volatile long bagikanTertundaPadaMs = 0;
+    static final long BAGIKAN_SEGAR_MS = 60_000;
+
+    static boolean bagikanMasihSegar(long umurMs) {
+        return umurMs >= 0 && umurMs <= BAGIKAN_SEGAR_MS;
+    }
+
+    // Audit 3543: aksi log asinkron (bagikan/salin/ekspor) yang
+    // selesai sesudah activity ditutup atau PIN kedaluwarsa tak
+    // boleh menulis clipboard/berkas/chooser di luar jendela PIN.
+    private boolean aksiLogMasihBoleh() {
+        return !isFinishing() && logMasihBolehTampil();
+    }
 
     private void shareLog() {
 
@@ -1188,8 +1203,13 @@ public class LogActivity extends Activity {
                 });
                 return;
             }
+            if (!aksiLogMasihBoleh()) {
+                return;
+            }
             synchronized (KUNCI_BAGIKAN) {
                 bagikanTertunda = log;
+                bagikanTertundaPadaMs =
+                        android.os.SystemClock.elapsedRealtime();
             }
             ui.post(() -> tampilBagikanTertunda());
         });
@@ -1203,11 +1223,16 @@ public class LogActivity extends Activity {
             return;
         }
         final String log;
+        final long padaMs;
         synchronized (KUNCI_BAGIKAN) {
             log = bagikanTertunda;
+            padaMs = bagikanTertundaPadaMs;
             bagikanTertunda = null;
+            bagikanTertundaPadaMs = 0;
         }
-        if (log == null) {
+        if (log == null || !bagikanMasihSegar(
+                android.os.SystemClock.elapsedRealtime() - padaMs)
+                || !logMasihBolehTampil()) {
             return;
         }
         Intent send = new Intent(Intent.ACTION_SEND);
@@ -1485,6 +1510,9 @@ public class LogActivity extends Activity {
                 });
                 return;
             }
+            if (!aksiLogMasihBoleh()) {
+                return;
+            }
             final boolean tersalin = salinClipboardBersihOtomatis("vaultwarden-log", log);
             ui.post(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -1519,6 +1547,9 @@ public class LogActivity extends Activity {
             synchronized (ServerService.logBuffer) {
 
                 log = ServerService.logBuffer.toString();
+            }
+            if (!aksiLogMasihBoleh()) {
+                return;
             }
             final String nama = LogExport.simpanKeDownload(LogActivity.this, log);
             ui.post(() -> {

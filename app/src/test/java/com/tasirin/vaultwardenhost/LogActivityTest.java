@@ -823,4 +823,15 @@ public class LogActivityTest {
         assertEquals("x *** y",
                 LogActivity.samarkanLog("x " + npm + " y"));
     }
+
+    @Test
+    public void bagikanMasihSegarAudit3543() {
+        // Audit 3543: chooser bagikan tertunda hanya segar
+        // Audit 3543: 60 detik; lebih lama dari itu basi dan
+        // Audit 3543: tak ditampilkan pada pembukaan berikut.
+        assertTrue(LogActivity.bagikanMasihSegar(0));
+        assertTrue(LogActivity.bagikanMasihSegar(60_000));
+        assertFalse(LogActivity.bagikanMasihSegar(60_001));
+        assertFalse(LogActivity.bagikanMasihSegar(-1));
+    }
 }
