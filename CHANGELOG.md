@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tmp enkripsi backup tak lagi berjalur prediktabel (Audit 3520)
+
+- Berkas sementara enkripsi dulu berjalur prediktabel <nama>.enc.tmp dan FileOutputStream mengikuti symlink yang ditanam di folder backups, sehingga target symlink tertimpa ciphertext. Kini nama tmp unik acak dibuat eksklusif dengan createNewFile, cermin tmp dekripsi.
+
 ## [Belum rilis] — Restore zip berbungkus folder tak lagi ditolak verifikasi (Audit 3519)
 
 - verifikasiZip dan verifikasiIsiDbZip dulu menuntut entri db.sqlite3 bernama persis di akar, padahal normalisasi, pindai, dan ekstraksi restore mendukung zip berbungkus folder - dukungan itu jadi kode mati dan restore manual zip-folder selalu gagal. Entri kini dicari menurut nama ternormalisasi.

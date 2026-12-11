@@ -4464,6 +4464,10 @@ public final class TgBackup {
         }
     }
 
+    static String namaTmpEnkripsi(String namaOut, String unik) {
+        return "vwtg-enc-" + unik + "-" + namaOut + ".tmp";
+    }
+
     private static void tulisTerenkripsi(File in, File out, String pass) throws Exception {
         byte[] salt = new byte[16];
         byte[] iv = new byte[12];
@@ -4474,7 +4478,30 @@ public final class TgBackup {
         c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(deriveKey(pass, salt, true, iter), "AES"),
                 new GCMParameterSpec(128, iv));
 
-        File tmp = new File(out.getAbsolutePath() + ".tmp");
+        // Audit 3520: tmp enkripsi berjalur prediktabel
+        // (<nama>.enc.tmp) mengikuti symlink yang ditanam -
+        // target tertimpa ciphertext dan gantiAtomik
+        // memindahkan symlink jadi .enc. Cermin tmp dekripsi:
+        // nama unik acak + createNewFile eksklusif, symlink
+        // yang sudah ada membuat pembuatan gagal, bukan diikuti.
+        File indukTmp = out.getAbsoluteFile().getParentFile();
+        if (indukTmp == null) {
+            throw new java.io.IOException("Path keluaran tidak valid.");
+        }
+        File tmp = null;
+        for (int coba = 0; coba < 8 && tmp == null; coba++) {
+            String unik = Long.toHexString(System.nanoTime())
+                    + Long.toHexString(SECURE_RANDOM.nextLong());
+            File calon = new File(indukTmp,
+                    namaTmpEnkripsi(out.getName(), unik));
+            if (calon.createNewFile()) {
+                tmp = calon;
+            }
+        }
+        if (tmp == null) {
+            throw new java.io.IOException(
+                    "Berkas sementara enkripsi tak bisa dibuat.");
+        }
         try {
             try (FileInputStream fis = new FileInputStream(in);
                  FileOutputStream fos = new FileOutputStream(tmp)) {

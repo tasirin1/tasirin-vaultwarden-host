@@ -19,6 +19,14 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void namaTmpEnkripsiUnikAudit3520() {
+        assertFalse(TgBackup.namaTmpEnkripsi("a.enc", "x1")
+                .equals("a.enc.tmp"));
+        assertFalse(TgBackup.namaTmpEnkripsi("a.enc", "x1")
+                .equals(TgBackup.namaTmpEnkripsi("a.enc", "x2")));
+    }
+
+    @Test
     public void verifikasiZipBungkusFolderAudit3519() throws Exception {
         File zip = File.createTempFile("vw-bungkus", ".zip");
         try {
