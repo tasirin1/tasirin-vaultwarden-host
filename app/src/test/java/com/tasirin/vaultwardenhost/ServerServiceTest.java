@@ -272,8 +272,23 @@ public class ServerServiceTest {
 
     @Test
     public void varianPesanGetrandomTetapTerdeteksi() {
+        // Audit 3562: panicked + getrandom satu baris.
         assertTrue(ServerService.isKernelRandomPanic(
+                "thread 'main' panicked at getrandom failed"));
+        // Audit 3562: lintas baris bukan bukti panic.
+        assertFalse(ServerService.isKernelRandomPanic(
                 "thread 'main' panicked at src/random.rs:10:\nfailed getrandom syscall"));
+    }
+
+    @Test
+    public void barisKlasifikasiEpisodeAudit3562() {
+        // Audit 3562: hanya baris episode berjalan.
+        assertEquals(5, ServerService.barisKlasifikasiEpisode(105, 100, 200));
+        assertEquals(200, ServerService.barisKlasifikasiEpisode(1000, 100, 200));
+        assertEquals(0, ServerService.barisKlasifikasiEpisode(100, 100, 200));
+        assertEquals(0, ServerService.barisKlasifikasiEpisode(90, 100, 200));
+        assertEquals(10, ServerService.barisKlasifikasiEpisode(10, -5, 200));
+        assertEquals(0, ServerService.barisKlasifikasiEpisode(10, 0, 0));
     }
 
     @Test

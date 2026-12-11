@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Klasifikasi crash hanya membaca log episode berjalan (Audit 3562)
+
+- Posisi log dicatat sebelum proses server lahir, dan klasifikasi crash (panic kernel / port direbut) kini hanya membaca baris sejak awal episode itu. Baris panic/bind episode sebelumnya — termasuk baris FATAL buatan aplikasi sendiri yang masih di buffer — tak lagi memvonis crash berikutnya sesudah pengguna memperbaiki shim/port. `isKernelRandomPanic` juga menuntut "panicked" dan "getrandom" pada baris yang sama, bukan gabungan lintas baris.
+
 ## [Belum rilis] — Intent tak terotentikasi tak bisa menunda cek update harian (Audit 3561)
 
 - Pemicu alarm cek update berkala kini pukul 01.00 berikutnya (hari ini bila belum lewat), bukan selalu besok 01.00. Fase tetap itu membuat cabang sembuh-diri Audit 3530 aman: aplikasi lain yang mengirim `ALARM_CEK_UPDATE` tanpa rahasia berulang kali hanya memasang ulang alarm pada jatuh tempo yang sama, tak lagi menggesernya sehari setiap kali sampai cek harian tak pernah jatuh tempo.

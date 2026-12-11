@@ -378,6 +378,13 @@ public class ServerService extends Service {
     // posisinya tak lagi menunjuk isi yang sama.
     private static volatile long generasiLog = 0;
 
+    // Audit 3562: penghitung baris log seumur proses -
+    // penanda awal episode membatasi klasifikasi crash
+    // ke baris episode berjalan, bukan ekor episode
+    // sebelumnya yang masih di buffer yang sama.
+    private static volatile long totalBarisLog = 0;
+    private volatile long barisAwalEpisodeProses = 0;
+
     public static volatile String runningDataDir = "";
     public static volatile String runningPort = "";
 
@@ -2916,6 +2923,10 @@ public class ServerService extends Service {
             if (batal) {
                 batalStart = false;
             } else {
+                // Audit 3562: catat posisi log SEBELUM proses
+                // lahir agar baris pertamanya tak terlewat
+                // jendela klasifikasi episode ini.
+                barisAwalEpisodeProses = totalBarisLog;
                 lahir = pb.start();
                 process = lahir;
 
@@ -3174,7 +3185,14 @@ public class ServerService extends Service {
                 // bind bisa ditanam lewat satu GET /... Ekor
                 // penuh tetap dipakai untuk pesan Telegram /
                 // status di bawah (tampilan saja, bukan bukti).
-                String tailKlasifikasi = saringBarisGemaRequest(tail);
+                // Audit 3562: klasifikasi hanya membaca
+                // baris sejak proses episode ini lahir -
+                // baris panic/bind episode sebelumnya (termasuk
+                // FATAL buatan aplikasi sendiri) tak boleh
+                // memvonis crash episode ini.
+                String tailKlasifikasi = saringBarisGemaRequest(
+                        tailLog(barisKlasifikasiEpisode(totalBarisLog,
+                                barisAwalEpisodeProses, 200)));
                 if (isKernelRandomPanic(tailKlasifikasi)) {
                     // Audit 2964: catat bukti panic runtime
                     // secara persisten - Start berikutnya
@@ -3599,8 +3617,28 @@ public class ServerService extends Service {
                 || logTail.contains("failed to get random bytes")) {
             return true;
         }
-        return Util.mengandungAbaikanHuruf(logTail, "panicked")
-                && Util.mengandungAbaikanHuruf(logTail, "getrandom");
+        // Audit 3562: "panicked" dan "getrandom" wajib
+        // satu baris yang sama - gabungan lintas baris
+        // dari kejadian berbeda bukan bukti panic kernel.
+        for (String baris : logTail.split("\n")) {
+            if (Util.mengandungAbaikanHuruf(baris, "panicked")
+                    && Util.mengandungAbaikanHuruf(baris, "getrandom")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Audit 3562: jumlah baris ekor yang boleh dibaca
+    // klasifikasi crash - baris sejak awal episode,
+    // dibatasi jendela maks; penanda basi/negatif aman.
+    static int barisKlasifikasiEpisode(long totalBaris,
+            long barisAwalEpisode, int maks) {
+        long sejak = totalBaris - Math.max(0, barisAwalEpisode);
+        if (sejak <= 0 || maks <= 0) {
+            return 0;
+        }
+        return (int) Math.min(sejak, maks);
     }
 
     static boolean portDirebut(String logTail) {
@@ -3972,6 +4010,7 @@ public class ServerService extends Service {
             stamp = LOG_TS.get().format(tanggalLog());
 
             logBuffer.append(stamp).append(' ').append(line).append('\n');
+            totalBarisLog++;
             pangkasBufferTerkunci();
             logVer++;
         }
