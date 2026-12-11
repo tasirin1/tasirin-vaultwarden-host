@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Minta-restart token atomik (Audit 3582)
+
+- Cek gerbang restart token dan pemasangan penandanya kini satu langkah atomik di bawah kunci: dua pemanggil bersamaan (health tick, loop refresh MainActivity, Settings) tak lagi sama-sama meminta restart untuk perubahan token yang sama.
+
 ## [Belum rilis] — Rentang tak dikenal gagal tertutup, tak menyempit diam-diam (Audit 3581)
 
 - `--rentang` yang tak terurai atau ujungnya tak terjangkau (mis. `before` sesudah force-push) kini GAGAL terang. Dulu gerbang diam-diam menyempit ke `HEAD~1...HEAD` sehingga pelanggaran di commit-commit sebelumnya lolos dengan check hijau; cadangan satu commit tetap dijalankan untuk menangkap racun, tetapi vonisnya tak lagi LOLOS.

@@ -12,6 +12,24 @@ public class ServerServiceTest {
 
 
     @Test
+    public void klaimRestartTokenAtomikAudit3582() {
+        // Audit 3582: klaim kedua untuk sidik sama kalah,
+        // sesudah dibersihkan klaim berikutnya menang lagi.
+        ServerService.bersihkanPenandaRestartToken();
+        try {
+            assertTrue(ServerService.klaimRestartToken(
+                    "abc", "def", true, 1_000));
+            assertFalse(ServerService.klaimRestartToken(
+                    "abc", "def", true, 2_000));
+            ServerService.bersihkanPenandaRestartToken();
+            assertTrue(ServerService.klaimRestartToken(
+                    "abc", "def", true, 3_000));
+        } finally {
+            ServerService.bersihkanPenandaRestartToken();
+        }
+    }
+
+    @Test
     public void sapuanPlainJatuhSebarisAudit3420() {
         // Audit 3420: fallback sebaris sapuan plaintext #3268 tak
         // terkunci tes - bila terhapus tanpa sengaja, sapuan saat

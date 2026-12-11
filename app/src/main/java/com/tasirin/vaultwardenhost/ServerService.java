@@ -410,6 +410,9 @@ public class ServerService extends Service {
     // trampolin yang gugur (rahasia alarm berubah, alarm
     // exact dicabut) tak meninggalkan penanda selamanya.
     private static volatile long tokenRestartDimintaPada = 0;
+    // Audit 3582: kunci klaim restart token - cek gerbang
+    // dan pemasangan penanda satu langkah atomik.
+    private static final Object KUNCI_RESTART_TOKEN = new Object();
     static final long TTL_PENANDA_RESTART_TOKEN_MS = 180_000;
     private static volatile long ipBaruSejak = 0;
     private static final long IP_STABIL_MS = 60_000;
@@ -4877,27 +4880,44 @@ public class ServerService extends Service {
     // Audit 3564: trampolin gugur di AlarmReceiver
     // membersihkan penanda seketika, tak menunggu TTL.
     static void bersihkanPenandaRestartToken() {
-        tokenRestartDiminta = "";
-        tokenRestartDimintaPada = 0;
+        synchronized (KUNCI_RESTART_TOKEN) {
+            tokenRestartDiminta = "";
+            tokenRestartDimintaPada = 0;
+        }
+    }
+
+    // Audit 3582: klaim atomik - pemanggil bersamaan
+    // (health tick, loop refresh, Settings) hanya satu
+    // yang menang; yang kalah melihat penanda terpasang.
+    static boolean klaimRestartToken(String sidikPrefs,
+            String sidikRunning, boolean running, long kiniElapsed) {
+        synchronized (KUNCI_RESTART_TOKEN) {
+            if (!tokenRestartDiminta.isEmpty()
+                    && penandaRestartTokenKedaluwarsa(
+                            tokenRestartDimintaPada, kiniElapsed)) {
+                tokenRestartDiminta = "";
+                tokenRestartDimintaPada = 0;
+            }
+            if (!restartTokenBolehDiminta(sidikPrefs, sidikRunning,
+                    running, tokenRestartDiminta)) {
+                return false;
+            }
+            tokenRestartDiminta = sidikPrefs == null ? ""
+                    : sidikPrefs.trim();
+            tokenRestartDimintaPada = kiniElapsed;
+            return true;
+        }
     }
 
     static boolean mintaRestartTokenBilaBerubah(Context ctx, String sidikPrefs,
             String sidikRunning, boolean running) {
-        if (!tokenRestartDiminta.isEmpty()
-                && penandaRestartTokenKedaluwarsa(tokenRestartDimintaPada,
-                        android.os.SystemClock.elapsedRealtime())) {
-            bersihkanPenandaRestartToken();
-        }
-        if (ctx == null || !restartTokenBolehDiminta(sidikPrefs, sidikRunning, running,
-                tokenRestartDiminta)) {
+        if (ctx == null || !klaimRestartToken(sidikPrefs, sidikRunning,
+                running, android.os.SystemClock.elapsedRealtime())) {
             return false;
         }
-        String p = sidikPrefs == null ? "" : sidikPrefs.trim();
-        tokenRestartDiminta = p;
-        tokenRestartDimintaPada = android.os.SystemClock.elapsedRealtime();
         catatLog("[app] Token admin berubah - server di-restart otomatis agar token lama mati.");
         if (!restart(ctx)) {
-            tokenRestartDiminta = "";
+            bersihkanPenandaRestartToken();
             catatLog("[app] Restart karena token admin berubah gagal diminta;"
                     + " akan dicoba lagi di tick berikut.");
             return false;
