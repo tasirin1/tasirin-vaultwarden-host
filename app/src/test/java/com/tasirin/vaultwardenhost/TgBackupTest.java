@@ -19,6 +19,15 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void entriZipGandaAudit3522() {
+        java.util.Set<String> terlihat = new java.util.HashSet<>();
+        assertFalse(TgBackup.entriZipGanda(terlihat, "db.sqlite3"));
+        assertTrue(TgBackup.entriZipGanda(terlihat, "db.sqlite3"));
+        assertFalse(TgBackup.entriZipGanda(terlihat, null));
+        assertFalse(TgBackup.entriZipGanda(terlihat, "app-config.json"));
+    }
+
+    @Test
     public void bolehBackupOtomatisStartAudit3521() {
         long kini = 1_800_000_000_000L;
         assertFalse(TgBackup.bolehBackupOtomatisStart(

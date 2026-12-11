@@ -2259,6 +2259,16 @@ public final class TgBackup {
         return null;
     }
 
+    // Audit 3522: true bila nama ternormalisasi yang
+    // diterima restore sudah terlihat sebelumnya.
+    static boolean entriZipGanda(java.util.Set<String> terlihat,
+            String namaNormal) {
+        if (namaNormal == null) {
+            return false;
+        }
+        return !terlihat.add(namaNormal);
+    }
+
     static String verifikasiZip(File zip) {
         if (zip == null || !zip.isFile() || zip.length() == 0) {
             return "file backup kosong/hilang";
@@ -2299,12 +2309,23 @@ public final class TgBackup {
             }
             java.util.Enumeration<? extends java.util.zip.ZipEntry> semua =
                     zf.entries();
+            java.util.Set<String> namaTerlihat =
+                    new java.util.HashSet<>();
             long totalBaca = 0;
             byte[] bufBaca = new byte[64 * 1024];
             while (semua.hasMoreElements()) {
                 java.util.zip.ZipEntry entri = semua.nextElement();
                 if (entri.isDirectory()) {
                     continue;
+                }
+                // Audit 3522: entri kunci ganda ditolak -
+                // pindai membaca config pertama, ekstraksi
+                // memasang DB terakhir, magic hanya memeriksa
+                // satu entri; yang diverifikasi bisa berbeda
+                // dari yang dipasang.
+                if (entriZipGanda(namaTerlihat,
+                        normalisasiEntriZip(entri.getName()))) {
+                    return "entri zip ganda: " + entri.getName();
                 }
                 java.util.zip.CRC32 crcEntri = new java.util.zip.CRC32();
                 try (InputStream in = zf.getInputStream(entri)) {

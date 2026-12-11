@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Zip restore berentri kunci ganda kini ditolak (Audit 3522)
+
+- Zip rekayasa berentri ganda dulu lolos verifikasi walau pindai membaca app-config.json pertama, ekstraksi memasang db.sqlite3 terakhir, dan pemeriksaan magic hanya melihat satu entri - yang diverifikasi bisa berbeda dari yang dipasang. Nama ternormalisasi yang diterima restore kini wajib unik.
+
 ## [Belum rilis] — Stempel backup masa depan tak lagi spam backup tiap Start (Audit 3521)
 
 - maybeAutoBackup dulu hanya membandingkan hari lokal, sehingga stempel backup terakhir dari masa depan (jam sempat maju lalu dikoreksi) dinilai sudah ganti hari di tiap Start dan backup otomatis berulang sampai tanggal nyata menyusul. Kini ada pagar jam wajar + stempel masa depan, cermin jalur kejar-waktu.
