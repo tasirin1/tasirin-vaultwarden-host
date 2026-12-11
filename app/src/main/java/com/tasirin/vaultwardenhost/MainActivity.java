@@ -79,6 +79,10 @@ public class MainActivity extends Activity {
     // buffer (barisnya ditempel ulang utuh, bukan dibuang).
     private int ekorParsialBeranda = 0;
     private String deltaTertahanBeranda = "";
+    // Audit 3616: baris parsial yang pernah memuat kata
+    // kunci rahasia - kelanjutannya tanpa kata kunci tetap
+    // disamarkan sampai baris utuh.
+    private boolean ekorLogBerisiko = false;
     private boolean ekorPutarBalik = false;
     private int barisLogBeranda = 0;
 
@@ -1268,19 +1272,48 @@ public class MainActivity extends Activity {
         // tengah baris tak menelan ekornya selamanya.
         boolean deltaMentahKosong = delta.isEmpty();
         delta = deltaTertahanBeranda + delta;
+        deltaTertahanBeranda = "";
+        boolean ekorSudahDisiram = false;
         if (!delta.isEmpty()
                 && delta.charAt(delta.length() - 1) != '\n'
                 && !deltaMentahKosong) {
-            int tahan = Math.min(delta.length(),
-                    BATAS_TAHAN_SAMARAN);
-            deltaTertahanBeranda = delta.substring(
-                    delta.length() - tahan);
-            delta = delta.substring(0, delta.length() - tahan);
-        } else {
-            deltaTertahanBeranda = "";
+            // Audit 3616: tahan SELURUH ekor baris parsial
+            // (bukan 256 aksara terakhir) agar rahasia panjang
+            // tak terbelah dari kata kuncinya; ekor raksasa
+            // disiram tersamar dan kelanjutannya ditandai
+            // berisiko sampai baris utuh.
+            int nl = delta.lastIndexOf('\n');
+            String ekor = delta.substring(nl + 1);
+            if (ekor.length() <= BATAS_TAHAN_SAMARAN) {
+                deltaTertahanBeranda = ekor;
+                delta = delta.substring(0, nl + 1);
+            } else {
+                if (LogActivity.butuhSamaran(ekor)) {
+                    ekorLogBerisiko = true;
+                }
+                String kepala = delta.substring(0, nl + 1);
+                if (!kepala.isEmpty() && LogActivity.butuhSamaran(kepala)) {
+                    kepala = LogActivity.samarkanLog(kepala);
+                }
+                delta = kepala + (ekorLogBerisiko
+                        ? LogActivity.samarkanLog(ekor) : ekor);
+                if (ekorLogBerisiko && delta.equals(kepala + ekor)) {
+                    delta = kepala + "***";
+                }
+                ekorSudahDisiram = true;
+            }
         }
-        if (!delta.isEmpty() && LogActivity.butuhSamaran(delta)) {
+        if (!delta.isEmpty() && ekorLogBerisiko && !ekorSudahDisiram
+                && !LogActivity.butuhSamaran(delta)) {
+            // Audit 3616: kelanjutan baris berisiko tanpa
+            // kata kunci (ekor rahasia) tak tampil mentah.
+            int nl = delta.indexOf('\n');
+            delta = "***" + (nl >= 0 ? delta.substring(nl) : "");
+        } else if (!delta.isEmpty() && LogActivity.butuhSamaran(delta)) {
             delta = LogActivity.samarkanLog(delta);
+        }
+        if (delta.endsWith("\n")) {
+            ekorLogBerisiko = false;
         }
         if (delta.isEmpty()) {
             if (!hintShown && homeLogView.length() == 0) {
@@ -1479,7 +1512,9 @@ public class MainActivity extends Activity {
         return generasiKini == generasiTerakhir && n >= lastLogLen
                 && n - lastLogLen <= batasLompatan;
     }
-    private static final int BATAS_TAHAN_SAMARAN = 256;
+    // Audit 3616: ekor baris parsial ditahan utuh sampai
+    // batas ini (selaras jendela delta tick).
+    private static final int BATAS_TAHAN_SAMARAN = BATAS_DELTA_TICK;
 
     private static final int BATAS_LOMPATAN = BATAS_DELTA_TICK * 4;
 

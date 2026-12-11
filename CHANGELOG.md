@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ekor rahasia delta beranda tak bocor (Audit 3616)
+
+- Perbaikan: ekor baris parsial ditahan utuh sampai 8192 aksara dan kelanjutan baris yang pernah memuat kata kunci rahasia tetap disamarkan sampai baris utuh.
+
 ## [Belum rilis] — Penyamaran tak menelan berlebihan (Audit 3615)
 
 - Perbaikan: nilai token berhenti di pemisah titik-koma/koma dan tg_pass berhenti di kunci apa pun berikutnya atau pemisah, parameter diagnostik tetap terbaca.
