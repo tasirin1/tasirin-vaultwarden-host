@@ -10141,6 +10141,22 @@ def _bagian_akhir(tmp):
             and "Secret pada commit perantara" in out3508)
     shutil.rmtree(klon3508, ignore_errors=True)
 
+    klon3555 = klon(tmp, "tab3555")
+    with open(os.path.join(klon3555, "jahat\t.apk"), "wb") as f:
+        f.write(b"PK\x03\x04" + b"\0" * 64)
+    with open(os.path.join(klon3555, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n<!-- skenario 3555 -->\n")
+    git(klon3555, "add", "-A")
+    git(klon3555, "commit", "-qm", "fix: skenario 3555")
+    rc3555, out3555 = jalan(klon3555, [sys.executable, GERBANG,
+                                       "--rentang", "HEAD~1..HEAD"])
+    periksa("berkas terlarang ber-tab di nama: gerbang gagal "
+            "(Audit 3555)",
+            rc3555 != 0 and rc3555 != 124
+            and "Berkas terlarang masuk repo" in out3555)
+    shutil.rmtree(klon3555, ignore_errors=True)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

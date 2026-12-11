@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Daftar berkas git memakai -z, nama ber-tab tertangkap (Audit 3555)
+
+- Berkas terlarang ber-tab di nama dulu lolos gerbang karena daftar nama git dikutip gaya-C dan tak ditemukan di disk. Daftar berkas berubah/tak terlacak/status kini memakai pemisah NUL (-z).
+
 ## [Belum rilis] — Entri DialogAman basi disapu sesudah show (Audit 3554)
 
 - Dialog yang tutup sebelum pelepas otomatis terpasang tak pernah menerima detach, jadi entrinya basi menahan dialog dan activity sampai tampil/tutup berikutnya. Entri kini disapu segera sesudah show bila dialog sudah tak tampil.

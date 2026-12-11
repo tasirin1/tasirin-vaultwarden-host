@@ -30943,18 +30943,25 @@ def rentang_normal(rentang):
             return a, pemisah, b
     return None
 
+# Audit 3555: daftar nama dari git wajib -z (pemisah NUL) -
+# tanpa itu nama ber-tab/aneh dikutip gaya-C ("jahat\t.apk")
+# dan tak ditemukan di disk, sehingga cek berkas terlarang/
+# biner melewatinya.
+def pecah_nol(out):
+    return [x for x in (out or "").split("\0") if x]
+
 def daftar_berkas_berubah(rentang):
     r = rentang_normal(rentang)
     if r is None:
         return None
-    out = jalan("git", "diff", "--name-only", r[0] + r[1] + r[2])
+    out = jalan("git", "diff", "--name-only", "-z", r[0] + r[1] + r[2])
     if out is not None:
-        return [x for x in out.splitlines() if x]
+        return pecah_nol(out)
     return None
 
 def nama_tak_lacak():
-    out = jalan("git", "ls-files", "--others", "--exclude-standard")
-    return out.splitlines() if out else []
+    out = jalan("git", "ls-files", "--others", "--exclude-standard", "-z")
+    return pecah_nol(out)
 
 _CACHE_BACA = {}
 
@@ -33839,19 +33846,27 @@ def utama():
             diff, ok = jalan_diff("git", "diff", acuan + "...HEAD")
             diff_gagal = diff_gagal or not ok
             if not args.semua:
-                daftar = jalan("git", "diff", "--name-only", acuan + "...HEAD") or ""
-                berubah = daftar.splitlines()
+                daftar = jalan("git", "diff", "--name-only", "-z", acuan + "...HEAD") or ""
+                berubah = pecah_nol(daftar)
         else:
             diff, ok = jalan_diff("git", "diff", "HEAD~1...HEAD")
             diff_gagal = diff_gagal or not ok
             if not args.semua:
-                berubah = (jalan("git", "diff", "--name-only", "HEAD~1...HEAD") or "").splitlines()
+                berubah = pecah_nol(jalan("git", "diff", "--name-only", "-z", "HEAD~1...HEAD"))
         # Audit 1632: pada mode --semua daftar berubah kerja ini
         # ditimpa daftar seluruh pohon di bawah — jangan dibayar.
         if not args.semua:
-            kotor = jalan("git", "status", "--porcelain") or ""
-            for baris in kotor.splitlines():
-                nama = baris[3:].strip().strip('"')
+            kotor = jalan("git", "status", "--porcelain", "-z") or ""
+            lewati_path_lama = False
+            for baris in pecah_nol(kotor):
+                if lewati_path_lama:
+                    # Audit 3555: format -z rename menyusul path
+                    # lama sebagai kolom tersendiri tanpa status.
+                    lewati_path_lama = False
+                    continue
+                lewati_path_lama = len(baris) > 2 and (
+                    baris[0] in "RC" or baris[1] in "RC")
+                nama = baris[3:] if len(baris) > 3 else ""
                 if nama and nama not in berubah:
                     berubah.append(nama)
 

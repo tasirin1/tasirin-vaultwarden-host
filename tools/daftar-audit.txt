@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada b2d09d1c60b8 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada b70e1785bd57 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2582,5 +2582,6 @@ Audit 3550 | 62e917fcd78b | - | fix(provider): rsa_key.pem masuk denylist kunci 
 Audit 3551 | 2be73853d713 | - | fix(izin): hasil terinterupsi bukan penolakan permanen palsu (Audit 3551) | 3
 Audit 3552 | 1e75b0f88b57 | - | fix(pin): kegagalan commit lockout/migrasi dicatat (Audit 3552) | 2
 Audit 3553 | b2d09d1c60b8 | - | fix(izin): folder privat symlink keluar butuh izin (Audit 3553) | 2
+Audit 3554 | b70e1785bd57 | - | fix(dialog): entri basi disapu sesudah show (Audit 3554) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3554
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3555
