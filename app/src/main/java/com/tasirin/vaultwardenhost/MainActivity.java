@@ -116,6 +116,9 @@ public class MainActivity extends Activity {
 
     private boolean pinBukaJalan = false;
     private boolean kontenTersegel = false;
+    // Audit 3503: aksi awal yang ditunda sampai PIN terbuka.
+    private boolean izinTertundaPin = false;
+    private boolean startTertundaPin = false;
 
     @Override
 
@@ -182,13 +185,14 @@ public class MainActivity extends Activity {
             }
         });
 
-        StoragePerm.mintaIzinBilaPerlu(this,
-                TgBackup.amanString(getSharedPreferences(ServerService.PREFS,
-                        MODE_PRIVATE), ServerService.KEY_DATA_DIR,
-                        ServerService.dataDirBawaanSegar()),
-                REQ_WRITE);
-
-        mintaIzinNotifBilaPerlu();
+        // Audit 3503: dialog izin sistem tak boleh tampil sebelum
+        // PIN terbuka - pemegang HP tanpa PIN bisa menghabiskan
+        // jatah minta-sekali. Ditunda sampai PIN lolos/PIN mati.
+        if (pinMenahanKonten()) {
+            izinTertundaPin = true;
+        } else {
+            mintaIzinAwal();
+        }
 
         try {
             android.content.pm.PackageInfo infoBar = getPackageManager()
@@ -289,7 +293,13 @@ public class MainActivity extends Activity {
             // Audit 3356: cek port + validasi ulang sebelum
             // Audit 3356: start susulan - pola #3337, bukan start
             // Audit 3356: langsung seperti baseline.
-            startSusulanTertunda();
+            // Audit 3503: cek port/dialog start susulan juga
+            // menunggu PIN terbuka.
+            if (pinMenahanKonten()) {
+                startTertundaPin = true;
+            } else {
+                startSusulanTertunda();
+            }
         } else if (startTertunda) {
 
             try {
@@ -332,8 +342,14 @@ public class MainActivity extends Activity {
                 startTertundaDariPutaran, ServerService.running);
         startTertundaDariPutaran = false;
         if (retryRotasi) {
-            saveAndStart();
+            // Audit 3503: retry rotasi menunggu PIN terbuka.
+            if (pinMenahanKonten()) {
+                startTertundaPin = true;
+            } else {
+                saveAndStart();
+            }
         }
+        jalankanAksiTertundaPinBilaBoleh();
 
         ui.removeCallbacks(refreshLoop);
         if (!pinBukaJalan) {
@@ -399,6 +415,38 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Audit 3503: aksi awal (izin sistem, start susulan) hanya
+    // boleh jalan bila PIN tak menahan konten.
+    static boolean aksiAwalBolehJalan(boolean pinBukaJalan,
+            boolean pinAktif, boolean dalamGrace) {
+        return !pinMenahanKonten(pinBukaJalan, pinAktif, dalamGrace);
+    }
+
+    private void mintaIzinAwal() {
+        StoragePerm.mintaIzinBilaPerlu(this,
+                TgBackup.amanString(getSharedPreferences(ServerService.PREFS,
+                        MODE_PRIVATE), ServerService.KEY_DATA_DIR,
+                        ServerService.dataDirBawaanSegar()),
+                REQ_WRITE);
+        mintaIzinNotifBilaPerlu();
+    }
+
+    private void jalankanAksiTertundaPinBilaBoleh() {
+        if (pinMenahanKonten() || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (izinTertundaPin) {
+            izinTertundaPin = false;
+            mintaIzinAwal();
+        }
+        if (startTertundaPin) {
+            startTertundaPin = false;
+            if (!ServerService.running) {
+                startSusulanTertunda();
+            }
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -406,6 +454,7 @@ public class MainActivity extends Activity {
             pinBukaJalan = false;
             if (resultCode == RESULT_OK) {
                 PinGate.catatPinDibuka();
+                jalankanAksiTertundaPinBilaBoleh();
             } else {
                 finish();
             }

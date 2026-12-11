@@ -162,4 +162,13 @@ public class MainActivityTest {
         assertFalse(MainActivity.deltaLogBolehDipakai(3, 3, 800, 900, 32768));
         assertFalse(MainActivity.deltaLogBolehDipakai(3, 3, 40000, 900, 32768));
     }
+
+    @Test
+    public void aksiAwalBolehJalanAudit3503() {
+        // Audit 3503: PIN aktif di luar grace menahan aksi awal.
+        assertFalse(MainActivity.aksiAwalBolehJalan(false, true, false));
+        assertFalse(MainActivity.aksiAwalBolehJalan(true, true, true));
+        assertTrue(MainActivity.aksiAwalBolehJalan(false, false, false));
+        assertTrue(MainActivity.aksiAwalBolehJalan(false, true, true));
+    }
 }

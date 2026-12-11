@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Izin sistem dan dialog start menunggu PIN terbuka (Audit 3503)
+
+- Cold start dulu meminta izin tulis/notifikasi dan bisa menampilkan dialog port start susulan sebelum layar PIN, sehingga pemegang HP tanpa PIN bisa menghabiskan jatah minta izin sekali. Kini aksi awal itu ditunda sampai PIN lolos (atau PIN mati) lalu dijalankan seperti biasa.
+
 ## [Belum rilis] — Penyamaran JSON sadar kutip ter-escape (Audit 3502)
 
 - Nilai JSON rahasia yang mengandung kutip ter-escape dulu mengakhiri pola penyamaran di kutip itu dan ekor sandi/token tampil di log. Pola nilai JSON kini mengonsumsi pasangan escape sebagai bagian nilai.
