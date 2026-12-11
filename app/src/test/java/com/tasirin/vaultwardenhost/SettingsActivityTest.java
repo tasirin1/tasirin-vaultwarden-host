@@ -12,6 +12,17 @@ public class SettingsActivityTest {
 
 
     @Test
+    public void rahasiaSesiPulihBerTtlAudit3575() {
+        // Audit 3575: pulih hanya dalam TTL otorisasi.
+        assertTrue(PinGate.otorisasiPinLamaBerlaku(
+                true, 1000, 1000 + PinGate.TTL_OTORISASI_PIN_LAMA_MS - 1));
+        assertFalse(PinGate.otorisasiPinLamaBerlaku(
+                true, 1000, 1000 + PinGate.TTL_OTORISASI_PIN_LAMA_MS));
+        assertFalse(PinGate.otorisasiPinLamaBerlaku(true, 0, 1000));
+        assertFalse(PinGate.otorisasiPinLamaBerlaku(false, 1000, 1000));
+    }
+
+    @Test
     public void segelPinFailClosedAudit3574() {
         // Audit 3574: galat cek PIN menahan konten.
         assertTrue(MainActivity.tahanKontenSaatGalatCekPin());

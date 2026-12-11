@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada b1baf35fa86d - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 33cb4939cf88 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2602,5 +2602,6 @@ Audit 3570 | c417653d849d | - | fix(updater): versi nyata aset non-fallback lebi
 Audit 3571 | 99993dcff7f1 | - | fix(updater): gerbang ruang fail-closed bila ukuran tak diketahui (Audit 3571) | 2
 Audit 3572 | 5ad389aabd50 | - | fix(tls): kunci privat fail-closed bila izin tak bisa diketatkan (Audit 3572) | 3
 Audit 3573 | b1baf35fa86d | - | fix(settings): izin storage diminta sesudah PIN lolos (Audit 3573) | 2
+Audit 3574 | 33cb4939cf88 | - | fix(settings): segel PIN fail-closed saat galat cek (Audit 3574) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3574
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3575

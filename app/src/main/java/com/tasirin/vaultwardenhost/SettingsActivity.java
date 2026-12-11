@@ -94,6 +94,10 @@ public class SettingsActivity extends Activity {
     // Settings agar pemilik sah tak diminta PIN tiap
     // ketikan sesudah sekali verifikasi.
     private boolean rahasiaSesiTerbuka = false;
+    // Audit 3575: stempel elapsed pembukaan sesi rahasia;
+    // pemulihan dari savedInstanceState hanya berlaku
+    // dalam TTL otorisasi PinGate.
+    private long rahasiaSesiTerbukaPada = 0;
     private Runnable aksiPinTertunda = null;
     private Runnable batalPinTertunda = null;
 
@@ -123,6 +127,7 @@ public class SettingsActivity extends Activity {
     private static final String STATE_PIN_LAMA_TERVERIFIKASI = "pin_lama_terverifikasi";
     private static final String STATE_PIN_LAMA_PADA = "pin_lama_pada";
     private static final String STATE_RAHASIA_SESI_TERBUKA = "rahasia_sesi_terbuka";
+    private static final String STATE_RAHASIA_SESI_PADA = "rahasia_sesi_pada";
     private static final String STATE_KONFIRMASI_JUDUL = "konfirmasi_judul";
     private static final String STATE_KONFIRMASI_PESAN = "konfirmasi_pesan";
     private static final String STATE_KONFIRMASI_URI = "konfirmasi_uri";
@@ -584,8 +589,18 @@ public class SettingsActivity extends Activity {
                                     STATE_PIN_LAMA_TERVERIFIKASI, false),
                             pinLamaTerverifikasiPada,
                             android.os.SystemClock.elapsedRealtime());
-            rahasiaSesiTerbuka = savedInstanceState.getBoolean(
-                    STATE_RAHASIA_SESI_TERBUKA, false);
+            // Audit 3575: sesi rahasia hanya pulih dalam
+            // TTL (rotasi), cermin pinLamaTerverifikasi
+            // Audit 3496 - proses mati lalu kembali
+            // berjam-jam kemudian wajib verifikasi PIN
+            // lama lagi, bukan terbuka oleh PIN biasa.
+            rahasiaSesiTerbukaPada = savedInstanceState.getLong(
+                    STATE_RAHASIA_SESI_PADA, 0);
+            rahasiaSesiTerbuka = PinGate.otorisasiPinLamaBerlaku(
+                    savedInstanceState.getBoolean(
+                            STATE_RAHASIA_SESI_TERBUKA, false),
+                    rahasiaSesiTerbukaPada,
+                    android.os.SystemClock.elapsedRealtime());
             konfirmasiJudul = savedInstanceState.getString(STATE_KONFIRMASI_JUDUL);
             konfirmasiPesan = savedInstanceState.getString(STATE_KONFIRMASI_PESAN);
             String uriKonfirmasi = savedInstanceState.getString(STATE_KONFIRMASI_URI);
@@ -1315,6 +1330,7 @@ public class SettingsActivity extends Activity {
         outState.putBoolean(STATE_PIN_LAMA_TERVERIFIKASI, pinLamaTerverifikasi);
         outState.putLong(STATE_PIN_LAMA_PADA, pinLamaTerverifikasiPada);
         outState.putBoolean(STATE_RAHASIA_SESI_TERBUKA, rahasiaSesiTerbuka);
+        outState.putLong(STATE_RAHASIA_SESI_PADA, rahasiaSesiTerbukaPada);
     }
 
     @Override
@@ -2691,6 +2707,8 @@ public class SettingsActivity extends Activity {
                     pinLamaTerverifikasiPada =
                             android.os.SystemClock.elapsedRealtime();
                     rahasiaSesiTerbuka = true;
+                    rahasiaSesiTerbukaPada =
+                            android.os.SystemClock.elapsedRealtime();
                     tertunda.run();
                 }
             } else if (batal != null) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sesi rahasia Settings pulih hanya dalam TTL (Audit 3575)
+
+- `rahasiaSesiTerbuka` kini berstempel elapsed dan hanya dipulihkan dari `savedInstanceState` dalam TTL otorisasi PinGate (120 detik, cukup untuk rotasi), cermin `pinLamaTerverifikasi`. Proses yang mati lalu kembali lama kemudian tak lagi membuka tampil/ganti/salin rahasia hanya dengan PIN biasa — verifikasi PIN lama wajib diulang.
+
 ## [Belum rilis] — Segel PIN Settings fail-closed (Audit 3574)
 
 - Galat saat menentukan perlu-tidaknya layar PIN di Settings kini menyegel konten (fail-closed) di `onCreate`, `onResume`, dan gerbang refresh, cermin perbaikan MainActivity Audit 3547. Dulu exception ditelan dan konten Settings tampil/terbuka tanpa verifikasi PIN.
