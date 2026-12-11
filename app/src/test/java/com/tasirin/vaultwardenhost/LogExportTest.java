@@ -18,4 +18,13 @@ public class LogExportTest {
         assertTrue(acak.matches("[0-9a-f]{12}"));
         assertFalse(a.equals(b));
     }
+
+    @Test
+    public void eksporButuhIzinTulisAudit3505() {
+        // Audit 3505: API 29 legacy storage wajib izin tulis.
+        org.junit.Assert.assertTrue(LogExport.eksporButuhIzinTulis(28));
+        org.junit.Assert.assertTrue(LogExport.eksporButuhIzinTulis(29));
+        org.junit.Assert.assertFalse(LogExport.eksporButuhIzinTulis(30));
+        org.junit.Assert.assertFalse(LogExport.eksporButuhIzinTulis(35));
+    }
 }

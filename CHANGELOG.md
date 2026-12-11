@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ekspor log API 29 meminta izin tulis (Audit 3505)
+
+- Di Android 10 (API 29) dengan targetSdk 28, ekspor log dulu langsung insert MediaStore tanpa jalur izin WRITE_EXTERNAL_STORAGE sehingga bisa gagal total tanpa jalan pemulihan. Kini API 29 ikut meminta izin tulis dulu seperti API di bawahnya; API 30+ tetap tanpa izin.
+
 ## [Belum rilis] — openFile provider terikat kanonik terverifikasi (Audit 3504)
 
 - Cek fd/inode FileShareProvider dulu terikat hasil resolusi ulang path, sehingga penukaran symlink/rename di antara verifikasi dan buka membuat semua cek konsisten dengan target rahasia dan berkas luar allowlist terkirim. Kini resolusi ulang wajib sama persis dengan kanonik terverifikasi dan allowlist dinilai ulang sebelum buka.

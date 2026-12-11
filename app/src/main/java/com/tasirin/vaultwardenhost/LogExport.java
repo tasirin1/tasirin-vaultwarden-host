@@ -21,6 +21,14 @@ public final class LogExport {
     private static final java.security.SecureRandom ACAK =
             new java.security.SecureRandom();
 
+    // Audit 3505: API 29 targetSdk 28 masih legacy storage -
+    // insert MediaStore Downloads tanpa WRITE_EXTERNAL_STORAGE
+    // ditolak MediaProvider. Izin tulis wajib diminta sampai
+    // API 29; API 30+ scoped storage tak membutuhkannya.
+    static boolean eksporButuhIzinTulis(int sdk) {
+        return sdk <= 29;
+    }
+
     @SuppressWarnings("deprecation")
     public static String simpanKeDownload(Activity act, String logMentah) {
         String log = LogActivity.butuhSamaran(logMentah)

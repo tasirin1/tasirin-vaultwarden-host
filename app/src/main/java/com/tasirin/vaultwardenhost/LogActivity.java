@@ -1484,7 +1484,9 @@ public class LogActivity extends Activity {
 
     private void exportLogTxt() {
 
-        if (Build.VERSION.SDK_INT < 29 && !StoragePerm.sudahPunyaAkses(this)) {
+        // Audit 3505: API 29 ikut meminta izin tulis dulu.
+        if (LogExport.eksporButuhIzinTulis(Build.VERSION.SDK_INT)
+                && !StoragePerm.sudahPunyaAkses(this)) {
             simpanUlangSetelahIzin = true;
 
             if (!StoragePerm.mintaIzinRuntime(this, REQ_WRITE)) {
