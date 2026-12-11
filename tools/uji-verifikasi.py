@@ -10017,6 +10017,37 @@ def _bagian_akhir(tmp):
             and "kehilangan langkah wajib" in out3112)
     shutil.rmtree(klon3112, ignore_errors=True)
 
+    for nama3477, suntik3477 in (
+            ("wf3477iffalse",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: false\n")),
+            ("wf3477coe",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        continue-on-error: true\n")),
+            ("wf3477ortrue",
+             ('python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+              'python3 tools/verifikasi-patch.py --rentang "$RENTANG"'
+              " || true"))):
+        klon3477 = klon(tmp, nama3477)
+        p3477 = os.path.join(klon3477, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3477, encoding="utf-8") as f:
+            isi3477 = f.read()
+        assert suntik3477[0] in isi3477, nama3477
+        with open(p3477, "w", encoding="utf-8") as f:
+            f.write(isi3477.replace(suntik3477[0], suntik3477[1], 1))
+        git(klon3477, "add", "-A")
+        git(klon3477, "commit", "-qm", "test: skenario 3477")
+        rc3477, out3477 = jalan(klon3477, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("langkah wajib dinetralkan " + nama3477
+                + ": gerbang gagal (Audit 3477)",
+                rc3477 != 0 and rc3477 != 124
+                and "dinetralkan" in out3477)
+        shutil.rmtree(klon3477, ignore_errors=True)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

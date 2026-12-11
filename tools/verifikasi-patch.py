@@ -422,6 +422,98 @@ def _penanda_di_run(teks_run, langkah):
 
 
 
+def _kondisi_selalu_salah(nilai):
+    # Audit 3477: if: yang konstan salah (false/0, bentuk
+    # ${{ }} maupun polos, atau false && ...) mematikan
+    # langkah/job tanpa menghapus teks run:-nya. Kondisi
+    # sungguhan (github.event_name != 'pull_request' dsb)
+    # bukan netralisasi dan tetap sah.
+    if nilai is False:
+        return True
+    if isinstance(nilai, (int, float)) and not isinstance(nilai, bool):
+        return nilai == 0
+    if not isinstance(nilai, str):
+        return False
+    t = nilai.strip().strip("'\"").strip().lower()
+    if t.startswith("${{") and t.endswith("}}"):
+        t = t[3:-2].strip()
+    return t in ("false", "0") or t.startswith("false &&") \
+        or t.startswith("false&&")
+
+
+def _coe_aktif(node):
+    # Audit 3477: continue-on-error: true (bool YAML
+    # maupun string) membuat kegagalan langkah/job tak
+    # menggagalkan check.
+    if not isinstance(node, dict):
+        return False
+    v = node.get("continue-on-error")
+    return v is True or (isinstance(v, str)
+                         and v.strip().lower() == "true")
+
+
+def _run_menelan_gagal(teks_run, langkah):
+    # Audit 3477: ekor penelan kegagalan pada baris
+    # perintah penanda (|| true / || : / || exit 0 /
+    # ; true) membuat gerbang yang gagal tetap hijau.
+    for baris in str(teks_run).splitlines():
+        if langkah not in baris:
+            continue
+        ekor = baris.split(langkah, 1)[1]
+        if re.search(r"\|\|\s*(true|:|exit\s+0)\b", ekor) \
+                or re.search(r";\s*true\s*$", ekor.strip()):
+            return True
+    return False
+
+
+def _cek_netralisasi_workflow(nama, data, gagal):
+    # Audit 3477: kelanjutan Audit 3112 - penanda hadir
+    # sebagai teks run: belum membuktikan langkahnya
+    # berjalan dan kegagalannya menggagalkan check.
+    # Langkah/job pemilik penanda wajib bebas if:
+    # konstan-salah, continue-on-error, dan ekor
+    # penelan kegagalan pada baris penanda.
+    penanda = LANGKAH_WAJIB_WORKFLOW.get(nama)
+    if not penanda or not isinstance(data, dict):
+        return
+    jobs = data.get("jobs")
+    if not isinstance(jobs, dict):
+        return
+    for nama_job, job in jobs.items():
+        if not isinstance(job, dict):
+            continue
+        job_mati = _kondisi_selalu_salah(job.get("if")) \
+            or _coe_aktif(job)
+        langkah_langkah = job.get("steps")
+        if not isinstance(langkah_langkah, list):
+            continue
+        for langkah_node in langkah_langkah:
+            if not isinstance(langkah_node, dict):
+                continue
+            teks_run = langkah_node.get("run")
+            if not isinstance(teks_run, str):
+                continue
+            for langkah in penanda:
+                if not _penanda_di_run(teks_run, langkah):
+                    continue
+                sebab = None
+                if job_mati:
+                    sebab = "job %s dinetralkan if:/continue-on-error" \
+                        % nama_job
+                elif _kondisi_selalu_salah(langkah_node.get("if")):
+                    sebab = "langkah dinetralkan if: konstan salah"
+                elif _coe_aktif(langkah_node):
+                    sebab = "langkah dinetralkan continue-on-error"
+                elif _run_menelan_gagal(teks_run, langkah):
+                    sebab = "kegagalan perintah ditelan ekor || true"
+                if sebab:
+                    gagal.append(
+                        "Workflow %s langkah wajib \"%s\" "
+                        "dinetralkan (%s) — penegakan gerbang tak "
+                        "boleh dimatikan lewat workflow "
+                        "(Audit 3477)" % (nama, langkah, sebab))
+
+
 def cek_workflow_yaml(gagal, peringatan):
     folder = os.path.join(AKAR, ".github", "workflows")
     if not os.path.isdir(folder):
@@ -526,6 +618,7 @@ def cek_workflow_yaml(gagal, peringatan):
                          "workflow (Audit 2917); pindahkan "
                          "ke action resolve-vw atau tinjau "
                          "manual" % nama)
+        _cek_netralisasi_workflow(nama, data, gagal)
 
 
 def cek_selarasan_workflow(gagal, peringatan):
