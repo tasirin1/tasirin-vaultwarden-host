@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Authorization Token dan path relatif tersamar utuh (Audit 3614)
+
+- Perbaikan: header `Authorization` kini membuka gerbang pola penyamaran skema Basic/Bearer/Token (sebelumnya skema `Token` tak memuat kata bearer/basic sehingga pola tak pernah jalan dan nilainya bocor ke log), dan path relatif `Android/data/...` disamar sebelum pola path absolut agar tak menyisakan awalan `Android`.
+
 ## [Belum rilis] — Tes batas wakelock mengikuti 150 menit (Audit 3611)
 
 - Perbaikan: tes pengunci lama Audit 3491 kini menerima batas atas 150 menit yang ditetapkan Audit 3611 (anggaran unduh sah terburuk binary + web-vault); sebelumnya tes masih mengunci 90 menit sehingga CI merah.

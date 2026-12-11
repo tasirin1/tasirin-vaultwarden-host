@@ -926,6 +926,13 @@ public class LogActivity extends Activity {
                             || cocokKunciAt(t, i, "access_token")) {
                         topeng |= BIT_GENERIK;
                     }
+                    // Audit 3614: header Authorization wajib
+                    // membuka gerbang POLA_BEARER - skema Token
+                    // tak memuat kata bearer/basic, jadi pola
+                    // tak pernah jalan dan nilainya bocor.
+                    if (cocokKunciAt(t, i, "authorization")) {
+                        topeng |= BIT_BEARER;
+                    }
                     break;
                 case 'p':
                     if (cocokKunciAt(t, i, "pin")) {
@@ -1193,11 +1200,17 @@ public class LogActivity extends Activity {
         if (adaIpPublik(r)) {
             r = POLA_IP_PUBLIK.matcher(r).replaceAll("[ip-publik]");
         }
-        if (adaPathAbsolut(r)) {
-            r = POLA_PATH_ABSOLUT.matcher(r).replaceAll("[path]");
-        }
+        // Audit 3614: path relatif berdiri sendiri disamar
+        // sebelum path absolut - pola absolut lebih dulu
+        // memakan /data/... di dalamnya dan menyisakan
+        // awalan Android. Path absolut yang memuat
+        // Android/data tetap utuh tertangani pola absolut
+        // karena pola relatif menolak didahului aksara /.
         if (r.contains("Android/data/") || r.contains("Android/media/")) {
             r = POLA_PATH_RELATIF.matcher(r).replaceAll("[path]");
+        }
+        if (adaPathAbsolut(r)) {
+            r = POLA_PATH_ABSOLUT.matcher(r).replaceAll("[path]");
         }
         // Audit 2783: samarkan juga kemunculan telanjang nilai
         // rahasia yang tersimpan (tanpa kata kunci di sekitar).
