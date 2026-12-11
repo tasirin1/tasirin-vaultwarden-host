@@ -3130,13 +3130,24 @@ public class ServerServiceTest {
         // Audit 2973: penanda swap terputus selalu di akar
         // pohon attachments/sends; di luar pohon tak ada
         // penanda (swap berkas biasa tak memicu sapuan).
-        assertEquals(new java.io.File(
-                        "/data/attachments/.bak-terbuka"),
-                ServerService.penandaBakPohon(new java.io.File(
-                        "/data/attachments/u1/f.bin")));
-        assertEquals(new java.io.File("/data/sends/.bak-terbuka"),
-                ServerService.penandaBakPohon(new java.io.File(
-                        "/data/sends/s1/x")));
+        // Audit 3565: penanda unik per swap di akar pohon.
+        java.io.File p1 = ServerService.penandaBakPohon(
+                new java.io.File("/data/attachments/u1/f.bin"));
+        java.io.File p2 = ServerService.penandaBakPohon(
+                new java.io.File("/data/attachments/u1/f.bin"));
+        assertEquals(new java.io.File("/data/attachments"),
+                p1.getParentFile());
+        assertTrue(ServerService.namaPenandaBakSah(p1.getName()));
+        assertFalse(p1.getName().equals(p2.getName()));
+        java.io.File p3 = ServerService.penandaBakPohon(
+                new java.io.File("/data/sends/s1/x"));
+        assertEquals(new java.io.File("/data/sends"),
+                p3.getParentFile());
+        // Audit 3565: bentuk lama polos tetap sah, nama
+        // mirip tanpa pemisah tidak.
+        assertTrue(ServerService.namaPenandaBakSah(".bak-terbuka"));
+        assertFalse(ServerService.namaPenandaBakSah(".bak-terbukax"));
+        assertFalse(ServerService.namaPenandaBakSah(null));
         assertNull(ServerService.penandaBakPohon(
                 new java.io.File("/data/db.sqlite3")));
         assertNull(ServerService.penandaBakPohon(null));

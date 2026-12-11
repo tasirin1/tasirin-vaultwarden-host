@@ -826,9 +826,22 @@ public class ServerService extends Service {
         return null;
     }
 
+    // Audit 3565: awalan nama penanda swap - penanda lama
+    // ".bak-terbuka" polos tetap dikenali sapuan.
+    static final String AWALAN_PENANDA_BAK = ".bak-terbuka";
+
+    static boolean namaPenandaBakSah(String nama) {
+        return nama != null && (nama.equals(AWALAN_PENANDA_BAK)
+                || nama.startsWith(AWALAN_PENANDA_BAK + "-"));
+    }
+
+    // Audit 3565: penanda unik per swap - dua swap
+    // bersamaan di pohon yang sama tak lagi berbagi satu
+    // penanda yang bisa dihapus swap yang selesai duluan.
     static File penandaBakPohon(File out) {
         File akar = akarPohonBak(out);
-        return akar == null ? null : new File(akar, ".bak-terbuka");
+        return akar == null ? null : new File(akar,
+                AWALAN_PENANDA_BAK + "-" + java.util.UUID.randomUUID());
     }
 
     // Audit 2973: swap di dalam pohon attachments/sends
@@ -841,9 +854,20 @@ public class ServerService extends Service {
     static void gantiAtomik(File tmp, File out) throws java.io.IOException {
         File penanda = penandaBakPohon(out);
         if (penanda != null) {
+            // Audit 3565: gagal membuat penanda = swap
+            // jangan jalan (fail-closed) - swap tanpa
+            // penanda yang terputus meninggalkan .bak yatim
+            // yang tak pernah disapu pemulihan.
+            boolean terbuat;
             try {
-                penanda.createNewFile();
-            } catch (Exception ignored) {
+                terbuat = penanda.createNewFile();
+            } catch (Exception e) {
+                throw new java.io.IOException(
+                        "Gagal membuat penanda swap .bak: " + e);
+            }
+            if (!terbuat) {
+                throw new java.io.IOException(
+                        "Gagal membuat penanda swap .bak.");
             }
         }
         try {
@@ -972,8 +996,22 @@ public class ServerService extends Service {
         // Audit 2973: tanpa penanda swap terputus di akar
         // pohon, tak ada sisa .bak yang mungkin tertinggal -
         // lewati sapuan rekursifnya.
-        File penanda = new File(akar, ".bak-terbuka");
-        if (!penanda.exists()) {
+        // Audit 3565: penanda kini unik per swap - sapuan
+        // berjalan bila ada penanda berawalan sama (termasuk
+        // bentuk lama polos) di akar; daftarnya dipotret di
+        // awal agar penanda swap yang lahir sesudahnya tak
+        // ikut terhapus.
+        java.util.List<File> penanda = new java.util.ArrayList<>();
+        File[] isiAkar = akar.listFiles();
+        if (isiAkar == null) {
+            return;
+        }
+        for (File f : isiAkar) {
+            if (namaPenandaBakSah(f.getName())) {
+                penanda.add(f);
+            }
+        }
+        if (penanda.isEmpty()) {
             return;
         }
         String basis;
@@ -1005,9 +1043,11 @@ public class ServerService extends Service {
         boolean sukses = pulihkanBakPohon(akar, basis,
                 new java.util.HashSet<String>());
         if (sukses) {
-            try {
-                penanda.delete();
-            } catch (Exception ignored) {
+            for (File f : penanda) {
+                try {
+                    f.delete();
+                } catch (Exception ignored) {
+                }
             }
         } else {
             catatLog("[app] Sapuan .bak belum tuntas - penanda"
