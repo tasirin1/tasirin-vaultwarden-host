@@ -452,4 +452,19 @@ public class PinCryptoTest {
         assertFalse(PinCrypto.pabrikHilangPermanen(new OutOfMemoryError("penuh")));
         assertFalse(PinCrypto.pabrikHilangPermanen(null));
     }
+
+    @Test
+    public void verifyMenolakPinRaksasaAudit3548() {
+        // Audit 3548: PIN verifikasi di atas 256 aksara ditolak
+        // Audit 3548: sebelum PBKDF2; batas persis tetap valid.
+        assertTrue(PinCrypto.panjangPinVerifikasiValid(256));
+        assertFalse(PinCrypto.panjangPinVerifikasiValid(257));
+        assertFalse(PinCrypto.panjangPinVerifikasiValid(0));
+        String h = PinCrypto.hash("123456");
+        char[] raksasa = new char[100_000];
+        java.util.Arrays.fill(raksasa, '1');
+        assertFalse(PinCrypto.verify(h, raksasa));
+        assertFalse(PinCrypto.verify(h, new String(raksasa)));
+        assertTrue(PinCrypto.verify(h, "123456"));
+    }
 }

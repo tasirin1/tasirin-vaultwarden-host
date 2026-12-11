@@ -70,6 +70,7 @@
                 android:hint="@string/pin_hint_masuk"
                 android:imeOptions="actionDone"
                 android:inputType="textPassword"
+                android:maxLength="256"
                 android:maxLines="1"
                 android:saveEnabled="false"
                 android:nextFocusDown="@id/pinBuka"

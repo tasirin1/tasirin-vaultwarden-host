@@ -8,6 +8,16 @@ import javax.crypto.spec.PBEKeySpec;
 public final class PinCrypto {
 
     public static final int MAX_GAGAL = 5;
+
+    // Audit 3548: batas atas panjang PIN yang diverifikasi.
+    // Pasang PIN baru maks 64 aksara; 256 memberi ruang PIN
+    // legasi sambil menolak tempelan raksasa yang dulu memicu
+    // salinan berlipat + PBKDF2 dan OOM yang melewati lockout.
+    static final int MAKS_PANJANG_PIN_VERIFIKASI = 256;
+
+    static boolean panjangPinVerifikasiValid(int panjang) {
+        return panjang > 0 && panjang <= MAKS_PANJANG_PIN_VERIFIKASI;
+    }
     public static final long KUNCI_MS = 5 * 60_000;
 
     // Audit 1467: kunci bertingkat — tiap MAX_GAGAL kegagalan
@@ -149,7 +159,8 @@ public final class PinCrypto {
             return false;
         }
 
-        if (stored.isEmpty() || pin == null || pin.isEmpty()) {
+        if (stored.isEmpty() || pin == null
+                || !panjangPinVerifikasiValid(pin.length())) {
             return false;
         }
         try {
@@ -187,7 +198,8 @@ public final class PinCrypto {
         if (stored == null || stored.length() > 512) {
             return false;
         }
-        if (stored.isEmpty() || pin == null || pin.length == 0) {
+        if (stored.isEmpty() || pin == null
+                || !panjangPinVerifikasiValid(pin.length)) {
             return false;
         }
         try {

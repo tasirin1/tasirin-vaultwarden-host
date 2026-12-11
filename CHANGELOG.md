@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Verifikasi PIN berbatas 256 aksara (Audit 3548)
+
+- Tempelan teks raksasa ke kolom PIN dulu memicu salinan berlipat dan PBKDF2, dan OOM melewati pencatatan kegagalan/lockout. verify kini menolak PIN di atas 256 aksara sebelum PBKDF2 dan kolom PIN dibatasi maxLength 256.
+
 ## [Belum rilis] — Cek PIN MainActivity fail-closed saat galat (Audit 3547)
 
 - Galat baca prefs saat cek PIN dulu fail-open: catch pinMenahanKonten mengembalikan pinBukaJalan dan segel awal menelan Exception, berlawanan LogActivity yang fail-closed. Kini galat menahan konten dan menyegel tampilan.
