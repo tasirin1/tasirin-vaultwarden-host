@@ -5400,7 +5400,13 @@ public class ServerService extends Service {
                 }
             }
         } catch (Exception ignored) {
-            Updater.deleteRecursive(new File(dataDir, "web-vault.new"));
+            // Audit 3585: jalur catch menghormati cek aktif
+            // yang sama dengan jalur normal - staging unduhan
+            // berjalan tak ikut terhapus karena pengecualian
+            // di tengah sapuan.
+            if (!Updater.stagingAktif("web-vault.new")) {
+                Updater.deleteRecursive(new File(dataDir, "web-vault.new"));
+            }
         }
 
         try {

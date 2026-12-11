@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Catch cleanupTempFiles menghormati staging aktif (Audit 3585)
+
+- Pengecualian di tengah sapuan sisa staging web-vault tak lagi menghapus `web-vault.new` tanpa cek: jalur catch kini menghormati `stagingAktif` yang sama dengan jalur normal, jadi staging unduhan yang sedang berjalan tak terhapus dan unduhan tak perlu diulang.
+
 ## [Belum rilis] — Port sibuk IPv6 saja tak menolak Start (Audit 3584)
 
 - `isPortBusy` kini hanya menilai bind `0.0.0.0` yang sungguh dipakai server (`ROCKET_ADDRESS`); layanan lain yang memegang port yang sama khusus IPv6 v6only tak lagi menolak Start, sedangkan pemegang dual-stack tetap tertangkap karena bind IPv4-nya ikut gagal.
