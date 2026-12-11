@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pindai secret perantara mencakup pesan, nama, biner, belahan, UTF-16, evil merge (Audit 3580)
+
+- Pindai secret commit perantara kini per commit: pesan commit, nama berkas, dan isi blob baru terhadap tiap induk (evil merge tertangkap), dibaca sebagai UTF-8/UTF-16 dan bentuk tanpa spasi (token terbelah antar baris). Token yang ditambah lalu dihapus dalam satu rentang push tak lagi lolos hanya karena wadahnya diganti.
+
 ## [Belum rilis] — Saring-push hanya mati bila build benar-benar terpicu (Audit 3579)
 
 - Job `saring-push` di cek-wajib kini hanya mematikan gerbang penuhnya bila push menyentuh berkas yang benar-benar memicu build-apk/build-binary (daftar case penanggung build, dijaga gerbang agar selalu mencakup `paths` kedua workflow itu). Push campuran README + berkas di luar semua daftar (mis. `SECURITY.md`, `docs/...`, template issue) tak lagi lolos tanpa gerbang berjalan di mana pun.

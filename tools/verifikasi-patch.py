@@ -34238,43 +34238,121 @@ def _pola_secret_cek_cepat():
     return None
 
 
+def _teks_pindai_secret(data):
+    # Audit 3580: wadah secret tak hanya baris teks polos -
+    # biner ber-NUL, UTF-16LE/BE, dan token terbelah antar
+    # baris semuanya harus terbaca pola yang sama.
+    hasil = [data.decode("utf-8", "ignore"),
+             data.decode("utf-16-le", "ignore"),
+             data.decode("utf-16-be", "ignore")]
+    hasil += [re.sub(r"\s+", "", t) for t in list(hasil)]
+    return hasil
+
+
 def cek_secret_perantara(gagal, rentang):
     # Audit 3508: diff neto rentang menyembunyikan secret yang
     # ditambah commit perantara lalu dihapus commit berikut -
     # pola maraton multi-commit sekali push persis bentuk itu,
-    # dan secret tetap masuk histori remote. Pindai baris
-    # tambah tiap commit dalam rentang (satu git log -p).
+    # dan secret tetap masuk histori remote.
+    # Audit 3580: pindai per commit - pesan commit, nama
+    # berkas, dan isi blob baru terhadap TIAP induk (evil
+    # merge tertangkap karena blob-nya baru terhadap kedua
+    # induk), bukan hanya baris + git log -p yang buta
+    # terhadap biner/merge/pesan/nama.
     r = rentang_normal(rentang)
     if r is None:
         return
     pola = _pola_secret_cek_cepat()
-    pola_kunci = re.compile(
-        r"-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY( BLOCK)?-----",
-        re.IGNORECASE)
-    out = jalan("git", "log", "-p", "--no-color",
-                "--format=commit %H", r[0] + ".." + r[2])
-    if out is None:
-        gagal.append("Pindai secret perantara gagal: git log "
-                     "rentang tak terbaca (Audit 3508)")
-        return
-    commit_kini = "?"
-    for baris in out.splitlines():
-        if baris.startswith("commit "):
-            commit_kini = baris[7:15]
-        elif baris.startswith("+") and not baris.startswith("+++"):
-            if pola_kunci.search(baris) or (pola is not None
-                                            and pola.search(baris)):
-                gagal.append(
-                    "Secret pada commit perantara %s dalam rentang "
-                    "- menghapusnya di commit berikut tak "
-                    "mengeluarkannya dari histori; tulis ulang "
-                    "histori sebelum push (Audit 3508)"
-                    % commit_kini)
-                return
     if pola is None:
         gagal.append("Pola secret cek-cepat tak terbaca - pindai "
                      "secret perantara tak bisa dipercaya "
                      "(Audit 3508)")
+        return
+    pola_kunci = re.compile(
+        r"-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY( BLOCK)?-----",
+        re.IGNORECASE)
+
+    def kena(teks):
+        return bool(pola_kunci.search(teks) or pola.search(teks))
+
+    def vonis(commit):
+        gagal.append(
+            "Secret pada commit perantara %s dalam rentang "
+            "- menghapusnya di commit berikut tak "
+            "mengeluarkannya dari histori; tulis ulang "
+            "histori sebelum push (Audit 3508)" % commit[:8])
+
+    daftar = jalan("git", "rev-list", r[0] + ".." + r[2])
+    if daftar is None:
+        gagal.append("Pindai secret perantara gagal: git log "
+                     "rentang tak terbaca (Audit 3508)")
+        return
+    blob_dilihat = set()
+    for commit in daftar.split():
+        pesan = jalan("git", "log", "-1", "--format=%B", commit)
+        if pesan is not None and any(
+                kena(t) for t in _teks_pindai_secret(
+                    pesan.encode("utf-8", "ignore"))):
+            vonis(commit)
+            return
+        induk = jalan("git", "rev-list", "--parents", "-n", "1",
+                      commit)
+        orang_tua = induk.split()[1:] if induk else []
+        mentah = []
+        if not orang_tua:
+            keluar = jalan("git", "diff-tree", "--root", "-r",
+                           "--raw", "-z", "--no-commit-id", commit)
+            if keluar:
+                mentah.append(keluar)
+        for tua in orang_tua:
+            keluar = jalan("git", "diff", "--raw", "-z",
+                           tua, commit)
+            if keluar:
+                mentah.append(keluar)
+        for keluar in mentah:
+            bagian = keluar.split("\0")
+            i = 0
+            while i < len(bagian):
+                entri = bagian[i]
+                i += 1
+                if not entri.startswith(":"):
+                    continue
+                kolom = entri.split()
+                nama = bagian[i] if i < len(bagian) else ""
+                i += 1
+                if nama and any(
+                        kena(t) for t in _teks_pindai_secret(
+                            nama.encode("utf-8", "ignore"))):
+                    vonis(commit)
+                    return
+                if len(kolom) < 4:
+                    continue
+                blob = kolom[3]
+                if set(blob) == {"0"} or blob in blob_dilihat:
+                    continue
+                blob_dilihat.add(blob)
+                try:
+                    hasil = subprocess.run(
+                        ["git", "-c", "core.quotepath=false",
+                         "cat-file", "blob", blob],
+                        cwd=AKAR, capture_output=True, timeout=60)
+                except Exception:
+                    hasil = None
+                if hasil is None or hasil.returncode != 0:
+                    gagal.append(
+                        "Pindai secret perantara gagal: blob %s "
+                        "tak terbaca (Audit 3580)" % blob[:8])
+                    return
+                if len(hasil.stdout) > 16 * 1024 * 1024:
+                    gagal.append(
+                        "Blob perantara %s terlalu besar untuk "
+                        "dipindai secret - gerbang gagal "
+                        "tertutup (Audit 3580)" % blob[:8])
+                    return
+                if any(kena(t) for t in _teks_pindai_secret(
+                        hasil.stdout)):
+                    vonis(commit)
+                    return
 
 
 def utama():

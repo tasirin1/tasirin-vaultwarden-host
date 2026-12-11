@@ -10417,6 +10417,93 @@ def _bagian_akhir(tmp):
             and "Secret pada commit perantara" in out3508)
     shutil.rmtree(klon3508, ignore_errors=True)
 
+    # Audit 3580: wadah lain secret perantara - pesan
+    # commit, nama berkas, biner NUL, terbelah, UTF-16LE,
+    # evil merge. Token dirakit potongan agar tak utuh di
+    # berkas suite ini.
+    token3580 = "gh" + "p_" + "A" * 36
+    for nama3580 in ("pesan", "namaberkas", "biner",
+                     "terbelah", "utf16"):
+        klon3580 = klon(tmp, "secret3580" + nama3580)
+        if nama3580 == "pesan":
+            with open(os.path.join(klon3580, "CHANGELOG.md"),
+                      "a", encoding="utf-8") as f:
+                f.write("\n<!-- skenario 3580 -->\n")
+            git(klon3580, "add", "-A")
+            git(klon3580, "commit", "-qm",
+                "fix: skenario 3580", "-m",
+                "badan " + token3580)
+        else:
+            if nama3580 == "namaberkas":
+                p3580 = os.path.join(klon3580,
+                                     token3580 + ".txt")
+                isi3580 = b"polos\n"
+            elif nama3580 == "biner":
+                p3580 = os.path.join(klon3580, "catatan.bin")
+                isi3580 = (b"\x00\x01" + token3580.encode()
+                           + b"\x00")
+            elif nama3580 == "terbelah":
+                p3580 = os.path.join(klon3580, "catatan.txt")
+                isi3580 = (token3580[:20] + "\n"
+                           + token3580[20:] + "\n").encode()
+            else:
+                p3580 = os.path.join(klon3580, "catatan.txt")
+                isi3580 = token3580.encode("utf-16-le")
+            with open(p3580, "wb") as f:
+                f.write(isi3580)
+            with open(os.path.join(klon3580, "CHANGELOG.md"),
+                      "a", encoding="utf-8") as f:
+                f.write("\n<!-- skenario 3580 -->\n")
+            git(klon3580, "add", "-A")
+            git(klon3580, "commit", "-qm",
+                "fix: skenario 3580 tambah")
+            os.remove(p3580)
+        with open(os.path.join(klon3580, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3580 hapus -->\n")
+        git(klon3580, "add", "-A")
+        git(klon3580, "commit", "-qm",
+            "fix: skenario 3580 hapus")
+        rc3580, out3580 = jalan(klon3580, [sys.executable,
+                                           GERBANG,
+                                           "--rentang",
+                                           "HEAD~2..HEAD"])
+        periksa("secret perantara wadah " + nama3580
+                + ": gerbang gagal (Audit 3580)",
+                rc3580 != 0 and rc3580 != 124
+                and "Secret pada commit perantara" in out3580)
+        shutil.rmtree(klon3580, ignore_errors=True)
+
+    klon3580m = klon(tmp, "secret3580merge")
+    git(klon3580m, "checkout", "-qb", "samping3580")
+    with open(os.path.join(klon3580m, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n<!-- samping 3580 -->\n")
+    git(klon3580m, "add", "-A")
+    git(klon3580m, "commit", "-qm", "test: samping 3580")
+    git(klon3580m, "checkout", "-q", "-")
+    git(klon3580m, "merge", "-q", "--no-ff", "--no-commit",
+        "samping3580")
+    p3580m = os.path.join(klon3580m, "catatan-merge.txt")
+    with open(p3580m, "w", encoding="utf-8") as f:
+        f.write(token3580 + "\n")
+    git(klon3580m, "add", "-A")
+    git(klon3580m, "commit", "-qm", "merge: skenario 3580")
+    os.remove(p3580m)
+    with open(os.path.join(klon3580m, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n<!-- hapus 3580 -->\n")
+    git(klon3580m, "add", "-A")
+    git(klon3580m, "commit", "-qm", "fix: hapus 3580")
+    rc3580m, out3580m = jalan(klon3580m, [sys.executable,
+                                          GERBANG, "--rentang",
+                                          "HEAD~3..HEAD"])
+    periksa("secret perantara evil merge: gerbang gagal "
+            "(Audit 3580)",
+            rc3580m != 0 and rc3580m != 124
+            and "Secret pada commit perantara" in out3580m)
+    shutil.rmtree(klon3580m, ignore_errors=True)
+
     klon3555 = klon(tmp, "tab3555")
     with open(os.path.join(klon3555, "jahat\t.apk"), "wb") as f:
         f.write(b"PK\x03\x04" + b"\0" * 64)
