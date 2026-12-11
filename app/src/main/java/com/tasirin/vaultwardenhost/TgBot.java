@@ -3666,8 +3666,19 @@ public final class TgBot {
                                 + " terbuang - pesan ber-PIN itu"
                                 + " mungkin tak terhapus otomatis.");
                     }
-                    sp.edit().putStringSet(
-                            KEY_TG_HAPUS_TERTUNDA, kini).apply();
+                    // Audit 3515: commit, bukan apply - proses
+                    // mati sebelum flush apply menghilangkan
+                    // entri hapus pesan ber-PIN tanpa coba-ulang
+                    // (pola commit offset/logout). Situs coret
+                    // entri tetap apply: kehilangannya hanya
+                    // mengulang hapus, arah aman.
+                    if (!sp.edit().putStringSet(
+                            KEY_TG_HAPUS_TERTUNDA, kini).commit()) {
+                        ServerService.catatLog("[tg] Catatan hapus"
+                                + " tertunda gagal disimpan - pesan"
+                                + " ber-PIN mungkin tak terhapus"
+                                + " otomatis bila proses mati.");
+                    }
                 }
             } catch (Exception ignored) {
             }

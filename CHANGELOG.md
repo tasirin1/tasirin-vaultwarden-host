@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Catatan hapus pesan ber-PIN kini commit sinkron (Audit 3515)
+
+- catatHapusTertunda dulu memakai apply(), sehingga proses yang mati sebelum flush kehilangan entri hapus pesan ber-PIN tanpa coba-ulang atau peringatan. Kini commit() sinkron seperti offset/logout, dan kegagalan simpan dicatat ke log aplikasi.
+
 ## [Belum rilis] — Balapan ganti token tak lagi menyimpan username bot lama (Audit 3514)
 
 - getMe latar yang mendarat sesudah token diganti dulu mencatat username bot lama sebagai milik bot baru (id dibaca dari token kini) dengan stempel segar, sehingga perintah ber-sufiks bot baru ditolak diam-diam sampai penyegaran 7 hari. Username kini hanya disimpan bila token sumber getMe masih token yang terpasang.
