@@ -12,6 +12,12 @@ public class SettingsActivityTest {
 
 
     @Test
+    public void segelPinFailClosedAudit3574() {
+        // Audit 3574: galat cek PIN menahan konten.
+        assertTrue(MainActivity.tahanKontenSaatGalatCekPin());
+    }
+
+    @Test
     public void izinBolehDimintaAudit3573() {
         // Audit 3573: PIN menahan = izin ditunda.
         assertFalse(SettingsActivity.izinBolehDiminta(true));

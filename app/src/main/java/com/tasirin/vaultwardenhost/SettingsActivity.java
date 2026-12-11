@@ -600,14 +600,7 @@ public class SettingsActivity extends Activity {
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(R.layout.activity_settings);
-        try {
-            if (PinGate.perlukanLayarPin(this)) {
-                kontenTersegel = true;
-                findViewById(android.R.id.content)
-                        .setVisibility(android.view.View.INVISIBLE);
-            }
-        } catch (Exception ignored) {
-        }
+        segelKontenBilaPerlu();
 
         muatTampilan();
         pasangAksi();
@@ -1205,14 +1198,7 @@ public class SettingsActivity extends Activity {
         // konten lama tampil polos sebelum layar PIN
         // menutupi; segel dibuka jalur refresh biasa
         // sesudah PIN lolos.
-        try {
-            if (PinGate.perlukanLayarPin(this)) {
-                kontenTersegel = true;
-                findViewById(android.R.id.content)
-                        .setVisibility(android.view.View.INVISIBLE);
-            }
-        } catch (Exception ignored) {
-        }
+        segelKontenBilaPerlu();
         sapuCacheLatar();
         refreshActive = true;
         paksaCacheUbah = true;
@@ -1803,6 +1789,27 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    // Audit 3574: segel awal/resume fail-closed, cermin
+    // MainActivity Audit 3547 - galat cek PIN menyegel
+    // konten, bukan menelan Exception dan menampilkan
+    // isi Settings tanpa verifikasi.
+    private void segelKontenBilaPerlu() {
+        boolean perlu;
+        try {
+            perlu = PinGate.perlukanLayarPin(this);
+        } catch (Exception e) {
+            perlu = MainActivity.tahanKontenSaatGalatCekPin();
+        }
+        if (perlu) {
+            kontenTersegel = true;
+            try {
+                findViewById(android.R.id.content)
+                        .setVisibility(android.view.View.INVISIBLE);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private boolean pinMenahanKonten() {
         if (pinBukaJalan) {
             return true;
@@ -1810,7 +1817,10 @@ public class SettingsActivity extends Activity {
         try {
             return PinGate.perlukanLayarPin(this);
         } catch (Exception e) {
-            return false;
+            // Audit 3574: galat = tahan (fail-closed);
+            // dulu false membuat refresh membuka segel
+            // tanpa PIN.
+            return MainActivity.tahanKontenSaatGalatCekPin();
         }
     }
 

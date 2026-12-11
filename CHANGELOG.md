@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Segel PIN Settings fail-closed (Audit 3574)
+
+- Galat saat menentukan perlu-tidaknya layar PIN di Settings kini menyegel konten (fail-closed) di `onCreate`, `onResume`, dan gerbang refresh, cermin perbaikan MainActivity Audit 3547. Dulu exception ditelan dan konten Settings tampil/terbuka tanpa verifikasi PIN.
+
 ## [Belum rilis] — Izin storage Settings diminta sesudah PIN lolos (Audit 3573)
 
 - Settings tak lagi meminta izin storage dari `onCreate` sebelum layar PIN selesai: permintaan ditunda selama PIN menahan konten dan baru dijalankan sesudah PIN lolos, cermin perbaikan MainActivity Audit 3503. Dialog izin sistem tak lagi tampil di atas konten tersegel dan menghabiskan jatah minta-sekali Android.
