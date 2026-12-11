@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 8317f9471439 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 79b4d6cec831 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2591,5 +2591,6 @@ Audit 3559 | df89d0f83cf2 | - | fix(gerbang): netralisasi langkah wajib workflow
 Audit 3560 | b7b78f7b58c7 | - | fix(gerbang): penugasan SDK backtick/setter/flavor kini dinilai (Audit 3560) | 2
 Audit 3561 | a284aa69e698 | - | fix(alarm): pemicu cek update berfase tetap 01.00, intent asing tak menunda (Audit 3561) | 2
 Audit 3562 | 8317f9471439 | - | fix(server): klasifikasi crash hanya baris episode berjalan, panic satu baris (Audit 3562) | 2
+Audit 3563 | 79b4d6cec831 | - | fix(server): smoke test --version wajib versi terparse dan exit 0 (Audit 3563) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3563
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3564

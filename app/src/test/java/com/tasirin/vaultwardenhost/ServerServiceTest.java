@@ -281,6 +281,20 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void penandaRestartTokenKedaluwarsaAudit3564() {
+        long ttl = ServerService.TTL_PENANDA_RESTART_TOKEN_MS;
+        // Audit 3564: di dalam TTL penanda menahan banjir.
+        assertFalse(ServerService.penandaRestartTokenKedaluwarsa(1000, 1000));
+        assertFalse(ServerService.penandaRestartTokenKedaluwarsa(
+                1000, 1000 + ttl - 1));
+        // Audit 3564: lewat TTL / cap tak sah = kedaluwarsa.
+        assertTrue(ServerService.penandaRestartTokenKedaluwarsa(
+                1000, 1000 + ttl));
+        assertTrue(ServerService.penandaRestartTokenKedaluwarsa(0, 5000));
+        assertTrue(ServerService.penandaRestartTokenKedaluwarsa(5000, 1000));
+    }
+
+    @Test
     public void smokeVersiLolosAudit3563() {
         // Audit 3563: versi sah + exit 0 saja yang lolos.
         assertTrue(ServerService.smokeVersiLolos("vaultwarden 1.32.0", 0));

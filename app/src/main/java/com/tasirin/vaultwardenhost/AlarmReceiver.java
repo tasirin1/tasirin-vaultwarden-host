@@ -176,6 +176,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         // background, jadi aksi lanjutan dijalankan di sini.
         if (ACTION_START_SERVER.equals(action)) {
             if (!TgBackup.rahasiaAlarmCocok(context, intent)) {
+                // Audit 3564: restart token yang dititipkan
+                // trampolin ini gugur - penandanya dibersihkan
+                // agar tick health berikut meminta lagi,
+                // bukan tertolak gerbang selamanya.
+                ServerService.bersihkanPenandaRestartToken();
                 ServerService.catatLog("[app] Trampolin start gugur: rahasia alarm"
                         + " tak cocok.");
                 return;

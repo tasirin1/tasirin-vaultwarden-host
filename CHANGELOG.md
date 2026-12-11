@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penanda restart token tak menggantung bila trampolin gugur (Audit 3564)
+
+- Penanda `tokenRestartDiminta` kini berstempel elapsed dan kedaluwarsa sesudah 3 menit: bila penyerahan restart lewat trampolin gugur (rahasia alarm berubah atau alarm exact dicabut), tick health berikut meminta restart lagi alih-alih tertolak gerbang selamanya dan membiarkan token admin lama hidup terus. Cabang trampolin gugur di `AlarmReceiver` juga membersihkan penanda seketika. Di dalam TTL penanda tetap menahan banjir restart tiap tick seperti semula.
+
 ## [Belum rilis] — Smoke test --version menuntut versi sah dan exit 0 (Audit 3563)
 
 - `detectBinaryVersionMode` tak lagi menyatakan sukses hanya karena baris pertama tak kosong: baris itu wajib memuat versi `x.y.z` terparse dan proses wajib keluar sendiri berkode 0 (ditunggu maks 2 detik). Binary cache rusak yang mencetak baris galat lalu segfault kini gagal smoke test sehingga jalur unduh ulang terambil, bukan loop crash. Keluaran probe tetap dipertahankan sebagai bukti panic getrandom untuk pemanggil.
