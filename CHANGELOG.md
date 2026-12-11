@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cek PIN MainActivity fail-closed saat galat (Audit 3547)
+
+- Galat baca prefs saat cek PIN dulu fail-open: catch pinMenahanKonten mengembalikan pinBukaJalan dan segel awal menelan Exception, berlawanan LogActivity yang fail-closed. Kini galat menahan konten dan menyegel tampilan.
+
 ## [Belum rilis] — pinLemah menolak periode pendek dan urutan huruf (Audit 3546)
 
 - 121212, abcabcabc, dan abcd1234 dulu lolos sebagai PIN baru berpola sangat tertebak. pinLemah kini memeriksa pengulangan periode apa pun sampai separuh panjang dan rangkaian naik/turun berurutan termasuk huruf.

@@ -171,4 +171,13 @@ public class MainActivityTest {
         assertTrue(MainActivity.aksiAwalBolehJalan(false, false, false));
         assertTrue(MainActivity.aksiAwalBolehJalan(false, true, true));
     }
+
+    @Test
+    public void tahanKontenSaatGalatCekPinAudit3547() {
+        // Audit 3547: galat cek PIN fail-closed menahan konten,
+        // Audit 3547: berlawanan perilaku lama yang fail-open.
+        assertTrue(MainActivity.tahanKontenSaatGalatCekPin());
+        assertFalse(MainActivity.aksiAwalBolehJalan(false, true, false));
+        assertTrue(MainActivity.aksiAwalBolehJalan(false, false, false));
+    }
 }

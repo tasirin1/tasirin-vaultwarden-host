@@ -143,14 +143,7 @@ public class MainActivity extends Activity {
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(R.layout.activity_main);
-        try {
-            if (PinGate.perlukanLayarPin(this)) {
-                kontenTersegel = true;
-                findViewById(android.R.id.content)
-                        .setVisibility(android.view.View.INVISIBLE);
-            }
-        } catch (Exception ignored) {
-        }
+        segelKontenBilaPerlu();
 
         statusView = findViewById(R.id.status);
         statusBanner = findViewById(R.id.statusBanner);
@@ -317,14 +310,7 @@ public class MainActivity extends Activity {
         // konten lama tampil polos sebelum layar PIN
         // menutupi; segel dibuka jalur refresh biasa
         // sesudah PIN lolos.
-        try {
-            if (PinGate.perlukanLayarPin(this)) {
-                kontenTersegel = true;
-                findViewById(android.R.id.content)
-                        .setVisibility(android.view.View.INVISIBLE);
-            }
-        } catch (Exception ignored) {
-        }
+        segelKontenBilaPerlu();
         refreshActive = true;
         paksaCachePrefs = true;
         maybeShowPinLock();
@@ -404,6 +390,31 @@ public class MainActivity extends Activity {
         return startSusulanPerluJalan(penanda, serverJalan);
     }
 
+    // Audit 3547: galat cek PIN menahan konten (fail-closed),
+    // cermin LogActivity - dulu catch mengembalikan pinBukaJalan
+    // dan segel awal menelan Exception, jadi galat baca prefs
+    // menampilkan konten tanpa PIN.
+    static boolean tahanKontenSaatGalatCekPin() {
+        return true;
+    }
+
+    private void segelKontenBilaPerlu() {
+        boolean perlu;
+        try {
+            perlu = PinGate.perlukanLayarPin(this);
+        } catch (Exception e) {
+            perlu = tahanKontenSaatGalatCekPin();
+        }
+        if (perlu) {
+            kontenTersegel = true;
+            try {
+                findViewById(android.R.id.content)
+                        .setVisibility(android.view.View.INVISIBLE);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private boolean pinMenahanKonten() {
         try {
             SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
@@ -411,7 +422,7 @@ public class MainActivity extends Activity {
                     TgBackup.amanBoolean(sp, PinGate.KEY_PIN_ON, false),
                     PinGate.dalamGraceBersama());
         } catch (Exception e) {
-            return pinBukaJalan;
+            return tahanKontenSaatGalatCekPin();
         }
     }
 
