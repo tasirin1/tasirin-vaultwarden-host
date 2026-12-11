@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Netralisasi langkah wajib workflow ditutup kelasnya (Audit 3559)
+
+- Gerbang workflow kini menilai kelas netralisasi, bukan tiga ejaan: ekspresi `if:`/`continue-on-error` dinilai konstan (`!true`, `always() && false`, `event_name == 'schedule'` tanpa pemicu schedule, `${{ true }}`), ekor `run:` penelan bentuk apa pun (`||` apa pun, pipa, `;` lanjutan, `set +e`), `shell`/`defaults.run.shell` bukan bash/sh bawaan, `working-directory` pembelok, `env` PATH/PYTHONPATH/LD_PRELOAD/BASH_ENV, `needs` job mati tanpa `always()`, checkout tak terpin SHA atau `ref` bukan head pemicu, pemicu `pull_request` branches/types yang tak pernah kena PR ke main, `container`, dan `runs-on` bukan Ubuntu GitHub pada job pemilik langkah wajib. Kondisi sah repo ini (`event_name != 'pull_request'`, `always() && ...`) tetap lolos.
+
 ## [Belum rilis] — Binary tanpa pin ditolak bila hash rilis terjangkau tapi tak cocok (Audit 3558)
 
 - `verifikasiTanpaPin` tak lagi jatuh ke pin sementara bila hash rilis minimal satu kandidat versi terjangkau dan tak ada yang cocok dengan berkas: berkas tak dikenal ditolak dan diunduh ulang terverifikasi. Pin sementara hanya untuk offline murni (tak satu pun hash rilis terjangkau), jadi Start offline tetap jalan dan wajib verifikasi ulang berikutnya.

@@ -10048,6 +10048,146 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3477)
         shutil.rmtree(klon3477, ignore_errors=True)
 
+    for nama3559, suntik3559 in (
+            ("wf3559ifnot",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: ${{ !true }}\n")),
+            ("wf3559ifalways",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: ${{ always() && false }}\n")),
+            ("wf3559ifschedule",
+             ("if: always() && (github.event_name == 'pull_request'"
+              " || needs.saring-push.outputs.lanjut == 'true')",
+              "if: ${{ github.event_name == 'schedule' }}")),
+            ("wf3559coeexpr",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        continue-on-error: ${{ true }}\n")),
+            ("wf3559orecho",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: bash scripts/cek-cepat.sh || echo diabaikan")),
+            ("wf3559pipa",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: bash scripts/cek-cepat.sh | true")),
+            ("wf3559exit0",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: bash scripts/cek-cepat.sh; exit 0")),
+            ("wf3559setplus",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          set +e\n"
+              "          bash scripts/cek-cepat.sh\n"
+              "          echo selesai")),
+            ("wf3559shell",
+             ("run: bash scripts/cek-cepat.sh",
+              "shell: true {0}\n"
+              "        run: bash scripts/cek-cepat.sh")),
+            ("wf3559defaults",
+             ("    timeout-minutes: 75\n",
+              "    timeout-minutes: 75\n    defaults:\n"
+              "      run:\n        shell: true {0}\n")),
+            ("wf3559wd",
+             ("run: bash scripts/cek-cepat.sh",
+              "working-directory: palsu\n"
+              "        run: bash scripts/cek-cepat.sh")),
+            ("wf3559envpath",
+             ("run: bash scripts/cek-cepat.sh",
+              "env:\n          PATH: /palsu:/usr/bin\n"
+              "        run: bash scripts/cek-cepat.sh")),
+            ("wf3559prcabang",
+             ("  pull_request:\n",
+              "  pull_request:\n"
+              "    branches: [branch-tidak-ada]\n")),
+            ("wf3559container",
+             ("    timeout-minutes: 75\n",
+              "    timeout-minutes: 75\n"
+              "    container: contoh/palsu:latest\n")),
+            ("wf3559selfhosted",
+             ("    runs-on: ubuntu-24.04\n    # Audit 1380",
+              "    runs-on: [self-hosted, palsu]\n"
+              "    # Audit 1380"))):
+        klon3559 = klon(tmp, nama3559)
+        p3559 = os.path.join(klon3559, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3559, encoding="utf-8") as f:
+            isi3559 = f.read()
+        assert suntik3559[0] in isi3559, nama3559
+        with open(p3559, "w", encoding="utf-8") as f:
+            f.write(isi3559.replace(suntik3559[0],
+                                    suntik3559[1], 1))
+        git(klon3559, "add", "-A")
+        git(klon3559, "commit", "-qm", "test: skenario 3559")
+        rc3559, out3559 = jalan(klon3559, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("langkah wajib dinetralkan " + nama3559
+                + ": gerbang gagal (Audit 3559)",
+                rc3559 != 0 and rc3559 != 124
+                and "dinetralkan" in out3559)
+        shutil.rmtree(klon3559, ignore_errors=True)
+
+    klon3559n = klon(tmp, "wf3559needs")
+    p3559n = os.path.join(klon3559n, ".github", "workflows",
+                          "cek-wajib.yml")
+    with open(p3559n, encoding="utf-8") as f:
+        isi3559n = f.read()
+    isi3559n = isi3559n.replace(
+        "    needs: saring-push\n",
+        "    needs: [saring-push, penghalang]\n", 1).replace(
+        "if: always() && (github.event_name == 'pull_request'"
+        " || needs.saring-push.outputs.lanjut == 'true')",
+        "if: github.event_name == 'pull_request'"
+        " || needs.saring-push.outputs.lanjut == 'true'", 1)
+    isi3559n += ("\n  penghalang:\n    if: false\n"
+                 "    runs-on: ubuntu-24.04\n"
+                 "    steps:\n      - run: echo x\n")
+    with open(p3559n, "w", encoding="utf-8") as f:
+        f.write(isi3559n)
+    git(klon3559n, "add", "-A")
+    git(klon3559n, "commit", "-qm", "test: skenario 3559 needs")
+    rc3559n, out3559n = jalan(klon3559n, [sys.executable, GERBANG,
+                                          "--hanya-workflow"])
+    periksa("needs job mati tanpa always(): gerbang gagal "
+            "(Audit 3559)",
+            rc3559n != 0 and rc3559n != 124
+            and "needs job mati" in out3559n)
+    shutil.rmtree(klon3559n, ignore_errors=True)
+
+    for nama3559c, ganti3559c in (
+            ("wf3559ref", "ref"), ("wf3559uses", "uses")):
+        klon3559c = klon(tmp, nama3559c)
+        p3559c = os.path.join(klon3559c, ".github", "workflows",
+                              "cek-wajib.yml")
+        with open(p3559c, encoding="utf-8") as f:
+            isi3559c = f.read()
+        jarum3559 = "actions/checkout@"
+        pos3559 = isi3559c.index(jarum3559)
+        pos3559 = isi3559c.index(jarum3559, pos3559 + 1)
+        if ganti3559c == "uses":
+            akhir3559 = isi3559c.index(" ", pos3559)
+            isi3559c = (isi3559c[:pos3559]
+                        + "actions/checkout@main"
+                        + isi3559c[akhir3559:])
+        else:
+            isi3559c = isi3559c.replace(
+                "          persist-credentials: false\n"
+                "      - name: Verifikasi",
+                "          persist-credentials: false\n"
+                "          ref: main\n"
+                "      - name: Verifikasi", 1)
+        with open(p3559c, "w", encoding="utf-8") as f:
+            f.write(isi3559c)
+        git(klon3559c, "add", "-A")
+        git(klon3559c, "commit", "-qm", "test: skenario 3559 co")
+        rc3559c, out3559c = jalan(
+            klon3559c, [sys.executable, GERBANG,
+                        "--hanya-workflow"])
+        periksa("checkout job wajib " + nama3559c
+                + ": gerbang gagal (Audit 3559)",
+                rc3559c != 0 and rc3559c != 124
+                and "checkout" in out3559c)
+        shutil.rmtree(klon3559c, ignore_errors=True)
+
     for nama3478, suntik3478, frasa3478 in (
             ("sdk3478plus", "targetSdk = 28\n        targetSdk += 6",
              "targetSdk 34 >= 29"),

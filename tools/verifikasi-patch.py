@@ -422,71 +422,344 @@ def _penanda_di_run(teks_run, langkah):
 
 
 
-def _kondisi_selalu_salah(nilai):
-    # Audit 3477: if: yang konstan salah (false/0, bentuk
-    # ${{ }} maupun polos, atau false && ...) mematikan
-    # langkah/job tanpa menghapus teks run:-nya. Kondisi
-    # sungguhan (github.event_name != 'pull_request' dsb)
-    # bukan netralisasi dan tetap sah.
-    if nilai is False:
-        return True
-    if isinstance(nilai, (int, float)) and not isinstance(nilai, bool):
-        return nilai == 0
+def _pisah_operator(t, op):
+    # Audit 3559: pisah ekspresi di operator tingkat atas
+    # (di luar kurung/kutip) untuk penilaian konstan.
+    bagian = []
+    kedalaman = 0
+    kutip = None
+    awal = 0
+    i = 0
+    while i < len(t):
+        c = t[i]
+        if kutip:
+            if c == kutip:
+                kutip = None
+        elif c in ("'", '"'):
+            kutip = c
+        elif c == "(":
+            kedalaman += 1
+        elif c == ")":
+            kedalaman -= 1
+        elif kedalaman == 0 and t.startswith(op, i):
+            bagian.append(t[awal:i])
+            i += len(op)
+            awal = i
+            continue
+        i += 1
+    bagian.append(t[awal:])
+    return bagian
+
+
+def _nilai_konstan_expr(nilai, pemicu):
+    # Audit 3559: nilai ekspresi if:/continue-on-error
+    # secara konstan: True/False bila terbukti selalu
+    # begitu, None bila bergantung keadaan. Menutup
+    # KELAS netralisasi, bukan ejaan: !true,
+    # always() && false, event_name == 'schedule' pada
+    # workflow tanpa pemicu schedule, dsb. Kondisi sah
+    # repo ini (event_name != 'pull_request',
+    # always() && (event_name == 'pull_request' || ...))
+    # bernilai None dan tetap lolos.
+    if nilai is True or nilai is False:
+        return nilai
+    if isinstance(nilai, (int, float)):
+        return nilai != 0
     if not isinstance(nilai, str):
-        return False
-    t = nilai.strip().strip("'\"").strip().lower()
+        return None
+    t = nilai.strip()
     if t.startswith("${{") and t.endswith("}}"):
         t = t[3:-2].strip()
-    return t in ("false", "0") or t.startswith("false &&") \
-        or t.startswith("false&&")
+    rendah = t.lower()
+    if rendah in ("true", "'true'", '"true"'):
+        return True
+    if rendah in ("false", "0", "'false'", '"false"',
+                  "null", "''", '""'):
+        return False
+    if rendah in ("always()", "true()"):
+        return True
+    if rendah.startswith("!") and not rendah.startswith("!="):
+        dalam = _nilai_konstan_expr(t[1:].strip(), pemicu)
+        return None if dalam is None else not dalam
+    if t.startswith("(") and t.endswith(")"):
+        # Kurung membungkus seluruh ekspresi?
+        kedalaman = 0
+        bungkus = True
+        for i, c in enumerate(t):
+            if c == "(":
+                kedalaman += 1
+            elif c == ")":
+                kedalaman -= 1
+                if kedalaman == 0 and i != len(t) - 1:
+                    bungkus = False
+                    break
+        if bungkus:
+            return _nilai_konstan_expr(t[1:-1].strip(), pemicu)
+    for op in ("||", "&&"):
+        bagian = _pisah_operator(t, op)
+        if len(bagian) > 1:
+            nilai_bagian = [_nilai_konstan_expr(b.strip(), pemicu)
+                            for b in bagian]
+            if op == "&&":
+                if any(v is False for v in nilai_bagian):
+                    return False
+                if all(v is True for v in nilai_bagian):
+                    return True
+            else:
+                if any(v is True for v in nilai_bagian):
+                    return True
+                if all(v is False for v in nilai_bagian):
+                    return False
+            return None
+    m = re.fullmatch(
+        r"github\.event_name\s*(==|!=)\s*'([^']*)'", t)
+    if m and pemicu is not None:
+        # Audit 3559: event_name salah satu pemicu, bukan
+        # semuanya - == hanya konstan salah bila nama itu
+        # tak ada di pemicu; != hanya konstan salah bila
+        # pemicu satu-satunya nama itu.
+        nama_event = m.group(2)
+        if m.group(1) == "==":
+            if nama_event not in pemicu:
+                return False
+            return True if pemicu == {nama_event} else None
+        if nama_event not in pemicu:
+            return True
+        return False if pemicu == {nama_event} else None
+    m = re.fullmatch(
+        r"(.+?)\s*(==|!=)\s*(true|false)", rendah)
+    if m:
+        kiri = _nilai_konstan_expr(m.group(1).strip(), pemicu)
+        if kiri is not None:
+            sama = kiri == (m.group(3) == "true")
+            return sama if m.group(2) == "==" else not sama
+    return None
 
 
-def _coe_aktif(node):
-    # Audit 3477: continue-on-error: true (bool YAML
-    # maupun string) membuat kegagalan langkah/job tak
-    # menggagalkan check.
+def _kondisi_selalu_salah(nilai, pemicu=None):
+    # Audit 3477+3559: if: konstan-salah bentuk apa pun.
+    return _nilai_konstan_expr(nilai, pemicu) is False
+
+
+def _coe_aktif(node, pemicu=None):
+    # Audit 3477+3559: continue-on-error konstan-benar
+    # (bool, string, maupun ekspresi ${{ true }}).
     if not isinstance(node, dict):
         return False
-    v = node.get("continue-on-error")
-    return v is True or (isinstance(v, str)
-                         and v.strip().lower() == "true")
+    return _nilai_konstan_expr(
+        node.get("continue-on-error"), pemicu) is True
 
 
 def _run_menelan_gagal(teks_run, langkah):
-    # Audit 3477: ekor penelan kegagalan pada baris
-    # perintah penanda (|| true / || : / || exit 0 /
-    # ; true) membuat gerbang yang gagal tetap hijau.
-    for baris in str(teks_run).splitlines():
+    # Audit 3477+3559: kegagalan perintah penanda tak
+    # boleh ditelan bentuk apa pun - ekor || apa pun,
+    # pipa | apa pun, ; perintah lanjutan pada baris
+    # yang sama, atau set +e sebelum penanda di blok
+    # run: yang sama.
+    baris_baris = str(teks_run).splitlines()
+    for idx, baris in enumerate(baris_baris):
         if langkah not in baris:
             continue
         ekor = baris.split(langkah, 1)[1]
-        if re.search(r"\|\|\s*(true|:|exit\s+0)\b", ekor) \
-                or re.search(r";\s*true\s*$", ekor.strip()):
+        if re.search(r"\|\||\|(?!\|)|;", ekor):
             return True
+        for sebelum in baris_baris[:idx]:
+            if re.search(r"\bset\s+\+e\b|\bset\s+\+o\s+errexit\b",
+                         sebelum):
+                return True
     return False
 
 
+def _pemicu_workflow(data):
+    # Audit 3559: nama pemicu on: (PyYAML membaca kunci
+    # on sebagai True).
+    on = data.get("on", data.get(True))
+    if isinstance(on, str):
+        return {on}
+    if isinstance(on, list):
+        return {str(x) for x in on}
+    if isinstance(on, dict):
+        return {str(k) for k in on}
+    return set()
+
+
+def _shell_aman(nilai):
+    # Audit 3559: shell langkah wajib hanya bawaan
+    # bash/sh (tanpa shell = bawaan runner). Bentuk
+    # 'true {0}' dsb menjalankan perintah palsu.
+    if nilai is None:
+        return True
+    if not isinstance(nilai, str):
+        return False
+    return re.fullmatch(
+        r"(bash|sh)(\s+-[a-zA-Z]*e[a-zA-Z]*)?\s+(\{0\})?",
+        nilai.strip()) is not None
+
+
+def _env_berbahaya(node):
+    # Audit 3559: env yang membelokkan pencarian
+    # perintah/pustaka langkah wajib.
+    if not isinstance(node, dict):
+        return None
+    env = node.get("env")
+    if not isinstance(env, dict):
+        return None
+    for kunci in env:
+        if str(kunci).upper() in ("PATH", "PYTHONPATH",
+                                  "LD_PRELOAD", "BASH_ENV",
+                                  "ENV", "SHELLOPTS"):
+            return str(kunci)
+    return None
+
+
+def _defaults_run(node):
+    if isinstance(node, dict):
+        d = node.get("defaults")
+        if isinstance(d, dict) and isinstance(d.get("run"), dict):
+            return d["run"]
+    return {}
+
+
+def _wd_aman(nilai):
+    return nilai is None or str(nilai).strip() in (
+        ".", "./", "${{ github.workspace }}")
+
+
 def _cek_netralisasi_workflow(nama, data, gagal):
-    # Audit 3477: kelanjutan Audit 3112 - penanda hadir
-    # sebagai teks run: belum membuktikan langkahnya
-    # berjalan dan kegagalannya menggagalkan check.
-    # Langkah/job pemilik penanda wajib bebas if:
-    # konstan-salah, continue-on-error, dan ekor
-    # penelan kegagalan pada baris penanda.
+    # Audit 3477+3559: penanda hadir sebagai teks run:
+    # belum membuktikan langkahnya berjalan, menilai
+    # pohon yang benar, dan kegagalannya menggagalkan
+    # check. Job pemilik penanda wajib bebas seluruh
+    # kelas netralisasi: if:/coe konstan, ekor penelan,
+    # shell/working-directory/env pembelok, needs job
+    # mati tanpa always(), checkout ref/uses tak terpin,
+    # container, runs-on non-Ubuntu GitHub, dan pemicu
+    # pull_request yang tak pernah kena PR ke main.
     penanda = LANGKAH_WAJIB_WORKFLOW.get(nama)
     if not penanda or not isinstance(data, dict):
         return
     jobs = data.get("jobs")
     if not isinstance(jobs, dict):
         return
+    pemicu = _pemicu_workflow(data)
+
+    def laporkan(langkah, sebab):
+        gagal.append(
+            "Workflow %s langkah wajib \"%s\" "
+            "dinetralkan (%s) — penegakan gerbang tak "
+            "boleh dimatikan lewat workflow "
+            "(Audit 3559)" % (nama, langkah, sebab))
+
+    # Audit 3559: pemicu pull_request yang menyaring
+    # habis PR ke main mematikan gerbang PR.
+    on = data.get("on", data.get(True))
+    pr = on.get("pull_request") if isinstance(on, dict) else None
+    if isinstance(pr, dict):
+        cabang = pr.get("branches")
+        if isinstance(cabang, list) and cabang and not any(
+                str(c) in ("main", "*", "**") for c in cabang):
+            for langkah in penanda:
+                laporkan(langkah,
+                         "pemicu pull_request branches %r tak "
+                         "mencakup main" % (cabang,))
+        tipe = pr.get("types")
+        if isinstance(tipe, list) and tipe and not any(
+                str(x) in ("opened", "synchronize", "reopened")
+                for x in tipe):
+            for langkah in penanda:
+                laporkan(langkah,
+                         "pemicu pull_request types %r tak "
+                         "pernah jalan saat PR dibuka/diubah"
+                         % (tipe,))
+    wf_defaults = _defaults_run(data)
+    wf_env = _env_berbahaya(data)
     for nama_job, job in jobs.items():
         if not isinstance(job, dict):
             continue
-        job_mati = _kondisi_selalu_salah(job.get("if")) \
-            or _coe_aktif(job)
         langkah_langkah = job.get("steps")
         if not isinstance(langkah_langkah, list):
             continue
+        milik = [langkah for langkah in penanda
+                 if any(isinstance(s, dict)
+                        and isinstance(s.get("run"), str)
+                        and _penanda_di_run(s["run"], langkah)
+                        for s in langkah_langkah)]
+        if not milik:
+            continue
+        sebab_job = []
+        if _kondisi_selalu_salah(job.get("if"), pemicu):
+            sebab_job.append("job %s if: konstan salah" % nama_job)
+        if _coe_aktif(job, pemicu):
+            sebab_job.append(
+                "job %s continue-on-error" % nama_job)
+        if job.get("container") is not None:
+            sebab_job.append("job %s container" % nama_job)
+        runs_on = job.get("runs-on")
+        label = runs_on if isinstance(runs_on, list) else [runs_on]
+        if not label or not all(
+                isinstance(x, str)
+                and re.fullmatch(r"ubuntu-[0-9.]+|ubuntu-latest", x)
+                for x in label):
+            sebab_job.append(
+                "job %s runs-on %r bukan Ubuntu GitHub"
+                % (nama_job, runs_on))
+        job_defaults = _defaults_run(job)
+        for sumber, defaults in (("workflow", wf_defaults),
+                                 ("job", job_defaults)):
+            if not _shell_aman(defaults.get("shell")):
+                sebab_job.append(
+                    "defaults.run.shell %s %r"
+                    % (sumber, defaults.get("shell")))
+            if not _wd_aman(defaults.get("working-directory")):
+                sebab_job.append(
+                    "defaults.run.working-directory %s %r"
+                    % (sumber, defaults.get("working-directory")))
+        if wf_env:
+            sebab_job.append("env workflow %s" % wf_env)
+        env_job = _env_berbahaya(job)
+        if env_job:
+            sebab_job.append("env job %s" % env_job)
+        # Audit 3559: needs job mati tanpa always()
+        # menahan job wajib selamanya (dilewati).
+        needs = job.get("needs")
+        needs = needs if isinstance(needs, list) else (
+            [needs] if needs else [])
+        if_bebas = isinstance(job.get("if"), str) \
+            and "always()" in job["if"]
+        for butuh in needs:
+            job_butuh = jobs.get(butuh)
+            if not isinstance(job_butuh, dict):
+                sebab_job.append(
+                    "needs job tak dikenal %r" % (butuh,))
+            elif _kondisi_selalu_salah(
+                    job_butuh.get("if"), pemicu) and not if_bebas:
+                sebab_job.append(
+                    "needs job mati %s tanpa always()" % butuh)
+        # Audit 3559: checkout job wajib wajib terpin SHA
+        # dan menilai head yang memicu, bukan ref lain.
+        for s in langkah_langkah:
+            if not isinstance(s, dict):
+                continue
+            uses = s.get("uses")
+            if isinstance(uses, str) and uses.startswith(
+                    "actions/checkout@"):
+                ref_uses = uses.split("@", 1)[1]
+                if not re.fullmatch(r"[0-9a-f]{40}", ref_uses):
+                    sebab_job.append(
+                        "checkout uses tak terpin SHA %r" % uses)
+                with_ = s.get("with")
+                if isinstance(with_, dict) and "ref" in with_:
+                    ref = str(with_["ref"])
+                    if not any(x in ref for x in (
+                            "github.sha",
+                            "pull_request.head.sha",
+                            "github.head_ref")):
+                        sebab_job.append(
+                            "checkout ref %r bukan head pemicu"
+                            % ref)
+        for langkah in milik:
+            for sebab in sebab_job:
+                laporkan(langkah, sebab)
         for langkah_node in langkah_langkah:
             if not isinstance(langkah_node, dict):
                 continue
@@ -496,22 +769,31 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             for langkah in penanda:
                 if not _penanda_di_run(teks_run, langkah):
                     continue
-                sebab = None
-                if job_mati:
-                    sebab = "job %s dinetralkan if:/continue-on-error" \
-                        % nama_job
-                elif _kondisi_selalu_salah(langkah_node.get("if")):
-                    sebab = "langkah dinetralkan if: konstan salah"
-                elif _coe_aktif(langkah_node):
-                    sebab = "langkah dinetralkan continue-on-error"
-                elif _run_menelan_gagal(teks_run, langkah):
-                    sebab = "kegagalan perintah ditelan ekor || true"
-                if sebab:
-                    gagal.append(
-                        "Workflow %s langkah wajib \"%s\" "
-                        "dinetralkan (%s) — penegakan gerbang tak "
-                        "boleh dimatikan lewat workflow "
-                        "(Audit 3477)" % (nama, langkah, sebab))
+                if _kondisi_selalu_salah(
+                        langkah_node.get("if"), pemicu):
+                    laporkan(langkah,
+                             "langkah if: konstan salah")
+                if _coe_aktif(langkah_node, pemicu):
+                    laporkan(langkah,
+                             "langkah continue-on-error")
+                if _run_menelan_gagal(teks_run, langkah):
+                    laporkan(langkah,
+                             "kegagalan perintah ditelan ekor "
+                             "run:/set +e")
+                if not _shell_aman(langkah_node.get("shell")):
+                    laporkan(langkah, "langkah shell %r"
+                             % (langkah_node.get("shell"),))
+                if not _wd_aman(
+                        langkah_node.get("working-directory")):
+                    laporkan(
+                        langkah,
+                        "langkah working-directory %r"
+                        % (langkah_node.get("working-directory"),))
+                env_langkah = _env_berbahaya(langkah_node)
+                if env_langkah:
+                    laporkan(langkah,
+                             "env langkah %s" % env_langkah)
+
 
 
 def cek_workflow_yaml(gagal, peringatan):
