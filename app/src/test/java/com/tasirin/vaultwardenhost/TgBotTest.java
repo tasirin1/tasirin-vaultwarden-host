@@ -3497,6 +3497,18 @@ public class TgBotTest {
     }
 
     @Test
+    public void balasanKedaluwarsaAudit3595() {
+        assertTrue(TgBot.balasanKedaluwarsaPerlu(true, true, false));
+        assertTrue(TgBot.balasanKedaluwarsaPerlu(true, false, true));
+        assertFalse(TgBot.balasanKedaluwarsaPerlu(true, false, false));
+        assertFalse(TgBot.balasanKedaluwarsaPerlu(false, true, true));
+        assertTrue(TgBot.teksSesiKedaluwarsa(true)
+                .contains("dihapus dari riwayat"));
+        assertTrue(TgBot.teksSesiKedaluwarsa(false)
+                .contains("hapus manual"));
+    }
+
+    @Test
     public void updateMemicuRantaiPollAudit3594() {
         assertTrue(TgBot.updateMemicuRantaiPoll("message", true));
         assertTrue(TgBot.updateMemicuRantaiPoll("callback_query", true));

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Balasan kedaluwarsa jujur + PIN terpecah (Audit 3595)
+
+- Balasan sesi PIN kedaluwarsa kini hanya mengklaim pesan terhapus bila PIN perangkat masih aktif; bila PIN dimatikan, bot meminta hapus manual. Bentuk PIN terpecah spasi sesudah kedaluwarsa kini juga mendapat balasan kedaluwarsa yang sama.
+
 ## [Belum rilis] — Rantai poll hanya untuk update chat resmi (Audit 3594)
 
 - Rantai poll sesudah batch kini hanya jalan bila ada pesan/callback segar dari chat resmi. Pesan asing, suntingan, dan postingan kanal tak lagi memperbarui long-poll + wakelock terus-menerus sehingga perangkat bisa tidur; alarm berkala tetap membangunkan poll.

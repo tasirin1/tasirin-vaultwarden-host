@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 1aa4a04f5e19 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 74ee5c5e5efa - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2622,5 +2622,6 @@ Audit 3590 | 674b0e086387 | - | fix(bot): coba-ulang hapus tertunda tak lagi hil
 Audit 3591 | 054f8fb063e2 | - | fix(bot): wakelock poll rantai diambil saat poll jalan, bukan saat antre (Audit 3591) | 1
 Audit 3592 | 74a497922e13 | - | fix(bot): jawab callback pool penuh tak lagi sebaris di utas poll (Audit 3592) | 1
 Audit 3593 | 1aa4a04f5e19 | - | fix(bot): banjir PIN asing tak lagi commit prefs sinkron per pesan (Audit 3593) | 1
+Audit 3594 | 74ee5c5e5efa | - | fix(bot): update asing tak lagi merantai poll dan wakelock tanpa henti (Audit 3594) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3594
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3595

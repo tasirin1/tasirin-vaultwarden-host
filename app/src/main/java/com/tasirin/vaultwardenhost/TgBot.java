@@ -1111,8 +1111,10 @@ public final class TgBot {
                                         terotorisasi = handlePinPending(ctx, pending.cmd,
                                                 pin, idRuang);
                                     }
-                                } else if (pinBasi
-                                        && pinDariBalasan(text) != null) {
+                                } else if (balasanKedaluwarsaPerlu(pinBasi,
+                                        pinDariBalasan(text) != null,
+                                        adaPinTerpecah(text)
+                                                || adaPinTerpecahKonteksPin(text))) {
                                     // Audit 3513: hanya balasan
                                     // berbentuk PIN yang diperlakukan
                                     // sebagai jawaban sesi kedaluwarsa;
@@ -1120,10 +1122,8 @@ public final class TgBot {
                                     // adalah obrolan biasa, tak dibalas
                                     // kedaluwarsa dan tak dihapus -
                                     // cermin hapusBilaPinBasi.
-                                    balas(ctx, idRuang, "Sesi PIN sudah kedaluwarsa"
-                                            + " (>5 menit) - aksi tidak dijalankan dan"
-                                            + " pesan balasan dihapus dari riwayat."
-                                            + " Ketuk tombol lagi untuk PIN baru.");
+                                    balas(ctx, idRuang, teksSesiKedaluwarsa(
+                                            pinPerangkatAktif(ctx)));
                                 } else {
                                     terotorisasi = handleCommand(ctx, text, idRuang);
                                 }
@@ -2275,6 +2275,24 @@ public final class TgBot {
         // pollOnce. Daftar mati itu kini dibuang
         // agar cakupan tidak menyesatkan.
         return perintahPerluPin(text) || "login".equals(cmd) || "logout".equals(cmd);
+    }
+
+    // Audit 3595: balasan kedaluwarsa juga untuk PIN
+    // terpecah spasi, dan klaim penghapusan hanya bila
+    // PIN perangkat masih aktif (gerbang hapus di bawah).
+    static boolean balasanKedaluwarsaPerlu(boolean pinBasi,
+            boolean bentukPin, boolean pinTerpecah) {
+        return pinBasi && (bentukPin || pinTerpecah);
+    }
+
+    static String teksSesiKedaluwarsa(boolean pinAktif) {
+        return "Sesi PIN sudah kedaluwarsa (>5 menit) - aksi"
+                + " tidak dijalankan dan "
+                + (pinAktif ? "pesan balasan dihapus dari riwayat."
+                        : "pesan balasan TIDAK terhapus otomatis"
+                                + " (PIN aplikasi mati) - hapus manual"
+                                + " pesan itu sekarang.")
+                + " Ketuk tombol lagi untuk PIN baru.";
     }
 
     static boolean wajibHapusPesanPin(boolean pinBasi, boolean pinGrup,
