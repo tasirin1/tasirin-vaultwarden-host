@@ -1792,13 +1792,88 @@ public final class TlsCert {
     // Audit 3533: hasil pengetatan dinilai dan kegagalan/
     // storage bersama dicatat ke log aplikasi, bukan hanya
     // logcat yang tak terlihat pengguna STB.
-    // Audit 3572: hanya penyimpanan internal aplikasi
-    // (/data/...) yang menjamin izin pemilik-saja;
-    // jalur lain (storage bersama/FAT) tak bisa
-    // diketatkan sungguhan.
+    // Audit 3572: storage bersama sungguhan (akar eksternal
+    // Android, termasuk bentuk kanoniknya /data/media, dan
+    // mount /mnt selain adoptable) tak menjamin izin
+    // pemilik-saja sehingga kunci ditolak fail-closed.
+    // Koreksi Audit 3572: dulu SEMUA jalur di luar /data/
+    // dinilai bersama, sehingga folder temp/internal sah
+    // (mis. /tmp di JVM) ikut ditolak dan buatCa/ensure
+    // serta pasang rsa_key restore selalu gagal di sana.
+    // Akar asing kini dinilai dari bit izin POSIX aktualnya
+    // di ketatkanIzinKunci, bukan dari awalan jalurnya saja.
     static boolean jalurKunciStorageBersama(String jalurKanonik) {
-        return jalurKanonik == null
-                || !jalurKanonik.startsWith("/data/");
+        if (jalurKanonik == null
+                || !jalurKanonik.startsWith("/")) {
+            return true;
+        }
+        String p = jalurKanonik;
+        if (p.equals("/storage") || p.startsWith("/storage/")
+                || p.equals("/sdcard") || p.startsWith("/sdcard/")
+                || p.equals("/data/media")
+                || p.startsWith("/data/media/")) {
+            return true;
+        }
+        if (p.startsWith("/mnt/")) {
+            // Audit 3572: /mnt/expand/<uuid> = volume
+            // adoptable terenkripsi (internal), bukan
+            // storage bersama; mount /mnt lain (media_rw,
+            // user, runtime, usb) tetap bersama.
+            return !jalurExpandInternal(p);
+        }
+        // Audit 3572: jalur satu segmen (/data, /key.pem)
+        // tak terklasifikasi - fail-closed.
+        return p.indexOf('/', 1) < 0;
+    }
+
+    // Audit 3572: internal yang dikenal pasti menegakkan
+    // izin pemilik-saja walau bit POSIX tak terbaca
+    // (Android lama tanpa java.nio.file).
+    static boolean jalurKunciInternalDikenal(String p) {
+        return p != null && ((p.startsWith("/data/")
+                && !p.startsWith("/data/media/"))
+                || p.startsWith("/data_mirror/")
+                || jalurExpandInternal(p));
+    }
+
+    private static boolean jalurExpandInternal(String p) {
+        if (p == null || !p.startsWith("/mnt/expand/")) {
+            return false;
+        }
+        int garis = p.indexOf('/', "/mnt/expand/".length());
+        return garis > "/mnt/expand/".length();
+    }
+
+    // Audit 3572: baca balik bit izin POSIX sesudah
+    // pengetatan (refleksi: java.nio.file baru ada API 26,
+    // minSdk 21). true = tak ada bit grup/other, false =
+    // bit itu tetap berdiri (chmod tak berlaku, mis. FAT
+    // di akar asing), null = tak terbaca di platform ini.
+    static Boolean izinPosixPemilikSaja(java.io.File f) {
+        try {
+            Object path = java.io.File.class
+                    .getMethod("toPath").invoke(f);
+            Class<?> kelasPath = Class.forName(
+                    "java.nio.file.Path");
+            Class<?> kelasOpsi = Class.forName(
+                    "java.nio.file.LinkOption");
+            Object opsiKosong = java.lang.reflect.Array
+                    .newInstance(kelasOpsi, 0);
+            Object izin = Class.forName("java.nio.file.Files")
+                    .getMethod("getPosixFilePermissions",
+                            kelasPath, opsiKosong.getClass())
+                    .invoke(null, path, opsiKosong);
+            for (Object satu : (java.util.Set<?>) izin) {
+                String nama = ((Enum<?>) satu).name();
+                if (nama.startsWith("GROUP_")
+                        || nama.startsWith("OTHERS_")) {
+                    return Boolean.FALSE;
+                }
+            }
+            return Boolean.TRUE;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     static boolean ketatkanIzinKunci(java.io.File f) {
@@ -1808,14 +1883,31 @@ public final class TlsCert {
             ok &= f.setReadable(true, true);
             ok &= f.setWritable(false, false);
             ok &= f.setWritable(true, true);
+            ok &= f.setExecutable(false, false);
             String p = f.getCanonicalPath();
+            String sebabTolak = null;
             if (jalurKunciStorageBersama(p)) {
+                sebabTolak = "storage bersama";
+            } else {
+                // Audit 3572: akar asing/temp sah hanya
+                // lolos bila bit izin aktual terbukti
+                // pemilik-saja; bit tak terbaca + bukan
+                // internal dikenal = fail-closed.
+                Boolean posix = izinPosixPemilikSaja(f);
+                if (posix != null && !posix) {
+                    sebabTolak = "bit izin grup/other tetap ada";
+                } else if (posix == null
+                        && !jalurKunciInternalDikenal(p)) {
+                    sebabTolak = "izin pemilik-saja tak terbukti";
+                }
+            }
+            if (sebabTolak != null) {
                 ok = false;
                 try {
                     ServerService.catatLog("[tls] kunci privat di storage"
                             + " bersama (" + p + ") - izin pemilik-saja"
-                            + " mungkin tak berlaku, pindahkan data_dir"
-                            + " ke internal.");
+                            + " mungkin tak berlaku (" + sebabTolak
+                            + "), pindahkan data_dir ke internal.");
                 } catch (Exception ignoredLog) {
                 }
             }

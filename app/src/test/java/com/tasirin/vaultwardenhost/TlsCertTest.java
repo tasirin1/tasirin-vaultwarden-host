@@ -1027,9 +1027,16 @@ public class TlsCertTest {
         File dir = Files.createTempDirectory("tls1569").toFile();
         File f = new File(dir, "key.pem");
         Files.write(f.toPath(), new byte[]{1, 2, 3});
-        // Audit 3533: di luar /data dinilai tak sepenuhnya
-        // berlaku (storage bersama) walau bit izin diketatkan.
-        assertFalse(TlsCert.ketatkanIzinKunci(f));
+        // Audit 3572: folder temp sah yang bit izinnya
+        // terbukti pemilik-saja kini lolos - dulu semua
+        // jalur di luar /data ditolak sebagai storage
+        // bersama sehingga buatCa/ensure gagal di temp.
+        assertTrue(TlsCert.ketatkanIzinKunci(f));
+        // Audit 3572: bit POSIX terbaca balik pemilik-saja
+        // (jalurExpandInternal dinilai lewat klasifikasi
+        // /mnt/expand pada tes jalur di bawah).
+        assertEquals(Boolean.TRUE,
+                TlsCert.izinPosixPemilikSaja(f));
         java.util.Set<java.nio.file.attribute.PosixFilePermission> izin =
                 Files.getPosixFilePermissions(f.toPath());
         assertFalse(izin.contains(
@@ -1047,8 +1054,33 @@ public class TlsCertTest {
         // Audit 3572: storage bersama/FAT tak menjamin izin.
         assertTrue(TlsCert.jalurKunciStorageBersama(
                 "/storage/emulated/0/vaultwarden/tls/key.pem"));
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "/sdcard/vaultwarden/tls/key.pem"));
+        // Audit 3572: bentuk kanonik storage bersama di
+        // sebagian perangkat adalah /data/media - tetap
+        // bersama walau berawalan /data/.
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "/data/media/0/vaultwarden/tls/key.pem"));
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "/mnt/media_rw/1234-5678/tls/key.pem"));
         assertTrue(TlsCert.jalurKunciStorageBersama(null));
         assertTrue(TlsCert.jalurKunciStorageBersama("/data"));
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "relatif/key.pem"));
+        // Audit 3572: temp/internal sah bukan storage
+        // bersama; bit izin aktualnya dinilai terpisah.
+        assertFalse(TlsCert.jalurKunciStorageBersama(
+                "/tmp/vwtest/tls/key.pem"));
+        assertFalse(TlsCert.jalurKunciStorageBersama(
+                "/mnt/expand/abc-123/user/0"
+                        + "/com.tasirin.vaultwardenhost/files/key.pem"));
+        assertTrue(TlsCert.jalurKunciInternalDikenal(
+                "/data/user/0/com.tasirin.vaultwardenhost"
+                        + "/files/tls/key.pem"));
+        assertFalse(TlsCert.jalurKunciInternalDikenal(
+                "/data/media/0/vaultwarden/tls/key.pem"));
+        assertFalse(TlsCert.jalurKunciInternalDikenal(
+                "/tmp/vwtest/tls/key.pem"));
     }
 
     @Test
