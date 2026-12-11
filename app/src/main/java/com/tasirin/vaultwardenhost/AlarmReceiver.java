@@ -23,6 +23,11 @@ public class AlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_AKSI_LANJUTAN =
             "com.tasirin.vaultwardenhost.ALARM_AKSI_LANJUTAN";
 
+    // Audit 3566: token sekali-konsumsi trampolin -
+    // penyerahan pertama (exact atau cadangan) mengonsumsinya.
+    public static final String EXTRA_TRAMPOLIN_TOKEN =
+            "com.tasirin.vaultwardenhost.ALARM_TRAMPOLIN_TOKEN";
+
     public static final String EXTRA_RAHASIA =
             "com.tasirin.vaultwardenhost.ALARM_SECRET";
 
@@ -186,6 +191,16 @@ public class AlarmReceiver extends BroadcastReceiver {
                 return;
             }
             String aksi = intent.getStringExtra(EXTRA_AKSI_LANJUTAN);
+            // Audit 3566: hanya penyerahan pertama trampolin
+            // (exact atau cadangan) yang boleh jalan; bunyi
+            // kedua sesudah token terkonsumsi - termasuk
+            // sesudah pengguna Stop - dilewati.
+            if (!TgBackup.konsumsiTokenTrampolin(context, aksi,
+                    intent.getStringExtra(EXTRA_TRAMPOLIN_TOKEN))) {
+                ServerService.catatLog("[app] Trampolin start (" + aksi
+                        + ") dilewati: token sudah terkonsumsi/dibatalkan.");
+                return;
+            }
             boolean ok = ServerService.startDariTrampolin(context, aksi);
             if (!ok && ServerService.ACTION_TG_BACKUP.equals(aksi)) {
                 TgBackup.tandaiBackupTertunda(context);

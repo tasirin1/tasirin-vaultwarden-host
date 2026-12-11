@@ -19,6 +19,27 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void trampolinTokenBolehJalanAudit3566() {
+        // Audit 3566: token cocok sekali jalan; sesudah
+        // terkonsumsi (tersimpan kosong, intent ber-token)
+        // bunyi cadangan ditolak.
+        org.junit.Assert.assertTrue(
+                TgBackup.trampolinTokenBolehJalan("tok", "tok"));
+        org.junit.Assert.assertFalse(
+                TgBackup.trampolinTokenBolehJalan("tok", ""));
+        org.junit.Assert.assertFalse(
+                TgBackup.trampolinTokenBolehJalan("tok", "lain"));
+        org.junit.Assert.assertFalse(
+                TgBackup.trampolinTokenBolehJalan("", "tok"));
+        // Audit 3566: alarm lama tanpa token + tak ada
+        // token menanti tetap boleh (kompatibilitas).
+        org.junit.Assert.assertTrue(
+                TgBackup.trampolinTokenBolehJalan("", ""));
+        org.junit.Assert.assertTrue(
+                TgBackup.trampolinTokenBolehJalan(null, null));
+    }
+
+    @Test
     public void entriZipGandaAudit3522() {
         java.util.Set<String> terlihat = new java.util.HashSet<>();
         assertFalse(TgBackup.entriZipGanda(terlihat, "db.sqlite3"));

@@ -765,6 +765,9 @@ public class ServerService extends Service {
     }
 
     public static boolean stop(Context context) {
+        // Audit 3566: Stop membatalkan trampolin menanti
+        // agar alarm cadangan tak menyalakan lagi.
+        TgBackup.batalkanTrampolin(context);
         return mulaiService(context, ACTION_STOP);
     }
 
@@ -1513,6 +1516,9 @@ public class ServerService extends Service {
             autoRestart = false;
             healthActive = false;
             simpanNiatJalan(false);
+            // Audit 3566: cermin stop() untuk jalur intent
+            // langsung - trampolin menanti dibatalkan.
+            TgBackup.batalkanTrampolin(this);
             batalUtama(healthTick);
             batalUtama(restartTunda);
             batalUtama(startTunda);

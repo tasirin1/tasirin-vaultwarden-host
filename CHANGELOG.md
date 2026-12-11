@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Alarm cadangan trampolin tak menyalakan ulang sesudah Stop (Audit 3566)
+
+- Trampolin start kini membawa token sekali-konsumsi per aksi: alarm exact dan cadangannya (+90 detik) berbagi token yang sama, dan hanya penyerahan pertama yang menjalankan aksi. Bunyi cadangan sesudah exact berhasil — termasuk sesudah pengguna menekan Stop — dilewati, begitu pula restart/backup kedua. Perintah Stop juga membatalkan alarm exact + cadangan yang masih menanti dan membersihkan tokennya. Alarm lama tanpa token dari sebelum pembaruan tetap diterima bila tak ada token menanti.
+
 ## [Belum rilis] — Penanda swap .bak unik per swap dan fail-closed (Audit 3565)
 
 - Swap di pohon attachments/sends kini memakai penanda `.bak-terbuka-<uuid>` unik per swap: dua swap bersamaan tak lagi berbagi satu penanda yang bisa dihapus swap yang selesai duluan. Gagal membuat penanda membatalkan swap (fail-closed) alih-alih berjalan tanpa penanda dan meninggalkan `.bak` yatim yang tak pernah disapu bila proses mati di tengah swap. Sapuan pemulihan mengenali semua penanda berawalan sama, termasuk bentuk lama `.bak-terbuka` polos, dan hanya menghapus potret penanda di awal sapuan.

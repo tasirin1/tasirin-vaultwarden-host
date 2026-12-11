@@ -499,6 +499,84 @@ public final class TgBackup {
         return REQ_START_SERVER_CADANGAN;
     }
 
+    // Audit 3566: token trampolin sekali-konsumsi per
+    // aksi. Alarm exact dan cadangannya membawa token
+    // sama; penyerahan pertama mengonsumsinya sehingga
+    // bunyi kedua (cadangan sesudah exact berhasil, mis.
+    // sesudah pengguna Stop) tak menyalakan ulang.
+    static String kunciTokenTrampolin(String aksiLanjutan) {
+        return "trampolin_token_" + kodeTrampolin(aksiLanjutan);
+    }
+
+    // Audit 3566: boleh jalan hanya bila token intent
+    // cocok dengan yang tersimpan; alarm lama tanpa token
+    // (sebelum pembaruan) boleh hanya bila tak ada token
+    // tersimpan yang menanti.
+    static boolean trampolinTokenBolehJalan(String tokenIntent,
+            String tokenTersimpan) {
+        String i = tokenIntent == null ? "" : tokenIntent.trim();
+        String t = tokenTersimpan == null ? "" : tokenTersimpan.trim();
+        if (t.isEmpty()) {
+            return i.isEmpty();
+        }
+        return t.equals(i);
+    }
+
+    static boolean konsumsiTokenTrampolin(Context ctx,
+            String aksiLanjutan, String tokenIntent) {
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE);
+            String kunci = kunciTokenTrampolin(aksiLanjutan);
+            String tersimpan = amanString(sp, kunci, "");
+            if (!trampolinTokenBolehJalan(tokenIntent, tersimpan)) {
+                return false;
+            }
+            if (!tersimpan.isEmpty()) {
+                sp.edit().remove(kunci).apply();
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Audit 3566: Stop membatalkan trampolin yang masih
+    // menanti - token semua aksi dibersihkan dan alarm
+    // exact + cadangan dibatalkan, agar server tak
+    // menyala lagi melawan perintah Stop.
+    public static void batalkanTrampolin(Context ctx) {
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE);
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            String[] aksi = {ServerService.ACTION_START,
+                    ServerService.ACTION_RESTART,
+                    ServerService.ACTION_TG_BACKUP};
+            for (String a : aksi) {
+                ed.remove(kunciTokenTrampolin(a));
+            }
+            ed.apply();
+            AlarmManager am = (AlarmManager) ctx.getSystemService(
+                    Context.ALARM_SERVICE);
+            if (am == null) {
+                return;
+            }
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                            ? PendingIntent.FLAG_IMMUTABLE : 0);
+            for (String a : aksi) {
+                Intent intent = new Intent(ctx, AlarmReceiver.class)
+                        .setAction(AlarmReceiver.ACTION_START_SERVER);
+                am.cancel(PendingIntent.getBroadcast(ctx,
+                        kodeTrampolin(a), intent, flags));
+                am.cancel(PendingIntent.getBroadcast(ctx,
+                        kodeTrampolinCadangan(a), intent, flags));
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public static boolean jadwalTrampolinStart(Context ctx, String aksiLanjutan) {
         try {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -516,9 +594,21 @@ public final class TgBackup {
             if (!trampolinStartBoleh(Build.VERSION.SDK_INT, exact)) {
                 return false;
             }
+            // Audit 3566: token sekali-konsumsi disimpan
+            // sebelum alarm dipasang; exact + cadangan
+            // membawa token yang sama.
+            String tokenTrampolin = java.util.UUID.randomUUID().toString();
+            try {
+                ctx.getSharedPreferences(ServerService.PREFS,
+                        Context.MODE_PRIVATE).edit()
+                        .putString(kunciTokenTrampolin(aksiLanjutan),
+                                tokenTrampolin).apply();
+            } catch (Exception ignored) {
+            }
             Intent intent = new Intent(ctx, AlarmReceiver.class)
                     .setAction(AlarmReceiver.ACTION_START_SERVER)
                     .putExtra(AlarmReceiver.EXTRA_AKSI_LANJUTAN, aksiLanjutan)
+                    .putExtra(AlarmReceiver.EXTRA_TRAMPOLIN_TOKEN, tokenTrampolin)
                     .putExtra(AlarmReceiver.EXTRA_RAHASIA, rahasiaAlarm(ctx));
             int flags = PendingIntent.FLAG_UPDATE_CURRENT
                     | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
@@ -534,8 +624,10 @@ public final class TgBackup {
             // Audit 2847: jaring pengaman - alarm inexact
             // belakangan di slot sendiri. Bila alarm exact
             // tertunda sistem, cadangan ini tetap
-            // menyerahkan start; startDariTrampolin
-            // idempoten jadi bunyi ganda tak berbahaya.
+            // menyerahkan start. Audit 3566: bunyi ganda
+            // BUKAN tak berbahaya bila niat berubah di
+            // antaranya (Stop) - token sekali-konsumsi
+            // memastikan hanya penyerahan pertama yang jalan.
             try {
                 PendingIntent piCadangan = PendingIntent.getBroadcast(ctx,
                         kodeTrampolinCadangan(aksiLanjutan), intent, flags);
