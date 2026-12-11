@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Alarm cek update berahasia basi menjadwal ulang dirinya (Audit 3530)
+
+- Rahasia alarm yang berotasi dulu membuat alarm cek update harian selalu gugur tanpa penjadwalan ulang, sehingga cek harian mati diam-diam sampai aplikasi dibuka atau perangkat reboot. Cabang ini kini menyembuhkan diri seperti cabang backup: alarm dipasang ulang dengan rahasia kini.
+
 ## [Belum rilis] — Auto-update memasang versi yang lolos soak, bukan resolve ulang (Audit 3529)
 
 - Keputusan soak dulu menilai versi latest saat itu, lalu pemasangan me-resolve ulang latest sehingga rilis yang terbit di jendela keputusan-pasang bisa terpasang tanpa masa soak 48 jam. Binary dan web-vault otomatis kini memasang target tetap yang sudah lolos soak, dengan penjaga anti-downgrade tetap hidup.

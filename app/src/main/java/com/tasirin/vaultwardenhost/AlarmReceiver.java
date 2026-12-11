@@ -193,8 +193,15 @@ public class AlarmReceiver extends BroadcastReceiver {
         // Audit 2858: alarm cek update berkala harian.
         if (ACTION_CEK_UPDATE.equals(action)) {
             if (!TgBackup.rahasiaAlarmCocok(context, intent)) {
+                // Audit 3530: sembuhkan diri seperti cabang
+                // backup - pasang ulang alarm dengan rahasia
+                // kini (atau batalkan bila sakelar mati), agar
+                // cek harian tak mati diam-diam selamanya.
+                // Intent tak terotentikasi hanya bisa memicu
+                // penjadwalan ulang, bukan cek itu sendiri.
+                AutoUpdate.jadwalkanCekBerkala(context);
                 ServerService.catatLog("[app] Alarm cek update gugur: rahasia alarm"
-                        + " tak cocok.");
+                        + " tak cocok - alarm dijadwal ulang.");
                 return;
             }
             // Audit 3491: cek berkala mengunduh bermenit-menit

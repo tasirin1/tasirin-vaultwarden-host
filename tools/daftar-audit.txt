@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada b4e81d143314 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 54661c16096e - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2556,5 +2556,6 @@ Audit 3525 | e9e3f56f5cc1 | - | fix(updater): 401/403/429 tak di-retry, zip bata
 Audit 3526 | 8bd92d83647e | - | fix(autoupdate): bentuk cek-gagal web-vault dikenali tertunda (Audit 3526) | 2
 Audit 3527 | 9e71d644d474 | - | fix(autoupdate): kanal notifikasi mati dinilai tak tampil (Audit 3527) | 2
 Audit 3528 | b4e81d143314 | - | fix(autoupdate): retry unduh cek ulang tanpa-kuota (Audit 3528) | 3
+Audit 3529 | 54661c16096e | - | fix(autoupdate): target soak jadi target pasang tetap (Audit 3529) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3529
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3530
