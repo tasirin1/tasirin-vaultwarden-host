@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Scoping root bundel diperketat (Audit 3607)
+
+- Perbaikan: host root bundel sama persis allowlist redirect, cache factory kedaluwarsa bersama root terpasang terdekat, dan jeda bangun trust terpisah per sisi.
+
 ## [Belum rilis] — URL API aset dipin repo sendiri (Audit 3606)
 
 - Perbaikan: regex URL API aset kanal kedua kini hanya menerima tasirin1/tasirin-vaultwarden-host.

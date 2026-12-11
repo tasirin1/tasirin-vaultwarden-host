@@ -28,15 +28,32 @@ public final class HttpsCompat {
         final SSLSocketFactory factory;
         final long dibangunPada;
 
+        // Audit 3607: batas wall-clock notAfter root bundel
+        // terpasang terdekat - cache tak menahan root yang
+        // kedaluwarsa di tengah umur 24 jamnya.
+        final long batasRootMs;
+
         CacheFactory(SSLSocketFactory factory, long dibangunPada) {
+            this(factory, dibangunPada, Long.MAX_VALUE);
+        }
+
+        CacheFactory(SSLSocketFactory factory, long dibangunPada,
+                long batasRootMs) {
             this.factory = factory;
             this.dibangunPada = dibangunPada;
+            this.batasRootMs = batasRootMs;
         }
     }
 
     static SSLSocketFactory factorySegarDari(CacheFactory cache, long kini) {
+        return factorySegarDari(cache, kini, System.currentTimeMillis());
+    }
+
+    static SSLSocketFactory factorySegarDari(CacheFactory cache, long kini,
+            long kiniWallMs) {
         return (cache != null && cache.factory != null
-                && cacheFactorySegar(cache.dibangunPada, kini))
+                && cacheFactorySegar(cache.dibangunPada, kini)
+                && kiniWallMs <= cache.batasRootMs)
                 ? cache.factory : null;
     }
 
@@ -51,13 +68,11 @@ public final class HttpsCompat {
     // github-chain.pem. Selain ini (Telegram dll) hanya
     // anchor sistem Android.
     static boolean hostGithub(String host) {
-        if (host == null) {
-            return false;
-        }
-        String h = host.trim().toLowerCase(java.util.Locale.US);
-        return h.equals("github.com") || h.endsWith(".github.com")
-                || h.equals("githubusercontent.com")
-                || h.endsWith(".githubusercontent.com");
+        // Audit 3607: sama persis allowlist redirect
+        // Util.hostGithubAman - host konten pengguna
+        // (raw.githubusercontent.com dll) tak lagi memakai
+        // root bundel.
+        return Util.hostGithubAman(host);
     }
 
     // Audit 3495: root bundel hanya jadi anchor bila masa
@@ -80,7 +95,30 @@ public final class HttpsCompat {
                 && kini - dibangunPada < UMUR_MAKS_CACHE_MS;
     }
 
-    private static volatile long bangunGagalAt = 0;
+    // Audit 3607: jeda bangun per sisi - kegagalan factory
+    // bundel tak memblokir factory sistem dan sebaliknya.
+    private static volatile long bangunGagalBundelAt = 0;
+    private static volatile long bangunGagalSistemAt = 0;
+
+    static long bangunGagalAtUntuk(boolean pakaiBundel) {
+        return pakaiBundel ? bangunGagalBundelAt : bangunGagalSistemAt;
+    }
+
+    private static void catatBangunGagal(boolean pakaiBundel) {
+        if (pakaiBundel) {
+            bangunGagalBundelAt = android.os.SystemClock.elapsedRealtime();
+        } else {
+            bangunGagalSistemAt = android.os.SystemClock.elapsedRealtime();
+        }
+    }
+
+    private static void bersihkanBangunGagal(boolean pakaiBundel) {
+        if (pakaiBundel) {
+            bangunGagalBundelAt = 0;
+        } else {
+            bangunGagalSistemAt = 0;
+        }
+    }
 
     static final long JEDA_BANGUN_GAGAL_MS = 60_000;
 
@@ -329,12 +367,13 @@ public final class HttpsCompat {
                     + " demi keamanan (plaintext tidak diteruskan).");
         }
         if (c instanceof HttpsURLConnection) {
+            // Audit 3495: root bundel hanya untuk host
+            // GitHub; host lain (Telegram) anchor sistem saja.
+            String host = c.getURL() == null ? null : c.getURL().getHost();
+            boolean pakaiBundel = hostGithub(host);
             try {
-                // Audit 3495: root bundel hanya untuk host
-                // GitHub; host lain (Telegram) anchor sistem saja.
-                String host = c.getURL() == null ? null : c.getURL().getHost();
                 ((HttpsURLConnection) c).setSSLSocketFactory(
-                        socketFactory(ctx, hostGithub(host)));
+                        socketFactory(ctx, pakaiBundel));
             } catch (JedaBangunTrust jeda) {
                 Exception sebab = galatBangunTerakhir;
                 catatGagalTrust(new Exception("Trust tambahan belum"
@@ -353,7 +392,7 @@ public final class HttpsCompat {
                 // jeda (bangunGagalAt) bila setSSLSocketFactory
                 // sendiri yang gagal. Kini keduanya selalu
                 // ditulis berpasangan.
-                bangunGagalAt = android.os.SystemClock.elapsedRealtime();
+                catatBangunGagal(pakaiBundel);
                 galatBangunTerakhir = e;
                 catatGagalTrust(e);
                 throw new java.io.IOException("Trust tambahan gagal"
@@ -417,14 +456,14 @@ public final class HttpsCompat {
             if (f != null) {
                 return f;
             }
-            if (!bolehBangunTrust(bangunGagalAt,
+            if (!bolehBangunTrust(bangunGagalAtUntuk(pakaiBundel),
                     android.os.SystemClock.elapsedRealtime())) {
                 throw new JedaBangunTrust();
             }
             try {
                 return bangunFactory(ctx, pakaiBundel);
             } catch (Exception e) {
-                bangunGagalAt = android.os.SystemClock.elapsedRealtime();
+                catatBangunGagal(pakaiBundel);
                 galatBangunTerakhir = e;
                 throw e;
             }
@@ -494,6 +533,7 @@ public final class HttpsCompat {
             // Audit 3495: bundel root GitHub hanya dimuat
             // untuk factory host GitHub; factory host lain
             // murni anchor sistem.
+            long batasRootMs = Long.MAX_VALUE;
             if (pakaiBundel) {
                 CertificateFactory cf = CertificateFactory.getInstance("X.509");
                 try (InputStream in = ctx.getAssets().open("certs/github-chain.pem")) {
@@ -525,6 +565,11 @@ public final class HttpsCompat {
                         if (sertifikatBerlaku(nb, na, kiniMs)) {
                             ks.setCertificateEntry("extra-" + i, cert);
                             terpasang++;
+                            // Audit 3607: cache kedaluwarsa
+                            // bersama root terpasang terdekat.
+                            if (na < batasRootMs) {
+                                batasRootMs = na;
+                            }
                         }
                         i++;
                     }
@@ -568,13 +613,13 @@ public final class HttpsCompat {
             sc.init(null, tmf.getTrustManagers(), acakBersama());
             SSLSocketFactory jadi = new PabrikTls12(sc.getSocketFactory());
             CacheFactory cacheBaru = new CacheFactory(jadi,
-                    android.os.SystemClock.elapsedRealtime());
+                    android.os.SystemClock.elapsedRealtime(), batasRootMs);
             if (pakaiBundel) {
                 cacheBundel = cacheBaru;
             } else {
                 cacheSistem = cacheBaru;
             }
-            bangunGagalAt = 0;
+            bersihkanBangunGagal(pakaiBundel);
             // Audit 3153: bangun sukses membersihkan jeda -
             // sebab kegagalan lama ikut dibersihkan agar tak
             // terbaca sebagai sebab jeda berikutnya.

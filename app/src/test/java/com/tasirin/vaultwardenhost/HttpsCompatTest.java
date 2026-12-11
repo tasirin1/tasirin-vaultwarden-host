@@ -438,6 +438,13 @@ public class HttpsCompatTest {
         org.junit.Assert.assertFalse(HttpsCompat.hostGithub("evilgithub.com"));
         org.junit.Assert.assertFalse(HttpsCompat.hostGithub(null));
         org.junit.Assert.assertFalse(HttpsCompat.hostGithub(""));
+        // Audit 3607: host konten pengguna bukan host bundel.
+        org.junit.Assert.assertFalse(HttpsCompat.hostGithub(
+                "raw.githubusercontent.com"));
+        org.junit.Assert.assertTrue(HttpsCompat.hostGithub(
+                "codeload.github.com"));
+        org.junit.Assert.assertTrue(HttpsCompat.hostGithub(
+                "release-assets.githubusercontent.com"));
     }
 
     @Test
