@@ -725,4 +725,13 @@ public class LogActivityTest {
         assertEquals("tg_pass=***",
                 LogActivity.samarkanLog("tg_pass=sandi saya enak"));
     }
+
+    @Test
+    public void samarkanLog_jsonKutipEscapeTersamarUtuhAudit3502() {
+        // Audit 3502: ekor sesudah kutip ter-escape tak bocor.
+        assertEquals("{\"tg_pass\":\"***\"}",
+                LogActivity.samarkanLog("{\"tg_pass\":\"abc\\\"defghij\"}"));
+        assertEquals("{\"tg_pass\":\"***\",\"lain\":1}",
+                LogActivity.samarkanLog("{\"tg_pass\":\"biasa\",\"lain\":1}"));
+    }
 }

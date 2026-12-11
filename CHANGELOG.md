@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penyamaran JSON sadar kutip ter-escape (Audit 3502)
+
+- Nilai JSON rahasia yang mengandung kutip ter-escape dulu mengakhiri pola penyamaran di kutip itu dan ekor sandi/token tampil di log. Pola nilai JSON kini mengonsumsi pasangan escape sebagai bagian nilai.
+
 ## [Belum rilis] — tg_pass bentuk query kini tersamar (Audit 3501)
 
 - `tg_pass=<sandi>&parameter` dulu tidak tersamar sama sekali karena pola sandi melarang `&` di dalam nilai, sehingga sandi backup bocor utuh ke semua jalur log. Kini nilai berhenti hanya di kunci berikutnya, baris baru, atau akhir teks.
