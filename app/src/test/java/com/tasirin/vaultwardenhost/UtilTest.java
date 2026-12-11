@@ -139,6 +139,11 @@ public class UtilTest {
         assertTrue(Util.cocokChat(" 12345 ", 12345, "lain"));
         assertFalse(Util.cocokChat("12345", 999, ""));
         assertFalse(Util.cocokChat("", 12345, ""));
+        // Audit 3620: bentuk mustahil berawalan + ditolak.
+        assertTrue(Util.cocokChat("+12345", 12345, ""));
+        assertFalse(Util.cocokChat("+-123", -123, ""));
+        assertFalse(Util.cocokChat("++123", 123, ""));
+        assertFalse(Util.cocokChat("+@user", 1, "user"));
     }
 
     @Test

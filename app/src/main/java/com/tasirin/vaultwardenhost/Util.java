@@ -658,11 +658,15 @@ public final class Util {
             return false;
         }
 
-        if (c.startsWith("+") && c.length() > 1) {
-            c = c.substring(1).trim();
-            if (c.isEmpty()) {
+        if (c.startsWith("+")) {
+            // Audit 3620: awalan + hanya sah untuk id positif
+            // digit murni - bentuk mustahil ditolak seperti
+            // chatTunggalValid.
+            String sisa = c.substring(1).trim();
+            if (!semuaDigit(sisa)) {
                 return false;
             }
+            c = sisa;
         }
 
         if (c.length() > 1 && c.startsWith("0")) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — cocokChat menolak bentuk mustahil (Audit 3620)
+
+- Perbaikan: awalan + pada config chat hanya sah untuk id positif digit murni.
+
 ## [Belum rilis] — Aktivasi PIN desinkron tergerbang (Audit 3619)
 
 - Perbaikan: mencentang PIN saat prefs sudah aktif (desinkron dari bot) kini wajib verifikasi PIN lama sebelum hash ditimpa.
