@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — /crashlog kini menyamarkan ulang isi berkas crash (Audit 3516)
+
+- Perintah /crashlog dulu mengirim isi berkas crash apa adanya, sehingga bentuk rahasia yang baru dikenali pola penyamaran kini tetapi belum saat berkas ditulis versi lama terkirim telanjang ke Telegram. Isi kini disamarkan ulang dengan pola terkini sebelum dipotong dan dikirim, cermin /log.
+
 ## [Belum rilis] — Catatan hapus pesan ber-PIN kini commit sinkron (Audit 3515)
 
 - catatHapusTertunda dulu memakai apply(), sehingga proses yang mati sebelum flush kehilangan entri hapus pesan ber-PIN tanpa coba-ulang atau peringatan. Kini commit() sinkron seperti offset/logout, dan kegagalan simpan dicatat ke log aplikasi.

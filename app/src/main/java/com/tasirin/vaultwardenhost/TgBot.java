@@ -5173,7 +5173,7 @@ public final class TgBot {
             if (crash == null || crash.trim().isEmpty()) {
                 balas(ctx, idRuang, "Belum ada crash log tersimpan.");
             } else {
-                balas(ctx, idRuang, potongEkor(crash, 3500));
+                balas(ctx, idRuang, teksCrashlogSiapKirim(crash));
             }
         }
         return perluPin;
@@ -5868,6 +5868,19 @@ public final class TgBot {
             return true;
         }
         return sekarang - tglMs > TOMBOL_KEDALUWARSA_MS;
+    }
+
+    // Audit 3516: berkas crash lama disamarkan ulang dengan
+    // pola kini sebelum dikirim - bentuk rahasia yang baru
+    // dikenali pola sesudah berkas ditulis versi lama dulu
+    // terkirim telanjang (cermin tailLog/LogActivity).
+    static String teksCrashlogSiapKirim(String crash) {
+        if (crash == null || crash.isEmpty()) {
+            return "";
+        }
+        String aman = LogActivity.butuhSamaran(crash)
+                ? LogActivity.samarkanLog(crash) : crash;
+        return potongEkor(aman, 3500);
     }
 
     private static String tailLog() {
