@@ -195,6 +195,15 @@ public class SettingsActivity extends Activity {
 
     static final String PREFIX_ENCTMP = "app-config-enctmp-";
 
+    // Audit 3622: berkas kerja impor/ekspor instance lama
+    // hanya disapu sesudah umur ini - sapuan instance baru
+    // sesudah rotasi tak menghapus operasi berjalan.
+    static final long TTL_BERKAS_KERJA_MS = 10L * 60 * 1000;
+
+    static boolean berkasKerjaBolehDisapu(long umurMs) {
+        return umurMs > TTL_BERKAS_KERJA_MS;
+    }
+
     static boolean sisaEnkripTmp(String nama) {
         return nama != null && nama.startsWith(PREFIX_ENCTMP) && nama.endsWith(".json");
     }
@@ -3956,7 +3965,14 @@ public class SettingsActivity extends Activity {
                     if (n.startsWith("app-config-") && n.endsWith(".json")) {
 
                         if (sisaEnkripTmp(n)) {
-                            f.delete();
+                            // Audit 3622: enctmp ekspor berjalan
+                            // (instance lama) tak dihapus.
+                            if (berkasKerjaBolehDisapu(TgBackup.umurBerkasSapu(
+                                    f.lastModified(),
+                                    System.currentTimeMillis(),
+                                    TTL_BERKAS_KERJA_MS))) {
+                                f.delete();
+                            }
                             continue;
                         }
                         boolean pendingSegar = pendingPath != null
@@ -4655,7 +4671,14 @@ public class SettingsActivity extends Activity {
                     if (berkasImporBolehDisapu(f.getName(),
                             f.getAbsolutePath(), pathTertunda)
                             && berkasImporBolehDisapu(f.getName(),
-                                    f.getAbsolutePath(), pathRotasi)) {
+                                    f.getAbsolutePath(), pathRotasi)
+                            // Audit 3622: berkas impor yang
+                            // sedang diproses instance lama
+                            // (umur muda) tak disapu.
+                            && berkasKerjaBolehDisapu(TgBackup.umurBerkasSapu(
+                                    f.lastModified(),
+                                    System.currentTimeMillis(),
+                                    TTL_BERKAS_KERJA_MS))) {
                         f.delete();
                     }
                 }

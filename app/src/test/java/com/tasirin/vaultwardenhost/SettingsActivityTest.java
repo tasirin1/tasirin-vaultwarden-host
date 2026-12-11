@@ -550,6 +550,14 @@ public class SettingsActivityTest {
         assertEquals(0, SettingsActivity.ambilGagalImpor(kunci));
 
     @Test
+    public void berkasKerjaBolehDisapuAudit3622() {
+        // Audit 3622: berkas kerja muda tak disapu.
+        assertFalse(SettingsActivity.berkasKerjaBolehDisapu(60_000L));
+        assertTrue(SettingsActivity.berkasKerjaBolehDisapu(
+                SettingsActivity.TTL_BERKAS_KERJA_MS + 1));
+    }
+
+    @Test
     public void aktivasiPinPerluVerifikasiLamaAudit3619() {
         // Audit 3619: desinkron centang tak melewati PIN lama.
         assertTrue(SettingsActivity.aktivasiPinPerluVerifikasiLama(true, false));

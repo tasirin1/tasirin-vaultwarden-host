@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penyapu cache tak hapus operasi berjalan (Audit 3622)
+
+- Perbaikan: berkas impor dan enctmp ekspor hanya disapu sesudah berumur 10 menit, operasi instance lama sesudah rotasi aman.
+
 ## [Belum rilis] — Izin eksternal fail-closed (Audit 3621)
 
 - Perbaikan: path relatif/huruf-besar/di luar akar dikenal kini dinilai butuh izin eksternal, folder internal privat tetap bebas.
