@@ -639,6 +639,12 @@ public final class TgBot {
         int jumlahUpdate = 0;
         try {
             SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE);
+            // Audit 3402: proses yang hanya menjalankan poll bot
+            // (alarm TgBotReceiver sesudah boot, server mati) tak
+            // pernah melewati onCreate ServerService/LogActivity,
+            // jadi backstop nilai rahasia kosong dan tailLog hanya
+            // mengandalkan lapisan pola. Isi dari sini juga.
+            LogActivity.catatNilaiRahasiaDariPrefs(sp);
             String token = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""));
             String chat = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_CHAT, ""));
             if (token.isEmpty() || chat.isEmpty()) {

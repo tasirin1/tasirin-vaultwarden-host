@@ -734,4 +734,46 @@ public class LogActivityTest {
         assertEquals("{\"tg_pass\":\"***\",\"lain\":1}",
                 LogActivity.samarkanLog("{\"tg_pass\":\"biasa\",\"lain\":1}"));
     }
+
+    @Test
+    public void catatNilaiRahasiaDariPrefsMengisiBackstopAudit3402() {
+        // Audit 3402: catatNilaiRahasiaDariPrefs membaca keenam
+        // Audit 3402: kunci rahasia dari prefs ke backstop nilai;
+        // Audit 3402: jalur poll bot kini memanggilnya juga,
+        // Audit 3402: jadi nilai telanjang dari prefs tersamar
+        // Audit 3402: walau proses tak melewati onCreate mana pun.
+        final java.util.Map<String, String> isi =
+                new java.util.HashMap<>();
+        isi.put(ServerService.KEY_ADMIN_TOKEN, "AdminTokenTelanjang1");
+        isi.put(TgBackup.KEY_TG_PASS, "SandiBackupTelanjang2");
+        android.content.SharedPreferences sp =
+                (android.content.SharedPreferences) java.lang.reflect.Proxy
+                        .newProxyInstance(getClass().getClassLoader(),
+                                new Class<?>[]{android.content
+                                        .SharedPreferences.class},
+                                (proxy, metode, args) -> {
+                                    if ("getString".equals(metode.getName())) {
+                                        String v = isi.get(args[0]);
+                                        return v == null ? args[1] : v;
+                                    }
+                                    if ("getAll".equals(metode.getName())) {
+                                        return isi;
+                                    }
+                                    return null;
+                                });
+        try {
+            LogActivity.catatNilaiRahasia();
+            assertEquals("x AdminTokenTelanjang1 y",
+                    LogActivity.samarkanLog("x AdminTokenTelanjang1 y"));
+            LogActivity.catatNilaiRahasiaDariPrefs(sp);
+            assertEquals("x *** y",
+                    LogActivity.samarkanLog("x AdminTokenTelanjang1 y"));
+            assertEquals("x *** y",
+                    LogActivity.samarkanLog("x SandiBackupTelanjang2 y"));
+            assertTrue(LogActivity.butuhSamaran(
+                    "x AdminTokenTelanjang1 y"));
+        } finally {
+            LogActivity.catatNilaiRahasia();
+        }
+    }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Backstop rahasia terisi di jalur poll bot (Audit 3402)
+
+- Proses yang hanya menjalankan poll bot (alarm sesudah boot, server mati) dulu tak pernah mengisi backstop nilai rahasia, jadi ekor log ke Telegram hanya mengandalkan lapisan pola. Awal pollOnce kini mengisinya dari prefs seperti onCreate ServerService/LogActivity.
+
 ## [Belum rilis] — Sidik berkas TLS berbatas ukuran (Audit 3539)
 
 - CRC sidik isi dulu membaca seluruh berkas sertifikat/kunci tanpa batas, sehingga berkas terganti ratusan MB membuat tiap cek kesiapan Start menggantung membaca ulang. Di atas 256 KB kini dipakai sentinel dari panjang berkas tanpa membaca isi.
