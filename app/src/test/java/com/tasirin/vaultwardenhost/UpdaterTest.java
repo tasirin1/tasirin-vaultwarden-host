@@ -2019,6 +2019,17 @@ public class UpdaterTest {
         assertEquals(40L, Updater.kebutuhanUnduh(206, 40L, 60L));
         assertEquals(40L, Updater.kebutuhanUnduh(200, 100L, 60L));
         assertEquals(-1L, Updater.kebutuhanUnduh(200, -1L, 0L));
+        // Audit 3523: header Content-Length mentah diurai
+        // aman API 21; rusak/absen = -1.
+        assertEquals(104857600L,
+                Updater.uraiContentLength("104857600"));
+        assertEquals(42L, Updater.uraiContentLength(" 42 "));
+        assertEquals(0L, Updater.uraiContentLength("0"));
+        assertEquals(-1L, Updater.uraiContentLength(null));
+        assertEquals(-1L, Updater.uraiContentLength(""));
+        assertEquals(-1L, Updater.uraiContentLength("abc"));
+        assertEquals(-1L, Updater.uraiContentLength("-5"));
+        assertEquals(-1L, Updater.uraiContentLength("12.5"));
     }
 
     @Test

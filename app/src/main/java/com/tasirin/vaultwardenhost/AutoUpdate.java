@@ -717,10 +717,13 @@ public final class AutoUpdate {
     // izin diberikan, notifikasi aplikasi hidup, dan kanal
     // tak dimatikan (importance NONE). Nilai tak terbaca
     // (-1) tak menghalangi - hanya bukti mati yang menolak.
+    // IMPORTANCE_NONE ditulis literal 0 (nilainya memang 0) -
+    // konstanta itu baru ada API 24 sedangkan minSdk 21
+    // (lint InlinedApi).
     static boolean notifikasiBisaTampil(boolean izinDiberikan,
             boolean aplikasiAktif, int importanceKanal) {
         return izinDiberikan && aplikasiAktif
-                && importanceKanal != NotificationManager.IMPORTANCE_NONE;
+                && importanceKanal != 0;
     }
 
     public static boolean tampilkanNotifikasi(Context ctx, String version) {

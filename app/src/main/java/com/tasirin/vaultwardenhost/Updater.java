@@ -458,6 +458,22 @@ public final class Updater {
         return bebas < 0 || kebutuhan <= 0 || bebas >= kebutuhan;
     }
 
+    // Audit 3523: Content-Length dibaca dari header mentah -
+    // getContentLengthLong() baru ada API 24 sedangkan
+    // minSdk 21. Tak ada / tak terbaca / negatif = -1 (tak
+    // diketahui), cermin getContentLengthLong().
+    static long uraiContentLength(String header) {
+        if (header == null) {
+            return -1;
+        }
+        try {
+            long nilai = Long.parseLong(header.trim());
+            return nilai < 0 ? -1 : nilai;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     // Audit 3523: kebutuhan byte tambahan dari respons unduh -
     // 206 hanya sisa sesudah resume, 200 seluruh isi.
     static long kebutuhanUnduh(int kode, long contentLength, long resumeFrom) {
@@ -1947,7 +1963,8 @@ public final class Updater {
             // memuat ukuran nyata aset, bukan gagal di tengah
             // unduh sesudah disk penuh.
             long kebutuhan = kebutuhanUnduh(code,
-                    dl.getContentLengthLong(), resumeFrom);
+                    uraiContentLength(dl.getHeaderField("Content-Length")),
+                    resumeFrom);
             File indukTmp = tmp.getParentFile();
             long bebasUnduh = indukTmp == null ? -1
                     : TgBackup.freeBytesSegar(ctx, indukTmp.getAbsolutePath());

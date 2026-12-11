@@ -603,8 +603,17 @@ public class MainActivity extends Activity {
                     // Audit 3357: berkas log.
                     if (startGugurPerluDicatat(isFinishing())) {
                         try {
-                            sp.edit().putBoolean(ServerService.KEY_START_TERTUNDA,
-                                    true).commit();
+                            // Audit 3357: hasil commit dipakai -
+                            // gagal simpan dicatat, bukan ditelan
+                            // (lint ApplySharedPref).
+                            boolean tercatatTertunda = sp.edit()
+                                    .putBoolean(ServerService.KEY_START_TERTUNDA,
+                                            true).commit();
+                            if (!tercatatTertunda) {
+                                ServerService.catatLog("[app] Gagal"
+                                        + " mencatat start tertunda"
+                                        + " (commit prefs gagal).");
+                            }
                         } catch (Exception ignored) {
                         }
                         ServerService.catatLog("[app] Start tertunda: activity"
@@ -672,8 +681,17 @@ public class MainActivity extends Activity {
                     // Audit 3357: supaya buka berikut mengulang
                     // Audit 3357: lewat startSusulanTertunda().
                     try {
-                        sp.edit().putBoolean(ServerService.KEY_START_TERTUNDA,
-                                true).commit();
+                        // Audit 3357: hasil commit dipakai -
+                        // gagal simpan dicatat, bukan ditelan
+                        // (lint ApplySharedPref).
+                        boolean tercatatTertunda = sp.edit()
+                                .putBoolean(ServerService.KEY_START_TERTUNDA,
+                                        true).commit();
+                        if (!tercatatTertunda) {
+                            ServerService.catatLog("[app] Gagal"
+                                    + " mencatat start tertunda"
+                                    + " (commit prefs gagal).");
+                        }
                     } catch (Exception ignored) {
                     }
                     ServerService.catatLog("[app] Start tertunda: cek port"
