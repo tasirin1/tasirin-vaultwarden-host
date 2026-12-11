@@ -1986,6 +1986,15 @@ public class UpdaterTest {
     }
 
     @Test
+    public void targetPasangOtomatisAudit3529() {
+        // Audit 3529: target soak dipakai apa adanya.
+        org.junit.Assert.assertEquals("1.37.5",
+                Updater.targetPasangOtomatis(" 1.37.5 "));
+        assertNull(Updater.targetPasangOtomatis(""));
+        assertNull(Updater.targetPasangOtomatis(null));
+    }
+
+    @Test
     public void bolehLanjutUnduhOtomatisAudit3528() {
         // Audit 3528: penjaga terpasang + metered = berhenti;
         // tanpa penjaga (unduh manual) selalu boleh.

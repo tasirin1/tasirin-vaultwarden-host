@@ -2161,9 +2161,31 @@ public final class Updater {
     }
 
     public static String tryUpdateVersi(Context ctx, String versiDiminta) throws Exception {
+        return tryUpdateVersiIsi(ctx, versiDiminta, true);
+    }
 
-        boolean paksa = versiDiminta != null && !versiDiminta.isEmpty();
-        String latest = paksa ? versiDiminta : latestVersion(ctx);
+    // Audit 3529: target tetap non-eksplisit untuk auto-update
+    // - versi yang lolos soak adalah versi yang dipasang,
+    // bukan hasil resolve ulang yang bisa rilis lebih baru
+    // belum berumur soak. Penjaga anti-downgrade tetap hidup
+    // (paksa=false), beda tryUpdateVersi pilihan pengguna.
+    public static String tryUpdateTarget(Context ctx, String versiTarget)
+            throws Exception {
+        return tryUpdateVersiIsi(ctx, versiTarget, false);
+    }
+
+    static String targetPasangOtomatis(String versiTarget) {
+        return (versiTarget == null || versiTarget.trim().isEmpty())
+                ? null : versiTarget.trim();
+    }
+
+    private static String tryUpdateVersiIsi(Context ctx, String versiDiminta,
+            boolean eksplisit) throws Exception {
+
+        boolean paksa = eksplisit && versiDiminta != null
+                && !versiDiminta.isEmpty();
+        String latest = (versiDiminta != null && !versiDiminta.isEmpty())
+                ? versiDiminta : latestVersion(ctx);
         if (latest == null) {
             throw new IOException("Tidak bisa baca versi terbaru. " + saranKoneksi(null));
         }
@@ -3533,6 +3555,13 @@ public final class Updater {
 
     public static String updateWebVault(Context ctx) throws Exception {
         return updateWebVaultVersiIsi(ctx, versiTargetWebVault(ctx), false);
+    }
+
+    // Audit 3529: cermin tryUpdateTarget jalur web-vault.
+    public static String updateWebVaultTarget(Context ctx, String versiTarget)
+            throws Exception {
+        return updateWebVaultVersiIsi(ctx,
+                targetPasangOtomatis(versiTarget), false);
     }
 
     // Audit 3400: "" berarti "Terbaru" sama seperti null - bukan

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Auto-update memasang versi yang lolos soak, bukan resolve ulang (Audit 3529)
+
+- Keputusan soak dulu menilai versi latest saat itu, lalu pemasangan me-resolve ulang latest sehingga rilis yang terbit di jendela keputusan-pasang bisa terpasang tanpa masa soak 48 jam. Binary dan web-vault otomatis kini memasang target tetap yang sudah lolos soak, dengan penjaga anti-downgrade tetap hidup.
+
 ## [Belum rilis] — Retry unduhan otomatis menilai ulang jaringan tanpa kuota (Audit 3528)
 
 - Gerbang tanpa-kuota auto-update dulu hanya dicek di awal; Wi-Fi yang putus di tengah unduhan membuat retry lewat seluler metered. Tiap percobaan unduh otomatis kini menilai ulang keadaan jaringan dan menunda bila berubah metered.

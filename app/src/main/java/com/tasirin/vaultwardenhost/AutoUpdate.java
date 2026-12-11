@@ -419,7 +419,7 @@ public final class AutoUpdate {
                             // putus di tengah jalan).
                             Updater.pasangPenjagaTanpaKuota();
                             try {
-                                msgBin = Updater.tryUpdate(ctx);
+                                msgBin = Updater.tryUpdateTarget(ctx, latest);
                             } finally {
                                 Updater.lepasPenjagaTanpaKuota();
                             }
@@ -539,7 +539,7 @@ public final class AutoUpdate {
                                     // tanpa-kuota jalur binary.
                                     Updater.pasangPenjagaTanpaKuota();
                                     try {
-                                        msgWv = Updater.updateWebVault(ctx);
+                                        msgWv = Updater.updateWebVaultTarget(ctx, targetWv);
                                     } finally {
                                         Updater.lepasPenjagaTanpaKuota();
                                     }
