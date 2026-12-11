@@ -2841,6 +2841,18 @@ public class UpdaterTest {
     }
 
     @Test
+    public void pesanMismatchKanalAudit3480() {
+        // Audit 3480: mismatch kanal kedua terbukti
+        // dibedakan dari tak terjangkau - pesan lemparan
+        // shaDariRilis memuat penanda HASH_API_TAK_COCOK.
+        assertTrue(Updater.pesanMismatchKanal(
+                Updater.HASH_API_TAK_COCOK + " dengan hash .sha256 aset"));
+        assertFalse(Updater.pesanMismatchKanal(
+                "Verifikasi SHA-256 tidak bisa diambil dari release"));
+        assertFalse(Updater.pesanMismatchKanal(null));
+    }
+
+    @Test
     public void versiKandidatTanpaPinAudit3479() {
         // Audit 3479: kandidat versi verifikasi tanpa
         // pin tanpa mengeksekusi binary - urutan

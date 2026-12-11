@@ -80,6 +80,18 @@ public final class Updater {
     static final String HASH_API_TAK_COCOK =
             "Hash .sha256 via GitHub API tidak cocok";
 
+    // Audit 3480: sentinel hasil shaRilis* bila kanal
+    // kedua TERBUKTI beda (bukan tak terjangkau) -
+    // pemanggil verifikasi ulang wajib menolak/mengunduh
+    // ulang, bukan mencatat pin sementara seperti
+    // offline. Bukan hex sah sehingga tak pernah cocok
+    // expectedHexEquals secara tak sengaja.
+    static final String SHA_MISMATCH_KANAL = "\0mismatch-kanal";
+
+    static boolean pesanMismatchKanal(String pesan) {
+        return pesan != null && pesan.contains(HASH_API_TAK_COCOK);
+    }
+
     static String normalisasiPinVersi(String v) {
         if (v == null) {
             return null;
@@ -1426,13 +1438,11 @@ public final class Updater {
                 // dicatat + lanjut dengan hash aset (degradasi
                 // eksplisit, bukan diam-diam): menolak update
                 // tiap rate-limit akan mematikan update yang
-                // sah. Di jalur verifikasi ulang (shim/binary
-                // tanpa pin), ambil() yang melempar di sini
-                // membuat shaRilis* mengembalikan null =
-                // TAK_TERJANGKAU (pin sementara, bukan
-                // pemberkatan) - penolakan keras hanya di
-                // jalur unduh/pasang, tempat artefak baru
-                // akan dijalankan.
+                // sah. Audit 3480: di jalur verifikasi ulang
+                // lemparan mismatch ini dibedakan dari tak
+                // terjangkau (sentinel SHA_MISMATCH_KANAL) -
+                // mismatch terbukti menolak, bukan pin
+                // sementara seperti offline.
                 String hashApi = shaRilisViaApi(ctx, urlAkhir);
                 if (hashApi == null) {
                     ServerService.catatLog("[app] Hash .sha256 via GitHub API"
@@ -2702,8 +2712,12 @@ public final class Updater {
                     "Verifikasi SHA-256 tidak bisa diambil dari release",
                     wadah).ambil(binaryAssetUrl(versi, ServerService.ABI));
             return wadah[0];
-        } catch (Exception ignored) {
-            return null;
+        } catch (Exception e) {
+            // Audit 3480: mismatch kanal kedua terbukti
+            // bukan offline - sentinel agar pemanggil
+            // menolak, bukan pin sementara.
+            return pesanMismatchKanal(e.getMessage())
+                    ? SHA_MISMATCH_KANAL : null;
         }
     }
 
@@ -2796,6 +2810,12 @@ public final class Updater {
         for (int i = 0; i < kandidat.size(); i++) {
             String versi = kandidat.get(i);
             String shaRilis = shaRilisBinaryVersi(ctx, versi);
+            if (SHA_MISMATCH_KANAL.equals(shaRilis)) {
+                ServerService.catatLog("[app] Binary tanpa pin SHA DITOLAK:"
+                        + " hash aset rilis beda dengan hash via GitHub API"
+                        + " v" + versi + " - diunduh ulang.");
+                return false;
+            }
             int putus = putusVerifikasiTanpaPin(shaRilis, shaBerkas);
             if (putus == VERIF_TANPA_PIN_COCOK) {
                 try {
@@ -2872,6 +2892,12 @@ public final class Updater {
             return false;
         }
         String shaRilis = shaRilisBinaryVersi(ctx, versi);
+        if (SHA_MISMATCH_KANAL.equals(shaRilis)) {
+            ServerService.catatLog("[app] Binary pin sementara DITOLAK:"
+                    + " hash aset rilis beda dengan hash via GitHub API"
+                    + " v" + versi + " - diunduh ulang.");
+            return false;
+        }
         int putus = putusVerifikasiTanpaPin(shaRilis, sha256Hex(f));
         if (putus == VERIF_TANPA_PIN_COCOK) {
             try {
@@ -2925,8 +2951,9 @@ public final class Updater {
                     "Verifikasi SHA-256 tidak bisa diambil dari release",
                     wadah).ambil(shimAssetUrl(latest));
             return wadah[0];
-        } catch (Exception ignored) {
-            return null;
+        } catch (Exception e) {
+            return pesanMismatchKanal(e.getMessage())
+                    ? SHA_MISMATCH_KANAL : null;
         }
     }
 

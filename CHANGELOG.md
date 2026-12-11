@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Mismatch hash kanal kedua menolak, bukan pin sementara (Audit 3480)
+
+- `shaRilisBinaryVersi`/`shaRilisShim` kini membedakan mismatch kanal kedua terbukti (sentinel `SHA_MISMATCH_KANAL`) dari tak terjangkau (null): jalur verifikasi ulang binary menolak dan shim mengunduh ulang, bukan mencatat pin sementara seperti offline. Tes baru `pesanMismatchKanalAudit3480`.
+
 ## [Belum rilis] — Binary cache tak lagi dieksekusi sebelum hash terverifikasi (Audit 3479)
 
 - `verifikasiPinSementara` membandingkan hash terhadap pin sementara dulu; berkas berganti ditolak tanpa spawn `--version`. `verifikasiTanpaPin` tak lagi mengeksekusi binary untuk membaca versi: kandidat versi dari memo sidik/penanda/latest, hash berkas dibandingkan hash rilis kandidat; mismatch kandidat otoritatif (terikat sidik) menolak, selain itu pin sementara dicatat tanpa eksekusi. `versiFileBinary` hanya men-spawn berkas yang hashnya cocok pin tercatat, selain itu versi tak diketahui. Tes baru `versiKandidatTanpaPinAudit3479`.
