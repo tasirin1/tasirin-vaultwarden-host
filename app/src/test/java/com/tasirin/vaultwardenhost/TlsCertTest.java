@@ -14,6 +14,22 @@ import java.nio.file.Files;
 
 public class TlsCertTest {
 
+    @Test
+    public void sertifikatKuatAudit3532() {
+        // Audit 3532: RSA-1024/SHA1/EKU salah ditolak.
+        assertFalse(TlsCert.kunciRsaCukup(1024));
+        assertTrue(TlsCert.kunciRsaCukup(2048));
+        assertFalse(TlsCert.algoritmaTandaTanganKuat("SHA1withRSA"));
+        assertFalse(TlsCert.algoritmaTandaTanganKuat("MD5withRSA"));
+        assertTrue(TlsCert.algoritmaTandaTanganKuat("SHA256withRSA"));
+        assertFalse(TlsCert.algoritmaTandaTanganKuat(null));
+        assertTrue(TlsCert.ekuLeafCukup(null));
+        assertTrue(TlsCert.ekuLeafCukup(
+                java.util.Collections.singletonList("1.3.6.1.5.5.7.3.1")));
+        assertFalse(TlsCert.ekuLeafCukup(
+                java.util.Collections.singletonList("1.3.6.1.5.5.7.3.2")));
+    }
+
     @org.junit.Test
     public void sidikIsi_bedaIsiBedaSidik() throws Exception {
         java.io.File a = java.io.File.createTempFile("tlsa", ".pem");

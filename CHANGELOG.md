@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sertifikat TLS lemah tak lagi dipakai ulang (Audit 3532)
+
+- Pakai-ulang CA/leaf dulu hanya memeriksa pasangan modulus, sisa masa, dan tanda tangan, sehingga CA restore/manual RSA-1024 SHA1 atau bukan CA:TRUE dipakai bertahun-tahun. Kini kunci RSA minimal 2048, tanda tangan bukan SHA1/MD5, CA wajib CA:TRUE, leaf wajib ber-SAN dengan EKU serverAuth bila ada; yang lemah dibuat ulang.
+
 ## [Belum rilis] — Cipher CBC/SHA1 tak lagi dinilai kuat (Audit 3531)
 
 - Saringan cipher dulu menerima CBC+SHA1 selama pertukaran kuncinya ECDHE/DHE, sehingga MITM bisa memaksa turun ke cipher terlemah yang ditawarkan. CBC dan SHA1 kini masuk daftar hitam; suite GCM/CHACHA20 TLS 1.2/1.3 tetap diterima.

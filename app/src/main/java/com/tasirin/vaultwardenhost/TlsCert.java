@@ -341,7 +341,8 @@ public final class TlsCert {
                     && leafCukup(sisaLeaf) && !leafTerlaluLama(sisaLeaf)) {
 
                 if (pasanganCertKeyCocok(certFile, keyFile)
-                        && ditandatanganiCa(certFile, caCert)) {
+                        && ditandatanganiCa(certFile, caCert)
+                        && leafKuat(certFile)) {
                     return dir;
                 }
                 try {
@@ -556,6 +557,67 @@ public final class TlsCert {
         }
     }
 
+    // Audit 3532: pakai-ulang sertifikat wajib kuat -
+    // RSA >= 2048, tanda tangan bukan SHA1/MD5, CA benar
+    // CA:TRUE, leaf ber-SAN dan EKU (bila ada) memuat
+    // serverAuth. Restore/manual CA RSA-1024 SHA1 dulu
+    // dipakai bertahun-tahun tanpa pemeriksaan ini.
+    static boolean algoritmaTandaTanganKuat(String sigAlg) {
+        if (sigAlg == null) {
+            return false;
+        }
+        String a = sigAlg.toUpperCase(java.util.Locale.US);
+        return !a.contains("SHA1") && !a.contains("MD5")
+                && !a.startsWith("SHA-1");
+    }
+
+    static boolean kunciRsaCukup(int bitModulus) {
+        return bitModulus >= 2048;
+    }
+
+    static boolean ekuLeafCukup(java.util.List<String> eku) {
+        return eku == null || eku.isEmpty()
+                || eku.contains("1.3.6.1.5.5.7.3.1")
+                || eku.contains("2.5.29.37.0");
+    }
+
+    private static int bitModulusRsa(X509Certificate cert) {
+        try {
+            java.security.PublicKey pub = cert.getPublicKey();
+            if (pub instanceof java.security.interfaces.RSAPublicKey) {
+                return ((java.security.interfaces.RSAPublicKey) pub)
+                        .getModulus().bitLength();
+            }
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    static boolean caKuat(File caCert) {
+        X509Certificate cert = bacaCert(caCert);
+        return cert != null && kunciRsaCukup(bitModulusRsa(cert))
+                && algoritmaTandaTanganKuat(cert.getSigAlgName())
+                && cert.getBasicConstraints() >= 0;
+    }
+
+    static boolean leafKuat(File certFile) {
+        X509Certificate cert = bacaCert(certFile);
+        if (cert == null || !kunciRsaCukup(bitModulusRsa(cert))
+                || !algoritmaTandaTanganKuat(cert.getSigAlgName())) {
+            return false;
+        }
+        try {
+            java.util.Collection<java.util.List<?>> san =
+                    cert.getSubjectAlternativeNames();
+            if (san == null || san.isEmpty()) {
+                return false;
+            }
+            return ekuLeafCukup(cert.getExtendedKeyUsage());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static boolean caOk(File caCert, File caKey, File dir) {
         if (!caCert.exists() || !caKey.exists()
                 || caCert.length() <= 100 || caKey.length() <= 100
@@ -563,6 +625,16 @@ public final class TlsCert {
             return false;
         }
 
+        if (!caKuat(caCert)) {
+            // Audit 3532: CA lemah (kunci kecil/SHA1/bukan
+            // CA:TRUE) dibuat ulang, bukan dipakai terus.
+            try {
+                ServerService.catatLog(
+                        "[tls] CA lemah/tak berstruktur CA - CA dibuat ulang");
+            } catch (Exception ignored) {
+            }
+            return false;
+        }
         if (!pasanganCertKeyCocok(caCert, caKey)) {
             try {
                 ServerService.catatLog(
@@ -885,6 +957,7 @@ public final class TlsCert {
         long sisaLeaf = sisaMs(certFile);
         return caLayakDipakai(sisaCa) && leafCukup(sisaLeaf)
                 && !leafTerlaluLama(sisaLeaf)
+                && caKuat(caCert) && leafKuat(certFile)
                 && pasanganCertKeyCocok(caCert, caKey)
                 && pasanganCertKeyCocok(certFile, keyFile)
                 && ditandatanganiCa(certFile, caCert);
