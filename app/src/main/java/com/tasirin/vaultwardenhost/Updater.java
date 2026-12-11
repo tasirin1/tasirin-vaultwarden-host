@@ -373,6 +373,13 @@ public final class Updater {
         }
         int tagBerikut = body.indexOf("\"tag_name\"", awal + 10);
         int batas = tagBerikut >= 0 ? tagBerikut : body.length();
+        // Audit 3610: published_at wajib sebelum field body
+        // objek yang sama - teks badan rilis tak bisa
+        // menyamar jadi waktu terbit.
+        int ipBody = body.indexOf("\"body\"", awal);
+        if (ipBody >= 0 && ipBody < batas) {
+            batas = ipBody;
+        }
         int ip = body.indexOf("\"published_at\"", awal);
         if (ip < 0 || ip > batas) {
             return -1;
@@ -411,9 +418,25 @@ public final class Updater {
     // Audit 2792: waktu terbit rilis binary di repo
     // rilis aplikasi ini; -1 bila tak terbaca.
     static long rilisTerbitMs(Context ctx, String versi) {
+        long dariDaftar = terbitMsDariUrl(ctx, RELEASE_LIST_API, versi);
+        if (dariDaftar >= 0 || versi == null || versi.isEmpty()) {
+            return dariDaftar;
+        }
+        // Audit 3610: target di luar 30 rilis pertama tetap
+        // dinilai soak-nya lewat endpoint tag langsung.
+        long dariTag = terbitMsDariUrl(ctx,
+                RELEASE_API_TAG + "v" + versi, versi);
+        if (dariTag >= 0) {
+            return dariTag;
+        }
+        return terbitMsDariUrl(ctx, RELEASE_API_TAG + versi, versi);
+    }
+
+    private static long terbitMsDariUrl(Context ctx, String url,
+            String versi) {
         HttpURLConnection c = null;
         try {
-            c = open(ctx, RELEASE_LIST_API, 10000, 15000);
+            c = open(ctx, url, 10000, 15000);
             if (c.getResponseCode() != 200) {
                 return -1;
             }

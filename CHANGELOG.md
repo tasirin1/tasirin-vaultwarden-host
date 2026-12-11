@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Soak tak lolos saat waktu terbit tak terbaca (Audit 3610)
+
+- Perbaikan: waktu terbit tak terbaca menunda auto-update, target di luar 30 rilis pertama dinilai lewat endpoint tag, dan published_at di badan rilis tak dipakai.
+
 ## [Belum rilis] — Sidik berkas besar tak basi (Audit 3609)
 
 - Perbaikan: sidik sertifikat di atas 256 KB mencampur CRC cuplikan awal/tengah/akhir, dan sidik payload web-vault dibatasi 64 MB per berkas/300 MB total.

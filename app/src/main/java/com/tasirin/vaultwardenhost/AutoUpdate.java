@@ -245,8 +245,11 @@ public final class AutoUpdate {
     // soak penunda keselamatan, bukan gerbang keamanan,
     // dan gagal baca tak boleh mematikan auto-update.
     static boolean soakTerlewati(long terbitMs, long sekarang) {
+        // Audit 3610: waktu terbit tak terbaca = soak belum
+        // terlewati (fail-closed); siklus berikut mencoba
+        // lagi, update manual tetap bisa jalan.
         if (terbitMs < 0) {
-            return true;
+            return false;
         }
         return sekarang - terbitMs >= SOAK_UPDATE_MS;
     }

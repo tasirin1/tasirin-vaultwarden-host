@@ -30,6 +30,11 @@ public class UpdaterTest {
         assertEquals(-1, Updater.parseTerbitMs(body, "1.34.0"));
         assertEquals(-1, Updater.parseTerbitMs(null, "1.36.0"));
         assertEquals(-1, Updater.parseTerbitMs(body, null));
+        // Audit 3610: published_at di dalam body tak dipakai.
+        String badanJahat = "[{\"tag_name\": \"v1.36.0\","
+                + "\"body\": \"x \"published_at\": "
+                + "\"2020-01-01T00:00:00Z\" y\"}]";
+        assertEquals(-1, Updater.parseTerbitMs(badanJahat, "1.36.0"));
         assertEquals(-1, Updater.parseIsoUtcMs("bukan-tanggal"));
         assertEquals(-1, Updater.parseIsoUtcMs(null));
         assertTrue(Updater.parseIsoUtcMs("2026-11-20T01:00:00Z") > 0);

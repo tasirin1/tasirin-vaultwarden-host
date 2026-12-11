@@ -120,7 +120,8 @@ public class AutoUpdateTest {
                 terbit, terbit + 48L * 3600 * 1000));
         org.junit.Assert.assertTrue(AutoUpdate.soakTerlewati(
                 terbit, terbit + 72L * 3600 * 1000));
-        org.junit.Assert.assertTrue(AutoUpdate.soakTerlewati(
+        // Audit 3610: tak terbaca = belum terlewati.
+        org.junit.Assert.assertFalse(AutoUpdate.soakTerlewati(
                 -1, terbit));
     }
 
