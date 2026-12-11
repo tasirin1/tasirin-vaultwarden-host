@@ -429,6 +429,11 @@ public class ServerService extends Service {
         ipBaruKandidat = "";
         ipBaruHitung = 0;
         ipRestartDiminta = "";
+        // Audit 3483: proses tak lagi jalan dengan token
+        // lama - penanda restart token gugur bersama
+        // penanda IP, kalau tidak tick berikut tertolak
+        // gerbang selamanya dan token lama hidup terus.
+        tokenRestartDiminta = "";
         ipBaruSejak = 0;
     }
 
@@ -1514,9 +1519,15 @@ public class ServerService extends Service {
 
                 if (restartDilewati(starting.get(), running, alive(process))) {
                     ipRestartDiminta = "";
+                    // Audit 3483: cermin penanda IP - restart
+                    // yang dilewati tak boleh meninggalkan
+                    // penanda token, kalau tidak gerbang
+                    // restartTokenBolehDiminta menolak semua
+                    // tick berikut dan token lama tak pernah mati.
+                    tokenRestartDiminta = "";
                     if (starting.get()) {
                         appendLog("[app] Restart dilewati: persiapan start"
-                                + " sedang berjalan; penanda IP dibersihkan"
+                                + " sedang berjalan; penanda restart dibersihkan"
                                 + " agar pemantau kesehatan meminta lagi.");
                         // Audit 2988: dulu hanya log - pengirim
                         // /restart menunggu tanpa kabar.
@@ -1575,6 +1586,10 @@ public class ServerService extends Service {
             });
             if (!masuk) {
                 ipRestartDiminta = "";
+                // Audit 3483: antrean penuh = restart tak
+                // pernah jalan - penanda token wajib ikut
+                // dibersihkan agar tick berikut meminta lagi.
+                tokenRestartDiminta = "";
                 appendLog("[app] Restart gagal: antrean tugas penuh - coba lagi sebentar.");
                 TgBackup.sendMessage(this,
                         "Restart gagal: tugas lain sedang berjalan. Coba lagi sebentar.");

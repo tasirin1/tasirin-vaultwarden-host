@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penanda restart token dibersihkan saat restart dilewati/antrean penuh (Audit 3483)
+
+- `ACTION_RESTART` yang dilewati (persiapan start berjalan/server tak jalan) dan yang gagal masuk antrean `jalankanLama` kini membersihkan `tokenRestartDiminta` juga, bukan hanya penanda IP; `resetPenandaJalan` ikut membersihkannya. Sebelumnya penanda token yang tertinggal sama dengan sidik baru sehingga gerbang `restartTokenBolehDiminta` menolak semua tick berikut dan token admin lama tetap bisa login selamanya. Tes predikat Audit 3483 ditambah.
+
 ## [Belum rilis] — Penanda clipboard ditahan bila gagal baca di latar (Audit 3482)
 
 - Pembersih clipboard 30 detik tak lagi menghapus penanda `clip_hash` di `finally` tanpa syarat: penanda hanya dihapus bila clipboard benar-benar terbaca dan isinya sudah bukan milik kita atau berhasil dibersihkan. Gagal baca di latar (Android 10+) menahan penanda sehingga pembersihan basi saat aplikasi kembali ke depan tetap jalan dan rahasia salinan tak tertinggal selamanya. Predikat murni `penandaClipBolehHapus` + tes.

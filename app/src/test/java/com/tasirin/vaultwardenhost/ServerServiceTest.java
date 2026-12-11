@@ -157,6 +157,17 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void restartTokenDimintaLagiSesudahPenandaDibersihkanAudit3483() {
+        // Audit 3483: restart dilewati/antrean penuh dulu
+        // hanya membersihkan penanda IP; penanda token yang
+        // tertinggal sama dengan sidik baru menolak semua
+        // tick berikut. Sesudah penanda dibersihkan ("")
+        // permintaan yang sama wajib boleh lagi.
+        assertFalse(ServerService.restartTokenBolehDiminta("abc", "def", true, "abc"));
+        assertTrue(ServerService.restartTokenBolehDiminta("abc", "def", true, ""));
+    }
+
+    @Test
     public void startPerluRestartTokenAudit3448() {
         // Audit 3448 (Audit 3466): Start pada proses hidup
         // dulu no-op - token baru tak diterapkan. Gerbang
