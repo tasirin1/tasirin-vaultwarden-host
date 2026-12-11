@@ -281,6 +281,18 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void smokeVersiLolosAudit3563() {
+        // Audit 3563: versi sah + exit 0 saja yang lolos.
+        assertTrue(ServerService.smokeVersiLolos("vaultwarden 1.32.0", 0));
+        assertTrue(ServerService.smokeVersiLolos("1.32.0", 0));
+        assertFalse(ServerService.smokeVersiLolos("vaultwarden 1.32.0", 139));
+        assertFalse(ServerService.smokeVersiLolos("vaultwarden 1.32.0", -1));
+        assertFalse(ServerService.smokeVersiLolos("segfault di tengah", 0));
+        assertFalse(ServerService.smokeVersiLolos("", 0));
+        assertFalse(ServerService.smokeVersiLolos(null, 0));
+    }
+
+    @Test
     public void barisKlasifikasiEpisodeAudit3562() {
         // Audit 3562: hanya baris episode berjalan.
         assertEquals(5, ServerService.barisKlasifikasiEpisode(105, 100, 200));

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Smoke test --version menuntut versi sah dan exit 0 (Audit 3563)
+
+- `detectBinaryVersionMode` tak lagi menyatakan sukses hanya karena baris pertama tak kosong: baris itu wajib memuat versi `x.y.z` terparse dan proses wajib keluar sendiri berkode 0 (ditunggu maks 2 detik). Binary cache rusak yang mencetak baris galat lalu segfault kini gagal smoke test sehingga jalur unduh ulang terambil, bukan loop crash. Keluaran probe tetap dipertahankan sebagai bukti panic getrandom untuk pemanggil.
+
 ## [Belum rilis] — Klasifikasi crash hanya membaca log episode berjalan (Audit 3562)
 
 - Posisi log dicatat sebelum proses server lahir, dan klasifikasi crash (panic kernel / port direbut) kini hanya membaca baris sejak awal episode itu. Baris panic/bind episode sebelumnya — termasuk baris FATAL buatan aplikasi sendiri yang masih di buffer — tak lagi memvonis crash berikutnya sesudah pengguna memperbaiki shim/port. `isKernelRandomPanic` juga menuntut "panicked" dan "getrandom" pada baris yang sama, bukan gabungan lintas baris.

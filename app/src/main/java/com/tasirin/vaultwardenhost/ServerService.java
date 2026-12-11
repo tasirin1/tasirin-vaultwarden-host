@@ -5882,6 +5882,14 @@ public class ServerService extends Service {
         return cap != null && !cap.isEmpty() && cap.equals(capTerakhir);
     }
 
+    // Audit 3563: vonis smoke test --version - baris
+    // pertama wajib memuat versi x.y.z terparse dan
+    // proses wajib keluar berkode 0.
+    static boolean smokeVersiLolos(String barisPertama, int kodeKeluar) {
+        return kodeKeluar == 0
+                && Updater.parseBinaryVersion(barisPertama) != null;
+    }
+
     private boolean detectBinaryVersionMode(File binary, int modeProbe) {
         if (modeProbe == PROBE_OTOMATIS
                 && probeBolehDilewati(capProbeOtomatis(binary),
@@ -5952,10 +5960,30 @@ public class ServerService extends Service {
 
             lastVersionOutput = semua.length() == 0 ? "" : semua.toString().trim();
 
-            matikanProsesTegas(p, 2000);
-            if (first == null || first.trim().isEmpty()) {
+            // Audit 3563: sukses wajib versi berbentuk
+            // x.y.z DAN proses keluar sendiri berkode 0 -
+            // baris sampah dari binary rusak yang lalu
+            // segfault dulu lolos dan mengunci loop crash.
+            // Keluaran dipertahankan apa pun vonisnya:
+            // bukti panic getrandom dibaca pemanggil.
+            int kodeKeluar = -1;
+            boolean matiSendiri = false;
+            try {
+                matiSendiri = waitForOrKill(p, 2000);
+                if (matiSendiri) {
+                    kodeKeluar = p.exitValue();
+                }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+            if (!matiSendiri) {
+                matikanProsesTegas(p, 2000);
+            }
+            if (!smokeVersiLolos(first, kodeKeluar)) {
                 binaryVersion = "?";
-                lastVersionOutput = "";
+                if (capOtomatis != null) {
+                    capProbeOtomatisTerakhir = null;
+                }
                 return false;
             }
             binaryVersion = first.trim();
