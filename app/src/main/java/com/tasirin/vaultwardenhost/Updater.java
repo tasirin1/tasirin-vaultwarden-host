@@ -483,6 +483,34 @@ public final class Updater {
         return kode == 206 ? contentLength : contentLength - resumeFrom;
     }
 
+    // Audit 3571: Content-Length absen (chunked) dulu
+    // membuat kebutuhan -1 dan gerbang ruang lolos,
+    // padahal unduhan boleh tumbuh sampai batas label
+    // (binary 128 MB/web-vault 150 MB) jauh di atas
+    // gerbang awal. Ukuran tak diketahui kini dinilai
+    // terhadap sisa batas maksimum label itu -
+    // fail-closed bila ruang bebas di bawahnya.
+    static long kebutuhanUnduh(int kode, long contentLength,
+            long resumeFrom, long batasMaksimum) {
+        long kebutuhan = kebutuhanUnduh(kode, contentLength, resumeFrom);
+        if (kebutuhan >= 0) {
+            return kebutuhan;
+        }
+        if (batasMaksimum <= 0) {
+            return -1;
+        }
+        return Math.max(0L, batasMaksimum - Math.max(0L, resumeFrom));
+    }
+
+    // Audit 3571: cermin ekstrak - total entri zip tak
+    // diketahui (-1) dinilai terhadap batas unzip
+    // maksimum, bukan lolos sampai disk penuh di tengah
+    // ekstrak.
+    static long kebutuhanEkstrakWv(long totalEkstrak) {
+        return totalEkstrak >= 0 ? totalEkstrak
+                : Util.BATAS_UNZIP_WEBVAULT;
+    }
+
     // Audit 3453: teks log ruang tak terukur - SATU
     // konstanta untuk ketiga gerbang (binary, unduh
     // web-vault, ekstrak web-vault) supaya regresi yang
@@ -2048,7 +2076,7 @@ public final class Updater {
             // unduh sesudah disk penuh.
             long kebutuhan = kebutuhanUnduh(code,
                     uraiContentLength(dl.getHeaderField("Content-Length")),
-                    resumeFrom);
+                    resumeFrom, batasUnduhUntuk(label));
             File indukTmp = tmp.getParentFile();
             long bebasUnduh = indukTmp == null ? -1
                     : TgBackup.freeBytesSegar(ctx, indukTmp.getAbsolutePath());
@@ -4136,11 +4164,14 @@ public final class Updater {
         // Audit 3453: kini lewat seam catatRuangTakTerukur
         // (emisi lognya terkunci tes).
         catatRuangTakTerukur(bebasEkstrak);
-        if (totalEkstrak >= 0 && bebasEkstrak >= 0
-                && bebasEkstrak < totalEkstrak) {
+        // Audit 3571: total tak diketahui dinilai terhadap
+        // batas unzip maksimum (kebutuhanEkstrakWv).
+        long kebutuhanEkstrak = kebutuhanEkstrakWv(totalEkstrak);
+        if (bebasEkstrak >= 0 && bebasEkstrak < kebutuhanEkstrak) {
             throw new IOException("Sisa penyimpanan tinggal "
                     + TgBackup.humanBytes(bebasEkstrak)
-                    + " - butuh minimal " + TgBackup.humanBytes(totalEkstrak)
+                    + " - butuh minimal "
+                    + TgBackup.humanBytes(kebutuhanEkstrak)
                     + " untuk ekstrak web-vault.");
         }
 

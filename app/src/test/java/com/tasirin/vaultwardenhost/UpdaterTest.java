@@ -2019,6 +2019,25 @@ public class UpdaterTest {
         assertEquals(40L, Updater.kebutuhanUnduh(206, 40L, 60L));
         assertEquals(40L, Updater.kebutuhanUnduh(200, 100L, 60L));
         assertEquals(-1L, Updater.kebutuhanUnduh(200, -1L, 0L));
+        // Audit 3571: ukuran tak diketahui dinilai terhadap
+        // Audit 3571: sisa batas maksimum label.
+        assertEquals(128L * 1024 * 1024,
+                Updater.kebutuhanUnduh(200, -1L, 0L,
+                        Updater.BATAS_UNDUH_BINARY));
+        assertEquals(128L * 1024 * 1024 - 60L,
+                Updater.kebutuhanUnduh(206, -1L, 60L,
+                        Updater.BATAS_UNDUH_BINARY));
+        assertEquals(40L, Updater.kebutuhanUnduh(200, 100L, 60L,
+                Updater.BATAS_UNDUH_BINARY));
+        assertEquals(-1L, Updater.kebutuhanUnduh(200, -1L, 0L, 0L));
+        assertFalse(Updater.ruangUnduhCukup(60L * 1024 * 1024,
+                Updater.kebutuhanUnduh(200, -1L, 0L,
+                        Updater.BATAS_UNDUH_BINARY)));
+        // Audit 3571: total ekstrak tak diketahui = batas
+        // Audit 3571: unzip maksimum.
+        assertEquals(Util.BATAS_UNZIP_WEBVAULT,
+                Updater.kebutuhanEkstrakWv(-1L));
+        assertEquals(350L, Updater.kebutuhanEkstrakWv(350L));
         // Audit 3523: header Content-Length mentah diurai
         // aman API 21; rusak/absen = -1.
         assertEquals(104857600L,

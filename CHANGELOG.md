@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang ruang fail-closed bila ukuran unduh/ekstrak tak diketahui (Audit 3571)
+
+- Respons unduhan tanpa Content-Length (chunked) kini dinilai terhadap sisa batas ukuran maksimum labelnya (binary 128 MB, web-vault 150 MB, shim 8 MB) dan ditolak di awal bila ruang bebas di bawahnya, bukan lolos gerbang lalu menghabiskan disk di tengah unduh. Cerminnya di ekstrak web-vault: total ukuran entri zip yang tak diketahui dinilai terhadap batas unzip 300 MB.
+
 ## [Belum rilis] — Versi nyata aset non-fallback yang lebih lama ditolak (Audit 3570)
 
 - Anti-downgrade versi nyata kini berlaku juga untuk aset non-fallback, binary dan web-vault: tag versi baru yang isinya ternyata versi lebih lama dari yang terpasang (aset diganti/mislabel, SHA tetap sah) ditolak pada jalur non-eksplisit tanpa pin, bukan dipasang lalu diunduh ulang berulang-ulang tiap siklus cek. Pilihan versi eksplisit pengguna dan pin tetap boleh downgrade seperti sebelumnya.
