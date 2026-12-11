@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Banjir pesan mirip PIN tak lagi menahan utas poll (Audit 3518)
+
+- Pool penghapusan yang penuh dulu jatuh ke penghapusan sebaris di utas poll dengan anggaran retry 60 detik, sehingga banjir pesan asing mirip PIN saat Telegram 429 menahan update resmi puluhan detik per pesan. Kini entri yang sudah tercatat persisten cukup dicoba lagi async di awal poll berikut.
+
 ## [Belum rilis] — Poll rantai Telegram kini berwakelock seperti poll pertama (Audit 3517)
 
 - Poll rantai lanjutan dulu berjalan di luar umur broadcast tanpa wakelock, sehingga proses bot-saja bisa tidur atau terbunuh di tengah long-poll dan perintah tertunda sampai alarm 60 detik berikut. Rantai kini memegang wakelock parsial berbatas 90 detik yang dilepas di semua jalan keluar.

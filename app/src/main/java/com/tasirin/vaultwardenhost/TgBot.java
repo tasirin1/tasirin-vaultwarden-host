@@ -3343,9 +3343,14 @@ public final class TgBot {
         // proses mati sebelum tugas jalan tak lagi
         // menghilangkan penghapusan ini selamanya.
         catatHapusTertunda(ctx, idRuang, idPesan, false);
-        if (!cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, false))) {
-            jalankanHapusTertunda(ctx, idRuang, idPesan, false);
-        }
+        // Audit 3518: pool penuh tak lagi jatuh sebaris di
+        // utas poll - banjir pesan mirip PIN saat Telegram
+        // 429 dulu menahan update resmi puluhan detik per
+        // pesan (anggaran retry hapus 60 dtk). Entri sudah
+        // tercatat persisten di atas dan dicoba lagi async
+        // di awal pollOnce berikut (cobaHapusTertunda),
+        // jadi pesan ber-PIN tak dibiarkan diam-diam.
+        cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, false));
     }
 
     // Audit 3143: kerangka tugas hapus dulu disalin 4x
@@ -3380,9 +3385,14 @@ public final class TgBot {
     private static void hapusPesanAsingAsync(Context ctx, long idRuang, int idPesan) {
         // Audit 2830: catat persisten SEBELUM antre.
         catatHapusTertunda(ctx, idRuang, idPesan, true);
-        if (!cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, true))) {
-            jalankanHapusTertunda(ctx, idRuang, idPesan, true);
-        }
+        // Audit 3518: pool penuh tak lagi jatuh sebaris di
+        // utas poll - banjir pesan mirip PIN saat Telegram
+        // 429 dulu menahan update resmi puluhan detik per
+        // pesan (anggaran retry hapus 60 dtk). Entri sudah
+        // tercatat persisten di atas dan dicoba lagi async
+        // di awal pollOnce berikut (cobaHapusTertunda),
+        // jadi pesan ber-PIN tak dibiarkan diam-diam.
+        cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, true));
     }
 
     // Audit 2830: daftar penghapusan tertunda
