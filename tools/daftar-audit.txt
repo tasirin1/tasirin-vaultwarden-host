@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 9934f5e6ff74 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 8a2db7b24dbc - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2525,5 +2525,6 @@ Audit 3494 | a7893a7faf6a | - | fix(tls): CA belum valid memeriksa leaf dan mena
 Audit 3495 | 1ccc4d093f3b | - | fix(https): root bundel GitHub hanya host GitHub, root kedaluwarsa dilewati (Audit 3495) | 1
 Audit 3496 | 994b01610e75 | - | fix(settings): otorisasi PIN lama terikat aksi tertunda dan berkedaluwarsa (Audit 3496) | 2
 Audit 3497 | 9934f5e6ff74 | - | fix(settings): reload prefs restore picker tahan rotasi (Audit 3497) | 1
+Audit 3498 | 8a2db7b24dbc | - | fix(settings): entri zip dilewati restore picker terhitung batas unzip (Audit 3498) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3498
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3499

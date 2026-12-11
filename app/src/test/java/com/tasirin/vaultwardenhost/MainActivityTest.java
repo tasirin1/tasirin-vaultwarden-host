@@ -151,4 +151,15 @@ public class MainActivityTest {
         assertFalse(MainActivity.retryRotasiPerluJalan(false, false));
         assertFalse(MainActivity.retryRotasiPerluJalan(false, true));
     }
+
+    @Test
+    public void deltaLogBolehDipakaiAudit3499() {
+        assertTrue(MainActivity.deltaLogBolehDipakai(3, 3, 1000, 900, 32768));
+        assertTrue(MainActivity.deltaLogBolehDipakai(3, 3, 900, 900, 32768));
+        // Audit 3499: generasi berubah, delta bergeser ditolak.
+        assertFalse(MainActivity.deltaLogBolehDipakai(4, 3, 1000, 900, 32768));
+        assertFalse(MainActivity.deltaLogBolehDipakai(0, -1, 1000, 0, 32768));
+        assertFalse(MainActivity.deltaLogBolehDipakai(3, 3, 800, 900, 32768));
+        assertFalse(MainActivity.deltaLogBolehDipakai(3, 3, 40000, 900, 32768));
+    }
 }

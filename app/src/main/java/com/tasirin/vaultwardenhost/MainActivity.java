@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
     private String lastVersiBundled = "\0";
     private long lastUpDetik = -1;
     private int lastLogLen = 0;
+    // Audit 3499: generasi buffer saat lastLogLen dicatat.
+    private long lastGenerasiLog = -1;
     // Audit 1476: ekor baris belum utuh yang sudah tampil di
     // beranda; diputar-balik tick berikut bila asalnya ujung
     // buffer (barisnya ditempel ulang utuh, bukan dibuang).
@@ -1119,8 +1121,11 @@ public class MainActivity extends Activity {
         boolean deltaUjungBuffer = false;
         synchronized (ServerService.logBuffer) {
             int n = ServerService.logBuffer.length();
+            long generasi = ServerService.generasiLog();
 
-            if (n < lastLogLen || n - lastLogLen > BATAS_LOMPATAN) {
+            if (!deltaLogBolehDipakai(generasi, lastGenerasiLog, n,
+                    lastLogLen, BATAS_LOMPATAN)) {
+                lastGenerasiLog = generasi;
                 lastLogLen = awalBarisSetelah(ServerService.logBuffer,
                         Math.max(0, n - BATAS_DELTA_TICK), n);
                 homeLogView.setText("");
@@ -1384,6 +1389,18 @@ public class MainActivity extends Activity {
     private boolean warnaCacheSiap = false;
 
     private static final int BATAS_DELTA_TICK = 8192;
+
+    // Audit 3499: delta dari posisi lama hanya sah bila generasi
+    // buffer sama (tak dipangkas/dikosongkan di antara tick) dan
+    // panjang tak menyusut/melompat. Tanpa cek generasi, trim +
+    // tumbuh lagi melewati posisi lama menghasilkan fragmen
+    // bergeser yang bisa mulai di tengah nilai rahasia.
+    static boolean deltaLogBolehDipakai(long generasiKini,
+            long generasiTerakhir, int n, int lastLogLen,
+            int batasLompatan) {
+        return generasiKini == generasiTerakhir && n >= lastLogLen
+                && n - lastLogLen <= batasLompatan;
+    }
     private static final int BATAS_TAHAN_SAMARAN = 256;
 
     private static final int BATAS_LOMPATAN = BATAS_DELTA_TICK * 4;

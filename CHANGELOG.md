@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Log beranda melacak generasi buffer (Audit 3499)
+
+- Log beranda dulu hanya membandingkan panjang buffer: sesudah buffer dipangkas/dikosongkan lalu tumbuh lagi melewati posisi lama dalam jeda pause, delta yang ditempel adalah fragmen bergeser yang bisa mulai di tengah nilai rahasia tanpa kata kunci. Kini ServerService menaikkan penanda generasi tiap pemangkasan/pengosongan dan beranda memuat ulang ekor log bila generasinya berubah.
+
 ## [Belum rilis] — Entri zip dilewati restore picker terhitung batas unzip (Audit 3498)
 
 - Entri zip yang dilewati restore dari picker (tak dikenal/ganda/di luar folder aman) dulu diinflasi-dibuang tanpa batas lewat `closeEntry()` — zip berisi sampah puluhan GB nol bisa menggantung restore selagi server mati. Kini byte terinflasi entri dilewati dihitung ke batas unzip yang sama seperti entri yang ditulis.

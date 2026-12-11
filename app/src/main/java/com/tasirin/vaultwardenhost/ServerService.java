@@ -373,6 +373,10 @@ public class ServerService extends Service {
     public static final StringBuilder logBuffer = new StringBuilder();
 
     private static volatile long logVer = 0;
+    // Audit 3499: generasi isi logBuffer - naik tiap buffer
+    // dipangkas/dikosongkan, agar pembaca delta (beranda) tahu
+    // posisinya tak lagi menunjuk isi yang sama.
+    private static volatile long generasiLog = 0;
 
     public static volatile String runningDataDir = "";
     public static volatile String runningPort = "";
@@ -1121,6 +1125,7 @@ public class ServerService extends Service {
         synchronized (logBuffer) {
             logBuffer.setLength(0);
             logVer++;
+            generasiLog++;
         }
 
         synchronized (LOG_FILE_LOCK) {
@@ -7257,6 +7262,12 @@ public class ServerService extends Service {
         return logVer;
     }
 
+    // Audit 3499: generasi buffer log kini; berubah berarti isi
+    // lama terpotong/terkosongkan dan posisi delta lama tak sah.
+    public static long generasiLog() {
+        return generasiLog;
+    }
+
     private static volatile long flushCatatTerakhirMs = 0;
 
     public static void catatLog(String line) {
@@ -7289,6 +7300,7 @@ public class ServerService extends Service {
                 potongBuf++;
             }
             logBuffer.delete(0, potongBuf);
+            generasiLog++;
         }
     }
 
