@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cipher CBC/SHA1 tak lagi dinilai kuat (Audit 3531)
+
+- Saringan cipher dulu menerima CBC+SHA1 selama pertukaran kuncinya ECDHE/DHE, sehingga MITM bisa memaksa turun ke cipher terlemah yang ditawarkan. CBC dan SHA1 kini masuk daftar hitam; suite GCM/CHACHA20 TLS 1.2/1.3 tetap diterima.
+
 ## [Belum rilis] — Alarm cek update berahasia basi menjadwal ulang dirinya (Audit 3530)
 
 - Rahasia alarm yang berotasi dulu membuat alarm cek update harian selalu gugur tanpa penjadwalan ulang, sehingga cek harian mati diam-diam sampai aplikasi dibuka atau perangkat reboot. Cabang ini kini menyembuhkan diri seperti cabang backup: alarm dipasang ulang dengan rahasia kini.

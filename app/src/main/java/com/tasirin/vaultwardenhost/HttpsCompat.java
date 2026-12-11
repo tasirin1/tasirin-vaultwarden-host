@@ -201,7 +201,12 @@ public final class HttpsCompat {
         }
         if (c.contains("RC4") || c.contains("DES") || c.contains("MD5")
                 || c.contains("NULL") || c.contains("anon") || c.contains("ANON")
-                || c.contains("EXPORT") || c.contains("EMPTY")) {
+                || c.contains("EXPORT") || c.contains("EMPTY")
+                // Audit 3531: CBC + MAC SHA1 bukan cipher kuat
+                // walau ECDHE/DHE - dulu lolos daftar hitam dan
+                // MITM bisa memaksa turun ke CBC-SHA1.
+                || c.contains("_CBC_") || c.contains("SHA1")
+                || c.endsWith("_SHA")) {
             return false;
         }
         // Audit 1515: wajib forward secrecy — pertukaran kunci
