@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada f245e84ee9c2 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada c09002b8851b - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2527,5 +2527,6 @@ Audit 3496 | 994b01610e75 | - | fix(settings): otorisasi PIN lama terikat aksi t
 Audit 3497 | 9934f5e6ff74 | - | fix(settings): reload prefs restore picker tahan rotasi (Audit 3497) | 1
 Audit 3498 | 8a2db7b24dbc | - | fix(settings): entri zip dilewati restore picker terhitung batas unzip (Audit 3498) | 1
 Audit 3499 | f245e84ee9c2 | - | fix(log): beranda melacak generasi buffer, delta bergeser ditolak (Audit 3499) | 3
+Audit 3500 | c09002b8851b | - | fix(log): penyamaran kunci=nilai mengonsumsi ekor ber-&/;/, (Audit 3500) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3500
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3501

@@ -684,9 +684,14 @@ public class LogActivity extends Activity {
             java.util.regex.Pattern.compile(
                     "(?:/storage|/sdcard|/data|/mnt)/[^\\s\"',;\\]]*");
 
+    // Audit 3501: nilai tg_pass boleh mengandung & - pola lama
+    // melarang & di nilai sehingga bentuk query tg_pass=...&...
+    // tak tersamar sama sekali. Nilai kini berhenti hanya di
+    // kunci berikutnya (berpemisah spasi atau &kunci=), baris
+    // baru, atau akhir teks.
     private static final java.util.regex.Pattern POLA_SANDI_SPASI =
-            java.util.regex.Pattern.compile("(?i)((?:tg_pass)\\s*[:=]\\s*)([^\n&]+?)"
-                    + "(?=\\s+(?:tg_token|tg_chat|pin_hash|admin_token|DOMAIN|chat_id|token)\\s*[:=]|\\n|$)");
+            java.util.regex.Pattern.compile("(?i)((?:tg_pass)\\s*[:=]\\s*)([^\n]+?)"
+                    + "(?=\\s+(?:tg_token|tg_chat|pin_hash|admin_token|DOMAIN|chat_id|token)\\s*[:=]|&[A-Za-z_][A-Za-z0-9_]*\\s*[:=]|\n|$)");
 
     static boolean logBolehTampil(boolean pinOn, boolean grace) {
         return !pinOn || grace;

@@ -713,4 +713,16 @@ public class LogActivityTest {
         assertEquals("admin_token=***&lain=1 akhir",
                 LogActivity.samarkanLog("admin_token=abcd&lain=1 akhir"));
     }
+
+    @Test
+    public void samarkanLog_tgPassBerAmpersandTersamarAudit3501() {
+        // Audit 3501: bentuk query dulu lolos utuh.
+        assertEquals("tg_pass=***&lain=1",
+                LogActivity.samarkanLog("tg_pass=rahasia123&lain=1"));
+        assertEquals("tg_pass=***",
+                LogActivity.samarkanLog("tg_pass=abc&def"));
+        // Audit 3501: sandi berspasi tetap tersamar utuh.
+        assertEquals("tg_pass=***",
+                LogActivity.samarkanLog("tg_pass=sandi saya enak"));
+    }
 }

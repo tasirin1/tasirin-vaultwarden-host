@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — tg_pass bentuk query kini tersamar (Audit 3501)
+
+- `tg_pass=<sandi>&parameter` dulu tidak tersamar sama sekali karena pola sandi melarang `&` di dalam nilai, sehingga sandi backup bocor utuh ke semua jalur log. Kini nilai berhenti hanya di kunci berikutnya, baris baru, atau akhir teks.
+
 ## [Belum rilis] — Penyamaran kunci=nilai tak berhenti di &/;/, (Audit 3500)
 
 - Nilai rahasia yang mengandung `&`, `;`, atau `,` (token admin sah bisa) dulu hanya tersamar sampai aksara itu dan ekornya bocor ke log/ekspor/bagikan, sekaligus menggagalkan backstop nilai persis. Kini nilai dikonsumsi utuh kecuali pemisah yang diikuti parameter `kunci=` berikutnya.
