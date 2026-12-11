@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Reset TLS menyapu staging restore kunci lama (Audit 3534)
+
+- Restore TLS yang terputus meninggalkan ca-key.pem.restore-tmp/key.pem.restore-tmp, dan reset sertifikat dulu tak menyapunya sehingga salinan kunci lama tertinggal di disk. Sapuan reset kini mencakup semua berkas .restore-tmp di folder TLS.
+
 ## [Belum rilis] — Izin kunci privat TLS diketatkan sebelum isi ditulis (Audit 3533)
 
 - Kunci privat dulu tertulis penuh dengan izin bawaan proses, baru diketatkan sesudah berkas ditutup, dan kegagalan pengetatan ditelan logcat. Izin kini diketatkan sebelum isi ditulis, hasil setReadable/setWritable dinilai, dan kunci di storage bersama dicatat ke log aplikasi.

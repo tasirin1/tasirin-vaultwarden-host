@@ -1922,6 +1922,14 @@ public final class TlsCert {
         return tujuan;
     }
 
+    // Audit 3534: staging restore di folder TLS ikut disapu
+    // reset - dulu daftar nama tetap + version.txt.lama-
+    // saja, salinan kunci lama .restore-tmp tertinggal.
+    static boolean namaSisaResetTls(String nama) {
+        return nama != null && (nama.startsWith("version.txt.lama-")
+                || nama.endsWith(".restore-tmp"));
+    }
+
     static int resetTls(File tlsDir) {
         if (tlsDir == null || !tlsDir.isDirectory()) {
             return 0;
@@ -1956,8 +1964,7 @@ public final class TlsCert {
                 if (sisa != null) {
                     for (File f : sisa) {
                         if (f != null && f.isFile()
-                                && f.getName().startsWith(
-                                        "version.txt.lama-")
+                                && namaSisaResetTls(f.getName())
                                 && f.delete()) {
                             hapus++;
                         }

@@ -15,6 +15,16 @@ import java.nio.file.Files;
 public class TlsCertTest {
 
     @Test
+    public void namaSisaResetTlsAudit3534() {
+        // Audit 3534: staging restore kunci lama ikut sapu.
+        assertTrue(TlsCert.namaSisaResetTls("ca-key.pem.restore-tmp"));
+        assertTrue(TlsCert.namaSisaResetTls("key.pem.restore-tmp"));
+        assertTrue(TlsCert.namaSisaResetTls("version.txt.lama-123"));
+        assertFalse(TlsCert.namaSisaResetTls("ca.pem"));
+        assertFalse(TlsCert.namaSisaResetTls(null));
+    }
+
+    @Test
     public void sertifikatKuatAudit3532() {
         // Audit 3532: RSA-1024/SHA1/EKU salah ditolak.
         assertFalse(TlsCert.kunciRsaCukup(1024));
