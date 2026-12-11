@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang ruang backup/restore menilai puncak disk nyata (Audit 3567)
+
+- Bila cache dan folder data satu filesystem (umumnya satu partisi userdata, dicek lewat `st_dev`; gagal cek dianggap sama), gerbang backup terenkripsi kini menuntut puncak gabungan ~3× ukuran sumber (zip di cache + `.enc` di folder data + hasil dekripsi roundtrip di cache), bukan 2×/1× terpisah terhadap kolam bebas yang sama. Gerbang restore menuntut isi zip + salinan pre-backup DB lama (db+wal+shm) + margin. Kedua gerbang mengukur ruang bebas segar tanpa memo 30 detik.
+
 ## [Belum rilis] — Alarm cadangan trampolin tak menyalakan ulang sesudah Stop (Audit 3566)
 
 - Trampolin start kini membawa token sekali-konsumsi per aksi: alarm exact dan cadangannya (+90 detik) berbagi token yang sama, dan hanya penyerahan pertama yang menjalankan aksi. Bunyi cadangan sesudah exact berhasil — termasuk sesudah pengguna menekan Stop — dilewati, begitu pula restart/backup kedua. Perintah Stop juga membatalkan alarm exact + cadangan yang masih menanti dan membersihkan tokennya. Alarm lama tanpa token dari sebelum pembaruan tetap diterima bila tak ada token menanti.

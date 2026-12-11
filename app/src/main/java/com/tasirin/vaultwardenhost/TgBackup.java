@@ -912,12 +912,19 @@ public final class TgBackup {
         long isiLampiran = folderBytesWalk(new File(dataDir, "attachments"))
                 + folderBytesWalk(new File(dataDir, "sends"))
                 + panjangBerkas(new File(dataDir, "rsa_key.pem"));
+        // Audit 3567: cache + folder data umumnya satu
+        // partisi userdata - puncak gabungan (zip cache +
+        // .enc data + hasil dekripsi roundtrip cache
+        // ~3x) dinilai terhadap kolam bebas yang sama,
+        // bukan dua gerbang terpisah 2x/1x. Ruang bebas
+        // diukur segar tanpa memo.
+        boolean satuFs = satuFilesystem(cachePath, dataDir);
         for (String folder : folderCekRuangBackup(dataDir, cachePath)) {
             boolean folderCache = folder != null && cachePath != null
                     && folder.trim().equals(cachePath.trim());
             long butuh = ruangBackupDibutuhkan(isiDb, isiLampiran,
-                    folderCache, terenkripsi);
-            long free = freeBytes(ctx, folder);
+                    folderCache, terenkripsi, satuFs);
+            long free = freeBytesSegar(ctx, folder);
             if (free < 0) {
                 // Audit 2881: cek dilewati tercatat, bukan diam.
                 ServerService.catatLog("[tg] Cek ruang backup tak bisa"
@@ -5196,8 +5203,15 @@ public final class TgBackup {
                     + Util.BATAS_UNZIP_RESTORE + " byte) - restore dibatalkan.");
         }
         if (isiZip >= 0) {
-            long butuh = isiZip + 5L * 1024 * 1024;
-            long sisa = freeBytes(ctx, dataDir);
+            // Audit 3567: puncak restore = staging isi zip
+            // + salinan pre-backup DB lama (db+wal+shm) yang
+            // dibuat sebelum ekstraksi; ruang bebas segar
+            // tanpa memo.
+            long isiDbLama = panjangBerkas(dbFile)
+                    + panjangBerkas(new File(dataFolder, "db.sqlite3-wal"))
+                    + panjangBerkas(new File(dataFolder, "db.sqlite3-shm"));
+            long butuh = ruangRestoreDibutuhkan(isiZip, isiDbLama);
+            long sisa = freeBytesSegar(ctx, dataDir);
             if (sisa < 0) {
                 // Audit 2881: cek dilewati tercatat.
                 ServerService.catatLog("[tg] Cek ruang restore tak bisa"
@@ -7549,16 +7563,57 @@ public final class TgBackup {
     static long ruangBackupDibutuhkan(long isiDb, long isiLampiran,
                                       boolean folderCache,
                                       boolean terenkripsi) {
+        return ruangBackupDibutuhkan(isiDb, isiLampiran,
+                folderCache, terenkripsi, false);
+    }
+
+    // Audit 3567: satu filesystem = puncak gabungan yang
+    // dinilai di kedua folder: terenkripsi zip (cache) +
+    // .enc (data) + dekripsi roundtrip (cache) ~3x ukuran
+    // sumber; polos snapshot + zip ~2x. Beda filesystem:
+    // puncak per folder seperti semula.
+    static long ruangBackupDibutuhkan(long isiDb, long isiLampiran,
+                                      boolean folderCache,
+                                      boolean terenkripsi,
+                                      boolean satuFilesystem) {
         long db = Math.max(0L, isiDb);
         long lampiran = Math.max(0L, isiLampiran);
         long butuh;
-        if (folderCache) {
+        if (satuFilesystem) {
+            butuh = terenkripsi ? 3L * (db + lampiran)
+                    : 2L * (db + lampiran);
+        } else if (folderCache) {
             butuh = terenkripsi ? 2L * db + 2L * lampiran : db + lampiran;
         } else {
             butuh = db + lampiran;
         }
         butuh += 5L * 1024 * 1024;
         return Math.max(butuh, 10L * 1024 * 1024);
+    }
+
+    // Audit 3567: puncak restore - staging isi zip +
+    // pre-backup DB lama + margin.
+    static long ruangRestoreDibutuhkan(long isiZip, long isiDbLama) {
+        long butuh = Math.max(0L, isiZip) + Math.max(0L, isiDbLama)
+                + 5L * 1024 * 1024;
+        return Math.max(butuh, 10L * 1024 * 1024);
+    }
+
+    // Audit 3567: dua jalur satu filesystem bila st_dev
+    // sama; gagal stat = anggap sama (fail-closed, puncak
+    // gabungan yang dinilai).
+    static boolean satuFilesystem(String a, String b) {
+        if (a == null || a.trim().isEmpty()
+                || b == null || b.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            long devA = android.system.Os.stat(a.trim()).st_dev;
+            long devB = android.system.Os.stat(b.trim()).st_dev;
+            return devA == devB;
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     private static final java.util.Map<String, long[]> MEMO_BEBAS =

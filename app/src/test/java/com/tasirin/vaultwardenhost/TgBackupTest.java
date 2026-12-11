@@ -4421,6 +4421,28 @@ public class TgBackupTest {
         assertEquals(805 * mb, TgBackup.ruangBackupDibutuhkan(100 * mb, 300 * mb, true, true));
 
         assertEquals(10 * mb, TgBackup.ruangBackupDibutuhkan(-5, -5, true, true));
+
+        // Audit 3567: satu filesystem terenkripsi = puncak
+        // gabungan 3x di kedua folder; polos 2x.
+        assertEquals(41 * mb, TgBackup.ruangBackupDibutuhkan(
+                8 * mb, 4 * mb, true, true, true));
+        assertEquals(41 * mb, TgBackup.ruangBackupDibutuhkan(
+                8 * mb, 4 * mb, false, true, true));
+        assertEquals(29 * mb, TgBackup.ruangBackupDibutuhkan(
+                8 * mb, 4 * mb, false, false, true));
+        // Audit 3567: beda filesystem = perilaku lama.
+        assertEquals(29 * mb, TgBackup.ruangBackupDibutuhkan(
+                8 * mb, 4 * mb, true, true, false));
+    }
+
+    @Test
+    public void ruangRestoreDibutuhkanAudit3567() {
+        long mb = 1024L * 1024L;
+        // Audit 3567: isi zip + pre-backup DB lama + margin.
+        assertEquals(55 * mb, TgBackup.ruangRestoreDibutuhkan(30 * mb, 20 * mb));
+        assertEquals(35 * mb, TgBackup.ruangRestoreDibutuhkan(30 * mb, 0));
+        assertEquals(10 * mb, TgBackup.ruangRestoreDibutuhkan(0, 0));
+        assertEquals(10 * mb, TgBackup.ruangRestoreDibutuhkan(-1, -1));
     }
 
     @Test
