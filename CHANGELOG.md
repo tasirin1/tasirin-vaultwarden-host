@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Saringan gema request tak lagi menelan kata memuat nama metode (Audit 3509)
+
+- barisGemaRequest dulu memindai substring di semua posisi, sehingga kata seperti TARGET /x dinilai gema GET dan baris panic/bind/login asli yang kebetulan memuat pola ikut terbuang dari klasifikasi. Kini nama metode wajib diawali batas kata (bukan huruf/angka/garis bawah).
+
 ## [Belum rilis] — Secret commit perantara kini tertangkap gerbang rentang (Audit 3508)
 
 - Secret yang ditambah commit perantara lalu dihapus commit berikut dulu lolos hook dan gerbang CI karena hanya diff neto/HEAD yang dipindai, padahal secret tetap masuk histori remote. Gerbang `--rentang` kini memindai baris tambah tiap commit dalam rentang dengan pola token yang sama seperti cek-cepat.

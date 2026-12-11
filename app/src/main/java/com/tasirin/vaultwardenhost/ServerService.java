@@ -3621,6 +3621,14 @@ public class ServerService extends Service {
     // menggemakan method + path) bukan bukti panic/bind.
     // Baris panic/bind ASLI (panic runtime, "failed to bind",
     // "EADDRINUSE") tak memuat pola itu, jadi tetap lolos.
+    // Audit 3509: aksara kata (huruf/angka/garis bawah) tepat
+    // sebelum nama metode berarti metode itu bagian kata lain,
+    // bukan awal pola request.
+    static boolean batasKataKiriGema(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9') || c == '_';
+    }
+
     static boolean barisGemaRequest(String baris) {
         if (baris == null || baris.isEmpty()) {
             return false;
@@ -3631,6 +3639,13 @@ public class ServerService extends Service {
         for (String m : metode) {
             int ml = m.length();
             for (int i = 0; i + ml + 2 <= n; i++) {
+                // Audit 3509: batas kata kiri wajib - tanpa itu
+                // kata yang memuat nama metode (TARGET /x memuat
+                // GET /) ikut dinilai gema dan baris asli bisa
+                // terbuang dari klasifikasi.
+                if (i > 0 && batasKataKiriGema(baris.charAt(i - 1))) {
+                    continue;
+                }
                 if (!Util.cocokAsciiPada(baris, i, m)
                         || baris.charAt(i + ml) != ' ') {
                     continue;

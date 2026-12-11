@@ -1010,6 +1010,13 @@ public class ServerServiceTest {
         assertTrue(ServerService.barisGemaRequest("   >> Matched: (login) POST /identity/connect/token"));
         assertTrue(ServerService.barisGemaRequest(">> No matching routes for GET /panicked/getrandom."));
         assertTrue(ServerService.barisGemaRequest("get /eaddrinuse"));
+        assertTrue(ServerService.batasKataKiriGema('R'));
+        assertTrue(ServerService.batasKataKiriGema('_'));
+        assertFalse(ServerService.batasKataKiriGema(' '));
+        assertFalse(ServerService.batasKataKiriGema('"'));
+        assertFalse(ServerService.barisGemaRequest("TARGET /x panicked getrandom"));
+        assertFalse(ServerService.barisGemaRequest("widget_get /x"));
+        assertTrue(ServerService.barisGemaRequest("\"GET /x\""));
         assertFalse(ServerService.barisGemaRequest("thread 'main' panicked at src/random.rs:10:"));
         assertFalse(ServerService.barisGemaRequest("failed to generate random data: errno=22, flags=1"));
         assertFalse(ServerService.barisGemaRequest("bad TLS ticketer: failed to get random bytes"));
