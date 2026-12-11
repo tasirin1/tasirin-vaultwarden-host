@@ -62,6 +62,17 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void kunciRahasiaWatcherAudit3481() {
+        // Audit 3481: kunci watcher yang menyimpan
+        // rahasia wajib gerbang PIN lama.
+        assertTrue(SettingsActivity.kunciRahasiaWatcher(TgBackup.KEY_TG_TOKEN));
+        assertTrue(SettingsActivity.kunciRahasiaWatcher(TgBackup.KEY_TG_CHAT));
+        assertTrue(SettingsActivity.kunciRahasiaWatcher(ServerService.KEY_BIN_SHA));
+        assertFalse(SettingsActivity.kunciRahasiaWatcher(ServerService.KEY_PORT));
+        assertFalse(SettingsActivity.kunciRahasiaWatcher(null));
+    }
+
+    @Test
     public void berubahDariDasarHanyaBilaUserMengubah() {
         // Audit 588: teks sama dengan dasar = user tak menyentuh field,
         // jangan tulis (perubahan eksternal menang); dasar null = anggap

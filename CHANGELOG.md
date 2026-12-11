@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tampil/ganti field rahasia wajib PIN lama (Audit 3481)
+
+- Tombol mata token admin/bot, sandi backup, database URL dan tombol acak token kini wajib verifikasi PIN lama (sesi rahasia terbuka), sama seperti salin token Audit 3447; menyembunyikan lagi tetap bebas. Perubahan field rahasia (termasuk watcher token bot/chat/bin-sha) tak disimpan sebelum sesi terbuka — ditolak, field dipulihkan, toast penjelasan; Start meminta verifikasi dulu. PIN mati/alur pasang pertama tak berubah. String baru `pin_lama_wajib_rahasia` (en+in), tes `bolehAksesRahasiaTanpaPinAudit3481`.
+
 ## [Belum rilis] — Mismatch hash kanal kedua menolak, bukan pin sementara (Audit 3480)
 
 - `shaRilisBinaryVersi`/`shaRilisShim` kini membedakan mismatch kanal kedua terbukti (sentinel `SHA_MISMATCH_KANAL`) dari tak terjangkau (null): jalur verifikasi ulang binary menolak dan shim mengunduh ulang, bukan mencatat pin sementara seperti offline. Tes baru `pesanMismatchKanalAudit3480`.

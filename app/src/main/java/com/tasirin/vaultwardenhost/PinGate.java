@@ -111,6 +111,21 @@ public final class PinGate {
         return sudahVerifikasiLama;
     }
 
+    // Audit 3481: tampil/ganti isi field rahasia
+    // (token admin/bot, sandi backup, database URL)
+    // model ancaman yang sama dengan salin token -
+    // grace saja tak cukup; sesi Settings ini wajib
+    // sudah membuka rahasia lewat verifikasi PIN lama.
+    // PIN mati tak punya PIN lama untuk diverifikasi
+    // (alur pasang PIN pertama tetap jalan).
+    static boolean bolehAksesRahasiaTanpaPin(boolean pinOn,
+            boolean dalamGrace, boolean sesiTerbuka) {
+        if (!pinOn) {
+            return true;
+        }
+        return sesiTerbuka;
+    }
+
     // Audit 1620: maybeShowPinLock MainActivity dan
     // SettingsActivity tadinya salinan identik — kini satu di
     // sini; pemanggil menyimpan hasil balik ke benderanya.

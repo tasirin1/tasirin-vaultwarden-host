@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 2fb8ce92bcbe - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada db8300acab0c - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2507,5 +2507,6 @@ Audit 3476 | 181d1f04731e | - | fix(gerbang): ftp/telnet/fzf/delta kini dimodelk
 Audit 3477 | f346ed63f368 | - | fix(gerbang): langkah wajib workflow dinetralkan if/coe/||true kini GAGAL (Audit 3477) | 2
 Audit 3478 | 6bbe99e6b931 | - | fix(gerbang): targetSdk/minSdk majemuk += kini dinilai dan GAGAL (Audit 3478) | 2
 Audit 3479 | 2fb8ce92bcbe | - | fix(updater): binary cache tak dieksekusi sebelum hash terverifikasi (Audit 3479) | 2
+Audit 3480 | db8300acab0c | - | fix(updater): mismatch hash kanal kedua menolak, bukan pin sementara (Audit 3480) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3480
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3481

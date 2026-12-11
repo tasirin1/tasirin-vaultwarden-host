@@ -117,4 +117,15 @@ public class PinGateTest {
         assertTrue(PinGate.bolehSalinTokenTanpaPin(false, true, false));
         assertTrue(PinGate.bolehSalinTokenTanpaPin(false, false, false));
     }
+
+    @Test
+    public void bolehAksesRahasiaTanpaPinAudit3481() {
+        // Audit 3481: tampil/ganti field rahasia tak
+        // boleh bersandar grace; PIN aktif wajib sesi
+        // terbuka lewat PIN lama, PIN mati bebas.
+        assertFalse(PinGate.bolehAksesRahasiaTanpaPin(true, true, false));
+        assertFalse(PinGate.bolehAksesRahasiaTanpaPin(true, false, false));
+        assertTrue(PinGate.bolehAksesRahasiaTanpaPin(true, true, true));
+        assertTrue(PinGate.bolehAksesRahasiaTanpaPin(false, false, false));
+    }
 }

@@ -141,6 +141,7 @@
     <string name="pin_ganti_batal_tutup">Perubahan PIN butuh konfirmasi — tidak disimpan.</string>
     <string name="pin_lama_wajib">Masukkan PIN lama dulu untuk mematikan atau mengganti PIN.</string>
     <string name="pin_lama_wajib_salin">Masukkan PIN lama dulu untuk menyalin token.</string>
+    <string name="pin_lama_wajib_rahasia">Masukkan PIN lama dulu untuk melihat atau mengubah field rahasia.</string>
     <string name="pin_diperbarui">PIN diperbarui.</string>
     <string name="pin_ganti_terlewat">Aktivasi PIN masih diproses - PIN tidak berubah, coba lagi sebentar.</string>
     <string name="card_title_security">Keamanan</string>

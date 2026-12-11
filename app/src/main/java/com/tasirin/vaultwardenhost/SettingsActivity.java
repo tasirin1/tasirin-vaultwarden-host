@@ -84,6 +84,13 @@ public class SettingsActivity extends Activity {
     // ubah PIN ini (sekali pakai, bukan grace) + aksi
     // yang menunggu hasil verifikasi itu.
     private boolean pinLamaTerverifikasi = false;
+    // Audit 3481: rahasia sesi ini sudah dibuka lewat
+    // verifikasi PIN lama (tampil/ganti field rahasia);
+    // beda pinLamaTerverifikasi yang sekali pakai untuk
+    // salin/ubah PIN, bendera ini hidup selama sesi
+    // Settings agar pemilik sah tak diminta PIN tiap
+    // ketikan sesudah sekali verifikasi.
+    private boolean rahasiaSesiTerbuka = false;
     private Runnable aksiPinTertunda = null;
     private Runnable batalPinTertunda = null;
 
@@ -111,6 +118,7 @@ public class SettingsActivity extends Activity {
     private static final String STATE_RESTORE_PILIH_PATH = "restore_pilih_path";
     private static final String STATE_KONFIRMASI_KUNCI = "konfirmasi_kunci";
     private static final String STATE_PIN_LAMA_TERVERIFIKASI = "pin_lama_terverifikasi";
+    private static final String STATE_RAHASIA_SESI_TERBUKA = "rahasia_sesi_terbuka";
     private static final String STATE_KONFIRMASI_JUDUL = "konfirmasi_judul";
     private static final String STATE_KONFIRMASI_PESAN = "konfirmasi_pesan";
     private static final String STATE_KONFIRMASI_URI = "konfirmasi_uri";
@@ -558,6 +566,8 @@ public class SettingsActivity extends Activity {
             // ditolak pertahanan dalam matikanPin.
             pinLamaTerverifikasi = savedInstanceState.getBoolean(
                     STATE_PIN_LAMA_TERVERIFIKASI, false);
+            rahasiaSesiTerbuka = savedInstanceState.getBoolean(
+                    STATE_RAHASIA_SESI_TERBUKA, false);
             konfirmasiJudul = savedInstanceState.getString(STATE_KONFIRMASI_JUDUL);
             konfirmasiPesan = savedInstanceState.getString(STATE_KONFIRMASI_PESAN);
             String uriKonfirmasi = savedInstanceState.getString(STATE_KONFIRMASI_URI);
@@ -738,16 +748,16 @@ public class SettingsActivity extends Activity {
         }
         copyLoopbackBtn.setOnClickListener(v -> salinTeks("https://127.0.0.1:"
                 + portEfektifUntukSalin(), getString(R.string.url_lokal_disalin)));
-        randomAdminBtn.setOnClickListener(v -> {
+        randomAdminBtn.setOnClickListener(v -> mintaAksesRahasia(() -> {
             adminTokenInput.setText(buatTokenAcak(ACAK_DADU));
             toast(getString(R.string.acak_dibuat));
-        });
+        }));
         exportCfgBtn.setOnClickListener(v -> mintaExport());
         importCfgBtn.setOnClickListener(v -> pickImportFile());
-        showAdminBtn.setOnClickListener(v -> togglePassword(adminTokenInput, showAdminBtn));
-        showDatabaseUrlBtn.setOnClickListener(v -> togglePassword(databaseUrlInput, showDatabaseUrlBtn));
-        showTgBtn.setOnClickListener(v -> togglePassword(tgTokenInput, showTgBtn));
-        showPassBtn.setOnClickListener(v -> togglePassword(backupPassInput, showPassBtn));
+        showAdminBtn.setOnClickListener(v -> mintaTampilRahasia(adminTokenInput, showAdminBtn));
+        showDatabaseUrlBtn.setOnClickListener(v -> mintaTampilRahasia(databaseUrlInput, showDatabaseUrlBtn));
+        showTgBtn.setOnClickListener(v -> mintaTampilRahasia(tgTokenInput, showTgBtn));
+        showPassBtn.setOnClickListener(v -> mintaTampilRahasia(backupPassInput, showPassBtn));
         if (copyAdminBtn != null) {
             copyAdminBtn.setOnClickListener(v -> mintaSalinToken(
                     () -> salinTeks(adminTokenInput.getText().toString(),
@@ -1267,6 +1277,7 @@ public class SettingsActivity extends Activity {
             }
         }
         outState.putBoolean(STATE_PIN_LAMA_TERVERIFIKASI, pinLamaTerverifikasi);
+        outState.putBoolean(STATE_RAHASIA_SESI_TERBUKA, rahasiaSesiTerbuka);
     }
 
     @Override
@@ -1338,20 +1349,39 @@ public class SettingsActivity extends Activity {
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_PORT,
                     p.isEmpty() ? DEFAULT_PORT : p);
         }
+        // Audit 3481: perubahan field rahasia hanya
+        // disimpan bila sesi ini sudah membuka rahasia
+        // lewat PIN lama; selain itu perubahan ditolak
+        // dan field dipulihkan ke nilai dasar agar
+        // penyerang dalam grace tak bisa menanam token
+        // pilihannya lewat onPause.
+        boolean aksesRahasia = bolehAksesRahasia();
         String admin = adminTokenInput.getText().toString();
-        if (berubahDariDasar(admin, dasarAdmin)
+        if (berubahDariDasar(admin, dasarAdmin) && !aksesRahasia) {
+            admin = dasarAdmin == null ? "" : dasarAdmin;
+            adminTokenInput.setText(admin);
+            toast(getString(R.string.pin_lama_wajib_rahasia));
+        } else if (berubahDariDasar(admin, dasarAdmin)
                 && galatAdmin(admin, msgAdminSalah) == null) {
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_ADMIN_TOKEN, admin.trim());
         }
         String databaseUrl = databaseUrlInput.getText().toString();
-        if (berubahDariDasar(databaseUrl, dasarDatabaseUrl)
+        if (berubahDariDasar(databaseUrl, dasarDatabaseUrl) && !aksesRahasia) {
+            databaseUrl = dasarDatabaseUrl == null ? "" : dasarDatabaseUrl;
+            databaseUrlInput.setText(databaseUrl);
+            toast(getString(R.string.pin_lama_wajib_rahasia));
+        } else if (berubahDariDasar(databaseUrl, dasarDatabaseUrl)
                 && galatDatabaseUrl(databaseUrl, msgDatabaseUrlSalah) == null) {
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_DATABASE_URL, databaseUrl.trim());
         }
         // Audit 2826: sandi backup disimpan di momen sengaja
         // ini (keluar Settings / Start), bukan per ketikan.
         String sandiBackup = backupPassInput.getText().toString();
-        if (berubahDariDasar(sandiBackup, dasarSandiBackup)) {
+        if (berubahDariDasar(sandiBackup, dasarSandiBackup) && !aksesRahasia) {
+            sandiBackup = dasarSandiBackup == null ? "" : dasarSandiBackup;
+            backupPassInput.setText(sandiBackup);
+            toast(getString(R.string.pin_lama_wajib_rahasia));
+        } else if (berubahDariDasar(sandiBackup, dasarSandiBackup)) {
             ed = tulisBilaBeda(ed, sp, TgBackup.KEY_TG_PASS, sandiBackup);
         }
         if (ed != null) {
@@ -1419,6 +1449,22 @@ public class SettingsActivity extends Activity {
     }
 
     private void saveAndStart() {
+        // Audit 3481: Start menyimpan field rahasia ke
+        // prefs - perubahan rahasia yang belum dibuka
+        // PIN lama wajib verifikasi dulu, bukan langsung
+        // diterapkan (token penyerang dalam grace).
+        if (!bolehAksesRahasia()
+                && (berubahDariDasar(adminTokenInput.getText().toString(),
+                        dasarAdmin)
+                    || berubahDariDasar(
+                        databaseUrlInput.getText().toString(),
+                        dasarDatabaseUrl)
+                    || berubahDariDasar(
+                        backupPassInput.getText().toString(),
+                        dasarSandiBackup))) {
+            mintaAksesRahasia(this::saveAndStart);
+            return;
+        }
         mulaiUlangSetelahIzin = false;
 
         if (startDitahanSaatTugasData(tugasBerjalan.get(), TgBackup.tugasDataJalan())) {
@@ -2574,6 +2620,7 @@ public class SettingsActivity extends Activity {
             if (resultCode == RESULT_OK) {
                 PinGate.catatPinDibuka();
                 pinLamaTerverifikasi = true;
+                rahasiaSesiTerbuka = true;
                 if (tertunda != null) {
                     tertunda.run();
                 }
@@ -5918,6 +5965,52 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    // Audit 3481: seam akses rahasia sesi ini - sama
+    // seperti salin token, grace saja tak cukup.
+    private boolean bolehAksesRahasia() {
+        return PinGate.bolehAksesRahasiaTanpaPin(
+                TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
+                        PinGate.KEY_PIN_ON, false),
+                PinGate.dalamGraceBersama(), rahasiaSesiTerbuka);
+    }
+
+    private void mintaAksesRahasia(Runnable aksi) {
+        if (bolehAksesRahasia()) {
+            aksi.run();
+            return;
+        }
+        mintaVerifikasiPinLama(aksi, () ->
+                toast(getString(R.string.pin_lama_wajib_rahasia)));
+    }
+
+    // Audit 3481: membuka masking rahasia wajib PIN
+    // lama; menyembunyikan lagi selalu boleh.
+    private void mintaTampilRahasia(EditText et, Button btn) {
+        if (!variasiSandiTersembunyi(et.getInputType())) {
+            togglePassword(et, btn);
+            return;
+        }
+        mintaAksesRahasia(() -> togglePassword(et, btn));
+    }
+
+    static boolean kunciRahasiaWatcher(String key) {
+        return TgBackup.KEY_TG_TOKEN.equals(key)
+                || TgBackup.KEY_TG_CHAT.equals(key)
+                || ServerService.KEY_BIN_SHA.equals(key);
+    }
+
+    private void pulihkanFieldRahasiaWatcher(String key,
+            SharedPreferences sp) {
+        String nilai = TgBackup.amanString(sp, key, "");
+        if (TgBackup.KEY_TG_TOKEN.equals(key)) {
+            tgTokenInput.setText(nilai);
+        } else if (TgBackup.KEY_TG_CHAT.equals(key)) {
+            tgChatInput.setText(nilai);
+        } else if (ServerService.KEY_BIN_SHA.equals(key)) {
+            binShaInput.setText(nilai);
+        }
+    }
+
     // Audit 3447: akhiri grace lalu minta PIN lama lewat
     // PinActivity; aksi tertunda hanya jalan bila PIN
     // lama benar, batal dibersihkan bila pengguna mundur.
@@ -6229,9 +6322,23 @@ public class SettingsActivity extends Activity {
             tulisTundaNilai.clear();
         }
         try {
-            SharedPreferences.Editor ed = getSharedPreferences(
-                    ServerService.PREFS, MODE_PRIVATE).edit();
+            SharedPreferences spSiram = getSharedPreferences(
+                    ServerService.PREFS, MODE_PRIVATE);
+            SharedPreferences.Editor ed = spSiram.edit();
+            boolean aksesRahasia = bolehAksesRahasia();
             for (java.util.Map.Entry<String, String> e : salin.entrySet()) {
+                // Audit 3481: watcher token bot/chat/bin-sha
+                // tak boleh menyimpan perubahan rahasia
+                // sebelum sesi dibuka PIN lama; nilai yang
+                // sama dengan prefs (muat program) tetap
+                // ditulis apa adanya tanpa toast.
+                if (!aksesRahasia && kunciRahasiaWatcher(e.getKey())
+                        && !e.getValue().equals(TgBackup.amanString(
+                                spSiram, e.getKey(), ""))) {
+                    pulihkanFieldRahasiaWatcher(e.getKey(), spSiram);
+                    toast(getString(R.string.pin_lama_wajib_rahasia));
+                    continue;
+                }
                 ed.putString(e.getKey(),
                         TgBackup.simpanUntuk(e.getKey(), e.getValue()));
             }
