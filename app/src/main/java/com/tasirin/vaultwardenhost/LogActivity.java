@@ -664,7 +664,7 @@ public class LogActivity extends Activity {
     // nilai ber-&/;/, tanpa kunci berikutnya tetap tersamar utuh.
     // Audit 3576: nilai berkutip ikut tersamar utuh.
     private static final java.util.regex.Pattern POLA_ADMIN_ENV =
-            java.util.regex.Pattern.compile("(?i)(ADMIN_TOKEN\\s*=\\s*)(?:(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])\\S)+)");
+            java.util.regex.Pattern.compile("(?i)(ADMIN_TOKEN\\s*=\\s*)(?:(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])\\S)+)");
     // Audit 3541: bentuk Authorization Basic dan Basic/Bearer
     // telanjang dulu tak tersamar, dan kata basic bahkan tak
     // menyalakan butuhSamaran. Bentuk berheader disamar apa pun
@@ -683,7 +683,7 @@ public class LogActivity extends Activity {
     // bukan rahasia tak ikut tertelan.
     // Audit 3576: nilai berkutip (kunci="nilai") dulu tak match dan lolos utuh.
     private static final java.util.regex.Pattern POLA_KREDENSIAL_NILAI =
-            java.util.regex.Pattern.compile("(?i)((?:tg_token|tg_chat|pin_hash|admin_token|alarm_secret|tg_last_file|bin_sha)\\s*[:=]\\s*)(?:(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])[^\\s\"\'])+)");
+            java.util.regex.Pattern.compile("(?i)((?:tg_token|tg_chat|pin_hash|admin_token|alarm_secret|tg_last_file|bin_sha)\\s*[:=]\\s*)(?:(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])[^\\s\"\'])+)");
 
     // Audit 3614: kredensial generik komponen lain.
     private static final java.util.regex.Pattern POLA_KREDENSIAL_GENERIK =
@@ -741,7 +741,7 @@ public class LogActivity extends Activity {
 
     // Audit 3576: DOMAIN berkutip ikut tersamar.
     private static final java.util.regex.Pattern POLA_DOMAIN =
-            java.util.regex.Pattern.compile("(?i)((?:\\bDOMAIN\\b)\\s*[:=]\\s*)(?:(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|[^\\s&,;\"\']+)");
+            java.util.regex.Pattern.compile("(?i)((?:\\bDOMAIN\\b)\\s*[:=]\\s*)(?:(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')|[^\\s&,;\"\']+)");
 
     // Path absolut di akar penyimpanan Android: folder data kustom,
     // nama berkas backup/ekspor, dan path cache internal adalah
@@ -764,7 +764,7 @@ public class LogActivity extends Activity {
     // baru, atau akhir teks.
     // Audit 3576: tg_pass berkutip tersamar utuh.
     private static final java.util.regex.Pattern POLA_SANDI_SPASI =
-            java.util.regex.Pattern.compile("(?i)((?:tg_pass)\\s*[:=]\\s*)(?:(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|[^\\n]+?)"
+            java.util.regex.Pattern.compile("(?i)((?:tg_pass)\\s*[:=]\\s*)(?:(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')|[^\\n]+?)"
                     // Audit 3615: berhenti juga di kunci apa pun
                     // berikutnya dan pemisah ;/, agar parameter
                     // non-rahasia tak tertelan.

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi pola regex berkutip tak valid (Audit 3576)
+
+- Perbaikan: empat pola penyamaran nilai berkutip memakai escape tunggal sehingga regex-nya tak valid dan kelas LogActivity gagal dimuat (CI); escape digandakan sesuai bentuk pola lain.
+
 ## [Belum rilis] — Format kunci modern tertangkap cek-cepat (Audit 3624)
 
 - Perbaikan: kunci OpenAI proj, OpenRouter, Groq, xAI, SendGrid, DigitalOcean, Supabase, dan Stripe webhook kini tertangkap gerbang lokal.
