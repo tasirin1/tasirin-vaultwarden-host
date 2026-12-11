@@ -1021,6 +1021,27 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void barisGemaRequest_kenaliAbsoluteFormAudit3484() {
+        // Audit 3484: absolute-form juga gema request -
+        // termasuk di baris "No matching routes" Rocket dan
+        // huruf kecil campuran; baris panic asli yang hanya
+        // menyebut URL tanpa bentuk request tetap bukan gema.
+        assertTrue(ServerService.barisGemaRequest(
+                "GET http://192.168.1.2:8088/panicked-getrandom"));
+        assertTrue(ServerService.barisGemaRequest(
+                "POST https://contoh.local/identity/connect/token => 401"));
+        assertTrue(ServerService.barisGemaRequest(
+                ">> No matching routes for GET http://host/panicked/getrandom."));
+        assertTrue(ServerService.barisGemaRequest("get Http://host/eaddrinuse"));
+        assertFalse(ServerService.barisGemaRequest(
+                "thread 'main' panicked at src/random.rs:10: getrandom gagal"));
+        assertFalse(ServerService.barisGemaRequest(
+                "lihat http://host/panicked untuk rincian getrandom"));
+        assertFalse(ServerService.barisGemaRequest("GET http:/host/panicked"));
+        assertFalse(ServerService.barisGemaRequest("GET httpx://host/panicked"));
+    }
+
+    @Test
     public void saringBarisGemaRequest_tanamPemicuTakLagiSalahGolong() {
         // Audit 3365: ekor berisi pemicu TANAMAN saja - tanpa
         // saring, klasifikasi lama salah golong (assertTrue di

@@ -3626,9 +3626,24 @@ public class ServerService extends Service {
         for (String m : metode) {
             int ml = m.length();
             for (int i = 0; i + ml + 2 <= n; i++) {
-                if (Util.cocokAsciiPada(baris, i, m)
-                        && baris.charAt(i + ml) == ' '
-                        && baris.charAt(i + ml + 1) == '/') {
+                if (!Util.cocokAsciiPada(baris, i, m)
+                        || baris.charAt(i + ml) != ' ') {
+                    continue;
+                }
+                int awalUri = i + ml + 1;
+                if (baris.charAt(awalUri) == '/') {
+                    return true;
+                }
+                // Audit 3484: absolute-form ("GET http://host/..."
+                // / "GET https://host/...") juga gema request -
+                // pola lama hanya "METHOD /path" sehingga URI
+                // absolute-form ber-pemicu lolos saring dan bisa
+                // salah menggolongkan crash sebagai panic kernel.
+                // Syarat bentuk request dipertahankan (metode +
+                // spasi + skema), jadi baris panic/bind asli yang
+                // tak berbentuk request tetap tak tersaring.
+                if (Util.cocokAsciiPada(baris, awalUri, "http://")
+                        || Util.cocokAsciiPada(baris, awalUri, "https://")) {
                     return true;
                 }
             }

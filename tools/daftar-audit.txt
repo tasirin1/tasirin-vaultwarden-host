@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada ebe4da439139 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 7fb53a28fdc6 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2510,5 +2510,6 @@ Audit 3479 | 2fb8ce92bcbe | - | fix(updater): binary cache tak dieksekusi sebelu
 Audit 3480 | db8300acab0c | - | fix(updater): mismatch hash kanal kedua menolak, bukan pin sementara (Audit 3480) | 2
 Audit 3481 | fc44da25f836 | - | fix(settings): tampil/ganti field rahasia wajib PIN lama (Audit 3481) | 4
 Audit 3482 | ebe4da439139 | - | fix(clipboard): penanda ditahan bila gagal baca di latar (Audit 3482) | 2
+Audit 3483 | 7fb53a28fdc6 | - | fix(server): penanda restart token dibersihkan saat restart dilewati/antrean penuh (Audit 3483) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3483
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3484

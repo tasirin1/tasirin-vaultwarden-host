@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Saringan gema request mengenali absolute-form (Audit 3484)
+
+- `barisGemaRequest` kini mengenali juga bentuk absolute-form (`GET http://host/...` / `GET https://host/...`), bukan hanya `METHOD /path`. Sebelumnya satu request absolute-form ber-URI pemicu (`panicked`+`getrandom`) dari LAN tanpa auth lolos saring dan crash apa pun sesudahnya bisa salah digolongkan panic kernel (auto-restart mati + penanda persisten). Syarat bentuk request dipertahankan (metode + spasi + skema) sehingga baris panic/bind asli tetap tak tersaring. Tes predikat Audit 3484 ditambah.
+
 ## [Belum rilis] — Penanda restart token dibersihkan saat restart dilewati/antrean penuh (Audit 3483)
 
 - `ACTION_RESTART` yang dilewati (persiapan start berjalan/server tak jalan) dan yang gagal masuk antrean `jalankanLama` kini membersihkan `tokenRestartDiminta` juga, bukan hanya penanda IP; `resetPenandaJalan` ikut membersihkannya. Sebelumnya penanda token yang tertinggal sama dengan sidik baru sehingga gerbang `restartTokenBolehDiminta` menolak semua tick berikut dan token admin lama tetap bisa login selamanya. Tes predikat Audit 3483 ditambah.
