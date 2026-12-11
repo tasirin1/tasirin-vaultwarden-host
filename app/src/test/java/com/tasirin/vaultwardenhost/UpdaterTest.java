@@ -2874,6 +2874,23 @@ public class UpdaterTest {
     }
 
     @Test
+    public void payloadWvBerubahAudit3488() {
+        String sidik = "0123456789abcdef0123456789abcdef"
+                + "0123456789abcdef0123456789abcdef";
+        // Audit 3488: sidik sama = payload utuh.
+        assertFalse(Updater.payloadWvBerubah(sidik, sidik));
+        // Audit 3488: sidik beda/hilang = berubah, unduh ulang.
+        assertTrue(Updater.payloadWvBerubah(sidik,
+                "ffffffffffffffffffffffffffffffff"
+                        + "ffffffffffffffffffffffffffffffff"));
+        assertTrue(Updater.payloadWvBerubah(sidik, null));
+        assertTrue(Updater.payloadWvBerubah(sidik, ""));
+        // Audit 3488: belum ada garis dasar bukan bukti diubah.
+        assertFalse(Updater.payloadWvBerubah("", sidik));
+        assertFalse(Updater.payloadWvBerubah(null, null));
+    }
+
+    @Test
     public void pesanMismatchKanalAudit3480() {
         // Audit 3480: mismatch kanal kedua terbukti
         // dibedakan dari tak terjangkau - pesan lemparan

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Integritas payload web-vault diverifikasi (Audit 3488)
+
+- Sidik SHA-256 payload terpasang (`index.html` + `vw-version.json`) dicatat saat pasang (`wv_payload_sha`) dan diverifikasi sebelum vonis "sudah versi terbaru": payload yang diubah/dipalsukan versinya sesudah pasang kini memicu unduh ulang terverifikasi, bukan dinilai terbaru. Instalasi lama tanpa sidik tercatat mendapat garis dasar dari payload kini + catatan log. Predikat murni `payloadWvBerubah` + tes.
+
 ## [Belum rilis] — Fallback latest tak lagi downgrade senyap (Audit 3487)
 
 - Binary dan web-vault hasil fallback URL "latest" kini dibandingkan versi nyatanya terhadap yang terpasang di titik pasang: lebih lama = ditolak (fallback dicatat agar probe berikutnya tak mengunduh ulang), bukan terpasang senyap lalu dinilai sukses + auto-restart oleh AutoUpdate. Jalur eksplisit/pin web-vault tetap boleh downgrade atas pilihan pemilik. Predikat murni `fallbackDowngrade` + tes.

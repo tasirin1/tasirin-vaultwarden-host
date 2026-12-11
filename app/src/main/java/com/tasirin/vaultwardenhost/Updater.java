@@ -495,6 +495,55 @@ public final class Updater {
 
     static final String KEY_WV_SHA = "wv_sha";
 
+    // Audit 3488: sidik payload web-vault terpasang
+    // (index.html + vw-version.json) dicatat saat pasang -
+    // KEY_WV_SHA adalah SHA zip unduhan, tak pernah bisa
+    // membuktikan isi folder yang kini disajikan.
+    static final String KEY_WV_PAYLOAD_SHA = "wv_payload_sha";
+
+    // Audit 3488: keputusan integritas payload - sidik
+    // tercatat kosong berarti instalasi lama sebelum audit
+    // ini (belum ada garis dasar, bukan bukti diubah);
+    // sidik kini tak terbaca padahal tercatat ada = payload
+    // berubah/hilang, wajib unduh ulang.
+    static boolean payloadWvBerubah(String sidikTercatat,
+            String sidikKini) {
+        if (sidikTercatat == null || sidikTercatat.isEmpty()) {
+            return false;
+        }
+        return sidikKini == null || sidikKini.isEmpty()
+                || !expectedHexEquals(sidikTercatat, sidikKini);
+    }
+
+    // Audit 3488: sidik dua berkas penentu payload -
+    // index.html (pintu masuk yang disajikan) dan
+    // vw-version.json (klaim versi). Mengubah salah satu
+    // sesudah pasang mengubah sidik gabungan.
+    static String sidikPayloadWv(File targetDir) {
+        try {
+            java.security.MessageDigest md = Util.mdSha256();
+            for (String nama : new String[] {"index.html",
+                    "vw-version.json"}) {
+                File f = new File(targetDir, nama);
+                if (!f.isFile() || tautanSimbol(f)) {
+                    return null;
+                }
+                try (java.io.InputStream in =
+                        new java.io.FileInputStream(f)) {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        md.update(buf, 0, n);
+                    }
+                }
+                md.update((byte) 0);
+            }
+            return toHex(md.digest());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     static final String KEY_WV_FALLBACK_FOR = "wv_fallback_for";
 
     static final String KEY_BIN_FALLBACK_FOR = "bin_fallback_for";
@@ -3605,6 +3654,31 @@ public final class Updater {
             }
         }
 
+        // Audit 3488: integritas payload diverifikasi sebelum
+        // vonis "sudah terbaru" - payload yang diubah/dipalsukan
+        // versinya sesudah pasang tak boleh dinilai terbaru.
+        // Berubah = perlakukan seperti versi tak terbaca:
+        // gerbang sudah-terbaru/anti-downgrade dilewati dan
+        // unduhan terverifikasi SHA berjalan. Instalasi lama
+        // tanpa sidik tercatat: catat garis dasar kini (seperti
+        // pin sementara binary) agar perubahan BERIKUTNYA
+        // tertangkap, dicatat ke log agar tak sunyi.
+        if (wvExists) {
+            String sidikTercatat = TgBackup.amanString(
+                    sp, KEY_WV_PAYLOAD_SHA, "");
+            String sidikKini = sidikPayloadWv(targetDir);
+            if (payloadWvBerubah(sidikTercatat, sidikKini)) {
+                ServerService.catatLog("[app] Web-vault: sidik payload"
+                        + " berubah sejak terpasang - unduh ulang"
+                        + " terverifikasi.");
+                versiWvTakTerbaca = true;
+            } else if ((sidikTercatat == null || sidikTercatat.isEmpty())
+                    && sidikKini != null && !sidikKini.isEmpty()) {
+                sp.edit().putString(KEY_WV_PAYLOAD_SHA, sidikKini).apply();
+                ServerService.catatLog("[app] Web-vault: sidik payload"
+                        + " garis dasar dicatat (instalasi lama).");
+            }
+        }
         if (wvBolehAnggapTerbaru(wvExists, installed, latest, versiWvTakTerbaca)
                 && versiSamaPersis(installed, latest)) {
             return "Web vault sudah versi terbaru: v" + latest;
@@ -4092,6 +4166,12 @@ public final class Updater {
 
         if (expectedSha != null && !expectedSha.isEmpty()) {
             sp.edit().putString(KEY_WV_SHA, expectedSha).commit();
+        }
+        // Audit 3488: sidik payload yang baru terpasang jadi
+        // garis dasar verifikasi cek berikutnya.
+        String sidikBaru = sidikPayloadWv(targetDir);
+        if (sidikBaru != null && !sidikBaru.isEmpty()) {
+            sp.edit().putString(KEY_WV_PAYLOAD_SHA, sidikBaru).commit();
         }
         if (latest != null && !wvFallback) {
             sp.edit().remove(KEY_WV_FALLBACK_FOR).commit();
