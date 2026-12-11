@@ -128,4 +128,19 @@ public class PinGateTest {
         assertTrue(PinGate.bolehAksesRahasiaTanpaPin(true, true, true));
         assertTrue(PinGate.bolehAksesRahasiaTanpaPin(false, false, false));
     }
+    @org.junit.Test
+    public void otorisasiPinLamaBerlakuAudit3496() {
+        org.junit.Assert.assertTrue(
+                PinGate.otorisasiPinLamaBerlaku(true, 1000L, 1000L));
+        org.junit.Assert.assertTrue(PinGate.otorisasiPinLamaBerlaku(
+                true, 1000L, 1000L + PinGate.TTL_OTORISASI_PIN_LAMA_MS - 1));
+        org.junit.Assert.assertFalse(PinGate.otorisasiPinLamaBerlaku(
+                true, 1000L, 1000L + PinGate.TTL_OTORISASI_PIN_LAMA_MS));
+        org.junit.Assert.assertFalse(
+                PinGate.otorisasiPinLamaBerlaku(false, 1000L, 1000L));
+        org.junit.Assert.assertFalse(
+                PinGate.otorisasiPinLamaBerlaku(true, 0L, 1000L));
+        org.junit.Assert.assertFalse(
+                PinGate.otorisasiPinLamaBerlaku(true, 2000L, 1000L));
+    }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Otorisasi PIN lama tak lagi yatim tanpa kedaluwarsa (Audit 3496)
+
+- Rotasi layar selagi verifikasi PIN lama/dialog ganti PIN dulu meninggalkan otorisasi sekali pakai hidup selama sesi Settings (salin token/matikan PIN berikutnya tanpa PIN lama). Kini otorisasi terikat aksi tertunda, berkedaluwarsa 120 detik, hanya dipulihkan bersama dialog konfirmasinya, dan gugur bila dialog ganti PIN gagal tampil.
+
 ## [Belum rilis] — Root bundel GitHub hanya untuk host GitHub (Audit 3495)
 
 - Enam root `github-chain.pem` tak lagi jadi trust anchor semua host: koneksi ke host non-GitHub (mis. `api.telegram.org`) kini memakai anchor sistem Android saja, root bundel hanya untuk `github.com`/`*.githubusercontent.com`. Root bundel yang kedaluwarsa/belum valid dilewati (tidak jadi anchor), dan peringatan rantai menua kini tercatat di log aplikasi, bukan hanya logcat.

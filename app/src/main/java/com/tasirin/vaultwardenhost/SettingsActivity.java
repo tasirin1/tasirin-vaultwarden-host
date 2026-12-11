@@ -84,6 +84,9 @@ public class SettingsActivity extends Activity {
     // ubah PIN ini (sekali pakai, bukan grace) + aksi
     // yang menunggu hasil verifikasi itu.
     private boolean pinLamaTerverifikasi = false;
+    // Audit 3496: stempel elapsed verifikasi PIN lama;
+    // otorisasi kedaluwarsa sesudah TTL PinGate.
+    private long pinLamaTerverifikasiPada = 0;
     // Audit 3481: rahasia sesi ini sudah dibuka lewat
     // verifikasi PIN lama (tampil/ganti field rahasia);
     // beda pinLamaTerverifikasi yang sekali pakai untuk
@@ -118,6 +121,7 @@ public class SettingsActivity extends Activity {
     private static final String STATE_RESTORE_PILIH_PATH = "restore_pilih_path";
     private static final String STATE_KONFIRMASI_KUNCI = "konfirmasi_kunci";
     private static final String STATE_PIN_LAMA_TERVERIFIKASI = "pin_lama_terverifikasi";
+    private static final String STATE_PIN_LAMA_PADA = "pin_lama_pada";
     private static final String STATE_RAHASIA_SESI_TERBUKA = "rahasia_sesi_terbuka";
     private static final String STATE_KONFIRMASI_JUDUL = "konfirmasi_judul";
     private static final String STATE_KONFIRMASI_PESAN = "konfirmasi_pesan";
@@ -564,8 +568,19 @@ public class SettingsActivity extends Activity {
             // bersama dialog konfirmasinya - tanpa ini
             // dialog yang dipulihkan sesudah rotasi
             // ditolak pertahanan dalam matikanPin.
-            pinLamaTerverifikasi = savedInstanceState.getBoolean(
-                    STATE_PIN_LAMA_TERVERIFIKASI, false);
+            // Audit 3496: otorisasi hanya dipulihkan bila
+            // dialog konfirmasinya ikut pulih (konfirmasiKunci)
+            // dan belum kedaluwarsa; selain itu ia yatim
+            // (dialog ganti PIN/aksi tertunda hilang rotasi)
+            // dan wajib gugur.
+            pinLamaTerverifikasiPada = savedInstanceState.getLong(
+                    STATE_PIN_LAMA_PADA, 0);
+            pinLamaTerverifikasi = konfirmasiKunci != null
+                    && PinGate.otorisasiPinLamaBerlaku(
+                            savedInstanceState.getBoolean(
+                                    STATE_PIN_LAMA_TERVERIFIKASI, false),
+                            pinLamaTerverifikasiPada,
+                            android.os.SystemClock.elapsedRealtime());
             rahasiaSesiTerbuka = savedInstanceState.getBoolean(
                     STATE_RAHASIA_SESI_TERBUKA, false);
             konfirmasiJudul = savedInstanceState.getString(STATE_KONFIRMASI_JUDUL);
@@ -1289,6 +1304,7 @@ public class SettingsActivity extends Activity {
             }
         }
         outState.putBoolean(STATE_PIN_LAMA_TERVERIFIKASI, pinLamaTerverifikasi);
+        outState.putLong(STATE_PIN_LAMA_PADA, pinLamaTerverifikasiPada);
         outState.putBoolean(STATE_RAHASIA_SESI_TERBUKA, rahasiaSesiTerbuka);
     }
 
@@ -2631,9 +2647,17 @@ public class SettingsActivity extends Activity {
             batalPinTertunda = null;
             if (resultCode == RESULT_OK) {
                 PinGate.catatPinDibuka();
-                pinLamaTerverifikasi = true;
-                rahasiaSesiTerbuka = true;
+                // Audit 3496: otorisasi sekali pakai hanya
+                // dipasang bila aksi tertundanya masih ada;
+                // rotasi selama PinActivity menghilangkan
+                // aksi itu, dan otorisasi tanpa aksi adalah
+                // yatim yang membuka salin/matikan PIN
+                // berikutnya tanpa verifikasi lagi.
                 if (tertunda != null) {
+                    pinLamaTerverifikasi = true;
+                    pinLamaTerverifikasiPada =
+                            android.os.SystemClock.elapsedRealtime();
+                    rahasiaSesiTerbuka = true;
                     tertunda.run();
                 }
             } else if (batal != null) {
@@ -5936,11 +5960,19 @@ public class SettingsActivity extends Activity {
     // dari prefs (bukan dari centang yang bisa diputar
     // program) + grace saat ini + verifikasi lama alur
     // ini; predikat murninya di PinGate.
+    // Audit 3496: nilai efektif otorisasi (bendera +
+    // belum kedaluwarsa) untuk kedua seam keputusan.
+    private boolean otorisasiPinLamaEfektif() {
+        return PinGate.otorisasiPinLamaBerlaku(pinLamaTerverifikasi,
+                pinLamaTerverifikasiPada,
+                android.os.SystemClock.elapsedRealtime());
+    }
+
     private boolean bolehUbahPin() {
         return PinGate.bolehUbahPinTanpaLama(
                 TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
                         PinGate.KEY_PIN_ON, false),
-                PinGate.dalamGraceBersama(), pinLamaTerverifikasi);
+                PinGate.dalamGraceBersama(), otorisasiPinLamaEfektif());
     }
 
     // Audit 3447 (tindak lanjut): seam keputusan salin
@@ -5951,7 +5983,7 @@ public class SettingsActivity extends Activity {
         return PinGate.bolehSalinTokenTanpaPin(
                 TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
                         PinGate.KEY_PIN_ON, false),
-                PinGate.dalamGraceBersama(), pinLamaTerverifikasi);
+                PinGate.dalamGraceBersama(), otorisasiPinLamaEfektif());
     }
 
     // Audit 3447 (tindak lanjut): salin token admin/bot
@@ -6043,7 +6075,7 @@ public class SettingsActivity extends Activity {
     // gerbang bolehUbahPin lolos; otorisasi sekali pakai
     // dihabiskan di ketiga jalan keluar dialog.
     private void tampilkanDialogGantiPin(final char[] pin, final int seq) {
-        DialogAman.tampil(SettingsActivity.this,
+        android.app.Dialog dialogGantiPin = DialogAman.tampil(SettingsActivity.this,
                 new AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(getString(R.string.pin_ganti_judul))
                 .setMessage(getString(R.string.pin_ganti_pesan))
@@ -6067,6 +6099,13 @@ public class SettingsActivity extends Activity {
                     buangKandidatPin();
                 })
                 .create());
+        // Audit 3496: dialog yang gagal tampil (activity
+        // selesai/rotasi) tak boleh meninggalkan otorisasi
+        // + kandidat PIN menggantung tanpa jalan keluar.
+        if (dialogGantiPin == null || !dialogGantiPin.isShowing()) {
+            pinLamaTerverifikasi = false;
+            buangKandidatPin();
+        }
     }
 
     private void tulisHashPin(final char[] pin, final int seq,

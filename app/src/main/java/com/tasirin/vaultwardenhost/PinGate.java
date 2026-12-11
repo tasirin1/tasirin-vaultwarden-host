@@ -83,6 +83,21 @@ public final class PinGate {
     // lama. PIN yang masih aktif hanya boleh diubah bila
     // PIN lama sudah diverifikasi di alur ini; PIN yang
     // memang mati tak punya PIN lama untuk diverifikasi.
+    // Audit 3496: otorisasi PIN lama sekali pakai hanya
+    // berlaku sebentar sesudah verifikasi; tanpa batas ini
+    // otorisasi yang yatim (aksi tertunda/dialog hilang
+    // karena rotasi) hidup selama sesi Settings dan salin
+    // token/matikan PIN berikutnya lolos tanpa PIN lama.
+    static final long TTL_OTORISASI_PIN_LAMA_MS = 120_000;
+
+    static boolean otorisasiPinLamaBerlaku(boolean terverifikasi,
+            long padaElapsedMs, long kiniElapsedMs) {
+        return terverifikasi && padaElapsedMs > 0
+                && kiniElapsedMs >= padaElapsedMs
+                && kiniElapsedMs - padaElapsedMs
+                        < TTL_OTORISASI_PIN_LAMA_MS;
+    }
+
     static boolean bolehUbahPinTanpaLama(boolean pinOn, boolean dalamGrace,
             boolean sudahVerifikasiLama) {
         if (!pinOn) {
