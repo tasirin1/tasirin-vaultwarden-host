@@ -3638,8 +3638,25 @@ public final class TgBot {
     static String entriHapusTertundaPenuh(long idRuang,
             int idPesan, boolean asing, long capMs,
             long capElapsedMs) {
+        return entriHapusTertundaPenuh(idRuang, idPesan, asing,
+                capMs, capElapsedMs, 0L);
+    }
+
+    static String entriHapusTertundaPenuh(long idRuang,
+            int idPesan, boolean asing, long capMs,
+            long capElapsedMs, long idBot) {
         return entriHapusTertunda(idRuang, idPesan, asing)
-                + ":" + capMs + ":" + capElapsedMs;
+                + ":" + capMs + ":" + capElapsedMs + ":" + idBot;
+    }
+
+    // Audit 3597: entri ber-id bot lain tak dicoba bot
+    // kini (dan tak memicu peringatan ke chat asing dari
+    // bot yang tak dikenal chat itu); warisan id 0 tetap
+    // dicoba karena tak bisa diatribusikan.
+    static boolean entriHapusMilikBotLain(long idBotEntri,
+            long idBotKini) {
+        return idBotEntri > 0 && idBotKini > 0
+                && idBotEntri != idBotKini;
     }
 
     // Audit 2877: umur diukur dari cap
@@ -3700,7 +3717,7 @@ public final class TgBot {
         }
         String[] b = entri.split(":");
         if (b.length != 3 && b.length != 4
-                && b.length != 5) {
+                && b.length != 5 && b.length != 6) {
             return null;
         }
         try {
@@ -3727,15 +3744,24 @@ public final class TgBot {
             // tanpanya terbaca 0 dan dinilai
             // dari jam dinding seperti dulu.
             long capElapsed = 0;
-            if (b.length == 5) {
+            if (b.length >= 5) {
                 capElapsed = Long.parseLong(b[4]);
                 if (capElapsed < 0) {
                     return null;
                 }
             }
+            // Audit 3597: bidang keenam = id bot pembuat
+            // entri; warisan tanpanya terbaca 0.
+            long idBot = 0;
+            if (b.length == 6) {
+                idBot = Long.parseLong(b[5]);
+                if (idBot < 0) {
+                    return null;
+                }
+            }
             return new long[]{ruang, pesan,
                     b[2].equals("a") ? 1 : 0, cap,
-                    capElapsed};
+                    capElapsed, idBot};
         } catch (Exception e) {
             return null;
         }
@@ -3757,6 +3783,18 @@ public final class TgBot {
             java.util.Set<Long> ruangMilikTerbuang,
             java.util.Set<Long> ruangAsingTerbuang,
             int[] milikTerbuang) {
+        return tambahEntriHapus(lama, idRuang, idPesan, asing,
+                kiniMs, elapsedMs, ruangMilikTerbuang,
+                ruangAsingTerbuang, milikTerbuang, 0L);
+    }
+
+    static java.util.Set<String> tambahEntriHapus(
+            java.util.Set<String> lama, long idRuang,
+            int idPesan, boolean asing, long kiniMs,
+            long elapsedMs,
+            java.util.Set<Long> ruangMilikTerbuang,
+            java.util.Set<Long> ruangAsingTerbuang,
+            int[] milikTerbuang, long idBot) {
         java.util.Set<String> kini =
                 new java.util.HashSet<>();
         if (lama != null) {
@@ -3786,7 +3824,7 @@ public final class TgBot {
         }
         kini.add(entriHapusTertundaPenuh(
                 idRuang, idPesan, asing,
-                kiniMs, elapsedMs));
+                kiniMs, elapsedMs, idBot));
         return kini;
     }
 
@@ -3823,6 +3861,13 @@ public final class TgBot {
                 java.util.Set<String> lama = sp.getStringSet(
                         KEY_TG_HAPUS_TERTUNDA, null);
                 int[] milikTerbuang = new int[1];
+                long idBotKini = 0;
+                try {
+                    idBotKini = Long.parseLong(idBotDariToken(
+                            TgBackup.amanString(sp,
+                                    TgBackup.KEY_TG_TOKEN, "")));
+                } catch (Exception ignored) {
+                }
                 java.util.Set<String> kini =
                         tambahEntriHapus(lama, idRuang,
                                 idPesan, asing,
@@ -3831,7 +3876,7 @@ public final class TgBot {
                                         .elapsedRealtime(),
                                 ruangMilikTerbuang,
                                 ruangAsingTerbuang,
-                                milikTerbuang);
+                                milikTerbuang, idBotKini);
                 if (kini != null) {
                     // Audit 2890: pengorbanan entri milik
                     // sendiri (kasus terburuk: antrean
@@ -4063,6 +4108,27 @@ public final class TgBot {
             final long idRuang = u[0];
             final int idPesan = (int) u[1];
             final boolean asing = u[2] == 1;
+            // Audit 3597: entri era bot lama dibuang tanpa
+            // dicoba bot baru dan tanpa peringatan ke chat
+            // asing dari bot yang tak dikenal chat itu.
+            long idBotKiniHapus = 0;
+            try {
+                idBotKiniHapus = Long.parseLong(idBotDariToken(
+                        TgBackup.amanString(ctx.getSharedPreferences(
+                                ServerService.PREFS,
+                                Context.MODE_PRIVATE),
+                                TgBackup.KEY_TG_TOKEN, "")));
+            } catch (Exception ignored) {
+            }
+            if (u.length > 5 && entriHapusMilikBotLain(
+                    u[5], idBotKiniHapus)) {
+                selesaikanHapusTertunda(ctx, entri);
+                ServerService.catatLog("[tg] Entri hapus tertunda"
+                        + " era bot lama dibuang (bot sudah ganti)"
+                        + " - pesan ber-PIN itu mungkin perlu"
+                        + " dihapus manual.");
+                continue;
+            }
             // Audit 2836: entri kedaluwarsa
             // dibuang (peringatan terakhir
             // lewat jalur dedup yang sama);

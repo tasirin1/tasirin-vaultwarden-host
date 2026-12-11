@@ -3497,6 +3497,18 @@ public class TgBotTest {
     }
 
     @Test
+    public void entriHapusTerikatBotAudit3597() {
+        String e = TgBot.entriHapusTertundaPenuh(
+                111L, 22, true, 1000L, 500L, 777L);
+        long[] u = TgBot.uraiEntriHapusTertunda(e);
+        assertEquals(777L, u[5]);
+        assertTrue(TgBot.entriHapusMilikBotLain(777L, 888L));
+        assertFalse(TgBot.entriHapusMilikBotLain(777L, 777L));
+        assertFalse(TgBot.entriHapusMilikBotLain(0L, 888L));
+        assertFalse(TgBot.entriHapusMilikBotLain(777L, 0L));
+    }
+
+    @Test
     public void tokenPollMasihSamaAudit3596() {
         assertTrue(TgBot.tokenPollMasihSama("tokA", "tokA"));
         assertFalse(TgBot.tokenPollMasihSama("tokA", "tokB"));

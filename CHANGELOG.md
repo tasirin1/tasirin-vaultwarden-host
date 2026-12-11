@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Entri hapus tertunda terikat bot (Audit 3597)
+
+- Entri hapus tertunda kini membawa id bot pembuatnya. Sesudah token diganti, entri era bot lama dibuang dengan catatan log alih-alih dicoba bot baru sampai kedaluwarsa dan memicu peringatan PIN ke chat asing dari bot yang tak dikenal chat itu.
+
 ## [Belum rilis] — Otorisasi poll memakai config segar (Audit 3596)
 
 - Sesudah long-poll, token dan daftar chat resmi dibaca ulang sebelum batch diotorisasi: chat yang baru dicabut tak lagi lolos dari potret awal poll, dan batch bot lama dibuang bila token berganti di tengah poll.
