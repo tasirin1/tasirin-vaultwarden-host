@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pesan polos sesudah sesi PIN kedaluwarsa tak lagi dihapus (Audit 3513)
+
+- Pending PIN yang kedaluwarsa dulu membuat pesan berikutnya apa pun isinya dibalas kedaluwarsa dan dihapus bot, sehingga halo keesokan hari ikut terhapus. Kini hanya balasan berbentuk PIN yang diperlakukan sebagai jawaban sesi kedaluwarsa (dan tetap dihapus); pesan polos adalah obrolan biasa, cermin jalur hapusBilaPinBasi.
+
 ## [Belum rilis] — Cap probe versi kini memuat sidik isi binary dan shim (Audit 3512)
 
 - Cap probe --version dulu hanya jalur+ukuran+mtime, sehingga binary terganti berukuran dan mtime sama mewarisi versi hasil probe lama yang dipercaya cacheSesuaiPin. Cap kini memuat sidik SHA-256 isi binary dan shim; sidik tak terbaca berarti probe tak pernah dilewati.

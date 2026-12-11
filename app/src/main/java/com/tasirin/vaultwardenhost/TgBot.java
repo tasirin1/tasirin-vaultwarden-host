@@ -1038,8 +1038,15 @@ public final class TgBot {
                                         terotorisasi = handlePinPending(ctx, pending.cmd,
                                                 pin, idRuang);
                                     }
-                                } else if (pinBasi) {
-
+                                } else if (pinBasi
+                                        && pinDariBalasan(text) != null) {
+                                    // Audit 3513: hanya balasan
+                                    // berbentuk PIN yang diperlakukan
+                                    // sebagai jawaban sesi kedaluwarsa;
+                                    // pesan polos berikutnya (halo)
+                                    // adalah obrolan biasa, tak dibalas
+                                    // kedaluwarsa dan tak dihapus -
+                                    // cermin hapusBilaPinBasi.
                                     balas(ctx, idRuang, "Sesi PIN sudah kedaluwarsa"
                                             + " (>5 menit) - aksi tidak dijalankan dan"
                                             + " pesan balasan dihapus dari riwayat."
@@ -2136,7 +2143,11 @@ public final class TgBot {
     static boolean wajibHapusPesanPin(boolean pinBasi, boolean pinGrup,
                                       boolean pinPending, boolean obrolan,
                                       boolean terotorisasi, String text) {
-        if (pinBasi || pinGrup) {
+        // Audit 3513: pinBasi saja tak mewajibkan hapus -
+        // pesan polos sesudah sesi kedaluwarsa bukan PIN.
+        // Balasan berbentuk PIN tetap terhapus lewat
+        // predikat pinDariBalasan di bawah.
+        if (pinGrup) {
             return true;
         }
         if (pinPending && !obrolan) {
