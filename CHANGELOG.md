@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — rsa_key.pem masuk denylist kunci privat (Audit 3550)
+
+- Kunci privat sesi Vaultwarden rsa_key.pem di folder tls/backups dulu lolos namaBolehDibagikan karena denylist hanya key.pem/ca-key.pem/.key. Kini rsa_key.pem beserta varian terbungkusnya ditolak.
+
 ## [Belum rilis] — IV cipher divalidasi 12 byte saat enkripsi (Audit 3549)
 
 - Provider ber-IV GCM bukan 12 byte dulu menghasilkan rahasia tersimpan yang tak pernah bisa didekripsi tanpa sinyal saat menulis. enkripsi kini gagal keras bila panjang IV bukan 12 agar pemanggil jatuh ke jalur cadangan.

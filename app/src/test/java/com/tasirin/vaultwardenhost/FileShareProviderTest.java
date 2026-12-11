@@ -202,4 +202,16 @@ public class FileShareProviderTest {
         assertFalse(FileShareProvider.kanonUlangSesuaiTerverifikasi(
                 null, "/data/tls/ca.pem"));
     }
+
+    @Test
+    public void namaBolehDibagikan_rsaKeyDitolakAudit3550() {
+        // Audit 3550: rsa_key.pem dan varian terbungkusnya
+        // Audit 3550: tak boleh dibagikan; sertifikat tetap boleh.
+        assertFalse(FileShareProvider.namaBolehDibagikan("rsa_key.pem"));
+        assertFalse(FileShareProvider.namaBolehDibagikan("RSA_KEY.PEM"));
+        assertFalse(FileShareProvider.namaBolehDibagikan("rsa_key.pem.zip"));
+        assertFalse(FileShareProvider.namaBolehDibagikan("rsa_key"));
+        assertTrue(FileShareProvider.namaBolehDibagikan("ca.pem"));
+        assertTrue(FileShareProvider.namaBolehDibagikan("cert.pem"));
+    }
 }

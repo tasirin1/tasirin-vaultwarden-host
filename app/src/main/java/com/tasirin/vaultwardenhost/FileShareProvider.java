@@ -353,8 +353,13 @@ public class FileShareProvider extends ContentProvider {
             return false;
         }
 
+        // Audit 3550: rsa_key.pem (kunci privat sesi
+        // Vaultwarden) ikut denylist, termasuk varian
+        // terbungkusnya; dulu .pem selain key/ca-key lolos.
         if (name.equalsIgnoreCase("key.pem") || name.equalsIgnoreCase("ca-key.pem")
-                || mulaiAbaikanHuruf(name, "key.pem.") || mulaiAbaikanHuruf(name, "ca-key.pem.")) {
+                || name.equalsIgnoreCase("rsa_key.pem")
+                || mulaiAbaikanHuruf(name, "key.pem.") || mulaiAbaikanHuruf(name, "ca-key.pem.")
+                || mulaiAbaikanHuruf(name, "rsa_key.pem.")) {
             return true;
         }
         String rendah = name;
@@ -377,10 +382,14 @@ public class FileShareProvider extends ContentProvider {
             }
         }
         if (inti.equalsIgnoreCase("ca-key.pem") || inti.equalsIgnoreCase("ca-key")
-                || inti.equalsIgnoreCase("key.pem") || inti.equalsIgnoreCase("key")) {
+                || inti.equalsIgnoreCase("key.pem") || inti.equalsIgnoreCase("key")
+                || inti.equalsIgnoreCase("rsa_key.pem")
+                || inti.equalsIgnoreCase("rsa_key")) {
             return true;
         }
-        return berakhirAbaikanHuruf(inti, ".key");
+        return berakhirAbaikanHuruf(inti, ".key")
+                || berakhirAbaikanHuruf(inti, "_key.pem")
+                || berakhirAbaikanHuruf(inti, "-key.pem");
     }
 
     static boolean berkasBackupPenuh(String name) {
