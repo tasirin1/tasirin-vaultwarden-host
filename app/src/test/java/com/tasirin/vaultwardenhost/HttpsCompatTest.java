@@ -399,4 +399,27 @@ public class HttpsCompatTest {
                 new String[]{"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"},
                 soket.cipherAktif);
     }
+    @Test
+    public void hostGithubAudit3495() {
+        org.junit.Assert.assertTrue(HttpsCompat.hostGithub("github.com"));
+        org.junit.Assert.assertTrue(HttpsCompat.hostGithub("api.github.com"));
+        org.junit.Assert.assertTrue(HttpsCompat.hostGithub("objects.githubusercontent.com"));
+        org.junit.Assert.assertTrue(HttpsCompat.hostGithub("API.GitHub.com"));
+        org.junit.Assert.assertFalse(HttpsCompat.hostGithub("api.telegram.org"));
+        org.junit.Assert.assertFalse(HttpsCompat.hostGithub("github.com.evil.example"));
+        org.junit.Assert.assertFalse(HttpsCompat.hostGithub("evilgithub.com"));
+        org.junit.Assert.assertFalse(HttpsCompat.hostGithub(null));
+        org.junit.Assert.assertFalse(HttpsCompat.hostGithub(""));
+    }
+
+    @Test
+    public void sertifikatBerlakuAudit3495() {
+        org.junit.Assert.assertTrue(HttpsCompat.sertifikatBerlaku(1000L, 2000L, 1500L));
+        org.junit.Assert.assertTrue(HttpsCompat.sertifikatBerlaku(1000L, 2000L, 1000L));
+        org.junit.Assert.assertTrue(HttpsCompat.sertifikatBerlaku(1000L, 2000L, 2000L));
+        org.junit.Assert.assertFalse(HttpsCompat.sertifikatBerlaku(1000L, 2000L, 999L));
+        org.junit.Assert.assertFalse(HttpsCompat.sertifikatBerlaku(1000L, 2000L, 2001L));
+        org.junit.Assert.assertFalse(HttpsCompat.sertifikatBerlaku(-1L, 2000L, 1500L));
+        org.junit.Assert.assertFalse(HttpsCompat.sertifikatBerlaku(2000L, 1000L, 1500L));
+    }
 }

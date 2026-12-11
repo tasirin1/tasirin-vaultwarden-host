@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Root bundel GitHub hanya untuk host GitHub (Audit 3495)
+
+- Enam root `github-chain.pem` tak lagi jadi trust anchor semua host: koneksi ke host non-GitHub (mis. `api.telegram.org`) kini memakai anchor sistem Android saja, root bundel hanya untuk `github.com`/`*.githubusercontent.com`. Root bundel yang kedaluwarsa/belum valid dilewati (tidak jadi anchor), dan peringatan rantai menua kini tercatat di log aplikasi, bukan hanya logcat.
+
 ## [Belum rilis] — CA belum valid tak lagi menelan regenerasi leaf (Audit 3494)
 
 - Jam STB mundur melewati notBefore CA: `ensure()` kini memeriksa leaf ada + berpasangan + ditandatangani CA sebelum menyatakan siap; leaf hilang/tak berpasangan gagal jujur, dan penanda `ips.txt` ditahan selama CA belum valid agar leaf ber-SAN IP baru diregenerasi sesudah jam dibetulkan (dulu penanda terlanjur diperbarui, klien menolak SAN selamanya).

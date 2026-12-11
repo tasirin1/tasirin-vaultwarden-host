@@ -23,6 +23,36 @@ public final class HttpsCompat {
 
     private static volatile long cachedPada = 0;
 
+    // Audit 3495: factory kedua TANPA root bundel untuk host
+    // non-GitHub (mis. api.telegram.org) - root bundel rantai
+    // GitHub tak lagi jadi trust anchor semua host.
+    private static volatile SSLSocketFactory cachedSistem;
+
+    private static volatile long cachedSistemPada = 0;
+
+    // Audit 3495: host yang boleh memakai root bundel
+    // github-chain.pem. Selain ini (Telegram dll) hanya
+    // anchor sistem Android.
+    static boolean hostGithub(String host) {
+        if (host == null) {
+            return false;
+        }
+        String h = host.trim().toLowerCase(java.util.Locale.US);
+        return h.equals("github.com") || h.endsWith(".github.com")
+                || h.equals("githubusercontent.com")
+                || h.endsWith(".githubusercontent.com");
+    }
+
+    // Audit 3495: root bundel hanya jadi anchor bila masa
+    // berlakunya mencakup kini; PKIX tak memeriksa masa
+    // berlaku anchor, jadi root kedaluwarsa/belum valid yang
+    // di-distrust Android dulu tetap dipercaya selamanya.
+    static boolean sertifikatBerlaku(long notBeforeMs, long notAfterMs,
+            long kiniMs) {
+        return notBeforeMs >= 0 && notAfterMs >= notBeforeMs
+                && kiniMs >= notBeforeMs && kiniMs <= notAfterMs;
+    }
+
     // Audit 2851: factory tak lagi abadi - sesudah 24 jam
     // dibangun ulang agar pencabutan/distrust root CA di
     // store sistem ikut berlaku tanpa restart aplikasi.
@@ -238,7 +268,11 @@ public final class HttpsCompat {
             throws java.io.IOException {
         if (c instanceof HttpsURLConnection) {
             try {
-                ((HttpsURLConnection) c).setSSLSocketFactory(socketFactory(ctx));
+                // Audit 3495: root bundel hanya untuk host
+                // GitHub; host lain (Telegram) anchor sistem saja.
+                String host = c.getURL() == null ? null : c.getURL().getHost();
+                ((HttpsURLConnection) c).setSSLSocketFactory(
+                        socketFactory(ctx, hostGithub(host)));
             } catch (JedaBangunTrust jeda) {
                 Exception sebab = galatBangunTerakhir;
                 catatGagalTrust(new Exception("Trust tambahan belum"
@@ -306,24 +340,28 @@ public final class HttpsCompat {
         return ACAK_SSL;
     }
 
-    private static SSLSocketFactory socketFactory(Context ctx) throws Exception {
-        SSLSocketFactory f = cached;
-        if (f != null && cacheFactorySegar(cachedPada,
+    private static SSLSocketFactory socketFactory(Context ctx,
+            boolean pakaiBundel) throws Exception {
+        SSLSocketFactory f = pakaiBundel ? cached : cachedSistem;
+        long fPada = pakaiBundel ? cachedPada : cachedSistemPada;
+        if (f != null && cacheFactorySegar(fPada,
                 android.os.SystemClock.elapsedRealtime())) {
             return f;
         }
         synchronized (HttpsCompat.class) {
 
-            if (cached != null && cacheFactorySegar(cachedPada,
+            f = pakaiBundel ? cached : cachedSistem;
+            fPada = pakaiBundel ? cachedPada : cachedSistemPada;
+            if (f != null && cacheFactorySegar(fPada,
                     android.os.SystemClock.elapsedRealtime())) {
-                return cached;
+                return f;
             }
             if (!bolehBangunTrust(bangunGagalAt,
                     android.os.SystemClock.elapsedRealtime())) {
                 throw new JedaBangunTrust();
             }
             try {
-                return bangunFactory(ctx);
+                return bangunFactory(ctx, pakaiBundel);
             } catch (Exception e) {
                 bangunGagalAt = android.os.SystemClock.elapsedRealtime();
                 galatBangunTerakhir = e;
@@ -344,7 +382,8 @@ public final class HttpsCompat {
         return jumlahCaSistem >= LANTAI_CA_SISTEM;
     }
 
-    private static SSLSocketFactory bangunFactory(Context ctx) throws Exception {
+    private static SSLSocketFactory bangunFactory(Context ctx,
+            boolean pakaiBundel) throws Exception {
         synchronized (HttpsCompat.class) {
             // Audit 3059: cache basi jangan dikembalikan -
             // socketFactory memanggil metode ini justru
@@ -352,9 +391,11 @@ public final class HttpsCompat {
             // (Audit 2851); penjaga lama mengembalikan
             // cache apa pun, membuat cabang bangun-ulang
             // di bawahnya tak terjangkau.
-            if (cached != null && cacheFactorySegar(cachedPada,
+            SSLSocketFactory fAda = pakaiBundel ? cached : cachedSistem;
+            long fAdaPada = pakaiBundel ? cachedPada : cachedSistemPada;
+            if (fAda != null && cacheFactorySegar(fAdaPada,
                     android.os.SystemClock.elapsedRealtime())) {
-                return cached;
+                return fAda;
             }
             KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
             ks.load(null, null);
@@ -389,36 +430,68 @@ public final class HttpsCompat {
             if (!trustSistemCukup(jumlahCaSistem)) {
                 throw new Exception("CA sistem kosong - trust tambahan tidak dipasang");
             }
-            CertificateFactory cf = CertificateFactory.getInstance("X.509");
-
-            try (InputStream in = ctx.getAssets().open("certs/github-chain.pem")) {
-                java.util.Collection<? extends Certificate> chain = cf.generateCertificates(in);
-                if (chain == null || chain.isEmpty()) {
-                    throw new Exception("chain kosong");
-                }
-                int i = 0;
-                long[] masaBerlaku = new long[chain.size()];
-                for (Certificate cert : chain) {
-                    ks.setCertificateEntry("extra-" + (i), cert);
-                    long na = -1;
-                    if (cert instanceof java.security.cert.X509Certificate) {
+            // Audit 3495: bundel root GitHub hanya dimuat
+            // untuk factory host GitHub; factory host lain
+            // murni anchor sistem.
+            if (pakaiBundel) {
+                CertificateFactory cf = CertificateFactory.getInstance("X.509");
+                try (InputStream in = ctx.getAssets().open("certs/github-chain.pem")) {
+                    java.util.Collection<? extends Certificate> chain =
+                            cf.generateCertificates(in);
+                    if (chain == null || chain.isEmpty()) {
+                        throw new Exception("chain kosong");
+                    }
+                    int i = 0;
+                    int terpasang = 0;
+                    long kiniMs = System.currentTimeMillis();
+                    long[] masaBerlaku = new long[chain.size()];
+                    for (Certificate cert : chain) {
+                        long nb = -1;
+                        long na = -1;
+                        if (cert instanceof java.security.cert.X509Certificate) {
+                            try {
+                                java.security.cert.X509Certificate x =
+                                        (java.security.cert.X509Certificate) cert;
+                                nb = x.getNotBefore().getTime();
+                                na = x.getNotAfter().getTime();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        masaBerlaku[i] = na;
+                        // Audit 3495: root kedaluwarsa/belum
+                        // valid TIDAK jadi anchor (PKIX tak
+                        // memeriksa masa berlaku anchor).
+                        if (sertifikatBerlaku(nb, na, kiniMs)) {
+                            ks.setCertificateEntry("extra-" + i, cert);
+                            terpasang++;
+                        }
+                        i++;
+                    }
+                    // Audit 2849: peringatan dini rantai berkas
+                    // yang menua - dulu bundel hanya dicek tak
+                    // kosong, kedaluwarsanya senyap sampai
+                    // koneksi GitHub gagal total.
+                    // Audit 3495: peringatan kini juga ke log
+                    // aplikasi (dulu hanya logcat, tak terlihat
+                    // pengguna STB), dan menyebut berapa root
+                    // bundel yang benar-benar terpasang.
+                    String peringatanRantai = peringatanRantaiBerkas(
+                            masaBerlaku, kiniMs);
+                    if (peringatanRantai != null || terpasang < chain.size()) {
+                        String teks = (peringatanRantai == null ? ""
+                                : peringatanRantai + " ")
+                                + "Root bundel GitHub terpasang "
+                                + terpasang + "/" + chain.size()
+                                + " (yang kedaluwarsa/belum valid dilewati).";
                         try {
-                            na = ((java.security.cert.X509Certificate) cert)
-                                    .getNotAfter().getTime();
+                            android.util.Log.w("HttpsCompat", teks);
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            ServerService.catatLog("[app] " + teks);
                         } catch (Exception ignored) {
                         }
                     }
-                    masaBerlaku[i] = na;
-                    i++;
-                }
-                // Audit 2849: peringatan dini rantai berkas
-                // yang menua - dulu bundel hanya dicek tak
-                // kosong, kedaluwarsanya senyap sampai
-                // koneksi GitHub gagal total.
-                String peringatanRantai = peringatanRantaiBerkas(
-                        masaBerlaku, System.currentTimeMillis());
-                if (peringatanRantai != null) {
-                    android.util.Log.w("HttpsCompat", peringatanRantai);
                 }
             }
             TrustManagerFactory tmf = TrustManagerFactory.getInstance(
@@ -432,8 +505,14 @@ public final class HttpsCompat {
                 sc = SSLContext.getInstance("TLS");
             }
             sc.init(null, tmf.getTrustManagers(), acakBersama());
-            cached = new PabrikTls12(sc.getSocketFactory());
-            cachedPada = android.os.SystemClock.elapsedRealtime();
+            SSLSocketFactory jadi = new PabrikTls12(sc.getSocketFactory());
+            if (pakaiBundel) {
+                cached = jadi;
+                cachedPada = android.os.SystemClock.elapsedRealtime();
+            } else {
+                cachedSistem = jadi;
+                cachedSistemPada = android.os.SystemClock.elapsedRealtime();
+            }
             bangunGagalAt = 0;
             // Audit 3153: bangun sukses membersihkan jeda -
             // sebab kegagalan lama ikut dibersihkan agar tak
@@ -445,7 +524,7 @@ public final class HttpsCompat {
             mentahProtokol = null;
             mentahCipher = null;
         }
-        return cached;
+        return pakaiBundel ? cached : cachedSistem;
     }
 
     private static final class PabrikTls12 extends SSLSocketFactory {
