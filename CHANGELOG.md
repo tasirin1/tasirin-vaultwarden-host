@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — PIN teks sekali-pakai tak membuat sesi login (Audit 3589)
+
+- Perbaikan Audit 3485 kini hanya berlaku di jalur pending tombol yang memang menjanjikan login: penanda `dariPending` diteruskan dari `handlePinPending` lewat `handleCommand` dan perintah-perintahnya ke `authDangerous`. Perintah teks ber-PIN seperti `/status 123456` atau `/stop 123456` kembali sekali-pakai tanpa sesi 7 hari diam-diam.
+
 ## [Belum rilis] — Koreksi compile pola sandi berkutip (Audit 3576)
 
 - Perbaikan: literal `\n` yang tertulis di sumber Java pada `POLA_SANDI_SPASI` (galat compile CI) diganti baris baru sungguhan; perilaku pola tak berubah.

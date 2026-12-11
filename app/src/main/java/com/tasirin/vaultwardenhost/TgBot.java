@@ -2149,7 +2149,7 @@ public final class TgBot {
             balas(ctx, idRuang, "PIN tidak valid. Ketuk tombol lagi untuk mencoba.");
             return false;
         }
-        return handleCommand(ctx, cmd + " " + pinKePenanda(p), idRuang);
+        return handleCommand(ctx, cmd + " " + pinKePenanda(p), idRuang, true);
     }
 
     static boolean perintahBerbahaya(String text) {
@@ -4179,7 +4179,15 @@ public final class TgBot {
     // hash terbukti yang bisa diikat sesi.
     static boolean bolehSimpanLoginDariPin(boolean cocok, long idRuang,
             String hashTerbukti) {
-        return cocok && idRuang > 0 && hashTerbukti != null
+        return bolehSimpanLoginDariPin(cocok, idRuang, hashTerbukti, true);
+    }
+
+    // Audit 3589: sesi hanya disimpan untuk PIN balasan
+    // prompt tombol; PIN teks per-perintah tetap sekali-pakai
+    // seperti dijanjikan menu Info.
+    static boolean bolehSimpanLoginDariPin(boolean cocok, long idRuang,
+            String hashTerbukti, boolean dariPending) {
+        return dariPending && cocok && idRuang > 0 && hashTerbukti != null
                 && !hashTerbukti.isEmpty();
     }
 
@@ -4647,6 +4655,14 @@ public final class TgBot {
     }
 
     private static boolean handleCommand(Context ctx, String text, long idRuang) {
+        return handleCommand(ctx, text, idRuang, false);
+    }
+
+    // Audit 3589: dariPending hanya benar untuk PIN balasan
+    // prompt tombol (yang menjanjikan login); perintah teks
+    // ber-PIN sekali-pakai tak boleh diam-diam membuat sesi.
+    private static boolean handleCommand(Context ctx, String text, long idRuang,
+            boolean dariPending) {
         if (text == null || !text.startsWith("/")) {
             return false;
         }
@@ -4678,24 +4694,24 @@ public final class TgBot {
             case "/start":
             case "/stop":
             case "/restart":
-                return perintahKontrol(ctx, cmd, arg, idRuang);
+                return perintahKontrol(ctx, cmd, arg, idRuang, dariPending);
             case "/backup":
             case "/restore":
-                return perintahCadangan(ctx, cmd, arg, idRuang);
+                return perintahCadangan(ctx, cmd, arg, idRuang, dariPending);
             case "/ca":
             case "/cabackup":
             case "/careset":
-                return perintahSertifikat(ctx, cmd, arg, idRuang);
+                return perintahSertifikat(ctx, cmd, arg, idRuang, dariPending);
             case "/update":
             case "/webvault":
-                return perintahUpdate(ctx, cmd, arg, idRuang);
+                return perintahUpdate(ctx, cmd, arg, idRuang, dariPending);
             case "/status":
             case "/log":
             case "/uptime":
             case "/alive":
             case "/versi":
             case "/crashlog":
-                return perintahInfo(ctx, cmd, arg, idRuang);
+                return perintahInfo(ctx, cmd, arg, idRuang, dariPending);
             case "/login":
                 return tanganiLogin(ctx, arg, idRuang);
             case "/logout":
@@ -4816,8 +4832,9 @@ public final class TgBot {
         return false;
     }
 
-    private static boolean perintahKontrol(Context ctx, String cmd, String arg, long idRuang) {
-        if (authDangerous(ctx, arg, idRuang) == null) {
+    private static boolean perintahKontrol(Context ctx, String cmd, String arg, long idRuang,
+            boolean dariPending) {
+        if (authDangerous(ctx, arg, idRuang, dariPending) == null) {
             return false;
         }
         if ("/start".equals(cmd)) {
@@ -4890,9 +4907,10 @@ public final class TgBot {
         return true;
     }
 
-    private static boolean perintahCadangan(Context ctx, String cmd, String arg, long idRuang) {
+    private static boolean perintahCadangan(Context ctx, String cmd, String arg, long idRuang,
+            boolean dariPending) {
         if ("/backup".equals(cmd)) {
-            if (authDangerous(ctx, arg, idRuang) == null) {
+            if (authDangerous(ctx, arg, idRuang, dariPending) == null) {
                 return false;
             }
             runBeratDenganKunci(ctx, idRuang, () -> {
@@ -4904,7 +4922,7 @@ public final class TgBot {
             });
             return true;
         }
-        String cleanRestore = authDangerous(ctx, arg, idRuang);
+        String cleanRestore = authDangerous(ctx, arg, idRuang, dariPending);
         if (cleanRestore == null) {
             return false;
         }
@@ -4930,9 +4948,10 @@ public final class TgBot {
         return true;
     }
 
-    private static boolean perintahSertifikat(Context ctx, String cmd, String arg, long idRuang) {
+    private static boolean perintahSertifikat(Context ctx, String cmd, String arg, long idRuang,
+            boolean dariPending) {
         if ("/careset".equals(cmd)) {
-            if (authDangerous(ctx, arg, idRuang) == null) {
+            if (authDangerous(ctx, arg, idRuang, dariPending) == null) {
                 return false;
             }
             runBeratDenganKunci(ctx, idRuang, () -> {
@@ -4948,10 +4967,10 @@ public final class TgBot {
         boolean perluPin = pinPerangkatAktif(ctx) || chatResmiAdalahGrup(ctx);
         if (perluPin) {
             if ("/ca".equals(cmd)) {
-                if (authDangerous(ctx, arg, "ca", idRuang) == null) {
+                if (authDangerous(ctx, arg, "ca", idRuang, dariPending) == null) {
                     return false;
                 }
-            } else if (authDangerous(ctx, arg, "cabackup", idRuang) == null) {
+            } else if (authDangerous(ctx, arg, "cabackup", idRuang, dariPending) == null) {
                 return false;
             }
         }
@@ -5002,8 +5021,9 @@ public final class TgBot {
         return new String[]{t, ""};
     }
 
-    private static boolean perintahUpdate(Context ctx, String cmd, String arg, long idRuang) {
-        String bersih = authDangerous(ctx, arg, idRuang);
+    private static boolean perintahUpdate(Context ctx, String cmd, String arg, long idRuang,
+            boolean dariPending) {
+        String bersih = authDangerous(ctx, arg, idRuang, dariPending);
         if (bersih == null) {
             return false;
         }
@@ -5186,14 +5206,15 @@ public final class TgBot {
         TgBackup.editMessageKb(ctx, idRuang, idPesan, teks, kb);
     }
 
-    private static boolean perintahInfo(Context ctx, String cmd, String arg, long idRuang) {
+    private static boolean perintahInfo(Context ctx, String cmd, String arg, long idRuang,
+            boolean dariPending) {
         // Audit 861: SEMUA perintah info kini melewati gerbang PIN yang
         // sama bila PIN aktif atau chat berupa grup. Dulu /uptime,
         // /alive, /versi menjawab lebih dulu sebelum gerbang — tak
         // konsisten dengan /status, /log, /crashlog di fungsi yang sama
         // dan niat pengecualiannya tak tercatat; kini perilakunya satu.
         boolean perluPin = pinPerangkatAktif(ctx) || chatResmiAdalahGrup(ctx);
-        if (perluPin && authDangerous(ctx, arg, cmd.substring(1), idRuang) == null) {
+        if (perluPin && authDangerous(ctx, arg, cmd.substring(1), idRuang, dariPending) == null) {
             return false;
         }
         // Audit 2789: jeda info per chat - perintah yang lolos
@@ -5355,14 +5376,20 @@ public final class TgBot {
 
     static String authDangerous(Context ctx, String arg, long idRuang) {
 
-        return authDangerous(ctx, arg, null, idRuang);
+        return authDangerous(ctx, arg, null, idRuang, false);
+    }
+
+    static String authDangerous(Context ctx, String arg, long idRuang,
+            boolean dariPending) {
+        return authDangerous(ctx, arg, null, idRuang, dariPending);
     }
 
     static boolean wajibPinSaatPinMati(boolean berbahaya, boolean chatAnggapGrup) {
         return berbahaya || chatAnggapGrup;
     }
 
-    static String authDangerous(Context ctx, String arg, String cmd, long idRuang) {
+        static String authDangerous(Context ctx, String arg, String cmd, long idRuang,
+            boolean dariPending) {
         SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS,
                 Context.MODE_PRIVATE);
 
@@ -5464,6 +5491,8 @@ public final class TgBot {
                 } catch (Exception ignored) {
                 }
             }
+            // Audit 3589: hanya jalur pending tombol yang
+            // menyimpan sesi; PIN teks sekali-pakai tidak.
             // Audit 3485: prompt PIN tombol menjanjikan
             // "PIN yang benar sekaligus membuatmu login",
             // tapi jalur pending dulu hanya memverifikasi
@@ -5476,7 +5505,7 @@ public final class TgBot {
             // bila hash sudah berganti sejak terbukti.
             // Gagal simpan tak membatalkan aksi (PIN sudah
             // terbukti) - dicatat agar tak sunyi.
-            if (bolehSimpanLoginDariPin(cocok, idRuang, hash)
+            if (bolehSimpanLoginDariPin(cocok, idRuang, hash, dariPending)
                     && !simpanLoginBilaHashTetap(ctx, idRuang, hash)) {
                 ServerService.catatLog("[tg] PIN benar tapi sesi login"
                         + " gagal disimpan (PIN mungkin baru diganti"

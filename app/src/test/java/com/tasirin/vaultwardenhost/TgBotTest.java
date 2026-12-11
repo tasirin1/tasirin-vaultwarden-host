@@ -3490,6 +3490,10 @@ public class TgBotTest {
         assertFalse(TgBot.bolehSimpanLoginDariPin(true, 0, "hashA"));
         assertFalse(TgBot.bolehSimpanLoginDariPin(true, 123456, ""));
         assertFalse(TgBot.bolehSimpanLoginDariPin(true, 123456, null));
+        // Audit 3589: PIN teks sekali-pakai (dariPending
+        // false) tak pernah membuat sesi 7 hari.
+        assertTrue(TgBot.bolehSimpanLoginDariPin(true, 123456, "hashA", true));
+        assertFalse(TgBot.bolehSimpanLoginDariPin(true, 123456, "hashA", false));
     }
 
     @Test
