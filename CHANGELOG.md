@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penyamaran tak menelan berlebihan (Audit 3615)
+
+- Perbaikan: nilai token berhenti di pemisah titik-koma/koma dan tg_pass berhenti di kunci apa pun berikutnya atau pemisah, parameter diagnostik tetap terbaca.
+
 ## [Belum rilis] — Bentuk kredensial lain tersamar (Audit 3614)
 
 - Perbaikan: token titik-dua/sama-dengan, Authorization Token, password/api_key/secret generik, token GitHub, userinfo mongodb/redis, Bearer berkutip, dan path relatif/ber-spasi kini tersamar.

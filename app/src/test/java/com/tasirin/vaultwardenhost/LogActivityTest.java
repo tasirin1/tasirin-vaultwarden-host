@@ -89,6 +89,20 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_takMenelanBerlebihanAudit3615() {
+        // Audit 3615: parameter sesudah ;/, dan kunci lain
+        // tetap terbaca untuk diagnosis.
+        assertEquals("token=***;parameter=tetap",
+                LogActivity.samarkanLog("token=abc;parameter=tetap"));
+        assertEquals("token=***,parameter=tetap",
+                LogActivity.samarkanLog("token=abc,parameter=tetap"));
+        assertEquals("tg_pass=*** parameter=tetap",
+                LogActivity.samarkanLog("tg_pass=RAHASIA parameter=tetap"));
+        assertEquals("tg_pass=***; parameter tetap",
+                LogActivity.samarkanLog("tg_pass=RAHASIA; parameter tetap"));
+    }
+
+    @Test
     public void logBolehTampilHanyaSaatPinMatiAtauSesiDibuka() {
 
         assertTrue(LogActivity.logBolehTampil(false, false));
