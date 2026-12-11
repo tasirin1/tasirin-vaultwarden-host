@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Callback cek berkala tak hilang (Audit 3611)
+
+- Perbaikan: pembuatan thread cek berkala menangkap Throwable agar callback selesai tetap jalan, dan batas wakelock naik ke 150 menit menutup anggaran unduh sah.
+
 ## [Belum rilis] — Soak tak lolos saat waktu terbit tak terbaca (Audit 3610)
 
 - Perbaikan: waktu terbit tak terbaca menunda auto-update, target di luar 30 rilis pertama dinilai lewat endpoint tag, dan published_at di badan rilis tak dipakai.

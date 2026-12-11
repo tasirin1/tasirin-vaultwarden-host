@@ -129,7 +129,9 @@ public final class AutoUpdate {
     // binary/web-vault bermenit-menit; 60 menit menutup
     // anggaran unduh sah tanpa menahan perangkat bangun
     // selamanya bila cek tersangkut.
-    static final long BATAS_WAKELOCK_CEK_MS = 60L * 60 * 1000;
+    // Audit 3611: anggaran sah terburuk binary 3x20 mnt +
+    // web-vault 3x20 mnt + fetch checksum - 150 menit.
+    static final long BATAS_WAKELOCK_CEK_MS = 150L * 60 * 1000;
 
     public static void cekBerkala(final Context ctx) {
         cekBerkala(ctx, null);
@@ -142,7 +144,12 @@ public final class AutoUpdate {
     // PendingResult/wakelock tak menggantung.
     public static void cekBerkala(final Context ctx,
             final Runnable selesai) {
-        Thread t = new Thread(() -> {
+        // Audit 3611: pembuatan thread bisa melempar Error
+        // (OutOfMemoryError) - callback selesai wajib tetap
+        // jalan agar wakelock/PendingResult tak menggantung.
+        Thread t;
+        try {
+            t = new Thread(() -> {
             try {
                 cek(ctx.getApplicationContext(), new Aksi() {
                     @Override public void toast(String pesan) {
@@ -172,15 +179,14 @@ public final class AutoUpdate {
                     }
                 }
             }
-        }, "vw-cek-berkala");
-        t.setDaemon(true);
-        try {
+            }, "vw-cek-berkala");
+            t.setDaemon(true);
             t.start();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             if (selesai != null) {
                 try {
                     selesai.run();
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                 }
             }
         }

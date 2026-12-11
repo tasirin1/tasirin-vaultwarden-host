@@ -147,6 +147,13 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void batasWakelockCekAudit3611() {
+        // Audit 3611: menutup anggaran unduh sah terburuk.
+        org.junit.Assert.assertTrue(
+                AutoUpdate.BATAS_WAKELOCK_CEK_MS >= 130L * 60 * 1000);
+    }
+
+    @Test
     public void penundaanMeteredAudit3605() {
         // Audit 3605: pesan produksi penjaga tanpa-kuota.
         org.junit.Assert.assertTrue(AutoUpdate.penundaanMetered(
