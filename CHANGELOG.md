@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Push README+CHANGELOG kini menjalankan gerbang (Audit 3507)
+
+- Push yang hanya menyentuh README+CHANGELOG dulu memicu cek-wajib lalu gerbangnya dimatikan saring-push (CHANGELOG di luar daftar), sedangkan build-apk tak terpicu — tak ada gerbang berjalan di mana pun. CHANGELOG.md kini masuk daftar paths dan case saring-push (sinkron, dijaga Audit 3028).
+
 ## [Belum rilis] — Gerbang izin mengenali alias namespace dan entitas XML (Audit 3506)
 
 - Izin berbahaya yang ditulis lewat alias namespace (`foo:name=`) atau entitas XML (`&#x43;AMERA`) dulu lolos gerbang karena regex menuntut `android:name` harfiah, padahal parser XML membacanya sebagai izin yang sama. Kini entitas diurai dan awalan namespace apa pun dinilai.

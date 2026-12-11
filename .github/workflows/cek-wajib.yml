@@ -85,6 +85,13 @@ on:
       # bawah wajib ikut ditambah (sinkron).
       - 'tools/daftar-audit.py'
       - 'tools/daftar-audit.txt'
+      # Audit 3507: CHANGELOG.md ditambahkan - push
+      # README+CHANGELOG memicu workflow ini lewat README
+      # lalu saring-push mematikan gerbangnya karena
+      # CHANGELOG di luar daftar case, dan build-apk tak
+      # terpicu: tak ada gerbang berjalan di mana pun.
+      # Daftar case saring-push wajib ikut (sinkron).
+      - 'CHANGELOG.md'
 
 permissions:
   contents: read
@@ -127,7 +134,7 @@ jobs:
             if [ -n "$BERKAS" ]; then
               while IFS= read -r b; do
                 case "$b" in
-                  .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md|tools/daftar-audit.py|tools/daftar-audit.txt) ;;
+                  .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md|tools/daftar-audit.py|tools/daftar-audit.txt|CHANGELOG.md) ;;
                   *) LANJUT=false ;;
                 esac
               done <<EOF

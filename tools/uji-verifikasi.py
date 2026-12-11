@@ -10103,6 +10103,24 @@ def _bagian_akhir(tmp):
                 and "Izin berbahaya baru" in out3506)
         shutil.rmtree(klon3506, ignore_errors=True)
 
+    klon3507 = klon(tmp, "saring3507")
+    p3507 = os.path.join(klon3507, ".github", "workflows",
+                         "cek-wajib.yml")
+    with open(p3507, encoding="utf-8") as f:
+        isi3507 = f.read()
+    assert "|CHANGELOG.md) ;;" in isi3507
+    with open(p3507, "w", encoding="utf-8") as f:
+        f.write(isi3507.replace("|CHANGELOG.md) ;;", ") ;;", 1))
+    git(klon3507, "add", "-A")
+    git(klon3507, "commit", "-qm", "test: skenario 3507")
+    rc3507, out3507 = jalan(klon3507, [sys.executable, GERBANG,
+                                       "--hanya-workflow"])
+    periksa("CHANGELOG keluar daftar case saring-push: gerbang "
+            "gagal (Audit 3507)",
+            rc3507 != 0 and rc3507 != 124
+            and "CHANGELOG.md" in out3507)
+    shutil.rmtree(klon3507, ignore_errors=True)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)
