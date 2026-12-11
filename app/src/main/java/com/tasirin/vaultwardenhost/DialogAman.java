@@ -49,7 +49,26 @@ final class DialogAman {
             return d;
         }
         pasangPelepasOtomatis(d);
+        // Audit 3554: dialog yang sudah tutup sebelum pelepas
+        // otomatis terpasang (detach menang balapan) tak akan
+        // pernah menerima onViewDetachedFromWindow, jadi
+        // entrinya basi menahan dialog->activity. Sapu sekarang.
+        if (entriBasi(d.isShowing(), true)) {
+            synchronized (DAFTAR) {
+                for (int i = DAFTAR.size() - 1; i >= 0; i--) {
+                    if (DAFTAR.get(i).dialog == d) {
+                        DAFTAR.remove(i);
+                    }
+                }
+            }
+        }
         return d;
+    }
+
+    // Audit 3554: entri basi bila dialog tak lagi tampil atau
+    // activity pemilik sudah terkumpul GC.
+    static boolean entriBasi(boolean dialogTampil, boolean activityAda) {
+        return !dialogTampil || !activityAda;
     }
 
     private static void pasangPelepasOtomatis(final Dialog d) {
@@ -103,7 +122,7 @@ final class DialogAman {
     private static void sapu() {
         for (int i = DAFTAR.size() - 1; i >= 0; i--) {
             Pasangan p = DAFTAR.get(i);
-            if (p.activity.get() == null || !p.dialog.isShowing()) {
+            if (entriBasi(p.dialog.isShowing(), p.activity.get() != null)) {
                 DAFTAR.remove(i);
             }
         }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Entri DialogAman basi disapu sesudah show (Audit 3554)
+
+- Dialog yang tutup sebelum pelepas otomatis terpasang tak pernah menerima detach, jadi entrinya basi menahan dialog dan activity sampai tampil/tutup berikutnya. Entri kini disapu segera sesudah show bila dialog sudah tak tampil.
+
 ## [Belum rilis] — Folder privat symlink keluar butuh izin (Audit 3553)
 
 - Pencocokan folder privat yang tekstual membuat symlink di dalam folder privat yang menunjuk keluar dinilai tak butuh izin, lalu tulis gagal tanpa diarahkan ke layar izin. Path kanonik kini wajib ikut privat.

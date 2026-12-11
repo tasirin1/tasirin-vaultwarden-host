@@ -11,4 +11,14 @@ public class DialogAmanTest {
         assertNull(DialogAman.tampil(null, null));
         DialogAman.tutup(null);
     }
+
+    @Test
+    public void entriBasiAudit3554() {
+        // Audit 3554: dialog tak tampil atau activity hilang =
+        // Audit 3554: entri basi yang wajib disapu.
+        org.junit.Assert.assertTrue(DialogAman.entriBasi(false, true));
+        org.junit.Assert.assertTrue(DialogAman.entriBasi(true, false));
+        org.junit.Assert.assertTrue(DialogAman.entriBasi(false, false));
+        org.junit.Assert.assertFalse(DialogAman.entriBasi(true, true));
+    }
 }
