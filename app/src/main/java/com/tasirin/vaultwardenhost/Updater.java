@@ -4651,6 +4651,16 @@ public final class Updater {
         if (t.startsWith("v") || t.startsWith("V")) {
             t = t.substring(1);
         }
+        // Audit 3524: sufiks prerelease dibuang sebelum
+        // segmentasi - dulu "1.33.0-rc.1" terurai [1,33,0,1]
+        // sehingga bandingVersi terhadap lantai 1.33.0 = +1
+        // dan cabang prerelease-di-lantai tak tercapai.
+        // Kesetaraan ketat sufiks tetap urusan
+        // versiSamaPersis/sufiksPrerelease (Audit 794).
+        int strip = t.indexOf('-');
+        if (strip >= 0) {
+            t = t.substring(0, strip);
+        }
         if (t.isEmpty()) {
             return new int[0];
         }

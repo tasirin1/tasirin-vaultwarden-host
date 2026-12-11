@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sufiks prerelease bertitik tak terhitung segmen versi (Audit 3524)
+
+- Koreksi Audit 3524: `uraiVersi` memecah segmen per titik tanpa membuang sufiks prerelease dulu, jadi `v1.33.0-rc.1` terurai [1,33,0,1] dan dinilai di atas lantai 1.33.0 — cabang prerelease-di-lantai tak tercapai dan tes CI `lantaiVersiDanDowngrade2788` gagal. Sufiks dari `-` pertama kini dibuang sebelum segmentasi numerik; kesetaraan ketat sufiks tetap ditangani `versiSamaPersis`/`sufiksPrerelease`.
+
 ## [Belum rilis] — POLA_ADMIN_ENV tak menelan parameter berikutnya (Audit 3500)
 
 - Koreksi Audit 3500: pola env ADMIN_TOKEN berjalan sebelum pola kredensial dan menelan parameter non-rahasia sesudah token (mis. &lain=1 hilang). Konsumsi nilainya kini sama dengan POLA_KREDENSIAL_NILAI: berhenti di pemisah yang diikuti kunci berikutnya, ekor nilai ber-&/;/, tetap tersamar utuh.

@@ -1920,6 +1920,11 @@ public class UpdaterTest {
     public void bandingVersi_sufiksDiabaikan() {
         assertTrue(Updater.bandingVersi("1.37.3-beta", "1.37.3") == 0);
         assertTrue(Updater.bandingVersi("1.37.3", "1.37.3-beta") == 0);
+        // Audit 3524: sufiks prerelease bertitik tak boleh
+        // terhitung segmen versi (rc.1 bukan segmen keempat).
+        assertTrue(Updater.bandingVersi("v1.33.0-rc.1", "1.33.0") == 0);
+        assertTrue(Updater.bandingVersi("1.37.3-rc.2.1", "1.37.3") == 0);
+        assertTrue(Updater.bandingVersi("1.33.1-beta", "1.33.0") > 0);
     }
 
     @Test
