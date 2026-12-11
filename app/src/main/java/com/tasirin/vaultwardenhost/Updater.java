@@ -446,6 +446,27 @@ public final class Updater {
         return bebas < 0 || bebas >= batasMinimum;
     }
 
+    // Audit 3523: gerbang ruang awal (50/150 MB) lebih kecil
+    // dari batas unduhan yang diizinkan (binary 128 MB,
+    // web-vault 150 MB + ekstrak), dan shim tak punya gerbang
+    // sama sekali - aset membesar menghabiskan disk di tengah
+    // unduh. Kebutuhan nyata kini dinilai dari Content-Length
+    // sebelum badan ditulis: bebas tak terukur (-1) atau
+    // ukuran tak diketahui lolos ke gerbang awal, sisanya
+    // wajib muat persis.
+    static boolean ruangUnduhCukup(long bebas, long kebutuhan) {
+        return bebas < 0 || kebutuhan <= 0 || bebas >= kebutuhan;
+    }
+
+    // Audit 3523: kebutuhan byte tambahan dari respons unduh -
+    // 206 hanya sisa sesudah resume, 200 seluruh isi.
+    static long kebutuhanUnduh(int kode, long contentLength, long resumeFrom) {
+        if (contentLength < 0) {
+            return -1;
+        }
+        return kode == 206 ? contentLength : contentLength - resumeFrom;
+    }
+
     // Audit 3453: teks log ruang tak terukur - SATU
     // konstanta untuk ketiga gerbang (binary, unduh
     // web-vault, ekstrak web-vault) supaya regresi yang
@@ -1866,6 +1887,21 @@ public final class Updater {
             }
             if (code != 200 && code != 206) {
                 throw new IOException("Unduhan gagal (HTTP " + code + ").");
+            }
+            // Audit 3523: tolak di awal bila sisa ruang tak
+            // memuat ukuran nyata aset, bukan gagal di tengah
+            // unduh sesudah disk penuh.
+            long kebutuhan = kebutuhanUnduh(code,
+                    dl.getContentLengthLong(), resumeFrom);
+            File indukTmp = tmp.getParentFile();
+            long bebasUnduh = indukTmp == null ? -1
+                    : TgBackup.freeBytesSegar(ctx, indukTmp.getAbsolutePath());
+            catatRuangTakTerukur(bebasUnduh);
+            if (!ruangUnduhCukup(bebasUnduh, kebutuhan)) {
+                throw new IOException("Ruang storage tidak memadai untuk unduh "
+                        + label + ": butuh " + TgBackup.humanBytes(kebutuhan)
+                        + ", sisa " + TgBackup.humanBytes(bebasUnduh)
+                        + " - kosongkan dulu lalu ulangi.");
             }
             return salinSambilHash(dl, tmp, code, resumeFrom, label, batal,
                     ctx.getString(R.string.dl_status_progress),

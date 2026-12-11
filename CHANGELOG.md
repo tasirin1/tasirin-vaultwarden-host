@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Unduhan updater ditolak di awal bila ruang tak memuat ukuran aset (Audit 3523)
+
+- Gerbang ruang awal binary 50 MB dan web-vault 150 MB lebih kecil dari batas unduhan yang diizinkan (128/150 MB), dan shim tak punya gerbang ruang sama sekali, sehingga aset yang membesar bisa menghabiskan disk di tengah unduh. Kebutuhan byte kini dinilai dari Content-Length nyata sebelum badan unduhan ditulis untuk semua label, dan ditolak di awal dengan angka kebutuhan vs sisa ruang.
+
 ## [Belum rilis] — Zip restore berentri kunci ganda kini ditolak (Audit 3522)
 
 - Zip rekayasa berentri ganda dulu lolos verifikasi walau pindai membaca app-config.json pertama, ekstraksi memasang db.sqlite3 terakhir, dan pemeriksaan magic hanya melihat satu entri - yang diverifikasi bisa berbeda dari yang dipasang. Nama ternormalisasi yang diterima restore kini wajib unik.

@@ -1962,6 +1962,19 @@ public class UpdaterTest {
     }
 
     @Test
+    public void ruangUnduhCukupAudit3523() {
+        // Audit 3523: kebutuhan nyata aset wajib muat sisa
+        // ruang; tak terukur/tak diketahui lolos gerbang awal.
+        assertFalse(Updater.ruangUnduhCukup(60L * 1024 * 1024, 100L * 1024 * 1024));
+        assertTrue(Updater.ruangUnduhCukup(100L * 1024 * 1024, 100L * 1024 * 1024));
+        assertTrue(Updater.ruangUnduhCukup(-1, 100L * 1024 * 1024));
+        assertTrue(Updater.ruangUnduhCukup(0, -1));
+        assertEquals(40L, Updater.kebutuhanUnduh(206, 40L, 60L));
+        assertEquals(40L, Updater.kebutuhanUnduh(200, 100L, 60L));
+        assertEquals(-1L, Updater.kebutuhanUnduh(200, -1L, 0L));
+    }
+
+    @Test
     public void catatRuangTakTerukurAudit3453() {
         // Audit 3453 (Audit 3469): log Audit 3425 di
         // kedua gerbang web-vault (dan cermin Audit 2855
