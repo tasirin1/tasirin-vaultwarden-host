@@ -1619,9 +1619,15 @@ public final class Updater {
             return null;
         }
         int batasNama = cariNama.start();
+        // Audit 3557: bentuk URL dikunci persis format aset
+        // GitHub repos/<owner>/<repo>/releases/assets/<id
+        // numerik> - pola lama [^"]*?/releases/assets/[^"]+
+        // backtracking polynomial pada JSON rekayasa
+        // (CodeQL java/polynomial-redos alert #6).
         java.util.regex.Pattern polaUrl = java.util.regex.Pattern.compile(
-                "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/[^\"]*?"
-                        + "/releases/assets/[^\"]+)\"");
+                "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/repos/"
+                        + "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+                        + "/releases/assets/[0-9]+)\"");
         java.util.regex.Matcher cariUrl = polaUrl.matcher(badan);
         String dapat = null;
         while (cariUrl.find()) {

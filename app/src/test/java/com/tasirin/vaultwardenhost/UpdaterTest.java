@@ -3147,4 +3147,28 @@ public class UpdaterTest {
             f.delete();
         }
     }
+
+    @Test
+    public void urlApiAsetBentukKetatAudit3557() {
+        // Audit 3557: hanya URL repos/<owner>/<repo>/releases/
+        // Audit 3557: assets/<id numerik> yang diterima; bentuk
+        // Audit 3557: longgar/rekayasa berulang ditolak (null).
+        String sah = "{\"assets\":[{\"url\":\"https://api.github.com/"
+                + "repos/tasirin1/tasirin-vaultwarden-host/releases/"
+                + "assets/111\",\"name\":\"a.sha256\"}]}";
+        assertEquals("https://api.github.com/repos/tasirin1/"
+                        + "tasirin-vaultwarden-host/releases/assets/111",
+                Updater.urlApiAsetDariRilisJson(sah, "a.sha256"));
+        String longgar = "{\"assets\":[{\"url\":\"https://api.github.com/"
+                + "x/y/releases/assets/abc\",\"name\":\"a.sha256\"}]}";
+        assertNull(Updater.urlApiAsetDariRilisJson(longgar, "a.sha256"));
+        StringBuilder jahat = new StringBuilder("{\"assets\":[{\"url\":\""
+                + "https://api.github.com/");
+        for (int i = 0; i < 2000; i++) {
+            jahat.append("/releases/assets/");
+        }
+        jahat.append("\",\"name\":\"a.sha256\"}]}");
+        assertNull(Updater.urlApiAsetDariRilisJson(
+                jahat.toString(), "a.sha256"));
+    }
 }

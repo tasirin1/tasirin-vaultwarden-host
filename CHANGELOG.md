@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Regex URL API aset dikunci bentuk GitHub (Audit 3557)
+
+- Pola URL API aset lama backtracking polynomial pada JSON rilis rekayasa (CodeQL alert #6). Bentuk URL kini dikunci persis repos/<owner>/<repo>/releases/assets/<id numerik> sehingga linear.
+
 ## [Belum rilis] — cek-cepat menangkap kunci Anthropic/Stripe/HF/PyPI (Audit 3556)
 
 - Format kunci Anthropic, Stripe, Hugging Face, dan PyPI dulu lolos cek-cepat dan baru ketahuan Gitleaks sesudah masuk histori remote. POLA_TOKEN kini mencakup keempatnya dengan ambang panjang kunci asli.
