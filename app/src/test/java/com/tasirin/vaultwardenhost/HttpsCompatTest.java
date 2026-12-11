@@ -13,6 +13,15 @@ import org.junit.Test;
 public class HttpsCompatTest {
 
     @Test
+    public void tutupSoketGagalAudit3535() throws Exception {
+        // Audit 3535: soket gagal gerbang benar-benar ditutup.
+        java.net.Socket s = new java.net.Socket();
+        assertTrue(HttpsCompat.tutupSoketGagal(s));
+        assertTrue(s.isClosed());
+        assertFalse(HttpsCompat.tutupSoketGagal(null));
+    }
+
+    @Test
     public void cacheFactorySegar_batas24Jam() {
         // Audit 2851.
         long jam = 3600_000L;

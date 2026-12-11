@@ -195,6 +195,21 @@ public final class HttpsCompat {
         return a.equals(b);
     }
 
+    // Audit 3535: soket yang gagal gerbang nyalakan wajib
+    // ditutup - dulu tiga throw membocorkan FD sampai GC dan
+    // soket non-SSL lolos apa adanya (plaintext fail-open).
+    static boolean tutupSoketGagal(Socket s) {
+        if (s == null) {
+            return false;
+        }
+        try {
+            s.close();
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     static boolean cipherKuat(String c) {
         if (c == null) {
             return false;
@@ -627,6 +642,14 @@ public final class HttpsCompat {
         }
 
         private Socket nyalakan(Socket s) throws java.io.IOException {
+            if (!(s instanceof SSLSocket)) {
+                // Audit 3535: provider soket polos = plaintext
+                // fail-open; tutup dan gagalkan.
+                tutupSoketGagal(s);
+                throw new java.io.IOException("HttpsCompat: soket bukan"
+                        + " SSLSocket - koneksi digagalkan demi keamanan.");
+            }
+            try {
             if (s instanceof SSLSocket) {
                 SSLSocket ssl = (SSLSocket) s;
 
@@ -708,6 +731,12 @@ public final class HttpsCompat {
                 }
             }
             return s;
+            } catch (java.io.IOException | RuntimeException e) {
+                // Audit 3535: semua jalan gagal menutup soket
+                // terhubung, bukan membocorkan FD.
+                tutupSoketGagal(s);
+                throw e;
+            }
         }
 
         @Override

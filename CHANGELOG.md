@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Soket gagal gerbang TLS ditutup, soket polos ditolak (Audit 3535)
+
+- nyalakan() dulu melempar tanpa menutup soket terhubung sehingga FD bocor sampai GC dan kegagalan berulang menumpuk soket yatim; soket non-SSL juga lolos apa adanya sebagai plaintext. Semua jalan gagal kini menutup soket dan soket polos digagalkan.
+
 ## [Belum rilis] — Reset TLS menyapu staging restore kunci lama (Audit 3534)
 
 - Restore TLS yang terputus meninggalkan ca-key.pem.restore-tmp/key.pem.restore-tmp, dan reset sertifikat dulu tak menyapunya sehingga salinan kunci lama tertinggal di disk. Sapuan reset kini mencakup semua berkas .restore-tmp di folder TLS.
