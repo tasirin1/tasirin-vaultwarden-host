@@ -1141,7 +1141,54 @@ public final class TgBot {
             // sudah dilepas di atas sebelum rantai dipasang,
             // jadi tak ada balapan dengan siklus alarm.
             if (pollPerluLanjutan(jumlahUpdate)) {
-                cobaJalankanBg(() -> pollOnce(ctxPoll));
+                pollRantaiDenganWakelock(ctxPoll);
+            }
+        }
+    }
+
+    // Audit 3517: poll rantai berjalan di luar umur broadcast
+    // (goAsync+wakelock penerima hanya menaungi poll pertama),
+    // jadi proses bot-saja bisa tidur/terbunuh di tengah
+    // long-poll rantai dan perintah tertunda sampai alarm
+    // berikut. Rantai kini memegang wakelock berbatas sama
+    // seperti penerima (90 dtk: long-poll 50 dtk + timeout
+    // baca 65 dtk + proses update).
+    static final long WAKELOCK_POLL_RANTAI_MS = 90L * 1000L;
+
+    private static void pollRantaiDenganWakelock(Context ctx) {
+        android.os.PowerManager.WakeLock wl = null;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager)
+                    ctx.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                wl = pm.newWakeLock(
+                        android.os.PowerManager.PARTIAL_WAKE_LOCK,
+                        "vaultwarden:tgbot-rantai");
+                wl.setReferenceCounted(false);
+                wl.acquire(WAKELOCK_POLL_RANTAI_MS);
+            }
+        } catch (Exception ignored) {
+            wl = null;
+        }
+        final android.os.PowerManager.WakeLock milik = wl;
+        boolean masuk = cobaJalankanBg(() -> {
+            try {
+                pollOnce(ctx);
+            } finally {
+                try {
+                    if (milik != null && milik.isHeld()) {
+                        milik.release();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        if (!masuk) {
+            try {
+                if (milik != null && milik.isHeld()) {
+                    milik.release();
+                }
+            } catch (Exception ignored) {
             }
         }
     }

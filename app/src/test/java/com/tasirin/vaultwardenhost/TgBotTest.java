@@ -2872,6 +2872,7 @@ public class TgBotTest {
         // sudah login TIDAK dihapus (dulu assertTrue - arah
         // lama dibalik di commit yang sama, aturan #17).
         assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, true, "/stop"));
+        assertTrue(TgBot.WAKELOCK_POLL_RANTAI_MS == 90_000L);
         assertTrue(TgBot.teksCrashlogSiapKirim("").isEmpty());
         assertFalse(TgBot.teksCrashlogSiapKirim(
                 "admin_token=rahasia123456").contains("rahasia123456"));

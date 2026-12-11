@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Poll rantai Telegram kini berwakelock seperti poll pertama (Audit 3517)
+
+- Poll rantai lanjutan dulu berjalan di luar umur broadcast tanpa wakelock, sehingga proses bot-saja bisa tidur atau terbunuh di tengah long-poll dan perintah tertunda sampai alarm 60 detik berikut. Rantai kini memegang wakelock parsial berbatas 90 detik yang dilepas di semua jalan keluar.
+
 ## [Belum rilis] — /crashlog kini menyamarkan ulang isi berkas crash (Audit 3516)
 
 - Perintah /crashlog dulu mengirim isi berkas crash apa adanya, sehingga bentuk rahasia yang baru dikenali pola penyamaran kini tetapi belum saat berkas ditulis versi lama terkirim telanjang ke Telegram. Isi kini disamarkan ulang dengan pola terkini sebelum dipotong dan dikirim, cermin /log.
