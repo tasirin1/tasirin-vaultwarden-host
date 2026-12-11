@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Prerelease tepat di lantai versi kini ditolak (Audit 3524)
+
+- 1.33.0-beta dulu dinilai sama dengan 1.33.0 final oleh gerbang lantai, dan parser versi binary membuang sufiks prerelease, sehingga beta yang mendahului perbaikan keamanan final bisa lolos. Sufiks kini ikut terbawa parser dan prerelease tepat di lantai dinilai di bawah lantai.
+
 ## [Belum rilis] — Unduhan updater ditolak di awal bila ruang tak memuat ukuran aset (Audit 3523)
 
 - Gerbang ruang awal binary 50 MB dan web-vault 150 MB lebih kecil dari batas unduhan yang diizinkan (128/150 MB), dan shim tak punya gerbang ruang sama sekali, sehingga aset yang membesar bisa menghabiskan disk di tengah unduh. Kebutuhan byte kini dinilai dari Content-Length nyata sebelum badan unduhan ditulis untuk semua label, dan ditolak di awal dengan angka kebutuhan vs sisa ruang.

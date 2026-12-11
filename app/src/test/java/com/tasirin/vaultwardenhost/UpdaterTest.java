@@ -41,6 +41,11 @@ public class UpdaterTest {
         assertTrue(Updater.versiDiBawahLantai("1.29.0"));
         assertTrue(Updater.versiDiBawahLantai("1.32.9"));
         assertFalse(Updater.versiDiBawahLantai("1.33.0"));
+        // Audit 3524: prerelease di lantai belum memuat
+        // perbaikan finalnya.
+        assertTrue(Updater.versiDiBawahLantai("1.33.0-beta"));
+        assertTrue(Updater.versiDiBawahLantai("v1.33.0-rc.1"));
+        assertFalse(Updater.versiDiBawahLantai("1.33.1-beta"));
         assertFalse(Updater.versiDiBawahLantai("1.36.0"));
         assertFalse(Updater.versiDiBawahLantai(""));
         assertFalse(Updater.versiDiBawahLantai(null));
@@ -1024,12 +1029,12 @@ public class UpdaterTest {
         assertNull(Updater.parseBinaryVersion("?"));
         assertNull(Updater.parseBinaryVersion(""));
         assertNull(Updater.parseBinaryVersion(null));
-        // Audit 801: sufiks prerelease SENGAJA dibuang parser ini — sisi
-        // terpasang/berjalan di situs keputusan Audit 794 tidak pernah
-        // membawa sufiks; keketatan sufiks sisi itu ditanggung
-        // cacheSesuaiPin dari string mentah saat Start.
-        assertEquals("1.37.3", Updater.parseBinaryVersion("vaultwarden 1.37.3-beta"));
-        assertEquals("1.37.3", Updater.parseBinaryVersion("1.37.3-rc.1 (abc123)"));
+        // Audit 3524: sufiks prerelease kini ikut terbawa
+        // (menggantikan keputusan Audit 801 membuangnya) agar
+        // gerbang lantai tak meloloskan beta di lantai sebagai
+        // final; banding numerik tetap mengabaikan sufiks.
+        assertEquals("1.37.3-beta", Updater.parseBinaryVersion("vaultwarden 1.37.3-beta"));
+        assertEquals("1.37.3-rc.1", Updater.parseBinaryVersion("1.37.3-rc.1 (abc123)"));
     }
 
     @Test

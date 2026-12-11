@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 6f6dfb9a9b2a - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 15fceabb1fae - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -86,7 +86,7 @@ Audit 797 | e847cd19c49c | - | fix: segarkan label pin Settings di onResume (Aud
 Audit 798 | c7bee3168c1e | - | refactor: satukan blok rollback pasangVersiDipilih, buang lengan mati (Audit 798) | 1
 Audit 799 | 2fee3a3653e1 | - | test: kunci komposisi keputusan 794 dengan masukan sufiks (Audit 799) | 1
 Audit 800 | 201e5a52e8ce | - | test: kunci penilaian metadata +build di kesetaraan ketat (Audit 800) | 1
-Audit 801 | 99be87b164b1 | - | test: nyatakan pembuangan sufiks oleh parseBinaryVersion (Audit 801) | 1
+Audit 801 | 99be87b164b1 | - | test: nyatakan pembuangan sufiks oleh parseBinaryVersion (Audit 801) | 2
 Audit 809 | ba2782aa6034 | - | fix: PinActivity baca hash PIN di dalam kunci bersama (Audit 849) | 2
 Audit 811 | ffdb8f36f62b | - | fix: lantai jumlah CA sistem agar enumerasi terpotong tak tercache (Audit 839) | 1
 Audit 812 | 7a6b225c4168 | - | fix: nama berkas non-ASCII tak lagi lolos kedua gerbang (Audit 812) | 1
@@ -2550,5 +2550,6 @@ Audit 3519 | 2efb7744ae18 | - | fix(backup): verifikasi zip menerima bungkus fol
 Audit 3520 | cc35c594ece5 | - | fix(backup): tmp enkripsi unik eksklusif, tak mengikuti symlink (Audit 3520) | 1
 Audit 3521 | 188490925cfa | - | fix(backup): stempel masa depan tak memicu backup berulang (Audit 3521) | 1
 Audit 3522 | 6f6dfb9a9b2a | - | fix(backup): entri zip kunci ganda ditolak verifikasi (Audit 3522) | 1
+Audit 3523 | 15fceabb1fae | - | fix(updater): ruang unduh dinilai dari ukuran aset nyata (Audit 3523) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3523
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3524

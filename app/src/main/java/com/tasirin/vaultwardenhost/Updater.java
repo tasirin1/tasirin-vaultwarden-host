@@ -4453,11 +4453,16 @@ public final class Updater {
     static final String VERSI_MINIMUM_BINARY = "1.33.0";
 
     // Audit 2788: true bila versi di bawah lantai.
+    // Audit 3524: prerelease tepat di lantai (1.33.0-beta)
+    // mendahului perbaikan final 1.33.0, jadi ikut di bawah
+    // lantai walau banding numeriknya sama.
     static boolean versiDiBawahLantai(String versi) {
         if (versi == null || versi.isEmpty()) {
             return false;
         }
-        return bandingVersi(versi, VERSI_MINIMUM_BINARY) < 0;
+        int banding = bandingVersi(versi, VERSI_MINIMUM_BINARY);
+        return banding < 0 || (banding == 0
+                && !ServerService.sufiksPrerelease(versi).isEmpty());
     }
 
     // Audit 3450: keputusan penegakan lantai di titik
@@ -4635,8 +4640,11 @@ public final class Updater {
         return true;
     }
 
+    // Audit 3524: sufiks prerelease ikut terbawa agar gerbang
+    // lantai melihat 1.33.0-beta apa adanya (dulu dibuang,
+    // Audit 801, sehingga beta di lantai lolos sebagai final).
     private static final java.util.regex.Pattern VERSION_PATTERN =
-            java.util.regex.Pattern.compile("\\d+\\.\\d+\\.\\d+");
+            java.util.regex.Pattern.compile("\\d+\\.\\d+\\.\\d+(-[A-Za-z0-9.]+)?");
 
     private static final class MemoVersi {
         final String masuk;
