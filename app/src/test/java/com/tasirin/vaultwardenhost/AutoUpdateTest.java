@@ -52,8 +52,10 @@ public class AutoUpdateTest {
     public void batasWakelockCekAudit3491() {
         // Audit 3491: wakelock cukup untuk unduhan
         // Audit 3491: bermenit-menit tapi tetap berbatas.
+        // Audit 3611: batas atas naik ke 150 menit mengikuti
+        // anggaran unduh sah terburuk (binary + web-vault).
         assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS >= 30L * 60 * 1000);
-        assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS <= 90L * 60 * 1000);
+        assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS <= 150L * 60 * 1000);
     }
 
     @Test

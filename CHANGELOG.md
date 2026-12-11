@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes batas wakelock mengikuti 150 menit (Audit 3611)
+
+- Perbaikan: tes pengunci lama Audit 3491 kini menerima batas atas 150 menit yang ditetapkan Audit 3611 (anggaran unduh sah terburuk binary + web-vault); sebelumnya tes masih mengunci 90 menit sehingga CI merah.
+
 ## [Belum rilis] — Koreksi kurung tes Settings (Audit 3622)
 
 - Perbaikan: kurung tutup metode tes yang tertelan sisipan tes baru dikembalikan (galat compile CI).
