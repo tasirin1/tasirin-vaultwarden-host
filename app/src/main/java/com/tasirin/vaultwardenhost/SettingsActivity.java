@@ -2889,6 +2889,24 @@ public class SettingsActivity extends Activity {
     // true bila magic zip (PK), sama seperti deteksi
     // isZip di restoreDatabaseIsi. Gagal baca = false;
     // deteksi utama di hilir yang memutuskan.
+    // Audit 3498: entri zip yang dilewati restore picker
+    // wajib diinflasi-dibuang TERHITUNG ke batas unzip yang
+    // sama seperti entri ditulis; closeEntry() polos
+    // menginflasi tanpa batas (zip sampah 20 GB nol
+    // menggantung restore selagi server mati + runBusy
+    // tertahan). Mengembalikan total unzip baru; melempar
+    // IOException bila batas terlampaui.
+    static long lewatiEntriZipTerbatas(java.io.InputStream in, byte[] buf,
+            long totalUnzip, int jumlahEntri) throws java.io.IOException {
+        int len;
+        while ((len = in.read(buf)) != -1) {
+            totalUnzip = Util.tambahUkuranUnzip(totalUnzip, len,
+                    Util.BATAS_UNZIP_RESTORE, jumlahEntri,
+                    Util.BATAS_JUMLAH_ENTRI);
+        }
+        return totalUnzip;
+    }
+
     static boolean berkasMulaiZip(java.io.File berkas) {
         try (java.io.InputStream in = new java.io.FileInputStream(berkas)) {
             return in.read() == 'P' && in.read() == 'K';
@@ -3096,7 +3114,7 @@ public class SettingsActivity extends Activity {
                         }
                         String name = TgBackup.normalisasiEntriZip(entry.getName());
                         if (name == null) {
-                            zis.closeEntry();
+                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                             continue;
                         }
                         if ("app-config.json".equals(name)) {
@@ -3108,7 +3126,7 @@ public class SettingsActivity extends Activity {
                                 appendUiLog("[app] Peringatan: app-config.json"
                                         + " ganda di dalam zip - yang pertama"
                                         + " dipakai, sisanya diabaikan.");
-                                zis.closeEntry();
+                                totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                                 continue;
                             }
                             zipCfgAda = true;
@@ -3124,17 +3142,17 @@ public class SettingsActivity extends Activity {
                             } catch (Exception eCfg) {
                                 zipCfgRusak = true;
                             }
-                            zis.closeEntry();
+                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                             continue;
                         }
 
                         if (!TgBackup.bolehTulisRestore(name)) {
-                            zis.closeEntry();
+                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                             continue;
                         }
                         if ("tls".equals(name) && !entry.isDirectory()) {
 
-                            zis.closeEntry();
+                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                             continue;
                         }
 
@@ -3148,7 +3166,7 @@ public class SettingsActivity extends Activity {
                                 : TgBackup.namaStagingLampiran(name);
                         if (staging != null && entry.isDirectory()) {
 
-                            zis.closeEntry();
+                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                             continue;
                         }
                         File out = new File(dataFolder, staging != null ? staging
@@ -3157,7 +3175,7 @@ public class SettingsActivity extends Activity {
 
                         String kanon = out.getCanonicalPath();
                         if (!kanon.equals(canonBase) && !kanon.startsWith(awalanAman)) {
-                            zis.closeEntry();
+                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
                             continue;
                         }
                         if (entry.isDirectory()) {

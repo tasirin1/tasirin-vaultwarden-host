@@ -601,4 +601,18 @@ public class SettingsActivityTest {
         assertFalse(SettingsActivity.berkasImporBolehDisapu(
                 null, tertunda, tertunda));
     }
+    @Test
+    public void lewatiEntriZipTerbatasAudit3498() throws Exception {
+        byte[] isi = new byte[1000];
+        long total = SettingsActivity.lewatiEntriZipTerbatas(
+                new java.io.ByteArrayInputStream(isi), new byte[64], 500, 1);
+        assertEquals(1500, total);
+        try {
+            SettingsActivity.lewatiEntriZipTerbatas(
+                    new java.io.ByteArrayInputStream(new byte[100]),
+                    new byte[64], Util.BATAS_UNZIP_RESTORE - 10, 1);
+            fail("melewati batas unzip harus melempar");
+        } catch (java.io.IOException diharapkan) {
+        }
+    }
 }

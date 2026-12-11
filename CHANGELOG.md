@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Entri zip dilewati restore picker terhitung batas unzip (Audit 3498)
+
+- Entri zip yang dilewati restore dari picker (tak dikenal/ganda/di luar folder aman) dulu diinflasi-dibuang tanpa batas lewat `closeEntry()` — zip berisi sampah puluhan GB nol bisa menggantung restore selagi server mati. Kini byte terinflasi entri dilewati dihitung ke batas unzip yang sama seperti entri yang ditulis.
+
 ## [Belum rilis] — Reload prefs restore picker tahan rotasi (Audit 3497)
 
 - Rotasi layar selama restore dari picker dulu membuang reload pengaturan, sehingga field menampilkan nilai lama dan Start berikut menimpa port hasil restore. Kini memakai jalur tahan-rotasi yang sama seperti impor config dan restore Telegram.
