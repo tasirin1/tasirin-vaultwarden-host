@@ -10,6 +10,16 @@ public class AutoUpdateTest {
 
 
     @Test
+    public void cekBerkalaAktifAudit3490() {
+        // Audit 3490: alarm hidup bila salah satu sakelar
+        // Audit 3490: menyala, mati hanya bila keduanya mati.
+        assertTrue(AutoUpdate.cekBerkalaAktif(true, false));
+        assertTrue(AutoUpdate.cekBerkalaAktif(false, true));
+        assertTrue(AutoUpdate.cekBerkalaAktif(true, true));
+        assertFalse(AutoUpdate.cekBerkalaAktif(false, false));
+    }
+
+    @Test
     public void kiniSoak_jagaLompatanJam() {
         // Audit 3041: tanpa jangkar -> jam dinding apa adanya.
         org.junit.Assert.assertEquals(5000,

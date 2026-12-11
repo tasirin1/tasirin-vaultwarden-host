@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sakelar auto-update Settings menjadwalkan alarm (Audit 3490)
+
+- Listener sakelar auto-update binary/web-vault di Settings kini memanggil `AutoUpdate.jadwalkanCekBerkala` sesudah menulis pref: menyalakan langsung memasang alarm cek harian, mematikan keduanya membatalkannya. Sebelumnya alarm hanya dipasang dari `MainActivity.onCreate`/boot sehingga perubahan sakelar tak berlaku sampai aplikasi dibuat ulang. Tes `cekBerkalaAktifAudit3490`.
+
 ## [Belum rilis] — Gerbang ekstrak web-vault mengukur ruang segar (Audit 3489)
 
 - `TgBackup.freeBytesSegar` mengukur sisa ruang tanpa memo 30 detik dan dipakai gerbang ekstrak web-vault: sebelumnya unduhan zip <30 detik membuat cek ekstrak menerima sisa ruang sebelum zip terunduh (kelebihan sebesar zip) sehingga ekstrak bisa mengisi disk di tengah jalan. Predikat kesegaran memo `memoBebasMasihSegar` + tes.

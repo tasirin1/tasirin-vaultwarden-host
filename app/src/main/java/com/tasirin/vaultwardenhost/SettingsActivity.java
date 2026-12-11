@@ -850,12 +850,24 @@ public class SettingsActivity extends Activity {
                 toast(getString(checked ? R.string.backup_auto_aktif : R.string.backup_auto_mati));
             }
         });
-        autoUpdateCb.setOnCheckedChangeListener((CompoundButton b, boolean checked) ->
-                getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
-                        .putBoolean(ServerService.KEY_AUTO_UPDATE, checked).apply());
-        autoUpdateWvCb.setOnCheckedChangeListener((CompoundButton b, boolean checked) ->
-                getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
-                        .putBoolean(ServerService.KEY_AUTO_UPDATE_WV, checked).apply());
+        // Audit 3490: sakelar auto-update wajib langsung
+        // menjadwalkan/membatalkan alarm cek berkala -
+        // dulu hanya menulis pref, jadi menyalakan di
+        // Settings tak memasang alarm sampai aplikasi dibuat
+        // ulang/reboot dan mematikan meninggalkan alarm lama
+        // yang tetap bangun + mengumumkan. jadwalkanCekBerkala
+        // membaca kedua sakelar dan membatalkan bila keduanya
+        // mati (Audit 2858).
+        autoUpdateCb.setOnCheckedChangeListener((CompoundButton b, boolean checked) -> {
+            getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(ServerService.KEY_AUTO_UPDATE, checked).apply();
+            AutoUpdate.jadwalkanCekBerkala(SettingsActivity.this);
+        });
+        autoUpdateWvCb.setOnCheckedChangeListener((CompoundButton b, boolean checked) -> {
+            getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(ServerService.KEY_AUTO_UPDATE_WV, checked).apply();
+            AutoUpdate.jadwalkanCekBerkala(SettingsActivity.this);
+        });
         autoRestartCb.setOnCheckedChangeListener((CompoundButton b, boolean checked) ->
                 getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
                         .putBoolean(ServerService.KEY_AUTO_RESTART_UPDATE, checked).apply());
