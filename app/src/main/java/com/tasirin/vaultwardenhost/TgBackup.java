@@ -1900,7 +1900,9 @@ public final class TgBackup {
             for (File f : berkas) {
                 String kanon = f.getCanonicalPath();
                 if (!kanon.startsWith(basis + File.separator)) {
-                    continue;
+                    // Audit 3601: symlink berkas keluar akar
+                    // tak lagi dilewati diam-diam.
+                    return "symlink-berkas";
                 }
                 String rel = kanon.substring(basis.length() + 1);
                 if (!salinBerkasStabil(f, new File(tujuan, rel))) {
@@ -1924,7 +1926,8 @@ public final class TgBackup {
     // Audit 3422: "bukan direktori" juga deterministik.
     static boolean galatSnapshotDeterministik(String galat) {
         return galat != null
-                && (galat.contains("symlink ke luar folder data")
+                && ((galat.contains("symlink")
+                                && galat.contains("luar folder data"))
                         || galat.contains("bukan direktori"));
     }
 
@@ -1996,6 +1999,9 @@ public final class TgBackup {
                 if ("symlink".equals(alasanLampiran)) {
                     return "lampiran symlink ke luar folder data";
                 }
+                if ("symlink-berkas".equals(alasanLampiran)) {
+                    return "lampiran symlink berkas ke luar folder data";
+                }
                 // Audit 3422: berkas biasa bukan direktori -
                 // gagal dengan pesan jelas, bukan "berubah".
                 if ("bukan-direktori".equals(alasanLampiran)) {
@@ -2009,6 +2015,9 @@ public final class TgBackup {
             if (alasanKiriman != null) {
                 if ("symlink".equals(alasanKiriman)) {
                     return "kiriman symlink ke luar folder data";
+                }
+                if ("symlink-berkas".equals(alasanKiriman)) {
+                    return "kiriman symlink berkas ke luar folder data";
                 }
                 // Audit 3422: berkas biasa bukan direktori.
                 if ("bukan-direktori".equals(alasanKiriman)) {
@@ -3046,9 +3055,18 @@ public final class TgBackup {
         return zip;
     }
 
+    // Audit 3601: berkas kosong yang ada tetap masuk zip
+    // (lampiran 0 byte tak hilang diam-diam), kecuali
+    // wal/shm kosong yang memang tak berarti.
+    static boolean entriKosongTetapMasuk(String name) {
+        return name != null && !name.endsWith("db.sqlite3-wal")
+                && !name.endsWith("db.sqlite3-shm");
+    }
+
     private static void addFileEntry(ZipOutputStream zos, byte[] buf,
                                      File f, String name) throws Exception {
-        if (!f.exists() || f.length() == 0) {
+        if (!f.exists()
+                || (f.length() == 0 && !entriKosongTetapMasuk(name))) {
             return;
         }
         zos.putNextEntry(new ZipEntry(name));
@@ -3094,7 +3112,10 @@ public final class TgBackup {
         for (File f : berkas) {
             String kanon = f.getCanonicalPath();
             if (!kanon.startsWith(basis + File.separator)) {
-                continue;
+                // Audit 3601: lapis zip ikut gagal terang.
+                throw new java.io.IOException("berkas " + awalan
+                        + " symlink ke luar folder data: "
+                        + f.getName());
             }
             String rel = kanon.substring(basis.length() + 1)
                     .replace(File.separatorChar, '/');

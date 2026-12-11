@@ -2808,6 +2808,16 @@ public class TgBackupTest {
     }
 
     @Test
+    public void backupTakKehilanganIsiAudit3601() {
+        assertTrue(TgBackup.entriKosongTetapMasuk("attachments/u/f"));
+        assertTrue(TgBackup.entriKosongTetapMasuk("tls/cert.pem"));
+        assertFalse(TgBackup.entriKosongTetapMasuk("db.sqlite3-wal"));
+        assertFalse(TgBackup.entriKosongTetapMasuk("db.sqlite3-shm"));
+        assertTrue(TgBackup.galatSnapshotDeterministik(
+                "lampiran symlink berkas ke luar folder data"));
+    }
+
+    @Test
     public void tmpYatimPerluSapuAudit3600() {
         assertTrue(TgBackup.tmpYatimPerluSapu(
                 TgBackup.namaTmpEnkripsi("backup-telegram-x.enc", "u1")));

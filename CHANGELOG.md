@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Backup tak kehilangan isi diam-diam (Audit 3601)
+
+- Berkas 0 byte yang ada (mis. lampiran kosong) kini tetap masuk zip backup, kecuali wal/shm kosong. Symlink berkas lampiran/kiriman yang menunjuk keluar folder data kini menggagalkan backup dengan pesan jelas di lapis snapshot maupun lapis zip, bukan dilewati diam-diam.
+
 ## [Belum rilis] — Tmp enkripsi yatim disapu retensi (Audit 3600)
 
 - `cleanupOldBackups` kini juga menyapu tmp unik `vwtg-enc-*.tmp` (dan cermin dekripsi/plain) yang basi, bukan hanya tmp berdasar nama backup. Kematian proses di tengah enkripsi tak lagi menumpuk ciphertext parsial seukuran backup selamanya.
