@@ -615,4 +615,17 @@ public class SettingsActivityTest {
         } catch (java.io.IOException diharapkan) {
         }
     }
+
+    @Test
+    public void berubahDariDasarSandiBackupAudit3540() {
+        // Audit 3540: dasar sandi backup sesudah reload adalah
+        // Audit 3540: nilai prefs hasil reload itu sendiri, jadi
+        // Audit 3540: field yang tak disentuh tak dinilai berubah
+        // Audit 3540: dan onPause tak menimpa perubahan eksternal.
+        assertFalse(SettingsActivity.berubahDariDasar(
+                "sandi-reload", "sandi-reload"));
+        assertTrue(SettingsActivity.berubahDariDasar(
+                "sandi-reload", "sandi-lama"));
+        assertTrue(SettingsActivity.berubahDariDasar("", null));
+    }
 }

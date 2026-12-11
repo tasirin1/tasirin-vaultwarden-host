@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Dasar sandi backup diambil sesudah reload prefs (Audit 3540)
+
+- reloadSettingsFromPrefs dulu mengambil dasar sandi backup dari isi field lama sebelum field diisi prefs, sehingga onPause menilai nilai reload sebagai suntingan dan bisa menimpa perubahan eksternal yang lebih baru. Field kini diisi sebelum dasar diambil, cermin empat field lain.
+
 ## [Belum rilis] — Backstop rahasia terisi di jalur poll bot (Audit 3402)
 
 - Proses yang hanya menjalankan poll bot (alarm sesudah boot, server mati) dulu tak pernah mengisi backstop nilai rahasia, jadi ekor log ke Telegram hanya mengandalkan lapisan pola. Awal pollOnce kini mengisinya dari prefs seperti onCreate ServerService/LogActivity.

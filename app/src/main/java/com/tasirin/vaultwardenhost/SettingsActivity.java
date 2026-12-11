@@ -4588,6 +4588,12 @@ public class SettingsActivity extends Activity {
         portInput.setText(ServerService.effectivePort(sp));
         adminTokenInput.setText(TgBackup.amanString(sp, ServerService.KEY_ADMIN_TOKEN, ""));
         databaseUrlInput.setText(TgBackup.amanString(sp, ServerService.KEY_DATABASE_URL, ""));
+        // Audit 3540: field sandi backup diisi dari prefs SEBELUM
+        // dasarnya diambil, cermin empat field lain di bawah -
+        // dulu dasar diambil dari isi field lama sehingga onPause
+        // menilai nilai reload sebagai suntingan dan menimpa
+        // perubahan eksternal yang lebih baru.
+        backupPassInput.setText(TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, ""));
         // Nilai hasil reload adalah keadaan prefs, bukan suntingan user:
         // segarkan dasar simpan agar onPause tak menulisnya menang atas
         // perubahan eksternal berikutnya (Audit 596).
@@ -4603,7 +4609,6 @@ public class SettingsActivity extends Activity {
         autoUpdateCb.setChecked(TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_UPDATE, false));
         autoUpdateWvCb.setChecked(TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_UPDATE_WV, false));
         autoRestartCb.setChecked(TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_RESTART_UPDATE, false));
-        backupPassInput.setText(TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, ""));
         binShaInput.setText(TgBackup.amanString(sp, ServerService.KEY_BIN_SHA, ""));
 
         pinCentangProgram = true;
