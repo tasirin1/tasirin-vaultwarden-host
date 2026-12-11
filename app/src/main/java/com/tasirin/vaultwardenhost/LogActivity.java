@@ -928,7 +928,11 @@ public class LogActivity extends Activity {
                         || TgBackup.KEY_TG_PASS.equals(kunci)
                         || PinGate.KEY_PIN_HASH.equals(kunci)
                         || TgBackup.KEY_ALARM_SECRET.equals(kunci)
-                        || TgBackup.KEY_TG_LAST_FILE.equals(kunci)) {
+                        || TgBackup.KEY_TG_LAST_FILE.equals(kunci)
+                        // Audit 3577: database_url + tg_chat
+                        // ikut memicu pendaftaran ulang.
+                        || ServerService.KEY_DATABASE_URL.equals(kunci)
+                        || TgBackup.KEY_TG_CHAT.equals(kunci)) {
                     catatNilaiRahasiaDariPrefs(sp);
                 }
             };
@@ -963,13 +967,46 @@ public class LogActivity extends Activity {
         // ini kredensial bearer (siapa pun yang memegangnya
         // bisa mengunduh backup dari Telegram), dan muncul
         // telanjang di log tanpa kata kunci.
+        // Audit 3577: database_url (bisa memuat password,
+        // bentuk non-postgres/mysql tak tertangkap
+        // POLA_URL_DATABASE) + sandi di dalamnya + tg_chat
+        // telanjang ikut backstop berbasis nilai.
+        String databaseUrl = TgBackup.amanString(
+                sp, ServerService.KEY_DATABASE_URL, "");
         catatNilaiRahasia(
                 TgBackup.amanString(sp, ServerService.KEY_ADMIN_TOKEN, ""),
                 TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""),
                 TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, ""),
                 TgBackup.amanString(sp, PinGate.KEY_PIN_HASH, ""),
                 TgBackup.amanString(sp, TgBackup.KEY_ALARM_SECRET, ""),
-                TgBackup.amanString(sp, TgBackup.KEY_TG_LAST_FILE, ""));
+                TgBackup.amanString(sp, TgBackup.KEY_TG_LAST_FILE, ""),
+                databaseUrl,
+                sandiDariDatabaseUrl(databaseUrl),
+                TgBackup.amanString(sp, TgBackup.KEY_TG_CHAT, ""));
+    }
+
+    // Audit 3577: sandi dari userinfo database_url
+    // (skema, pengguna, sandi, host) agar kemunculan
+    // sandinya saja telanjang ikut tersamar backstop.
+    // Tanpa userinfo/sandi = null.
+    static String sandiDariDatabaseUrl(String url) {
+        if (url == null) {
+            return null;
+        }
+        int skema = url.indexOf("://");
+        if (skema < 0) {
+            return null;
+        }
+        int at = url.indexOf('@', skema + 3);
+        if (at < 0) {
+            return null;
+        }
+        int titikDua = url.indexOf(':', skema + 3);
+        if (titikDua < 0 || titikDua > at) {
+            return null;
+        }
+        String sandi = url.substring(titikDua + 1, at);
+        return sandi.isEmpty() ? null : sandi;
     }
 
     static boolean mengandungNilaiTersimpan(String teks, String[] nilai) {

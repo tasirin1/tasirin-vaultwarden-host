@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Backstop nilai log mencakup database_url dan tg_chat (Audit 3577)
+
+- Backstop penyamaran berbasis nilai kini mendaftarkan `database_url` utuh, sandi di userinfo-nya (semua skema, bukan hanya postgres/mysql), dan `tg_chat`, termasuk pemicu pendaftaran ulang saat kedua kunci itu berubah. URL database mentah atau chat id telanjang tanpa kata kunci tak lagi lolos ke log ter-share/ter-salin.
+
 ## [Belum rilis] — Nilai rahasia berkutip tersamar di log (Audit 3576)
 
 - Pola penyamaran kredensial, `DOMAIN`, `ADMIN_TOKEN`, dan `tg_pass` kini menelan nilai berkutip ganda/tunggal secara utuh (sadar escape), bukan hanya nilai tak berkutip. Bentuk `kunci="nilai"` yang dulu lolos utuh ke log ter-share/ter-salin kini menjadi `kunci=***`, dan parameter sesudahnya tak ikut tertelan.

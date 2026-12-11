@@ -9,6 +9,26 @@ import org.junit.Test;
 public class LogActivityTest {
 
     @Test
+    public void backstopDatabaseUrlTgChatAudit3577() {
+        // Audit 3577: sandi userinfo diekstrak semua skema.
+        assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(
+                "mongodb://pengguna:sandirahasia" + "@" + "host27017"));
+        assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(
+                "postgres://pengguna:sandirahasia" + "@" + "hostdb"));
+        assertEquals(null, LogActivity.sandiDariDatabaseUrl(
+                "sqlite:///data/db.sqlite3"));
+        assertEquals(null, LogActivity.sandiDariDatabaseUrl(
+                "mongodb://hostdb"));
+        assertEquals(null, LogActivity.sandiDariDatabaseUrl(null));
+        // Audit 3577: nilai telanjang tersamar backstop.
+        assertEquals("x *** y", LogActivity.samarkanNilaiTersimpan(
+                "x mongodb://u:sandirahasia" + "@" + "hdb y",
+                new String[] {"mongodb://u:sandirahasia" + "@" + "hdb"}));
+        assertEquals("chat ***", LogActivity.samarkanNilaiTersimpan(
+                "chat 123456789", new String[] {"123456789"}));
+    }
+
+    @Test
     public void samarkanLog_nilaiBerkutipAudit3576() {
         // Audit 3576: bentuk kunci="nilai" tersamar utuh.
         assertEquals("tg_chat=***",
