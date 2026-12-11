@@ -19,6 +19,15 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void bolehBackupOtomatisStartAudit3521() {
+        long kini = 1_800_000_000_000L;
+        assertFalse(TgBackup.bolehBackupOtomatisStart(
+                kini + 86_400_000L, kini));
+        assertTrue(TgBackup.bolehBackupOtomatisStart(0, kini));
+        assertFalse(TgBackup.bolehBackupOtomatisStart(kini, kini));
+    }
+
+    @Test
     public void namaTmpEnkripsiUnikAudit3520() {
         assertFalse(TgBackup.namaTmpEnkripsi("a.enc", "x1")
                 .equals("a.enc.tmp"));

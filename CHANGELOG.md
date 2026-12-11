@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Stempel backup masa depan tak lagi spam backup tiap Start (Audit 3521)
+
+- maybeAutoBackup dulu hanya membandingkan hari lokal, sehingga stempel backup terakhir dari masa depan (jam sempat maju lalu dikoreksi) dinilai sudah ganti hari di tiap Start dan backup otomatis berulang sampai tanggal nyata menyusul. Kini ada pagar jam wajar + stempel masa depan, cermin jalur kejar-waktu.
+
 ## [Belum rilis] — Tmp enkripsi backup tak lagi berjalur prediktabel (Audit 3520)
 
 - Berkas sementara enkripsi dulu berjalur prediktabel <nama>.enc.tmp dan FileOutputStream mengikuti symlink yang ditanam di folder backups, sehingga target symlink tertimpa ciphertext. Kini nama tmp unik acak dibuat eksklusif dengan createNewFile, cermin tmp dekripsi.

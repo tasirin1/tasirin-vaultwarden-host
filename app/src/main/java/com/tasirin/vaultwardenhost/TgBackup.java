@@ -647,6 +647,22 @@ public final class TgBackup {
         return "Backup gagal: " + redaksiDetailGalat(inti) + ". " + Updater.saranKoneksi(e);
     }
 
+    // Audit 3521: stempel backup terakhir dari masa depan
+    // (jam sempat maju lalu dikoreksi) dulu dinilai sudah
+    // ganti hari di tiap Start sehingga backup otomatis
+    // berulang sampai tanggal nyata menyusul. Cermin pagar
+    // bolehKejarBackupWaktu/bolehBackupSusulanBoot.
+    static boolean bolehBackupOtomatisStart(long lastBackupMs,
+            long sekarangMs) {
+        if (!jamStbWajar(sekarangMs)) {
+            return false;
+        }
+        if (lastBackupMs > 0 && sekarangMs < lastBackupMs) {
+            return false;
+        }
+        return sudahGantiHari(lastBackupMs, sekarangMs);
+    }
+
     public static void maybeAutoBackup(Context ctx, BackupStartUi ui) {
         SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS,
                 Context.MODE_PRIVATE);
@@ -662,7 +678,7 @@ public final class TgBackup {
         long last = stempelEfektif(amanLong(sp, KEY_TG_LAST, 0),
                 amanString(sp, KEY_TG_LAST_BOT_ID, null),
                 TgBot.idBotDariToken(token));
-        if (last > 0 && !sudahGantiHari(last, System.currentTimeMillis())) {
+        if (!bolehBackupOtomatisStart(last, System.currentTimeMillis())) {
             return;
         }
 
