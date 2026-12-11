@@ -3497,6 +3497,15 @@ public class TgBotTest {
     }
 
     @Test
+    public void hapusTertundaTetapDicobaAudit3590() {
+        assertTrue(TgBot.hapusTertundaTetapDicoba("tok", "", true));
+        assertTrue(TgBot.hapusTertundaTetapDicoba("tok", null, true));
+        assertFalse(TgBot.hapusTertundaTetapDicoba("", "", true));
+        assertFalse(TgBot.hapusTertundaTetapDicoba("tok", "", false));
+        assertFalse(TgBot.hapusTertundaTetapDicoba("tok", "123", true));
+    }
+
+    @Test
     public void simpanLoginBilaHashTetap_ctxNullAman() {
         TgBot.simpanLoginBilaHashTetap(null, 123, "hash");
         TgBot.simpanLoginBilaHashTetap(null, 123, "");

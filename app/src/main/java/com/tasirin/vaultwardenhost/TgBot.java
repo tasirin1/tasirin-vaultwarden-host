@@ -167,8 +167,13 @@ public final class TgBot {
         PendingIntent pi = pendingIntent(ctx);
 
         if (token.isEmpty() || chat.isEmpty()) {
-            am.cancel(pi);
-            return;
+            // Audit 3590: alarm tetap hidup selama entri
+            // hapus tertunda masih bisa dicoba (token ada).
+            if (!hapusTertundaTetapDicoba(token, chat,
+                    adaHapusTertunda(ctx))) {
+                am.cancel(pi);
+                return;
+            }
         }
         long trigger = SystemClock.elapsedRealtime() + 10_000;
 
@@ -228,7 +233,10 @@ public final class TgBot {
             String token = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""));
             String chat = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_CHAT, ""));
             if (token.isEmpty() || chat.isEmpty()) {
-                return;
+                if (!hapusTertundaTetapDicoba(token, chat,
+                        adaHapusTertunda(ctx))) {
+                    return;
+                }
             }
             // Audit 3333: seperti schedule() - bila
             // setAndAllowWhileIdle melempar, rantai poll putus
@@ -648,6 +656,17 @@ public final class TgBot {
             String token = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""));
             String chat = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_CHAT, ""));
             if (token.isEmpty() || chat.isEmpty()) {
+                // Audit 3590: config kosong jangan membatalkan
+                // coba-ulang hapus pesan ber-PIN tertunda.
+                if (hapusTertundaTetapDicoba(token, chat,
+                        adaHapusTertunda(ctx))) {
+                    cobaHapusTertunda(ctx);
+                } else if (adaHapusTertunda(ctx)) {
+                    ServerService.catatLog("[tg] Ada pesan ber-PIN"
+                            + " tertunda dihapus tapi token bot kosong"
+                            + " - isi token lagi agar penghapusan"
+                            + " bisa dicoba, atau hapus manual.");
+                }
                 return;
             }
             // Audit 2830: coba lagi penghapusan pesan
@@ -3876,6 +3895,27 @@ public final class TgBot {
         }
     }
 
+    // Audit 3590: chat kosong tak boleh mematikan
+    // coba-ulang hapus tertunda selama token masih ada
+    // (penghapusan hanya butuh token); token kosong =
+    // tak bisa menghapus, entri dipertahankan + dicatat.
+    static boolean hapusTertundaTetapDicoba(String token, String chat,
+            boolean adaTertunda) {
+        return adaTertunda && token != null && !token.trim().isEmpty()
+                && (chat == null || chat.trim().isEmpty());
+    }
+
+    static boolean adaHapusTertunda(Context ctx) {
+        try {
+            java.util.Set<String> s = ctx.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE)
+                    .getStringSet(KEY_TG_HAPUS_TERTUNDA, null);
+            return s != null && !s.isEmpty();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     static void cobaHapusTertunda(Context ctx) {
         java.util.List<String> daftar =
                 new java.util.ArrayList<>();
@@ -3973,8 +4013,11 @@ public final class TgBot {
             if (diproses >= 10) {
                 break;
             }
-            diproses++;
-            cobaJalankanBg(() -> {
+            // Audit 3590: penolakan pool tak dihitung
+            // diproses dan sapuan berhenti - entri tetap
+            // tercatat untuk poll berikut, bukan terbuang
+            // di batas 10 tanpa pernah dicoba.
+            boolean diterima = cobaJalankanBg(() -> {
                 if (!mulaiHapusTertunda(
                         idRuang, idPesan, asing)) {
                     return;
@@ -4005,6 +4048,10 @@ public final class TgBot {
                             idRuang, idPesan, asing);
                 }
             });
+            if (!diterima) {
+                break;
+            }
+            diproses++;
         }
     }
 

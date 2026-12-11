@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Coba-ulang hapus tertunda tetap jalan (Audit 3590)
+
+- Penolakan pool di `cobaHapusTertunda` tak lagi dihitung `diproses`: sapuan berhenti dan entri tetap tercatat untuk poll berikut. Chat kosong dengan token masih ada tak lagi membatalkan coba-ulang (penghapusan hanya butuh token) dan alarm poll tetap hidup selama entri tertunda ada; token kosong dicatat ke log agar pemilik tahu pesan ber-PIN belum terhapus.
+
 ## [Belum rilis] — PIN teks sekali-pakai tak membuat sesi login (Audit 3589)
 
 - Perbaikan Audit 3485 kini hanya berlaku di jalur pending tombol yang memang menjanjikan login: penanda `dariPending` diteruskan dari `handlePinPending` lewat `handleCommand` dan perintah-perintahnya ke `authDangerous`. Perintah teks ber-PIN seperti `/status 123456` atau `/stop 123456` kembali sekali-pakai tanpa sesi 7 hari diam-diam.
