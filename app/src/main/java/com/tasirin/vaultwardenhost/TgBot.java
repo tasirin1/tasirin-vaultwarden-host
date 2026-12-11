@@ -644,6 +644,12 @@ public final class TgBot {
     // dari chat resmi (pesan/callback) - pesan asing,
     // suntingan, dan postingan kanal tak lagi merantai
     // long-poll + wakelock tanpa henti.
+    // Audit 3596: token berganti di tengah long-poll =
+    // batch ini milik bot lama, jangan diotorisasi.
+    static boolean tokenPollMasihSama(String awal, String kini) {
+        return awal != null && !awal.isEmpty() && awal.equals(kini);
+    }
+
     static boolean updateMemicuRantaiPoll(String jenis, boolean chatResmi) {
         return chatResmi && ("message".equals(jenis)
                 || "callback_query".equals(jenis));
@@ -765,6 +771,20 @@ public final class TgBot {
             if (body == null) {
                 return;
             }
+            // Audit 3596: baca ulang config sesudah long-poll
+            // 50 dtk - pencabutan chat/ganti token di tengah
+            // poll berlaku untuk batch ini juga, bukan batch
+            // berikut. Token berganti = batch bot lama dibuang
+            // (offset-nya bukan milik bot baru).
+            String tokenSegar = Util.amanTrim(TgBackup.amanString(
+                    sp, TgBackup.KEY_TG_TOKEN, ""));
+            if (!tokenPollMasihSama(token, tokenSegar)) {
+                ServerService.catatLog("[tg] Token bot berganti di"
+                        + " tengah poll - batch bot lama dibuang.");
+                return;
+            }
+            chatKonfig = Util.amanTrim(TgBackup.amanString(
+                    sp, TgBackup.KEY_TG_CHAT, ""));
             long newOffset = offset;
             int rollbackDitolak = 0;
             try {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Otorisasi poll memakai config segar (Audit 3596)
+
+- Sesudah long-poll, token dan daftar chat resmi dibaca ulang sebelum batch diotorisasi: chat yang baru dicabut tak lagi lolos dari potret awal poll, dan batch bot lama dibuang bila token berganti di tengah poll.
+
 ## [Belum rilis] — Balasan kedaluwarsa jujur + PIN terpecah (Audit 3595)
 
 - Balasan sesi PIN kedaluwarsa kini hanya mengklaim pesan terhapus bila PIN perangkat masih aktif; bila PIN dimatikan, bot meminta hapus manual. Bentuk PIN terpecah spasi sesudah kedaluwarsa kini juga mendapat balasan kedaluwarsa yang sama.

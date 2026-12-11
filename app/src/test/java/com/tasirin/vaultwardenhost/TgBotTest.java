@@ -3497,6 +3497,15 @@ public class TgBotTest {
     }
 
     @Test
+    public void tokenPollMasihSamaAudit3596() {
+        assertTrue(TgBot.tokenPollMasihSama("tokA", "tokA"));
+        assertFalse(TgBot.tokenPollMasihSama("tokA", "tokB"));
+        assertFalse(TgBot.tokenPollMasihSama("tokA", ""));
+        assertFalse(TgBot.tokenPollMasihSama("", ""));
+        assertFalse(TgBot.tokenPollMasihSama(null, "tokA"));
+    }
+
+    @Test
     public void balasanKedaluwarsaAudit3595() {
         assertTrue(TgBot.balasanKedaluwarsaPerlu(true, true, false));
         assertTrue(TgBot.balasanKedaluwarsaPerlu(true, false, true));
