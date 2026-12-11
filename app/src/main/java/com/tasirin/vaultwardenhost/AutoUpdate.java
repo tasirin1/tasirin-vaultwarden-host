@@ -39,6 +39,12 @@ public final class AutoUpdate {
     static final String KEY_SOAK_JANGKAR_WALL = "soak_jangkar_wall";
     static final String KEY_SOAK_JANGKAR_ELAPSED = "soak_jangkar_elapsed";
 
+    // Audit 3492: pelacak ketidakkonsistenan jam untuk
+    // pemulihan jangkar soak - selisih wall-taksiran dan
+    // elapsed saat pertama terlihat.
+    static final String KEY_SOAK_KOREKSI_SELISIH = "soak_koreksi_selisih";
+    static final String KEY_SOAK_KOREKSI_ELAPSED = "soak_koreksi_elapsed";
+
     private static final java.util.concurrent.locks.ReentrantLock KUNCI_CEK =
             new java.util.concurrent.locks.ReentrantLock();
 
@@ -216,24 +222,89 @@ public final class AutoUpdate {
         return Math.min(wallKini, taksiran);
     }
 
+    // Audit 3492: toleransi konsistensi jangkar soak -
+    // hanya selisih sekecil ini yang boleh me-rebase
+    // jangkar ke jam dinding. Toleransi lama 24 jam
+    // membuat lompatan jam <=24 jam ikut ter-rebase pada
+    // panggilan pertama dan panggilan kedua putaran yang
+    // sama memakai jam melompat (soak menyusut s.d. 24 jam).
+    static final long TOLERANSI_JANGKAR_SOAK_MS = 5L * 60 * 1000;
+
+    // Audit 3492: selisih jam dinding terhadap taksiran
+    // monotonik jangkar; Long.MIN_VALUE bila jangkar tak
+    // sah (belum ada / elapsed ter-reset reboot).
+    static long selisihJangkarSoak(long wallKini, long wallJangkar,
+            long elapsedJangkar, long elapsedKini) {
+        if (wallJangkar <= 0 || elapsedJangkar <= 0
+                || elapsedKini < elapsedJangkar) {
+            return Long.MIN_VALUE;
+        }
+        return wallKini - (wallJangkar + (elapsedKini - elapsedJangkar));
+    }
+
+    // Audit 3492: jangkar boleh di-rebase ke jam dinding
+    // hanya bila tak sah atau konsisten dalam toleransi
+    // kecil - lompatan jam tak pernah menggeser jangkar.
+    static boolean jangkarSoakBolehRebase(long selisih) {
+        return selisih == Long.MIN_VALUE
+                || Math.abs(selisih) <= TOLERANSI_JANGKAR_SOAK_MS;
+    }
+
+    // Audit 3492: koreksi jam yang sah (jangkar lahir saat
+    // jam tertinggal jauh lalu dikoreksi) tak boleh
+    // mengunci soak sampai reboot: selisih yang sama
+    // (dalam toleransi) bertahan >= masa soak secara
+    // monotonik berarti jam baru stabil dan umur nyata
+    // rilis sudah melewati soak, jadi jangkar boleh
+    // menerima jam dinding. Lompatan serangan pun baru
+    // diterima sesudah 48 jam nyata - soak tak menyusut.
+    static boolean koreksiSoakMatang(long selisihKini,
+            long selisihTercatat, long elapsedTercatat,
+            long elapsedKini) {
+        if (elapsedTercatat <= 0 || elapsedKini < elapsedTercatat) {
+            return false;
+        }
+        return Math.abs(selisihKini - selisihTercatat)
+                        <= TOLERANSI_JANGKAR_SOAK_MS
+                && elapsedKini - elapsedTercatat >= SOAK_UPDATE_MS;
+    }
+
     // Audit 3041: jam kini untuk soak + perawatan
-    // jangkar. Jangkar hanya diperbarui bila jam
-    // dinding konsisten dengan taksiran (selisih
-    // <= 24 jam); bila tak konsisten jangkar lama
-    // dipertahankan dan taksiran yang dipakai.
+    // jangkar. Audit 3492: rebase hanya dalam toleransi
+    // kecil; ketidakkonsistenan besar ditahan taksiran
+    // monotonik dan dipulihkan lewat koreksiSoakMatang.
     private static long kiniUntukSoak(SharedPreferences sp) {
         long wallKini = System.currentTimeMillis();
         long elapsedKini = android.os.SystemClock.elapsedRealtime();
         long wallJangkar = TgBackup.amanLong(sp, KEY_SOAK_JANGKAR_WALL, 0);
         long elapsedJangkar = TgBackup.amanLong(sp, KEY_SOAK_JANGKAR_ELAPSED, 0);
         long hasil = kiniSoak(wallKini, wallJangkar, elapsedJangkar, elapsedKini);
-        boolean konsisten = wallJangkar <= 0 || elapsedJangkar <= 0
-                || elapsedKini < elapsedJangkar
-                || Math.abs(wallKini - (wallJangkar + (elapsedKini - elapsedJangkar)))
-                        <= 24L * 3600 * 1000;
-        if (konsisten) {
+        long selisih = selisihJangkarSoak(wallKini, wallJangkar,
+                elapsedJangkar, elapsedKini);
+        if (jangkarSoakBolehRebase(selisih)) {
             sp.edit().putLong(KEY_SOAK_JANGKAR_WALL, wallKini)
-                    .putLong(KEY_SOAK_JANGKAR_ELAPSED, elapsedKini).apply();
+                    .putLong(KEY_SOAK_JANGKAR_ELAPSED, elapsedKini)
+                    .remove(KEY_SOAK_KOREKSI_SELISIH)
+                    .remove(KEY_SOAK_KOREKSI_ELAPSED).apply();
+            return hasil;
+        }
+        long selisihTercatat = TgBackup.amanLong(
+                sp, KEY_SOAK_KOREKSI_SELISIH, 0);
+        long elapsedTercatat = TgBackup.amanLong(
+                sp, KEY_SOAK_KOREKSI_ELAPSED, 0);
+        if (koreksiSoakMatang(selisih, selisihTercatat,
+                elapsedTercatat, elapsedKini)) {
+            sp.edit().putLong(KEY_SOAK_JANGKAR_WALL, wallKini)
+                    .putLong(KEY_SOAK_JANGKAR_ELAPSED, elapsedKini)
+                    .remove(KEY_SOAK_KOREKSI_SELISIH)
+                    .remove(KEY_SOAK_KOREKSI_ELAPSED).apply();
+            return wallKini;
+        }
+        if (elapsedTercatat <= 0 || elapsedKini < elapsedTercatat
+                || Math.abs(selisih - selisihTercatat)
+                        > TOLERANSI_JANGKAR_SOAK_MS) {
+            sp.edit().putLong(KEY_SOAK_KOREKSI_SELISIH, selisih)
+                    .putLong(KEY_SOAK_KOREKSI_ELAPSED, elapsedKini).apply();
         }
         return hasil;
     }

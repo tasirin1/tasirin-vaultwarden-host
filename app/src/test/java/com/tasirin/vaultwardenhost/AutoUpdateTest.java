@@ -10,6 +10,36 @@ public class AutoUpdateTest {
 
 
     @Test
+    public void jangkarSoakAudit3492() {
+        long jam = 3600_000L;
+        // Audit 3492: lompatan +23 jam tak boleh rebase.
+        long selisih = AutoUpdate.selisihJangkarSoak(
+                1_000_000L + 23 * jam, 1_000_000L, 5_000L, 5_000L);
+        org.junit.Assert.assertEquals(23 * jam, selisih);
+        assertFalse(AutoUpdate.jangkarSoakBolehRebase(selisih));
+        // Audit 3492: konsisten kecil / jangkar tak sah boleh.
+        assertTrue(AutoUpdate.jangkarSoakBolehRebase(60_000L));
+        assertTrue(AutoUpdate.jangkarSoakBolehRebase(-60_000L));
+        assertTrue(AutoUpdate.jangkarSoakBolehRebase(Long.MIN_VALUE));
+        assertFalse(AutoUpdate.jangkarSoakBolehRebase(6 * 60_000L));
+        // Audit 3492: jangkar tak sah selisihnya penanda.
+        org.junit.Assert.assertEquals(Long.MIN_VALUE,
+                AutoUpdate.selisihJangkarSoak(9, 0, 0, 9));
+        org.junit.Assert.assertEquals(Long.MIN_VALUE,
+                AutoUpdate.selisihJangkarSoak(9, 100, 999, 5));
+        // Audit 3492: koreksi stabil 48 jam nyata matang,
+        // Audit 3492: sebelumnya / selisih berubah belum.
+        assertTrue(AutoUpdate.koreksiSoakMatang(23 * jam, 23 * jam,
+                10_000L, 10_000L + AutoUpdate.SOAK_UPDATE_MS));
+        assertFalse(AutoUpdate.koreksiSoakMatang(23 * jam, 23 * jam,
+                10_000L, 10_000L + AutoUpdate.SOAK_UPDATE_MS - 1));
+        assertFalse(AutoUpdate.koreksiSoakMatang(30 * jam, 23 * jam,
+                10_000L, 10_000L + AutoUpdate.SOAK_UPDATE_MS));
+        assertFalse(AutoUpdate.koreksiSoakMatang(23 * jam, 23 * jam,
+                0L, AutoUpdate.SOAK_UPDATE_MS));
+    }
+
+    @Test
     public void batasWakelockCekAudit3491() {
         // Audit 3491: wakelock cukup untuk unduhan
         // Audit 3491: bermenit-menit tapi tetap berbatas.

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 37e77885046a - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 3ffb7bbf17f6 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2518,5 +2518,6 @@ Audit 3487 | 64ef54b77b7e | - | fix(updater): fallback latest tak lagi downgrade
 Audit 3488 | 092276370d0b | - | fix(updater): integritas payload web-vault diverifikasi (Audit 3488) | 2
 Audit 3489 | eebc11a89aca | - | fix(updater): gerbang ekstrak web-vault mengukur ruang segar (Audit 3489) | 3
 Audit 3490 | 37e77885046a | - | fix(settings): sakelar auto-update menjadwalkan/membatalkan alarm (Audit 3490) | 2
+Audit 3491 | 3ffb7bbf17f6 | - | fix(autoupdate): cek berkala dilindungi goAsync + wakelock (Audit 3491) | 3
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3491
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3492

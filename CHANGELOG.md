@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Jangkar soak tak lagi di-rebase lompatan jam (Audit 3492)
+
+- Jangkar soak auto-update kini hanya di-rebase bila jam dinding konsisten dengan taksiran monotonik dalam 5 menit (dulu 24 jam): lompatan jam ≤24 jam tak lagi menyusutkan soak pada panggilan kedua putaran yang sama. Ketidakkonsistenan besar ditahan taksiran monotonik; koreksi jam sah yang selisihnya stabil ≥48 jam nyata diterima sebagai jangkar baru sehingga soak tak terkunci sampai reboot. Predikat `selisihJangkarSoak`/`jangkarSoakBolehRebase`/`koreksiSoakMatang` + tes.
+
 ## [Belum rilis] — Cek berkala auto-update dilindungi goAsync + wakelock (Audit 3491)
 
 - Alarm cek update kini memakai `goAsync()` + wakelock parsial berbatas 60 menit (cermin `TgBotReceiver`) yang dilepas callback selesai di semua jalan keluar, termasuk gagal membuat thread. Sebelumnya receiver langsung kembali dan thread daemon unduhan bisa dibunuh Doze/proses cached di tengah jalan sehingga auto-update gagal berulang tiap hari. Tes `batasWakelockCekAudit3491`.
