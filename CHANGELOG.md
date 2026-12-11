@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pinLemah menolak periode pendek dan urutan huruf (Audit 3546)
+
+- 121212, abcabcabc, dan abcd1234 dulu lolos sebagai PIN baru berpola sangat tertebak. pinLemah kini memeriksa pengulangan periode apa pun sampai separuh panjang dan rangkaian naik/turun berurutan termasuk huruf.
+
 ## [Belum rilis] — Validasi chat mustahil ditolak, migrasi id tanpa truncasi (Audit 3545)
 
 - chatTunggalValid dulu menerima +-123, 0/-0, dan username diawali digit sehingga bot bisu chat not found. gantiIdChat membangun ulang konfig dari daftar berbatas 32 dan membuang duplikat diam-diam; kini token diganti di tempat pada teks asli.

@@ -279,9 +279,44 @@ public final class Util {
         if (digitSemua && (naik || turun)) {
             return true;
         }
-        int tengah = s.length() / 2;
-        return s.length() % 2 == 0
-                && s.substring(0, tengah).equals(s.substring(tengah));
+        // Audit 3546: pengulangan periode pendek apa pun
+        // (121212 periode 2, abcabcabc periode 3) dan urutan
+        // huruf/rangkaian naik-turun berurutan (abcd, abcd1234,
+        // dcba4321) dulu lolos. Periode dicek semua p <= separuh;
+        // rangkaian = potongan maksimal berselisih tetap +1/-1,
+        // lemah bila seluruh PIN terdiri dari rangkaian >= 3.
+        for (int p = 1; p <= s.length() / 2; p++) {
+            boolean ulang = true;
+            for (int i = p; i < s.length(); i++) {
+                if (s.charAt(i) != s.charAt(i - p)) {
+                    ulang = false;
+                    break;
+                }
+            }
+            if (ulang) {
+                return true;
+            }
+        }
+        return rangkaianBerurutanLemah(s, 1)
+                || rangkaianBerurutanLemah(s, -1);
+    }
+
+    // Audit 3546: seluruh string terpotong menjadi rangkaian
+    // berselisih tetap (naik +1 / turun -1) yang masing-masing
+    // panjangnya >= 3, mis. abcd1234 = abcd + 1234.
+    static boolean rangkaianBerurutanLemah(String s, int selisih) {
+        int panjangRangkaian = 1;
+        for (int i = 1; i < s.length(); i++) {
+            if (s.charAt(i) - s.charAt(i - 1) == selisih) {
+                panjangRangkaian++;
+            } else {
+                if (panjangRangkaian < 3) {
+                    return false;
+                }
+                panjangRangkaian = 1;
+            }
+        }
+        return panjangRangkaian >= 3;
     }
 
     // Audit 2799: aturan PASANG PIN baru - sama seperti

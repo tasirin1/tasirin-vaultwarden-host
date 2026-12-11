@@ -867,4 +867,20 @@ public class UtilTest {
         assertEquals(sb.toString(),
                 Util.gantiIdChat(sb.toString(), -9999, -2002));
     }
+
+    @Test
+    public void pinLemahPeriodeDanUrutanHurufAudit3546() {
+        // Audit 3546: pengulangan periode pendek dan urutan
+        // Audit 3546: huruf/rangkaian berurutan ikut lemah;
+        // Audit 3546: PIN acak wajar tetap lolos.
+        assertTrue(Util.pinLemah("121212"));
+        assertTrue(Util.pinLemah("abcabcabc"));
+        assertTrue(Util.pinLemah("abcd"));
+        assertTrue(Util.pinLemah("abcd1234"));
+        assertTrue(Util.pinLemah("dcba4321"));
+        assertFalse(Util.pinLemah("1357"));
+        assertFalse(Util.pinLemah("2580"));
+        assertFalse(Util.pinLemah("kucing9"));
+        assertFalse(Util.pinLemah("abx9qz"));
+    }
 }
