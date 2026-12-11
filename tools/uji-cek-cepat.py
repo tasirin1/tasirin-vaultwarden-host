@@ -161,6 +161,42 @@ def _bagian_awal(tmp):
                 rc != 0 and rc != 124 and "pola rahasia" in out)
         shutil.rmtree(kunci2, ignore_errors=True)
 
+    # Audit 3624: format kunci modern lain ikut tertangkap.
+    for nama_kunci3, token_kunci3 in (
+            ("openai-proj", "".join(["sk-", "proj-", "AbCdEfG",
+                                     "HiJkLmN", "OpQrStU",
+                                     "VwXyZ12", "3456789",
+                                     "AbCdEfG", "HiJkLm"])),
+            ("openrouter", "".join(["sk-", "or-", "v1-",
+                                    "0123456789abcdef" * 4])),
+            ("groq", "".join(["gsk_", "AbCdEfG", "HiJkLmN",
+                              "OpQrStU", "VwXyZ12", "3456789",
+                              "AbCdEfG", "HiJkLmN", "OpQrSt"])),
+            ("xai", "".join(["xai-", "AbCdEfG", "HiJkLmN",
+                             "OpQrStU", "VwXyZ12", "3456789",
+                             "AbCdEfG", "HiJkLm"])),
+            ("sendgrid", "".join(["SG.", "AbCdEfG", "HiJkLmN",
+                                  "OpQrStU", "V", ".",
+                                  "AbCdEfG", "HiJkLmN",
+                                  "OpQrStU", "VwXyZ12",
+                                  "3456789", "AbCdEf"])),
+            ("digitalocean", "".join(["dop_", "v1_",
+                                      "0123456789abcdef" * 4])),
+            ("supabase", "".join(["sbp_",
+                                  "0123456789abcdef" * 2,
+                                  "01234567"])),
+            ("stripe-webhook", "".join(["whsec_", "AbCdEfG",
+                                        "HiJkLmN", "OpQrStU",
+                                        "VwXyZ12", "34567"]))):
+        kunci3 = klon(tmp, "kunci3-" + nama_kunci3)
+        tanam(kunci3, "catatan-kunci3-" + nama_kunci3 + ".txt",
+              "kunci uji: " + token_kunci3 + "\n", "w")
+        rc, out = jalan(kunci3, ["bash", SKRIP])
+        periksa("kunci API " + nama_kunci3
+                + " tertangkap (Audit 3624)",
+                rc != 0 and rc != 124 and "pola rahasia" in out)
+        shutil.rmtree(kunci3, ignore_errors=True)
+
     namatoken = klon(tmp, "namatoken")
     tanam(namatoken, token_palsu + ".txt",
           "teks jinak biasa saja.\n", "w")

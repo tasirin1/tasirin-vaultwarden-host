@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Format kunci modern tertangkap cek-cepat (Audit 3624)
+
+- Perbaikan: kunci OpenAI proj, OpenRouter, Groq, xAI, SendGrid, DigitalOcean, Supabase, dan Stripe webhook kini tertangkap gerbang lokal.
+
 ## [Belum rilis] — Aksi log asinkron tergerbang grace (Audit 3623)
 
 - Perbaikan: refresh log terantre, dialog crash, dan tombol salin crash kini dicek ulang terhadap grace PIN sebelum tampil/beraksi.

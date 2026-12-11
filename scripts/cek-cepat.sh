@@ -136,7 +136,10 @@ fi
 # diikuti tanda minus dan angka di gerbang
 # verifikasi-patch, diikuti 48 aksara hasil kupasan,
 # dulu ikut tertangkap tanpa penjaga).
-POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}'
+# Audit 3624: format kunci modern lain (OpenAI proj,
+# OpenRouter, Groq, xAI, SendGrid, DigitalOcean,
+# Supabase, Stripe webhook) ikut tertangkap.
+POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}|(^|[^[:alnum:]_-])sk-proj-[[:alnum:]_-]{48}([^[:alnum:]_-]|$)|sk-or-v1-[[:xdigit:]]{64}|gsk_[[:alnum:]]{52}|xai-[[:alnum:]]{48}|(^|[^[:alnum:]_-])SG\.[[:alnum:]_-]{22}\.[[:alnum:]_-]{43}([^[:alnum:]_-]|$)|dop_v1_[[:xdigit:]]{64}|sbp_[[:xdigit:]]{40}|whsec_[[:alnum:]]{32}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
 # Audit 1505: pola bungkus juga menoleransi sisipan di TENGAH
 # frasa (PRIVATE ... KEY), bukan hanya di antara BEGIN dan
