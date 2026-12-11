@@ -9,6 +9,27 @@ import org.junit.Test;
 public class LogActivityTest {
 
     @Test
+    public void samarkanLog_nilaiBerkutipAudit3576() {
+        // Audit 3576: bentuk kunci="nilai" tersamar utuh.
+        assertEquals("tg_chat=***",
+                LogActivity.samarkanLog("tg_chat=\"123456789\""));
+        assertEquals("pin_hash=***",
+                LogActivity.samarkanLog("pin_hash='rahasiahash'"));
+        assertEquals("DOMAIN=***",
+                LogActivity.samarkanLog(
+                        "DOMAIN=\"rahasia.example.com\""));
+        assertEquals("ADMIN_TOKEN=*** lain=1",
+                LogActivity.samarkanLog(
+                        "ADMIN_TOKEN=\"tokenrahasia\" lain=1"));
+        assertEquals("tg_pass=***",
+                LogActivity.samarkanLog("tg_pass=\"sandi rahasia\""));
+        // Audit 3576: nilai tak berkutip tetap tersamar
+        // Audit 3576: tanpa menelan parameter berikutnya.
+        assertEquals("tg_chat=***&lain=1",
+                LogActivity.samarkanLog("tg_chat=123456789&lain=1"));
+    }
+
+    @Test
     public void logBolehTampilHanyaSaatPinMatiAtauSesiDibuka() {
 
         assertTrue(LogActivity.logBolehTampil(false, false));

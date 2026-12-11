@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Nilai rahasia berkutip tersamar di log (Audit 3576)
+
+- Pola penyamaran kredensial, `DOMAIN`, `ADMIN_TOKEN`, dan `tg_pass` kini menelan nilai berkutip ganda/tunggal secara utuh (sadar escape), bukan hanya nilai tak berkutip. Bentuk `kunci="nilai"` yang dulu lolos utuh ke log ter-share/ter-salin kini menjadi `kunci=***`, dan parameter sesudahnya tak ikut tertelan.
+
 ## [Belum rilis] — Sesi rahasia Settings pulih hanya dalam TTL (Audit 3575)
 
 - `rahasiaSesiTerbuka` kini berstempel elapsed dan hanya dipulihkan dari `savedInstanceState` dalam TTL otorisasi PinGate (120 detik, cukup untuk rotasi), cermin `pinLamaTerverifikasi`. Proses yang mati lalu kembali lama kemudian tak lagi membuka tampil/ganti/salin rahasia hanya dengan PIN biasa — verifikasi PIN lama wajib diulang.
