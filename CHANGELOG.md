@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi kurung tes Settings (Audit 3622)
+
+- Perbaikan: kurung tutup metode tes yang tertelan sisipan tes baru dikembalikan (galat compile CI).
+
 ## [Belum rilis] — SendGrid terbelah tertangkap fase bungkus (Audit 3626)
 
 - Perbaikan: kunci SendGrid yang terbelah dua baris kini tertangkap gerbang lokal — perataan fase bungkus mengupas kedua titiknya sehingga pola bertitik tak pernah cocok di blob; bentuk tanpa titik dinilai penjaga campuran aksara kunci acak, dan ekor pola per-baris ditoleransi 41-43 aksara.

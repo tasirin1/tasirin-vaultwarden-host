@@ -548,6 +548,7 @@ public class SettingsActivityTest {
         assertTrue(SettingsActivity.imporDiblokir(SettingsActivity.ambilGagalImpor(kunci)));
         SettingsActivity.simpanGagalImpor(kunci, 0);
         assertEquals(0, SettingsActivity.ambilGagalImpor(kunci));
+    }
 
     @Test
     public void berkasKerjaBolehDisapuAudit3622() {
@@ -575,7 +576,6 @@ public class SettingsActivityTest {
         SettingsActivity.simpanGagalImpor("sidik-uji-baru", 4);
         assertEquals(4, SettingsActivity.ambilGagalImpor("sidik-uji-baru"));
         SettingsActivity.simpanGagalImpor("sidik-uji-baru", 0);
-    }
     }
 
     @Test
