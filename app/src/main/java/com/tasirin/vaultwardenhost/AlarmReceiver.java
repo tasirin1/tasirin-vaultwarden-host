@@ -30,6 +30,11 @@ public class AlarmReceiver extends BroadcastReceiver {
     private static volatile long terakhirAlarmElapsed = 0;
     private static volatile long terakhirWaktuElapsed = 0;
 
+    // Audit 3510: cek-lalu-simpan throttle wajib atomik -
+    // tanpa kunci dua siaran bersamaan sama-sama membaca
+    // stempel lama dan sama-sama lolos.
+    static final Object KUNCI_THROTTLE = new Object();
+
     static final String KEY_THROTTLE_ALARM_ELAPSED = "alarm_throttle_elapsed";
     static final String KEY_THROTTLE_WAKTU_ELAPSED = "alarm_throttle_waktu_elapsed";
     static final String KEY_THROTTLE_ALARM_WALL = "alarm_throttle_wall";
@@ -383,23 +388,27 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     private boolean lolosThrottleAlarm(Context context) {
-        long kiniElapsed = android.os.SystemClock.elapsedRealtime();
-        long terakhir = throttleEfektif(terakhirAlarmElapsed, throttleTersimpan(context));
-        boolean boleh = bolehAlarmJalan(kiniElapsed, terakhir, THROTTLE_ALARM_MS);
-        if (boleh) {
-            simpanThrottle(context, kiniElapsed);
+        synchronized (KUNCI_THROTTLE) {
+            long kiniElapsed = android.os.SystemClock.elapsedRealtime();
+            long terakhir = throttleEfektif(terakhirAlarmElapsed, throttleTersimpan(context));
+            boolean boleh = bolehAlarmJalan(kiniElapsed, terakhir, THROTTLE_ALARM_MS);
+            if (boleh) {
+                simpanThrottle(context, kiniElapsed);
+            }
+            return boleh;
         }
-        return boleh;
     }
 
     private boolean lolosThrottleWaktu(Context context) {
-        long kiniElapsed = android.os.SystemClock.elapsedRealtime();
-        long terakhir = throttleEfektif(terakhirWaktuElapsed, throttleWaktuTersimpan(context));
-        boolean boleh = bolehAlarmJalan(kiniElapsed, terakhir, THROTTLE_ALARM_MS);
-        if (boleh) {
-            simpanThrottleWaktu(context, kiniElapsed);
+        synchronized (KUNCI_THROTTLE) {
+            long kiniElapsed = android.os.SystemClock.elapsedRealtime();
+            long terakhir = throttleEfektif(terakhirWaktuElapsed, throttleWaktuTersimpan(context));
+            boolean boleh = bolehAlarmJalan(kiniElapsed, terakhir, THROTTLE_ALARM_MS);
+            if (boleh) {
+                simpanThrottleWaktu(context, kiniElapsed);
+            }
+            return boleh;
         }
-        return boleh;
     }
 
     private static void jadwalUlangBilaOtomatis(Context context) {

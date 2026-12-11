@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Throttle alarm cek-lalu-simpan kini atomik (Audit 3510)
+
+- lolosThrottleAlarm/lolosThrottleWaktu dulu membaca stempel, memutuskan, lalu menyimpan tanpa kunci, sehingga dua siaran bersamaan bisa sama-sama lolos throttle 60 detik dan memulai backup dua kali. Seluruh cek-lalu-simpan kini di dalam satu kunci statik yang sama.
+
 ## [Belum rilis] — Saringan gema request tak lagi menelan kata memuat nama metode (Audit 3509)
 
 - barisGemaRequest dulu memindai substring di semua posisi, sehingga kata seperti TARGET /x dinilai gema GET dan baris panic/bind/login asli yang kebetulan memuat pola ikut terbuang dari klasifikasi. Kini nama metode wajib diawali batas kata (bukan huruf/angka/garis bawah).

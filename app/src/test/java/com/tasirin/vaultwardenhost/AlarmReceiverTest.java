@@ -10,6 +10,7 @@ public class AlarmReceiverTest {
     @Test
     public void alarmPertamaSelaluJalan() {
         assertTrue(AlarmReceiver.bolehAlarmJalan(1000, 0, 60_000));
+        assertTrue(AlarmReceiver.KUNCI_THROTTLE != null);
     }
 
     @Test
