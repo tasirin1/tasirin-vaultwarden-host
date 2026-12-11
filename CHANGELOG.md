@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Entri ganda varian segmen zip tertangkap (Audit 3598)
+
+- Normalisasi nama entri zip kini merapikan segmen kosong dan `.` di tengah nama, sehingga `attachments/./x` dan `attachments//x` ternormalisasi sama dengan `attachments/x` dan cek entri ganda menolak zip berisi keduanya.
+
 ## [Belum rilis] — Entri hapus tertunda terikat bot (Audit 3597)
 
 - Entri hapus tertunda kini membawa id bot pembuatnya. Sesudah token diganti, entri era bot lama dibuang dengan catatan log alih-alih dicoba bot baru sampai kedaluwarsa dan memicu peringatan PIN ke chat asing dari bot yang tak dikenal chat itu.

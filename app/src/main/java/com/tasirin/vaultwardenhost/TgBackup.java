@@ -7239,6 +7239,31 @@ public final class TgBackup {
         return false;
     }
 
+    // Audit 3598: segmen kosong dan "." di tengah nama
+    // dirapikan agar varian attachments/./x dan
+    // attachments//x ternormalisasi sama dengan
+    // attachments/x - cek entri ganda lalu menangkapnya.
+    static String rapikanSegmenZip(String n) {
+        if (n == null) {
+            return null;
+        }
+        boolean akhirSlash = n.endsWith("/");
+        StringBuilder sb = new StringBuilder();
+        for (String seg : n.split("/")) {
+            if (seg.isEmpty() || seg.equals(".")) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('/');
+            }
+            sb.append(seg);
+        }
+        if (akhirSlash && sb.length() > 0) {
+            sb.append('/');
+        }
+        return sb.toString();
+    }
+
     static String normalisasiEntriZip(String name) {
         if (name == null) {
             return null;
@@ -7247,9 +7272,7 @@ public final class TgBackup {
         while (n.startsWith("/")) {
             n = n.substring(1);
         }
-        while (n.startsWith("./")) {
-            n = n.substring(2);
-        }
+        n = rapikanSegmenZip(n);
         if (n.isEmpty() || adaSegmenDotDot(n) || n.contains(":")) {
             return null;
         }

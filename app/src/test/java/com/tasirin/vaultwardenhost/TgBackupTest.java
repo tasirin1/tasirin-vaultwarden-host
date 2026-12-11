@@ -2808,6 +2808,18 @@ public class TgBackupTest {
     }
 
     @Test
+    public void normalisasiEntriZip_segmenTitikAudit3598() {
+        assertEquals("attachments/u/f", TgBackup.normalisasiEntriZip(
+                "attachments/./u/f"));
+        assertEquals("attachments/u/f", TgBackup.normalisasiEntriZip(
+                "attachments//u//f"));
+        assertEquals("sends/u/f", TgBackup.normalisasiEntriZip(
+                "./sends/./u/f"));
+        assertEquals("tls/cert.pem", TgBackup.normalisasiEntriZip(
+                "tls/./cert.pem"));
+    }
+
+    @Test
     public void normalisasiEntriZip_terimaTopLevel() {
         assertEquals("db.sqlite3", TgBackup.normalisasiEntriZip("db.sqlite3"));
         assertEquals("db.sqlite3-wal", TgBackup.normalisasiEntriZip("db.sqlite3-wal"));
