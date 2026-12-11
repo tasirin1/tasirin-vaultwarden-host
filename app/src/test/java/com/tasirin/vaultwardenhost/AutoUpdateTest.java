@@ -146,6 +146,17 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void penundaanMeteredAudit3605() {
+        // Audit 3605: pesan produksi penjaga tanpa-kuota.
+        org.junit.Assert.assertTrue(AutoUpdate.penundaanMetered(
+                "Unduhan otomatis binary ditunda: jaringan berubah metered"
+                        + " (kuota) - dilanjutkan saat tanpa kuota."));
+        org.junit.Assert.assertFalse(AutoUpdate.penundaanMetered(
+                "Unduhan gagal (HTTP 503)."));
+        org.junit.Assert.assertFalse(AutoUpdate.penundaanMetered(null));
+    }
+
+    @org.junit.Test
     public void hasilUpdateTertunda_kenaliTigaBentukProduksi() {
         // Audit 2862.
         assertTrue(AutoUpdate.hasilUpdateTertunda(

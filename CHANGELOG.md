@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penundaan metered bukan kegagalan (Audit 3605)
+
+- Perbaikan: penundaan karena jaringan metered tak lagi menulis stempel backoff 6 jam untuk binary maupun web-vault.
+
 ## [Belum rilis] — Checksum rate-limit gagal-cepat (Audit 3604)
 
 - Perbaikan: kode HTTP endpoint checksum diteruskan ke pesan galat dan 401/403/429 tak lagi memicu coba ulang unduhan lewat frasa gangguan jaringan.

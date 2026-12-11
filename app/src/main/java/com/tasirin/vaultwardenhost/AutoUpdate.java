@@ -198,6 +198,13 @@ public final class AutoUpdate {
     // Audit 2862: tryUpdateVersi melaporkan tertunda
     // lewat STRING hasil, bukan lemparan - tiga bentuk
     // produksinya harus dikenali agar tak dinilai sukses.
+    // Audit 3605: penundaan metered bukan kegagalan unduh -
+    // stempel backoff tak ditulis agar Wi-Fi yang pulih
+    // langsung bisa melanjutkan update.
+    static boolean penundaanMetered(String pesan) {
+        return pesan != null && pesan.contains("jaringan berubah metered");
+    }
+
     static boolean hasilUpdateTertunda(String msg) {
         if (msg == null) {
             return false;
@@ -472,10 +479,13 @@ public final class AutoUpdate {
                             }
                         } catch (Exception e) {
                             aksi.catat("[app] Auto-update gagal: " + e.getMessage());
-                            try {
-                                sp.edit().putLong(ServerService.KEY_BIN_DL_GAGAL_AT,
-                                        System.currentTimeMillis()).apply();
-                            } catch (Exception ignored) {
+                            // Audit 3605: metered tak dicatat gagal.
+                            if (!penundaanMetered(e.getMessage())) {
+                                try {
+                                    sp.edit().putLong(ServerService.KEY_BIN_DL_GAGAL_AT,
+                                            System.currentTimeMillis()).apply();
+                                } catch (Exception ignored) {
+                                }
                             }
                             pending.atur(latest);
                             msgBin = null;
@@ -596,10 +606,13 @@ public final class AutoUpdate {
                             }
                         }
                     } catch (Exception e) {
-                        try {
-                            sp.edit().putLong(ServerService.KEY_WV_DL_GAGAL_AT,
-                                    System.currentTimeMillis()).apply();
-                        } catch (Exception ignored) {
+                        // Audit 3605: metered tak dicatat gagal.
+                        if (!penundaanMetered(e.getMessage())) {
+                            try {
+                                sp.edit().putLong(ServerService.KEY_WV_DL_GAGAL_AT,
+                                        System.currentTimeMillis()).apply();
+                            } catch (Exception ignored) {
+                            }
                         }
                         aksi.catat("[app] Auto-update web-vault gagal: " + e.getMessage());
                         msgWv = null;
