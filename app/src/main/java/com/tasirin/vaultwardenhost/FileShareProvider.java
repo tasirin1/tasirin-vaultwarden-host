@@ -193,6 +193,11 @@ public class FileShareProvider extends ContentProvider {
                 statJalur = android.system.Os.stat(canonUlang);
             } catch (Exception ignored) {
             }
+            // Audit 3617: stat gagal = identitas tak bisa
+            // dibuktikan - tolak, jangan anggap cocok.
+            if (!identitasJalurTerbukti(statJalur != null)) {
+                throw new FileNotFoundException("Akses ditolak.");
+            }
             ParcelFileDescriptor pfd = ParcelFileDescriptor.open(buka,
                     ParcelFileDescriptor.MODE_READ_ONLY);
             String jalurFd = jalurFdTerbuka(pfd.getFd());
@@ -253,6 +258,11 @@ public class FileShareProvider extends ContentProvider {
 
     // Audit 3504: resolusi ulang hanya sah bila hasilnya persis
     // kanonik yang sudah lolos verifikasi allowlist.
+    // Audit 3617: identitas jalur wajib terbukti stat.
+    static boolean identitasJalurTerbukti(boolean statAda) {
+        return statAda;
+    }
+
     static boolean kanonUlangSesuaiTerverifikasi(String canonUlang,
             String kanonTerverifikasi) {
         return canonUlang != null && canonUlang.equals(kanonTerverifikasi);

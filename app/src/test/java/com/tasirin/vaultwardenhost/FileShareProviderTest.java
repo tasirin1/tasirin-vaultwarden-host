@@ -9,6 +9,13 @@ import org.junit.Test;
 public class FileShareProviderTest {
 
     @Test
+    public void identitasJalurTerbuktiAudit3617() {
+        // Audit 3617: stat gagal tak dianggap cocok.
+        assertFalse(FileShareProvider.identitasJalurTerbukti(false));
+        assertTrue(FileShareProvider.identitasJalurTerbukti(true));
+    }
+
+    @Test
     public void identitasSama_hanyaBilaDevDanInodeSama() {
         // Audit 2829: rename swap mengganti inode di path sama.
         org.junit.Assert.assertTrue(

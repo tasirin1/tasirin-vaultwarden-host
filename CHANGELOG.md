@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — TOCTOU provider fail-closed (Audit 3617)
+
+- Perbaikan: stat jalur yang gagal kini menolak akses berkas bagi, identitas inode wajib terbukti sebelum open.
+
 ## [Belum rilis] — Ekor rahasia delta beranda tak bocor (Audit 3616)
 
 - Perbaikan: ekor baris parsial ditahan utuh sampai 8192 aksara dan kelanjutan baris yang pernah memuat kata kunci rahasia tetap disamarkan sampai baris utuh.
