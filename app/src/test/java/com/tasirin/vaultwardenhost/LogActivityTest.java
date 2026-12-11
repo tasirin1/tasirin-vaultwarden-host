@@ -715,6 +715,18 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_adminEnvTakMenelanParameterAudit3500() {
+        // Audit 3500: POLA_ADMIN_ENV jalan lebih dulu, jadi ia
+        // tak boleh menelan parameter sesudah token.
+        assertEquals("ADMIN_TOKEN=***&lain=1",
+                LogActivity.samarkanLog("ADMIN_TOKEN=abcd&lain=1"));
+        assertEquals("ADMIN_TOKEN=***",
+                LogActivity.samarkanLog("ADMIN_TOKEN=abcd&efghij"));
+        assertEquals("ADMIN_TOKEN=***",
+                LogActivity.samarkanLog("ADMIN_TOKEN=rahasia123"));
+    }
+
+    @Test
     public void samarkanLog_tgPassBerAmpersandTersamarAudit3501() {
         // Audit 3501: bentuk query dulu lolos utuh.
         assertEquals("tg_pass=***&lain=1",

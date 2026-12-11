@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — POLA_ADMIN_ENV tak menelan parameter berikutnya (Audit 3500)
+
+- Koreksi Audit 3500: pola env ADMIN_TOKEN berjalan sebelum pola kredensial dan menelan parameter non-rahasia sesudah token (mis. &lain=1 hilang). Konsumsi nilainya kini sama dengan POLA_KREDENSIAL_NILAI: berhenti di pemisah yang diikuti kunci berikutnya, ekor nilai ber-&/;/, tetap tersamar utuh.
+
 ## [Belum rilis] — Regex URL API aset dikunci bentuk GitHub (Audit 3557)
 
 - Pola URL API aset lama backtracking polynomial pada JSON rilis rekayasa (CodeQL alert #6). Bentuk URL kini dikunci persis repos/<owner>/<repo>/releases/assets/<id numerik> sehingga linear.

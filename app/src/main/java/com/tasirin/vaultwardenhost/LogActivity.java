@@ -636,8 +636,13 @@ public class LogActivity extends Activity {
             java.util.regex.Pattern.compile("AIza[A-Za-z0-9_:-]{35,}|(?<![A-Za-z0-9_])sk-(?:[A-Za-z0-9]{48,}|proj-[A-Za-z0-9_-]{20,}|ant-[A-Za-z0-9_-]{20,})|npm_[A-Za-z0-9]{36,}|glpat-[A-Za-z0-9_:-]{20,}");
     private static final java.util.regex.Pattern POLA_BOT_URL =
             java.util.regex.Pattern.compile("(?i)(api\\.telegram\\.org/bot)[A-Za-z0-9_-]+:[A-Za-z0-9_-]{6,}");
+    // Audit 3500: POLA_ADMIN_ENV berjalan sebelum
+    // POLA_KREDENSIAL_NILAI, jadi konsumsi nilainya wajib sama:
+    // berhenti di pemisah &/;/, yang diikuti kunci= berikutnya
+    // agar parameter non-rahasia tak tertelan, sedangkan ekor
+    // nilai ber-&/;/, tanpa kunci berikutnya tetap tersamar utuh.
     private static final java.util.regex.Pattern POLA_ADMIN_ENV =
-            java.util.regex.Pattern.compile("(?i)(ADMIN_TOKEN\\s*=\\s*)[^\\s]+");
+            java.util.regex.Pattern.compile("(?i)(ADMIN_TOKEN\\s*=\\s*)((?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])\\S)+)");
     // Audit 3541: bentuk Authorization Basic dan Basic/Bearer
     // telanjang dulu tak tersamar, dan kata basic bahkan tak
     // menyalakan butuhSamaran. Bentuk berheader disamar apa pun
