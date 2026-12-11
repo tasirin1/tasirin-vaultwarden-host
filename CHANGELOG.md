@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi compile tes port IPv6 (Audit 3584)
+
+- Perbaikan: tes port IPv6 memakai `ServerSocketChannel.open(ProtocolFamily)` yang tak ada di android.jar (galat compile CI); diganti `ServerSocket` terikat `::1`.
+
 ## [Belum rilis] — Rahasia lama berawalan enc1: terbaca (Audit 3603)
 
 - Nilai rahasia warisan polos yang kebetulan diawali `enc1:` kini dibedakan dari ciphertext sungguhan lewat bentuk base64 + panjang minimum IV+tag: bentuk tak sah dibaca sebagai plaintext lama dan dienkripsi ulang oleh penyembuhan prefs, bukan terbaca kosong selamanya. Ciphertext sah yang gagal dekripsi tetap dianggap kosong.

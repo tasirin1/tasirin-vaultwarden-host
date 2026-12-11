@@ -51,22 +51,22 @@ public class ServerServiceTest {
             throws Exception {
         // Audit 3584: pemegang [::]:port v6only tak membuat
         // port terbaca sibuk untuk server IPv4.
-        java.nio.channels.ServerSocketChannel kanal =
-                java.nio.channels.ServerSocketChannel.open(
-                        java.net.StandardProtocolFamily.INET6);
+        // Audit 3584: ServerSocketChannel.open(ProtocolFamily)
+        // tak ada di android.jar - pakai ServerSocket biasa
+        // terikat alamat IPv6 loopback saja.
+        java.net.ServerSocket kanal = null;
         try {
-            kanal.setOption(
-                    java.net.StandardSocketOptions.IPV6_V6ONLY,
-                    true);
-            kanal.bind(new java.net.InetSocketAddress("::", 0));
-            int port = ((java.net.InetSocketAddress) kanal
-                    .getLocalAddress()).getPort();
-            assertFalse(ServerService.isPortBusy(port));
+            kanal = new java.net.ServerSocket(0, 1,
+                    java.net.InetAddress.getByName("::1"));
+            assertFalse(ServerService.isPortBusy(
+                    kanal.getLocalPort()));
         } catch (Exception tidakAdaIpv6) {
             // Audit 3584: mesin uji tanpa IPv6 - tak ada
             // yang bisa dibuktikan di sini.
         } finally {
-            kanal.close();
+            if (kanal != null) {
+                kanal.close();
+            }
         }
     }
 
