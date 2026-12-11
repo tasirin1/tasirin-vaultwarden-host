@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi escape pola URL database (Audit 3614)
+
+- Perbaikan: pola URL database memakai escape tunggal yang ilegal di string Java; digandakan.
+
 ## [Belum rilis] — Koreksi pola regex berkutip tak valid (Audit 3576)
 
 - Perbaikan: empat pola penyamaran nilai berkutip memakai escape tunggal sehingga regex-nya tak valid dan kelas LogActivity gagal dimuat (CI); escape digandakan sesuai bentuk pola lain.

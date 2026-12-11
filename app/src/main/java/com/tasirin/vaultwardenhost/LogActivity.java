@@ -748,7 +748,7 @@ public class LogActivity extends Activity {
     // metadata tata-letak perangkat yang tak boleh ikut terbagikan
     // (Audit 601).
     private static final java.util.regex.Pattern POLA_URL_DATABASE =
-            java.util.regex.Pattern.compile("(?i)((?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|amqp)://)[^\s]+@");
+            java.util.regex.Pattern.compile("(?i)((?:postgres|postgresql|mysql|mongodb(?:\\+srv)?|redis|amqp)://)[^\\s]+@");
 
     private static final java.util.regex.Pattern POLA_PATH_ABSOLUT =
             java.util.regex.Pattern.compile(
