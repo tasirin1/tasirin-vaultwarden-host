@@ -10074,6 +10074,35 @@ def _bagian_akhir(tmp):
                 and frasa3478 in out3478)
         shutil.rmtree(klon3478, ignore_errors=True)
 
+    for nama3506, suntik3506 in (
+            ("izin3506alias",
+             '    <uses-permission foo:name='
+             '"android.permission.CAMERA" />\n'),
+            ("izin3506entitas",
+             '    <uses-permission android:name='
+             '"android.permission.&#x43;AMERA" />\n')):
+        klon3506 = klon(tmp, nama3506)
+        p3506 = os.path.join(klon3506, "app", "src", "main",
+                             "AndroidManifest.xml")
+        with open(p3506, encoding="utf-8") as f:
+            isi3506 = f.read()
+        assert "</manifest>" in isi3506, nama3506
+        with open(p3506, "w", encoding="utf-8") as f:
+            f.write(isi3506.replace(
+                "</manifest>", suntik3506 + "</manifest>", 1))
+        with open(os.path.join(klon3506, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3506 -->\n")
+        git(klon3506, "add", "-A")
+        git(klon3506, "commit", "-qm", "test: skenario 3506")
+        rc3506, out3506 = jalan(klon3506, [sys.executable, GERBANG,
+                                           "--rentang", "HEAD~1..HEAD"])
+        periksa("izin berbahaya tersamar " + nama3506
+                + ": gerbang gagal (Audit 3506)",
+                rc3506 != 0 and rc3506 != 124
+                and "Izin berbahaya baru" in out3506)
+        shutil.rmtree(klon3506, ignore_errors=True)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)

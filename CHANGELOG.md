@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang izin mengenali alias namespace dan entitas XML (Audit 3506)
+
+- Izin berbahaya yang ditulis lewat alias namespace (`foo:name=`) atau entitas XML (`&#x43;AMERA`) dulu lolos gerbang karena regex menuntut `android:name` harfiah, padahal parser XML membacanya sebagai izin yang sama. Kini entitas diurai dan awalan namespace apa pun dinilai.
+
 ## [Belum rilis] — Ekspor log API 29 meminta izin tulis (Audit 3505)
 
 - Di Android 10 (API 29) dengan targetSdk 28, ekspor log dulu langsung insert MediaStore tanpa jalur izin WRITE_EXTERNAL_STORAGE sehingga bisa gagal total tanpa jalan pemulihan. Kini API 29 ikut meminta izin tulis dulu seperti API di bawahnya; API 30+ tetap tanpa izin.

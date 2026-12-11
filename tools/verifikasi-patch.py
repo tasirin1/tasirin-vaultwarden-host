@@ -31657,6 +31657,25 @@ IZIN_BERBAHAYA = {
 }
 
 
+def _urai_entitas_xml(teks):
+    # Audit 3506: urai referensi aksara XML (desimal/heksa) dan
+    # lima entitas nama dasar, meniru parser XML secukupnya
+    # untuk nilai atribut manifest.
+    def ganti(m):
+        isi = m.group(1)
+        try:
+            if isi.startswith(("#x", "#X")):
+                return chr(int(isi[2:], 16))
+            if isi.startswith("#"):
+                return chr(int(isi[1:], 10))
+        except (ValueError, OverflowError):
+            return m.group(0)
+        return {"amp": "&", "lt": "<", "gt": ">",
+                "quot": '"', "apos": "'"}.get(isi, m.group(0))
+    return re.sub(r"&(#x[0-9A-Fa-f]+|#X[0-9A-Fa-f]+|#\d+|"
+                  r"amp|lt|gt|quot|apos);", ganti, teks)
+
+
 def cek_izin_baru(gagal, peringatan, diff):
     # Audit 2906: atribut android:name bisa jatuh di baris
     # berikut tag uses-permission - nilai teks tergabung per
@@ -31672,8 +31691,14 @@ def cek_izin_baru(gagal, peringatan, diff):
             per_berkas.setdefault(path, []).append(baris[1:])
     for path, daftar in per_berkas.items():
         teks = "\n".join(daftar)
+        # Audit 3506: parser XML mengurai entitas (&#x43; = C)
+        # dan alias namespace (foo:name ber-URI android) menjadi
+        # izin yang sama - regex harfiah android:name dulu buta
+        # terhadap keduanya. Urai entitas numerik/nama dasar dan
+        # terima awalan namespace apa pun pada atribut name.
+        teks = _urai_entitas_xml(teks)
         for cocok in re.finditer(
-                r"uses-permission[^>]*?android:name=[\"']([^\"']+)[\"']",
+                r"uses-permission[^>]*?(?:[\w.-]+:)?name=[\"']([^\"']+)[\"']",
                 teks):
             nama_izin = cocok.group(1)
             if nama_izin in IZIN_BERBAHAYA:
