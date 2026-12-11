@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Fallback latest tak lagi downgrade senyap (Audit 3487)
+
+- Binary dan web-vault hasil fallback URL "latest" kini dibandingkan versi nyatanya terhadap yang terpasang di titik pasang: lebih lama = ditolak (fallback dicatat agar probe berikutnya tak mengunduh ulang), bukan terpasang senyap lalu dinilai sukses + auto-restart oleh AutoUpdate. Jalur eksplisit/pin web-vault tetap boleh downgrade atas pilihan pemilik. Predikat murni `fallbackDowngrade` + tes.
+
 ## [Belum rilis] — Web-vault unduhan segar diperiksa lantai 1.33.0 sebelum swap (Audit 3486)
 
 - Payload staging hasil ekstrak kini dibaca versinya (`vw-version.json` isi zip) dan ditolak sebelum swap bila terbukti di bawah lantai aman 1.33.0; versi staging tak terbaca jatuh ke versi target teresolusi. Sebelumnya hanya versi yang diminta yang dicek, jadi latest rollback / zip genuine lama ber-SHA sah bisa menggantikan payload baik dan `.bak` ikut terhapus. Zip yang sama dicatat gagal agar tak diunduh ulang. Predikat murni `wvUnduhDiBawahLantai` + tes.

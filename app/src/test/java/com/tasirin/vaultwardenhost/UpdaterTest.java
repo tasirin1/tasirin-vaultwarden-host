@@ -2859,6 +2859,21 @@ public class UpdaterTest {
     }
 
     @Test
+    public void fallbackDowngradeAudit3487() {
+        // Audit 3487: versi nyata fallback lebih lama dari
+        // Audit 3487: terpasang = downgrade, wajib ditolak.
+        assertTrue(Updater.fallbackDowngrade("1.37.3", "1.37.4"));
+        assertTrue(Updater.fallbackDowngrade("1.33.0", "1.37.4"));
+        // Audit 3487: sama/lebih baru bukan downgrade.
+        assertFalse(Updater.fallbackDowngrade("1.37.4", "1.37.4"));
+        assertFalse(Updater.fallbackDowngrade("1.37.5", "1.37.4"));
+        // Audit 3487: tak terbaca tak terbukti downgrade.
+        assertFalse(Updater.fallbackDowngrade(null, "1.37.4"));
+        assertFalse(Updater.fallbackDowngrade("1.37.3", null));
+        assertFalse(Updater.fallbackDowngrade("", ""));
+    }
+
+    @Test
     public void pesanMismatchKanalAudit3480() {
         // Audit 3480: mismatch kanal kedua terbukti
         // dibedakan dari tak terjangkau - pesan lemparan

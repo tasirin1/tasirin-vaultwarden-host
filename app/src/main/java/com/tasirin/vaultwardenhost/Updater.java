@@ -2515,6 +2515,33 @@ public final class Updater {
                             + " di bawah lantai aman v" + VERSI_MINIMUM_BINARY
                             + " - update ditolak.");
                 }
+                // Audit 3487: fallback latest yang versi nyatanya
+                // lebih lama dari terpasang adalah downgrade
+                // senyap - tolak, catat fallback agar probe
+                // berikutnya tak mengunduh ulang sia-sia, dan
+                // lempar agar AutoUpdate menilainya tertunda
+                // (bukan sukses + auto-restart).
+                if (fallback) {
+                    String terpasangBin = versiFileBinary(ctx);
+                    if (terpasangBin == null || terpasangBin.isEmpty()) {
+                        terpasangBin = TgBackup.amanString(spBin,
+                                ServerService.KEY_UPDATE_VERSION, "");
+                    }
+                    if (fallbackDowngrade(asap, terpasangBin)) {
+                        tmp.delete();
+                        if (known) {
+                            spBin.edit().putString(KEY_BIN_FALLBACK_FOR, latest)
+                                    .putLong(KEY_BIN_FALLBACK_AT,
+                                            System.currentTimeMillis())
+                                    .apply();
+                        }
+                        throw new IOException("Binary v" + terpasangBin
+                                + " sudah terpasang; aset v" + latest
+                                + " belum tersedia dan fallback latest"
+                                + " (v" + asap + ") lebih lama - downgrade"
+                                + " ditolak, coba lagi nanti.");
+                    }
+                }
                 try {
                     pasangHasilUnduh(tmp, out, expectedSha, hexUnduh[0]);
                 } catch (IOException e) {
@@ -3939,6 +3966,26 @@ public final class Updater {
                         + " di bawah lantai aman " + VERSI_MINIMUM_BINARY
                         + " - versi lama dipertahankan.");
             }
+            // Audit 3487: cermin jalur binary - fallback latest
+            // yang payload nyatanya lebih lama dari terpasang
+            // ditolak sebelum swap (jalur eksplisit/pin tetap
+            // boleh downgrade, itu pilihan pemilik). Catat
+            // fallback agar probe berikutnya menjawab "belum
+            // tersedia" tanpa unduh ulang 150 MB.
+            if (wvFallback && !eksplisit && !adaKuncianWebVault(ctx)
+                    && fallbackDowngrade(versiStaging, installed)) {
+                if (latest != null) {
+                    sp.edit().putString(KEY_WV_FALLBACK_FOR, latest).commit();
+                }
+                lepasStagingAktif(newDir);
+                deleteRecursive(newDir);
+                tmpZip.delete();
+                throw new IOException("Web vault v" + installed
+                        + " sudah terpasang; aset v" + latest
+                        + " belum tersedia dan fallback latest (v"
+                        + versiStaging + ") lebih lama - downgrade"
+                        + " ditolak, coba lagi nanti.");
+            }
             tmpZip.delete();
             penandaGagal.delete();
 
@@ -4324,6 +4371,20 @@ public final class Updater {
             return versiDiBawahLantai(versiStaging);
         }
         return versiDiBawahLantai(versiTarget);
+    }
+
+    // Audit 3487: fallback "latest" (aset versi target belum
+    // terbit, URL tanpa versi) memasang versi NYATA yang bisa
+    // lebih lama dari terpasang - anti-downgrade lama hanya
+    // membandingkan versi yang diminta, jadi downgrade senyap
+    // lolos dan AutoUpdate menilainya sukses. Versi nyata hasil
+    // unduhan yang terbukti lebih lama dari terpasang wajib
+    // ditolak di titik pasang (binary + web-vault).
+    static boolean fallbackDowngrade(String versiNyata,
+            String versiTerpasang) {
+        return versiNyata != null && !versiNyata.isEmpty()
+                && versiTerpasang != null && !versiTerpasang.isEmpty()
+                && bandingVersi(versiNyata, versiTerpasang) < 0;
     }
 
     // Audit 3058: keputusan penegakan lantai di titik
