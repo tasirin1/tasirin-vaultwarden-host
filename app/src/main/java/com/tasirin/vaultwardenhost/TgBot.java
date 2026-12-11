@@ -560,6 +560,16 @@ public final class TgBot {
     // Audit 3141: sama untuk jawabCallback - jalan tiap
     // penekanan tombol.
     private static volatile String galatJawabCallbackTercatat = "";
+
+    // Audit 3592: satu utas cadangan menjawab callback
+    // saat pool penuh; selebihnya dibuang, bukan sebaris
+    // di utas poll dan bukan utas tanpa batas.
+    private static final AtomicBoolean JAWAB_CALLBACK_CADANGAN =
+            new AtomicBoolean(false);
+
+    static boolean klaimJawabCallbackCadangan(AtomicBoolean klaim) {
+        return klaim != null && klaim.compareAndSet(false, true);
+    }
     // Audit 1010: sentinel negatif sebesar jendela jepit — nilai 0
     // bertabrakan dengan elapsedRealtime pada 10 menit pertama
     // sesudah boot sehingga upaya pulih pertama tertelan.
@@ -4639,10 +4649,23 @@ public final class TgBot {
             return;
         }
         final Context app = ctx.getApplicationContext();
-        // Audit 3186: pool penuh tak lagi menelan jawaban -
-        // jatuh ke sebaris seperti hapusPesanAsync (Audit 3143).
-        if (!cobaJalankanBg(() -> jawabCallbackIsi(app, callbackId, teks))) {
-            jawabCallbackIsi(app, callbackId, teks);
+        // Audit 3592: pool penuh tak lagi jatuh sebaris di
+        // utas poll (anggaran jaringan +-45 dtk menahan
+        // update resmi). Satu utas cadangan terbatas
+        // menjawab; banjir selebihnya dibuang - jawaban
+        // callback hanya menghentikan putaran tombol dan
+        // offset sudah ter-commit sebelum tanganiCallback.
+        if (!cobaJalankanBg(() -> jawabCallbackIsi(app, callbackId, teks))
+                && klaimJawabCallbackCadangan(JAWAB_CALLBACK_CADANGAN)) {
+            Thread t = new Thread(() -> {
+                try {
+                    jawabCallbackIsi(app, callbackId, teks);
+                } finally {
+                    JAWAB_CALLBACK_CADANGAN.set(false);
+                }
+            }, "vw-tgbot-callback");
+            t.setDaemon(true);
+            t.start();
         }
     }
 

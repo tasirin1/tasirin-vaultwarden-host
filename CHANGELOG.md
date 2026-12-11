@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Jawab callback tak menahan utas poll (Audit 3592)
+
+- Pool penuh saat menjawab callback kini memakai satu utas cadangan terbatas; banjir penekanan selebihnya dibuang alih-alih dikerjakan sebaris di utas poll dengan anggaran jaringan ±45 detik per penekanan.
+
 ## [Belum rilis] — Wakelock poll rantai tak habis di antrean (Audit 3591)
 
 - `pollRantaiDenganWakelock` kini mengambil wakelock 90 detik di dalam tugas latar, tepat sebelum `pollOnce` jalan. Sebelumnya wakelock mulai berdetak saat tugas dimasukkan ke pool sehingga bisa kedaluwarsa di antrean sebelum long-poll dimulai.

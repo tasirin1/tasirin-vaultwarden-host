@@ -3497,6 +3497,15 @@ public class TgBotTest {
     }
 
     @Test
+    public void klaimJawabCallbackCadanganAudit3592() {
+        java.util.concurrent.atomic.AtomicBoolean k =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        assertTrue(TgBot.klaimJawabCallbackCadangan(k));
+        assertFalse(TgBot.klaimJawabCallbackCadangan(k));
+        assertFalse(TgBot.klaimJawabCallbackCadangan(null));
+    }
+
+    @Test
     public void wakelockPollCukupAudit3591() {
         assertTrue(TgBot.wakelockPollCukup(
                 TgBot.WAKELOCK_POLL_RANTAI_MS, 65_000L));

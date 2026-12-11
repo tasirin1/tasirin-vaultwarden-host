@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 674b0e086387 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 054f8fb063e2 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2251,7 +2251,7 @@ Audit 3182 | 781d7431fafb | - | fix(kripto): rahasia non-String disembuhkan lang
 Audit 3183 | 0ab91f62feee | - | fix(backup): format chat ID divalidasi sebelum zip dibuat | 1
 Audit 3184 | 8b7384c70f73 | - | fix(bot): ambilArgumen lewati spasi eksotis di depan pesan | 2
 Audit 3185 | b18e61678188 | - | fix(bot): nama berkas video/audio/animasi berisi PIN ikut disaring hapus | 2
-Audit 3186 | d3e953c03124 | - | fix(bot): jawabCallback jatuh sebaris bila pool latar penuh | 2
+Audit 3186 | d3e953c03124 | - | fix(bot): jawabCallback jatuh sebaris bila pool latar penuh | 1
 Audit 3187 | 22d95cf3db53 | - | fix(settings): restore-dari-Telegram tak lagi menyimpan folder symlink ke prefs | 1
 Audit 3188 | 5c6107760dd8 | - | fix(settings): cek kanonik folder tak lagi jalan di UI thread tiap ketikan | 1
 Audit 3189 | 273c99a7ee4c | - | fix(updater): pin web-vault basi diabaikan seperti pin binary | 1
@@ -2619,5 +2619,6 @@ Audit 3587 | 8eca5b74719b | - | fix(server): Stop di tengah healthFail batalkan 
 Audit 3588 | 5122e694a59e | - | fix(alarm): cek berkala di service, receiver selesai cepat (Audit 3588) | 3
 Audit 3589 | e1fbe734108c | - | fix(bot): PIN teks sekali-pakai tak lagi membuat sesi login 7 hari (Audit 3589) | 2
 Audit 3590 | 674b0e086387 | - | fix(bot): coba-ulang hapus tertunda tak lagi hilang oleh pool penuh/config kosong (Audit 3590) | 1
+Audit 3591 | 054f8fb063e2 | - | fix(bot): wakelock poll rantai diambil saat poll jalan, bukan saat antre (Audit 3591) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3591
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3592
