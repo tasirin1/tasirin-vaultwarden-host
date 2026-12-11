@@ -227,30 +227,23 @@ public class AlarmReceiver extends BroadcastReceiver {
                         + " tak cocok - alarm dijadwal ulang.");
                 return;
             }
-            // Audit 3491: cek berkala mengunduh bermenit-menit
-            // di thread daemon - receiver yang langsung kembali
-            // membiarkan Doze/proses cached membunuhnya di
-            // tengah jalan. goAsync + wakelock berbatas waktu
-            // (cermin TgBotReceiver) menahan proses sampai cek
-            // selesai; keduanya dilepas callback selesai.
-            final PendingResult pr;
-            try {
-                pr = goAsync();
-            } catch (Exception e) {
-                AutoUpdate.cekBerkala(context);
-                return;
-            }
-            final android.os.PowerManager.WakeLock wl =
-                    ambilWakelockCek(context);
-            AutoUpdate.cekBerkala(context, () -> {
-                try {
-                    pr.finish();
-                } finally {
+            // Audit 3588: kerja bermenit-menit diserahkan ke
+            // service foreground (wakelock berbatas di sana)
+            // dan receiver selesai cepat - PendingResult
+            // tak lagi ditahan bermenit-menit (risiko ANR
+            // broadcast di sebagian OEM, residu Audit 3491).
+            // Start service ditolak (background Android 12+)
+            // = jalan terbaik yang tersisa: thread +
+            // wakelock tanpa menahan broadcast.
+            if (!ServerService.cekUpdateBerkala(context)) {
+                final android.os.PowerManager.WakeLock wl =
+                        ambilWakelockCek(context);
+                AutoUpdate.cekBerkala(context, () -> {
                     if (wl != null && wl.isHeld()) {
                         wl.release();
                     }
-                }
-            });
+                });
+            }
             return;
         }
 

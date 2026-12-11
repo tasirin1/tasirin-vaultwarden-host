@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cek update berkala di service, receiver tak menahan broadcast (Audit 3588)
+
+- Alarm cek update harian kini menyerahkan unduhan bermenit-menit ke `ServerService` foreground dengan wakelock berbatas dan receiver selesai seketika, menggantikan `goAsync` yang menahan `PendingResult` bermenit-menit (risiko ANR broadcast). Bila start service ditolak batasan background, jalur cadangan thread + wakelock tetap jalan tanpa menahan broadcast; service berhenti sendiri sesudah cek bila server tak jalan.
+
 ## [Belum rilis] — Stop di tengah cek kesehatan membatalkan restart health (Audit 3587)
 
 - `healthFail` kini memeriksa ulang niat sesudah cek TCP dan sesudah membunuh proses: Stop yang tiba di tengah pemeriksaan tak lagi ditimpa paksaan `autoRestart=true`, pencatatan riwayat pagar loop, dan penjadwalan restart.

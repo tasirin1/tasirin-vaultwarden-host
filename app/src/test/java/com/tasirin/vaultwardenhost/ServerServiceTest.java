@@ -12,6 +12,18 @@ public class ServerServiceTest {
 
 
     @Test
+    public void bolehStopSelfSesudahCekAudit3588() {
+        // Audit 3588: service cek berhenti sendiri hanya
+        // bila server tak jalan dan tak sedang mulai.
+        assertTrue(ServerService.bolehStopSelfSesudahCek(
+                false, false));
+        assertFalse(ServerService.bolehStopSelfSesudahCek(
+                true, false));
+        assertFalse(ServerService.bolehStopSelfSesudahCek(
+                false, true));
+    }
+
+    @Test
     public void healthMasihBerlakuAudit3587() {
         // Audit 3587: Stop (nomor naik / health mati)
         // membatalkan vonis health yang sedang berjalan.

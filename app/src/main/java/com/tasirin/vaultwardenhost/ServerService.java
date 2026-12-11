@@ -43,6 +43,9 @@ public class ServerService extends Service {
     public static final String ACTION_STOP = "com.tasirin.vaultwardenhost.STOP";
     public static final String ACTION_RESTART = "com.tasirin.vaultwardenhost.RESTART";
     public static final String ACTION_TG_BACKUP = "com.tasirin.vaultwardenhost.TG_BACKUP";
+    // Audit 3588: cek update berkala berjalan di service
+    // foreground ini, bukan ditahan PendingResult receiver.
+    public static final String ACTION_CEK_UPDATE = "com.tasirin.vaultwardenhost.CEK_UPDATE";
 
     public static final String PREFS = "vw_prefs";
 
@@ -782,6 +785,20 @@ public class ServerService extends Service {
 
     public static boolean backupNow(Context context) {
         return mulaiService(context, ACTION_TG_BACKUP);
+    }
+
+    // Audit 3588: serahkan cek berkala ke service agar
+    // receiver selesai cepat; tanpa trampolin (alarm
+    // berkala berikutnya adalah coba-ulang alaminya).
+    public static boolean cekUpdateBerkala(Context context) {
+        return mulaiService(context, ACTION_CEK_UPDATE, false);
+    }
+
+    // Audit 3588: service hanya berhenti sendiri sesudah
+    // cek bila server tak jalan dan tak sedang mulai.
+    static boolean bolehStopSelfSesudahCek(boolean serverJalan,
+            boolean sedangMulai) {
+        return !serverJalan && !sedangMulai;
     }
 
     public static boolean isProcessAlive() {
@@ -1746,6 +1763,39 @@ public class ServerService extends Service {
             batalUtama(healthTick);
             posUtama(healthTick, HEALTH_FAST_INTERVAL_MS);
             return START_STICKY;
+        }
+
+        if (ACTION_CEK_UPDATE.equals(action)) {
+            // Audit 3588: unduhan cek bermenit-menit di
+            // service foreground + wakelock berbatas, bukan
+            // PendingResult broadcast (risiko ANR OEM).
+            startForegroundCompat();
+            final android.os.PowerManager.WakeLock wl;
+            android.os.PowerManager.WakeLock ambil = null;
+            try {
+                android.os.PowerManager pm =
+                        (android.os.PowerManager) getSystemService(
+                                Context.POWER_SERVICE);
+                if (pm != null) {
+                    ambil = pm.newWakeLock(
+                            android.os.PowerManager.PARTIAL_WAKE_LOCK,
+                            "vaultwarden:cek-update");
+                    ambil.acquire(AutoUpdate.BATAS_WAKELOCK_CEK_MS);
+                }
+            } catch (Exception ignored) {
+            }
+            wl = ambil;
+            final int cekId = startId;
+            AutoUpdate.cekBerkala(this, () -> {
+                if (wl != null && wl.isHeld()) {
+                    wl.release();
+                }
+                if (bolehStopSelfSesudahCek(running,
+                        starting.get())) {
+                    stopSelf(cekId);
+                }
+            });
+            return START_NOT_STICKY;
         }
 
         if (!ACTION_START.equals(action)) {
