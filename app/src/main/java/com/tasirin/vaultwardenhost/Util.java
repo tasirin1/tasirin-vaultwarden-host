@@ -761,29 +761,37 @@ public final class Util {
                 || lama == 0 || baru == 0 || lama == baru) {
             return config;
         }
-        java.util.List<String> daftar = pecahDaftarChat(config);
-        boolean ganti = false;
-        for (int i = 0; i < daftar.size(); i++) {
-            if (cocokChat(daftar.get(i), lama, "")) {
-                daftar.set(i, String.valueOf(baru));
-                ganti = true;
-            }
-        }
-        if (!ganti) {
-            return config;
-        }
-        java.util.Set<String> terlihat = new java.util.HashSet<String>();
+        // Audit 3545: ganti token di tempat pada teks asli -
+        // membangun ulang dari pecahDaftarChat membuang entri
+        // ke-33+ (batas 32) dan duplikat diam-diam pada konfig
+        // impor/rusak. Pemisah dan entri lain utuh persis.
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < daftar.size(); i++) {
-            if (!terlihat.add(daftar.get(i))) {
-                continue;
+        boolean ganti = false;
+        int n = config.length();
+        int awal = -1;
+        for (int i = 0; i <= n; i++) {
+            char c = i < n ? config.charAt(i) : ',';
+            boolean pisah = c == ',' || c == ';' || c == '\n' || c == '\r'
+                    || c == '\t' || c == ' ';
+            if (pisah) {
+                if (awal >= 0) {
+                    String potong = config.substring(awal, i);
+                    if (cocokChat(potong, lama, "")) {
+                        sb.append(baru);
+                        ganti = true;
+                    } else {
+                        sb.append(potong);
+                    }
+                    awal = -1;
+                }
+                if (i < n) {
+                    sb.append(c);
+                }
+            } else if (awal < 0) {
+                awal = i;
             }
-            if (sb.length() > 0) {
-                sb.append(", ");
-            }
-            sb.append(daftar.get(i));
         }
-        return sb.toString();
+        return ganti ? sb.toString() : config;
     }
 
     static int bandingDigit(String a, String b) {
@@ -831,6 +839,10 @@ public final class Util {
                 return false;
             }
         }
+        // Audit 3545: "+-123" bukan ID maupun username sah.
+        if (t.startsWith("+-") || t.startsWith("-+")) {
+            return false;
+        }
         String isi = t;
         if (isi.startsWith("+") && isi.length() > 1) {
             isi = isi.substring(1);
@@ -842,6 +854,10 @@ public final class Util {
         boolean negatif = isi.startsWith("-");
         String angka = negatif ? isi.substring(1) : isi;
         if (!angka.isEmpty() && semuaDigit(angka)) {
+            // Audit 3545: id 0/-0 tak pernah ada di Telegram.
+            if ("0".equals(angka)) {
+                return false;
+            }
             if (angka.length() > 19) {
                 return false;
             }
@@ -860,6 +876,12 @@ public final class Util {
         }
         String nama = isi.startsWith("@") ? isi.substring(1) : isi;
         if (nama.isEmpty() || semuaDigit(nama) || nama.length() < 5) {
+            return false;
+        }
+        // Audit 3545: username Telegram wajib diawali huruf.
+        char awalNama = nama.charAt(0);
+        if (!((awalNama >= 'A' && awalNama <= 'Z')
+                || (awalNama >= 'a' && awalNama <= 'z'))) {
             return false;
         }
         for (int i = 0; i < nama.length(); i++) {

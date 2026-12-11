@@ -823,7 +823,9 @@ public class UtilTest {
                 Util.gantiIdChat("@grupku, -123", -123L, -100456L));
         assertEquals("-123, 789",
                 Util.gantiIdChat("-123, 789", -999L, -100456L));
-        assertEquals("-100456",
+        // Audit 3545: duplikat hasil ganti tak lagi dibuang
+        // Audit 3545: diam-diam; teks asli dipertahankan.
+        assertEquals("-100456, -100456",
                 Util.gantiIdChat("-123, -100456", -123L, -100456L));
         assertEquals("", Util.gantiIdChat("", -123L, -100456L));
         assertNull(Util.gantiIdChat(null, -123L, -100456L));
@@ -833,5 +835,36 @@ public class UtilTest {
                 Util.gantiIdChat("-123", 0L, -100456L));
         assertEquals("-123",
                 Util.gantiIdChat("-123", -123L, 0L));
+    }
+
+    @Test
+    public void chatTunggalValidMustahilAudit3545() {
+        // Audit 3545: +-123, 0, -0, dan username diawali digit
+        // Audit 3545: bukan chat sah; bentuk sah tetap lolos.
+        assertFalse(Util.chatTunggalValid("+-123"));
+        assertFalse(Util.chatTunggalValid("-+123"));
+        assertFalse(Util.chatTunggalValid("0"));
+        assertFalse(Util.chatTunggalValid("-0"));
+        assertFalse(Util.chatTunggalValid("@123abc"));
+        assertFalse(Util.chatTunggalValid("123abc"));
+        assertTrue(Util.chatTunggalValid("-1001234567890"));
+        assertTrue(Util.chatTunggalValid("@namabot1"));
+    }
+
+    @Test
+    public void gantiIdChatTanpaTruncasiAudit3545() {
+        // Audit 3545: entri ke-33+ dan duplikat tak dibuang
+        // Audit 3545: diam-diam saat migrasi id grup.
+        StringBuilder sb = new StringBuilder("-1001");
+        for (int i = 0; i < 40; i++) {
+            sb.append(", @pengguna").append(i);
+        }
+        sb.append(", @pengguna0");
+        String hasil = Util.gantiIdChat(sb.toString(), -1001, -2002);
+        assertTrue(hasil.startsWith("-2002, @pengguna0"));
+        assertTrue(hasil.contains("@pengguna39"));
+        assertTrue(hasil.endsWith(", @pengguna0"));
+        assertEquals(sb.toString(),
+                Util.gantiIdChat(sb.toString(), -9999, -2002));
     }
 }

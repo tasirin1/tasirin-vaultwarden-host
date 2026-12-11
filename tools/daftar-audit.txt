@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 98071f78fab6 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 6293e7826fc8 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2572,5 +2572,6 @@ Audit 3540 | 52274c1bc105 | - | fix(settings): dasar sandi backup sesudah field 
 Audit 3541 | df45042feabe | - | fix(log): Authorization Basic dan Basic/Bearer telanjang tersamar (Audit 3541) | 2
 Audit 3542 | a26cbe1af264 | - | fix(log): pola kunci API berdampingan, ekor, sk-proj/sk-ant (Audit 3542) | 2
 Audit 3543 | 98071f78fab6 | - | fix(log): aksi asinkron berhenti di luar jendela PIN, chooser basi dibuang (Audit 3543) | 2
+Audit 3544 | 6293e7826fc8 | - | fix(log): bendera crash/redaksi direset juga pada Error (Audit 3544) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3544
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3545

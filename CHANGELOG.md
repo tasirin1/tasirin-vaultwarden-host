@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Validasi chat mustahil ditolak, migrasi id tanpa truncasi (Audit 3545)
+
+- chatTunggalValid dulu menerima +-123, 0/-0, dan username diawali digit sehingga bot bisu chat not found. gantiIdChat membangun ulang konfig dari daftar berbatas 32 dan membuang duplikat diam-diam; kini token diganti di tempat pada teks asli.
+
 ## [Belum rilis] — Bendera dialog crash/redaksi tak macet sesudah galat (Audit 3544)
 
 - Galat utas latar termasuk Error/OOM dulu meninggalkan bendera dialog crash dan redaksi log macet permanen karena reset hanya di jalur Exception. Pembungkus jalankanDenganResetBendera kini menjamin reset di semua jalan keluar dan refreshLog menangkap Throwable.
