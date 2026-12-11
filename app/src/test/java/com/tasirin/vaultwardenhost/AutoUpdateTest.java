@@ -67,6 +67,29 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void pemicuCekBerkalaBerikutAudit3561() {
+        // Audit 3561: fase tetap 01.00 - sebelum 01.00
+        // pemicunya hari ini, sesudahnya besok; penjadwalan
+        // ulang berulang tak pernah menggeser jatuh tempo.
+        java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+        java.util.Calendar c = java.util.Calendar.getInstance(utc);
+        c.set(2026, java.util.Calendar.DECEMBER, 11, 0, 59, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        long sebelum = c.getTimeInMillis();
+        long pemicu = AutoUpdate.pemicuCekBerkalaBerikut(sebelum, utc);
+        org.junit.Assert.assertEquals(60_000L, pemicu - sebelum);
+        // Audit 3561: tepat 01.00 dan sesudahnya -> besok.
+        org.junit.Assert.assertEquals(pemicu + 86_400_000L,
+                AutoUpdate.pemicuCekBerkalaBerikut(pemicu, utc));
+        org.junit.Assert.assertEquals(pemicu + 86_400_000L,
+                AutoUpdate.pemicuCekBerkalaBerikut(
+                        pemicu + 3_600_000L, utc));
+        // Audit 3561: dipanggil berkali-kali hasil sama.
+        org.junit.Assert.assertEquals(pemicu,
+                AutoUpdate.pemicuCekBerkalaBerikut(sebelum - 3_600_000L, utc));
+    }
+
+    @Test
     public void kiniSoak_jagaLompatanJam() {
         // Audit 3041: tanpa jangkar -> jam dinding apa adanya.
         org.junit.Assert.assertEquals(5000,

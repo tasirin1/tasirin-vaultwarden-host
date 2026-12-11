@@ -198,7 +198,10 @@ public class AlarmReceiver extends BroadcastReceiver {
                 // kini (atau batalkan bila sakelar mati), agar
                 // cek harian tak mati diam-diam selamanya.
                 // Intent tak terotentikasi hanya bisa memicu
-                // penjadwalan ulang, bukan cek itu sendiri.
+                // penjadwalan ulang, bukan cek itu sendiri,
+                // dan pemicu berfase tetap 01.00 (Audit
+                // 3561) membuat penjadwalan ulang itu tak
+                // bisa menunda jatuh tempo cek harian.
                 AutoUpdate.jadwalkanCekBerkala(context);
                 ServerService.catatLog("[app] Alarm cek update gugur: rahasia alarm"
                         + " tak cocok - alarm dijadwal ulang.");

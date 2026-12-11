@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Intent tak terotentikasi tak bisa menunda cek update harian (Audit 3561)
+
+- Pemicu alarm cek update berkala kini pukul 01.00 berikutnya (hari ini bila belum lewat), bukan selalu besok 01.00. Fase tetap itu membuat cabang sembuh-diri Audit 3530 aman: aplikasi lain yang mengirim `ALARM_CEK_UPDATE` tanpa rahasia berulang kali hanya memasang ulang alarm pada jatuh tempo yang sama, tak lagi menggesernya sehari setiap kali sampai cek harian tak pernah jatuh tempo.
+
 ## [Belum rilis] — Penugasan SDK backtick/setter/flavor kini dinilai gerbang (Audit 3560)
 
 - Penilai SDK gerbang kini mengenal seluruh bentuk penugasan sah Kotlin/DSL: identifier backtick, `setTargetSdk(34)`, `targetSdkVersion(34)`, `++` awalan, dan penugasan di blok `productFlavors` yang menimpa `defaultConfig` tanpa peduli urutan sumber (nilai flavor = nilai efektif varian). Penugasan SDK di `build.gradle.kts`/`settings.gradle.kts` akar juga gagal terang.

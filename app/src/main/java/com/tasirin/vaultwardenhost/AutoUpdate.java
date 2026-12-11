@@ -89,12 +89,37 @@ public final class AutoUpdate {
                 am.cancel(pi);
                 return;
             }
-            long trigger = TgBackup.nextMidnight(System.currentTimeMillis())
-                    + 60L * 60 * 1000;
+            // Audit 3561: pemicu = pukul 01.00 berikutnya
+            // (hari ini bila belum lewat), fase tetap -
+            // penjadwalan ulang kapan pun tak menggeser
+            // jatuh tempo, jadi intent tak terotentikasi
+            // yang memicu sembuh-diri tak bisa menunda cek
+            // harian tanpa batas.
+            long trigger = pemicuCekBerkalaBerikut(
+                    System.currentTimeMillis(),
+                    java.util.TimeZone.getDefault());
             am.setInexactRepeating(AlarmManager.RTC_WAKEUP, trigger,
                     AlarmManager.INTERVAL_DAY, pi);
         } catch (Exception ignored) {
         }
+    }
+
+    // Audit 3561: pukul 01.00 lokal berikutnya sesudah
+    // kini (tepat 01.00 = besok, agar tak langsung bunyi
+    // ulang). Fase tetap: hasil hanya bergantung jam
+    // dinding, bukan kapan penjadwalan ulang dipanggil.
+    static long pemicuCekBerkalaBerikut(long kiniMs,
+            java.util.TimeZone zona) {
+        java.util.Calendar c = java.util.Calendar.getInstance(zona);
+        c.setTimeInMillis(kiniMs);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 1);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        if (c.getTimeInMillis() <= kiniMs) {
+            c.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        }
+        return c.getTimeInMillis();
     }
 
     // Audit 2858: cek dari alarm berkala - tanpa layar:
