@@ -2900,6 +2900,17 @@ public final class Updater {
                 ? VERIF_TANPA_PIN_COCOK : VERIF_TANPA_PIN_TAK_COCOK;
     }
 
+    // Audit 3558: pin sementara tanpa pin HANYA untuk
+    // offline murni - tak satu pun kandidat yang hash
+    // rilisnya terjangkau. Bila minimal satu hash rilis
+    // terjangkau dan tak ada yang cocok, berkas terbukti
+    // bukan rilis resmi versi kandidat mana pun: tolak,
+    // jangan diberkati pin sementara. Murni agar teruji.
+    static boolean bolehPinSementaraTanpaPin(
+            boolean adaHashRilisTerjangkau) {
+        return !adaHashRilisTerjangkau;
+    }
+
     // Audit 3451: ambil SHA-256 binary dari rilis resmi
     // untuk versi TERPASANG (bukan latest) - cermin
     // shaRilisShim; null bila versi tak diketahui atau
@@ -3013,6 +3024,7 @@ public final class Updater {
         }
         java.util.List<String> kandidat = versiKandidatTanpaPin(
                 tercatatSidik, penanda, latest);
+        boolean adaHashRilisTerjangkau = false;
         for (int i = 0; i < kandidat.size(); i++) {
             String versi = kandidat.get(i);
             String shaRilis = shaRilisBinaryVersi(ctx, versi);
@@ -3023,6 +3035,9 @@ public final class Updater {
                 return false;
             }
             int putus = putusVerifikasiTanpaPin(shaRilis, shaBerkas);
+            if (putus != VERIF_TANPA_PIN_TAK_TERJANGKAU) {
+                adaHashRilisTerjangkau = true;
+            }
             if (putus == VERIF_TANPA_PIN_COCOK) {
                 try {
                     sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
@@ -3050,6 +3065,15 @@ public final class Updater {
                         + " - diunduh ulang.");
                 return false;
             }
+        }
+        if (!bolehPinSementaraTanpaPin(adaHashRilisTerjangkau)) {
+            // Audit 3558: hash rilis kandidat terjangkau
+            // tapi tak satu pun cocok - berkas tak dikenal
+            // ditolak, bukan diterima pin sementara.
+            ServerService.catatLog("[app] Binary tanpa pin SHA DITOLAK:"
+                    + " hash tak cocok dengan hash rilis kandidat mana pun"
+                    + " - diunduh ulang.");
+            return false;
         }
         try {
             sp.edit().putString(KEY_BIN_SHA_PIN, shaBerkas)

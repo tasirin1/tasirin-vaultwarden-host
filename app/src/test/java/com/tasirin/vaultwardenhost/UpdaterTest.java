@@ -2912,6 +2912,15 @@ public class UpdaterTest {
     }
 
     @Test
+    public void bolehPinSementaraTanpaPinAudit3558() {
+        // Audit 3558: offline murni boleh pin sementara.
+        assertTrue(Updater.bolehPinSementaraTanpaPin(false));
+        // Audit 3558: ada hash rilis terjangkau tapi tak
+        // Audit 3558: cocok semua = tolak, bukan pin sementara.
+        assertFalse(Updater.bolehPinSementaraTanpaPin(true));
+    }
+
+    @Test
     public void wvUnduhDiBawahLantaiAudit3486() {
         // Audit 3486: versi staging terbukti di bawah lantai
         // Audit 3486: ditolak walau target diminta aman.

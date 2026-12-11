@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Binary tanpa pin ditolak bila hash rilis terjangkau tapi tak cocok (Audit 3558)
+
+- `verifikasiTanpaPin` tak lagi jatuh ke pin sementara bila hash rilis minimal satu kandidat versi terjangkau dan tak ada yang cocok dengan berkas: berkas tak dikenal ditolak dan diunduh ulang terverifikasi. Pin sementara hanya untuk offline murni (tak satu pun hash rilis terjangkau), jadi Start offline tetap jalan dan wajib verifikasi ulang berikutnya.
+
 ## [Belum rilis] — Koreksi lint: Content-Length aman API 21, IMPORTANCE_NONE literal, hasil commit dipakai (Audit 3523)
 
 - `getContentLengthLong()` (API 24) diganti urai header `Content-Length` mentah agar aman di minSdk 21 (error lintDebug); header absen/rusak/negatif = -1 seperti semula. `NotificationManager.IMPORTANCE_NONE` ditulis literal 0 (nilainya memang 0) menghilangkan warning InlinedApi. Dua `commit()` penanda start tertunda di MainActivity kini memakai hasilnya: gagal simpan dicatat ke log aplikasi, menghilangkan warning ApplySharedPref tanpa mengubah perilaku simpan sinkron.
