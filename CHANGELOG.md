@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Saring-push hanya mati bila build benar-benar terpicu (Audit 3579)
+
+- Job `saring-push` di cek-wajib kini hanya mematikan gerbang penuhnya bila push menyentuh berkas yang benar-benar memicu build-apk/build-binary (daftar case penanggung build, dijaga gerbang agar selalu mencakup `paths` kedua workflow itu). Push campuran README + berkas di luar semua daftar (mis. `SECURITY.md`, `docs/...`, template issue) tak lagi lolos tanpa gerbang berjalan di mana pun.
+
 ## [Belum rilis] — Izin berbahaya dinilai dari manifest pohon + placeholder terlarut (Audit 3578)
 
 - Cek izin gerbang kini menilai manifest pohon dengan parser XML asli (spasi sekitar `=`, `>` di dalam nilai atribut, dan entitas terurai seperti di build), melarutkan placeholder `${...}` dari `manifestPlaceholders` gradle (tak dikenal = gagal tertutup), dan memindai diff secara sadar kutip. Izin berbahaya yang masuk dua langkah (format ulang lalu ganti nama) atau lewat placeholder tak lagi lolos; tiga izin storage yang memang dipakai tetap diizinkan di pohon.

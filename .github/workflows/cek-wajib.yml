@@ -129,17 +129,29 @@ jobs:
       - id: saring
         name: Putuskan gerbang penuh perlu berjalan di sini
         run: |
+          # Audit 3579: gerbang di sini hanya boleh mati
+          # bila push benar-benar memicu build-apk/build-
+          # binary (yang menjalankan gerbang yang sama).
+          # Berkas di luar SEMUA daftar (SECURITY.md,
+          # docs/..., template issue) bukan bukti build
+          # terpicu - dulu berkas semacam itu mematikan
+          # gerbang di sini sementara build tak jalan.
           LANJUT=true
+          DITANGGUNG=false
           if BERKAS=$(git diff --name-only "${{ github.event.before }}...${{ github.sha }}" 2>/dev/null); then
             if [ -n "$BERKAS" ]; then
               while IFS= read -r b; do
                 case "$b" in
                   .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md|tools/daftar-audit.py|tools/daftar-audit.txt|CHANGELOG.md) ;;
-                  *) LANJUT=false ;;
+                  app/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradle/*|gradlew|gradlew.bat|tools/verifikasi-patch.py|tools/uji-verifikasi.py|tools/uji-verifikasi-1.py|tools/uji-verifikasi-2.py|tools/uji-cek-cepat-1.py|tools/uji-cek-cepat.py|tools/uji-cek-cepat-2.py|tools/uji_bersama.py|tools/lari-paruh.py|tools/bekas-hapusan.txt|scripts/cek-cepat.sh|.github/workflows/build-apk.yml|.github/workflows/build-binary.yml|.github/actions/resolve-vw/*|shim/*) DITANGGUNG=true ;;
+                  *) ;;
                 esac
               done <<EOF
           $BERKAS
           EOF
+              if [ "$DITANGGUNG" = "true" ]; then
+                LANJUT=false
+              fi
             fi
           fi
           echo "lanjut=$LANJUT" >> "$GITHUB_OUTPUT"

@@ -997,6 +997,45 @@ def cek_selarasan_workflow(gagal, peringatan):
                          "(selisih: %s) - samakan kedua daftar "
                          "(Audit 3028)"
                          % sorted(set(paths_cw) ^ set(case_cw)))
+        # Audit 3579: case kedua saring-push (penanggung
+        # build) wajib mencakup setiap path push build-apk
+        # dan build-binary; berkas di luar semua daftar
+        # tak boleh mematikan gerbang cek-wajib.
+        # Satu pernyataan case, lengan kedua = penanggung.
+        m_blok = re.search(
+            r'case "\$b" in\s*\n(.*?)\n\s*esac', teks_cw, re.S)
+        lengan = []
+        if m_blok:
+            for potong in m_blok.group(1).split(";;"):
+                kepala = potong.split(")")[0]
+                lengan.append([x.strip() for x in
+                               kepala.split("|") if x.strip()])
+        case_build = lengan[1] if len(lengan) >= 2 else []
+        paths_build = list(paths)
+        path_bb = os.path.join(folder, "build-binary.yml")
+        if os.path.isfile(path_bb):
+            try:
+                with open(path_bb, encoding="utf-8") as f:
+                    data_bb = yaml.safe_load(f)
+            except Exception:
+                data_bb = None
+            on_bb = (data_bb.get("on", data_bb.get(True))
+                     if isinstance(data_bb, dict) else None)
+            if isinstance(on_bb, dict):
+                node_bb = on_bb.get("push")
+                if isinstance(node_bb, dict):
+                    for p in node_bb.get("paths") or []:
+                        if isinstance(p, str) \
+                                and p not in paths_build:
+                            paths_build.append(p)
+        for p in paths_build:
+            pola_case = p[:-2] + "*" if p.endswith("/**") else p
+            if pola_case not in case_build:
+                gagal.append("Case penanggung build saring-push "
+                             "cek-wajib.yml tak mencakup path "
+                             "'%s' - push campuran bisa tanpa "
+                             "gerbang di mana pun (Audit 3579)"
+                             % p)
 
 def _kumpul_glob_labeler(node, kumpul):
     if isinstance(node, str):

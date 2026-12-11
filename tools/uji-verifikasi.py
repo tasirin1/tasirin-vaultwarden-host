@@ -10360,6 +10360,25 @@ def _bagian_akhir(tmp):
             and "manifest pohon" in out3578b)
     shutil.rmtree(klon3578b, ignore_errors=True)
 
+    klon3579 = klon(tmp, "saring3579")
+    p3579 = os.path.join(klon3579, ".github", "workflows",
+                         "cek-wajib.yml")
+    with open(p3579, encoding="utf-8") as f:
+        isi3579 = f.read()
+    assert "app/*|build.gradle.kts" in isi3579
+    with open(p3579, "w", encoding="utf-8") as f:
+        f.write(isi3579.replace("app/*|build.gradle.kts",
+                                "build.gradle.kts", 1))
+    git(klon3579, "add", "-A")
+    git(klon3579, "commit", "-qm", "test: skenario 3579")
+    rc3579, out3579 = jalan(klon3579, [sys.executable, GERBANG,
+                                       "--hanya-workflow"])
+    periksa("case penanggung build kehilangan app/*: gerbang "
+            "gagal (Audit 3579)",
+            rc3579 != 0 and rc3579 != 124
+            and "Audit 3579" in out3579)
+    shutil.rmtree(klon3579, ignore_errors=True)
+
     klon3507 = klon(tmp, "saring3507")
     p3507 = os.path.join(klon3507, ".github", "workflows",
                          "cek-wajib.yml")
