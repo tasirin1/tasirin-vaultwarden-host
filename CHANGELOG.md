@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Balapan ganti token tak lagi menyimpan username bot lama (Audit 3514)
+
+- getMe latar yang mendarat sesudah token diganti dulu mencatat username bot lama sebagai milik bot baru (id dibaca dari token kini) dengan stempel segar, sehingga perintah ber-sufiks bot baru ditolak diam-diam sampai penyegaran 7 hari. Username kini hanya disimpan bila token sumber getMe masih token yang terpasang.
+
 ## [Belum rilis] — Pesan polos sesudah sesi PIN kedaluwarsa tak lagi dihapus (Audit 3513)
 
 - Pending PIN yang kedaluwarsa dulu membuat pesan berikutnya apa pun isinya dibalas kedaluwarsa dan dihapus bot, sehingga halo keesokan hari ikut terhapus. Kini hanya balasan berbentuk PIN yang diperlakukan sebagai jawaban sesi kedaluwarsa (dan tetap dihapus); pesan polos adalah obrolan biasa, cermin jalur hapusBilaPinBasi.

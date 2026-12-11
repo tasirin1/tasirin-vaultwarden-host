@@ -1526,7 +1526,21 @@ public final class TgBot {
         }
     }
 
-    static void simpanNamaBot(Context ctx, String username) {
+    // Audit 3514: username hasil getMe hanya boleh disimpan
+    // bila token sumbernya masih token yang terpasang -
+    // getMe lama yang mendarat sesudah token diganti dulu
+    // mencatat username bot lama sebagai milik bot baru
+    // (id dibaca dari token kini) dengan stempel segar.
+    static boolean tokenSumberSama(String tokenSumber, String tokenKini) {
+        if (tokenSumber == null || tokenKini == null) {
+            return false;
+        }
+        String sumber = tokenSumber.trim();
+        return !sumber.isEmpty() && sumber.equals(tokenKini.trim());
+    }
+
+    static void simpanNamaBot(Context ctx, String username,
+            String tokenSumber) {
         if (ctx == null || username == null || username.trim().isEmpty()) {
             return;
         }
@@ -1535,9 +1549,13 @@ public final class TgBot {
             if (!bersih.isEmpty()) {
                 SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS,
                         Context.MODE_PRIVATE);
+                String tokenKini = TgBackup.amanString(
+                        sp, TgBackup.KEY_TG_TOKEN, "");
+                if (!tokenSumberSama(tokenSumber, tokenKini)) {
+                    return;
+                }
                 sp.edit().putString(KEY_TG_BOT_USER, bersih)
-                        .putString(KEY_TG_BOT_ID, idBotDariToken(
-                                TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, "")))
+                        .putString(KEY_TG_BOT_ID, idBotDariToken(tokenKini))
                         .putLong(KEY_TG_BOT_USER_AT, System.currentTimeMillis())
                         .apply();
             }
@@ -1621,7 +1639,7 @@ public final class TgBot {
         try {
             String nama = parseUsernameBot(httpPostForm(ctx, TG_API + token + "/getMe", ""));
             if (!nama.isEmpty()) {
-                simpanNamaBot(ctx, nama);
+                simpanNamaBot(ctx, nama, token);
             }
         } catch (Exception ignored) {
         }
