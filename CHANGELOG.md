@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Banjir PIN asing tak memaksa commit per pesan (Audit 3593)
+
+- Catatan hapus tertunda untuk pesan asing kini `apply()`; commit offset di akhir `pollOnce` menulis seluruh berkas prefs termasuk entri itu, dan kematian proses sebelumnya membuat Telegram mengirim ulang update-nya sehingga entri tercatat lagi. Entri milik sendiri tetap `commit()` langsung.
+
 ## [Belum rilis] — Jawab callback tak menahan utas poll (Audit 3592)
 
 - Pool penuh saat menjawab callback kini memakai satu utas cadangan terbatas; banjir penekanan selebihnya dibuang alih-alih dikerjakan sebaris di utas poll dengan anggaran jaringan ±45 detik per penekanan.

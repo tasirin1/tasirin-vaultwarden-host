@@ -3497,6 +3497,12 @@ public class TgBotTest {
     }
 
     @Test
+    public void catatHapusPerluCommitLangsungAudit3593() {
+        assertTrue(TgBot.catatHapusPerluCommitLangsung(false));
+        assertFalse(TgBot.catatHapusPerluCommitLangsung(true));
+    }
+
+    @Test
     public void klaimJawabCallbackCadanganAudit3592() {
         java.util.concurrent.atomic.AtomicBoolean k =
                 new java.util.concurrent.atomic.AtomicBoolean(false);

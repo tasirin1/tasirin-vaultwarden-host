@@ -3714,6 +3714,17 @@ public final class TgBot {
         return kini;
     }
 
+    // Audit 3593: entri asing (sumber banjir) cukup
+    // apply() - commit offset di akhir pollOnce menulis
+    // seluruh berkas prefs termasuk entri ini, dan proses
+    // mati sebelum itu membuat Telegram mengirim ulang
+    // update-nya (offset belum ter-commit) sehingga entri
+    // tercatat lagi. Entri milik sendiri tetap commit
+    // langsung seperti Audit 3515.
+    static boolean catatHapusPerluCommitLangsung(boolean asing) {
+        return !asing;
+    }
+
     static void catatHapusTertunda(Context ctx, long idRuang,
             int idPesan, boolean asing) {
         if (ctx == null || idRuang == 0 || idPesan == 0) {
@@ -3763,8 +3774,17 @@ public final class TgBot {
                     // (pola commit offset/logout). Situs coret
                     // entri tetap apply: kehilangannya hanya
                     // mengulang hapus, arah aman.
-                    if (!sp.edit().putStringSet(
-                            KEY_TG_HAPUS_TERTUNDA, kini).commit()) {
+                    android.content.SharedPreferences.Editor edHapus =
+                            sp.edit().putStringSet(
+                                    KEY_TG_HAPUS_TERTUNDA, kini);
+                    boolean tersimpan;
+                    if (catatHapusPerluCommitLangsung(asing)) {
+                        tersimpan = edHapus.commit();
+                    } else {
+                        edHapus.apply();
+                        tersimpan = true;
+                    }
+                    if (!tersimpan) {
                         ServerService.catatLog("[tg] Catatan hapus"
                                 + " tertunda gagal disimpan - pesan"
                                 + " ber-PIN mungkin tak terhapus"
