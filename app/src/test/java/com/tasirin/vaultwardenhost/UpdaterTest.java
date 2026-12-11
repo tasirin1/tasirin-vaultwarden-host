@@ -1312,6 +1312,25 @@ public class UpdaterTest {
     }
 
     @Test
+    public void bolehCobaLagiUnduh_galatPermanenAudit3525() {
+        // Audit 3525: 401/403/429 tak di-retry; 5xx tetap boleh.
+        assertFalse(Updater.bolehCobaLagiUnduh(
+                new java.io.IOException("Unduhan gagal (HTTP 401).")));
+        assertFalse(Updater.bolehCobaLagiUnduh(
+                new java.io.IOException("Unduhan gagal (HTTP 403).")));
+        assertFalse(Updater.bolehCobaLagiUnduh(
+                new java.io.IOException("Unduhan gagal (HTTP 429).")));
+        assertFalse(Updater.bolehCobaLagiUnduh(new java.io.IOException(
+                "Server returned HTTP response code: 429")));
+        assertTrue(Updater.bolehCobaLagiUnduh(
+                new java.io.IOException("Unduhan gagal (HTTP 503).")));
+        assertTrue(Updater.gagalBatasUnzip(
+                "Ukuran unzip melebihi batas 314572800 byte."));
+        assertTrue(Updater.gagalBatasUnzip("Terlalu banyak entri zip (9999)."));
+        assertFalse(Updater.gagalBatasUnzip("No space left on device"));
+    }
+
+    @Test
     public void bolehCobaLagiUnduh_angkaByteBukanKode404() {
         // Audit 1699: hitungan byte yang memuat "404" bukan
         // kode HTTP 404 - unduhan terputus tetap boleh lanjut.

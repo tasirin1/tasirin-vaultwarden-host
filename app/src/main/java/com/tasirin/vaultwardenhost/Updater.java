@@ -1159,6 +1159,15 @@ public final class Updater {
             return false;
         }
 
+        // Audit 3525: 401/403/429 permanen/rate-limit - dulu
+        // frasa "http" generik di bawah membuatnya di-retry 3x
+        // jeda 3 detik, memperparah rate-limit GitHub.
+        if (rendah.contains("http 401") || rendah.contains("code: 401")
+                || rendah.contains("http 403") || rendah.contains("code: 403")
+                || rendah.contains("http 429") || rendah.contains("code: 429")) {
+            return false;
+        }
+
         if (rendah.contains("parsial") || rendah.contains("kurang")
                 || rendah.contains("terpotong") || rendah.contains("truncat")
                 || rendah.contains("content-range") || rendah.contains("416")
@@ -1265,6 +1274,16 @@ public final class Updater {
     static String sidikBerkas(File f) {
         String h = sha256Hex(f);
         return h == null ? "" : h;
+    }
+
+    // Audit 3525: kegagalan batas unzip (ukuran/jumlah entri)
+    // bersifat permanen untuk zip yang sama - dicatat penanda
+    // gagal seperti payload hilang, bukan diunduh ulang penuh
+    // tiap siklus auto-update.
+    static boolean gagalBatasUnzip(String pesan) {
+        String rendah = String.valueOf(pesan).toLowerCase(Locale.US);
+        return rendah.contains("terlalu banyak entri zip")
+                || rendah.contains("ukuran unzip melebihi batas");
     }
 
     static void catatZipGagal(File penanda, File zip) {
@@ -3873,9 +3892,9 @@ public final class Updater {
 
         File penandaGagal = new File(dataFolder, tmpZip.getName() + ".gagal");
         if (zipSudahGagal(penandaGagal, tmpZip, expectedSha)) {
-            throw new IOException("Web vault updated tapi index.html tidak ditemukan"
-                    + " atau kosong - versi lama dipertahankan."
-                    + " (zip yang sama sudah gagal pada percobaan sebelumnya)");
+            throw new IOException("Web vault gagal dipasang - versi lama"
+                    + " dipertahankan. (zip yang sama sudah gagal pada"
+                    + " percobaan sebelumnya)");
         }
 
         // Audit 1645: gerbang 150 MB di awal hanya menjamin
@@ -4020,6 +4039,14 @@ public final class Updater {
                 }
                 lepasStagingAktif(newDir);
                 deleteRecursive(newDir);
+                // Audit 3525: batas unzip permanen untuk zip
+                // ini - catat penanda + pertahankan tmp sebagai
+                // pasangan dedup (Audit 994) agar siklus berikut
+                // gagal cepat tanpa unduh ulang penuh.
+                if (gagalBatasUnzip(e.getMessage())) {
+                    catatZipGagal(penandaGagal, tmpZip, expectedSha);
+                    throw e;
+                }
                 // Audit 3151: IOException non-zip (mis. disk
                 // penuh saat ekstrak) dulu tak menghapus tmpZip
                 // - simetris dengan jalur ZipException di atas.

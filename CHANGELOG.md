@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Galat HTTP permanen tak di-retry; zip gagal batas unzip dicatat (Audit 3525)
+
+- HTTP 401/403/429 dulu ikut ter-retry tiga kali karena frasa http generik, memperparah rate-limit GitHub; kini gagal langsung. Zip web-vault yang gagal batas ukuran/jumlah entri unzip dulu dihapus tanpa penanda sehingga diunduh ulang penuh tiap siklus auto-update; kini dicatat penanda gagal seperti payload hilang.
+
 ## [Belum rilis] — Prerelease tepat di lantai versi kini ditolak (Audit 3524)
 
 - 1.33.0-beta dulu dinilai sama dengan 1.33.0 final oleh gerbang lantai, dan parser versi binary membuang sufiks prerelease, sehingga beta yang mendahului perbaikan keamanan final bisa lolos. Sufiks kini ikut terbawa parser dan prerelease tepat di lantai dinilai di bawah lantai.
