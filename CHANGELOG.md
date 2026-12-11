@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Folder privat symlink keluar butuh izin (Audit 3553)
+
+- Pencocokan folder privat yang tekstual membuat symlink di dalam folder privat yang menunjuk keluar dinilai tak butuh izin, lalu tulis gagal tanpa diarahkan ke layar izin. Path kanonik kini wajib ikut privat.
+
 ## [Belum rilis] — Kegagalan commit lockout/migrasi PIN dicatat (Audit 3552)
 
 - Return commit() pada catatan lockout dan migrasi hash PIN dulu diabaikan, jadi disk penuh menghilangkan hitungan gagal tanpa jejak dan proses mati memberi jatah tebakan segar. Kegagalan commit kini dicatat ke log aplikasi.

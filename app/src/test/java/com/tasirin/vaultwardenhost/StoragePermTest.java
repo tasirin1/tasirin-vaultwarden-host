@@ -199,4 +199,21 @@ public class StoragePermTest {
                 new int[]{android.content.pm.PackageManager
                         .PERMISSION_GRANTED}));
     }
+
+    @Test
+    public void privatSesudahKanonikSymlinkAudit3553() {
+        // Audit 3553: symlink keluar dari folder privat membuat
+        // Audit 3553: path kanonik tak privat -> butuh izin;
+        // Audit 3553: kanonik privat sejati tetap bebas izin.
+        String privat = "/sdcard/Android/data/"
+                + "com.tasirin.vaultwardenhost/files/tautan";
+        assertFalse(StoragePerm.privatSesudahKanonik(
+                privat, "/storage/emulated/0/Download/bersama"));
+        assertTrue(StoragePerm.privatSesudahKanonik(
+                privat, "/storage/emulated/0/Android/data/"
+                        + "com.tasirin.vaultwardenhost/files/tautan"));
+        assertFalse(StoragePerm.privatSesudahKanonik(privat, null));
+        assertFalse(StoragePerm.privatSesudahKanonik(
+                "/sdcard/Download", "/sdcard/Download"));
+    }
 }

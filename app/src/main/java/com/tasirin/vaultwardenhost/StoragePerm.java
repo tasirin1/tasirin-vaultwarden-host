@@ -55,7 +55,17 @@ public final class StoragePerm {
             return true;
         }
         if (folderPribadiAplikasi(d)) {
-            return false;
+            // Audit 3553: pencocokan privat tekstual - symlink
+            // di dalam folder privat yang menunjuk keluar dulu
+            // dinilai tak butuh izin, lalu tulis gagal tanpa
+            // diarahkan ke layar izin. Path kanonik wajib ikut
+            // privat; kanonik tak terbaca = arah fail-closed.
+            String kanonik = null;
+            try {
+                kanonik = new java.io.File(d).getCanonicalPath();
+            } catch (Exception ignored) {
+            }
+            return !privatSesudahKanonik(d, kanonik);
         }
         return d.equals("/sdcard") || d.startsWith("/sdcard/")
                 || d.equals("/storage") || d.startsWith("/storage/")
@@ -121,6 +131,14 @@ public final class StoragePerm {
         }
         String sisa = d.substring(potong);
         return sisa.equals(segmen) || sisa.startsWith(segmen + "/");
+    }
+
+    // Audit 3553: privat tekstual hanya sah bila path kanonik
+    // (symlink teresolusi) juga privat aplikasi ini.
+    static boolean privatSesudahKanonik(String tekstual, String kanonik) {
+        return folderPribadiAplikasi(tekstual)
+                && kanonik != null
+                && folderPribadiAplikasi(kanonik);
     }
 
     static boolean cukupAkses(int sdk, boolean kelolaSemuaFile, boolean tulisDiberikan) {
