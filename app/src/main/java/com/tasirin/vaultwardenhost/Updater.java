@@ -615,8 +615,13 @@ public final class Updater {
                     } else if (f.isFile()) {
                         berkas.add(f);
                         totalByte += f.length();
+                        // Audit 3609: batas sidik selaras batas
+                        // unzip (300 MB total) + per berkas -
+                        // payload tanaman raksasa tak membuat
+                        // tiap cek menggantung meng-hash.
                         if (berkas.size() > 20000
-                                || totalByte > 512L * 1024 * 1024) {
+                                || f.length() > 64L * 1024 * 1024
+                                || totalByte > 300L * 1024 * 1024) {
                             return null;
                         }
                     } else {

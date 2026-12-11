@@ -25,8 +25,15 @@ public class TlsCertTest {
                 new java.io.RandomAccessFile(besar, "rw")) {
             raf.setLength(TlsCert.BATAS_SIDIK_ISI + 1000);
         }
-        assertEquals(-1L - (TlsCert.BATAS_SIDIK_ISI + 1000),
-                TlsCert.sidikIsi(besar));
+        // Audit 3609: sidik berkas besar ikut isi cuplikan -
+        // penggantian seukuran terbaca berbeda.
+        long sidikBesar = TlsCert.sidikIsi(besar);
+        try (java.io.RandomAccessFile raf =
+                new java.io.RandomAccessFile(besar, "rw")) {
+            raf.seek(0);
+            raf.write(7);
+        }
+        org.junit.Assert.assertNotEquals(sidikBesar, TlsCert.sidikIsi(besar));
         besar.delete();
     }
 

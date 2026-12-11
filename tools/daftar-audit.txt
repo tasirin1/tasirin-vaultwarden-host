@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 7754fefbab82 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 02a7ea85e46d - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2636,5 +2636,6 @@ Audit 3604 | 3495c3e89ed2 | - | fix(updater): checksum 401/403/429 gagal-cepat t
 Audit 3605 | 6e5250dba28a | - | fix(autoupdate): penundaan metered tak dicatat gagal unduh | 2
 Audit 3606 | 4e685f61b17c | - | fix(updater): URL API aset dipin owner/repo sendiri | 2
 Audit 3607 | 7754fefbab82 | - | fix(https): root bundel hanya host allowlist, cache ikut kedaluwarsa root | 2
+Audit 3608 | 02a7ea85e46d | - | fix(tls): sertifikat kuat daftar izin algoritma, EC dan SAN DNS/IP | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3608
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3609

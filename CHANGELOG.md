@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sidik berkas besar tak basi (Audit 3609)
+
+- Perbaikan: sidik sertifikat di atas 256 KB mencampur CRC cuplikan awal/tengah/akhir, dan sidik payload web-vault dibatasi 64 MB per berkas/300 MB total.
+
 ## [Belum rilis] — Pemeriksaan sertifikat kuat diperketat (Audit 3608)
 
 - Perbaikan: MD2 ditolak, CA/leaf EC P-256+ diterima, SAN wajib DNS/IP, anyEKU tak cukup, dan leaf lemah tak dipakai saat jam mundur.
