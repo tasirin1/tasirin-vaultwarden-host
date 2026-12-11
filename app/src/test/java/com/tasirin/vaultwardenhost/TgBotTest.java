@@ -3497,6 +3497,13 @@ public class TgBotTest {
     }
 
     @Test
+    public void wakelockPollCukupAudit3591() {
+        assertTrue(TgBot.wakelockPollCukup(
+                TgBot.WAKELOCK_POLL_RANTAI_MS, 65_000L));
+        assertFalse(TgBot.wakelockPollCukup(60_000L, 65_000L));
+    }
+
+    @Test
     public void hapusTertundaTetapDicobaAudit3590() {
         assertTrue(TgBot.hapusTertundaTetapDicoba("tok", "", true));
         assertTrue(TgBot.hapusTertundaTetapDicoba("tok", null, true));

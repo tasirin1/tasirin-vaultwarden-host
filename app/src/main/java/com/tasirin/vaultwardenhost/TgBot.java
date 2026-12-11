@@ -1180,42 +1180,41 @@ public final class TgBot {
     // baca 65 dtk + proses update).
     static final long WAKELOCK_POLL_RANTAI_MS = 90L * 1000L;
 
+    // Audit 3591: wakelock diambil DI DALAM tugas, saat
+    // poll benar-benar jalan - bukan saat dimasukkan ke
+    // antrean pool, di mana 90 detiknya bisa habis sebelum
+    // long-poll dimulai.
+    static boolean wakelockPollCukup(long wakelockMs, long timeoutBacaMs) {
+        return wakelockMs > timeoutBacaMs;
+    }
+
     private static void pollRantaiDenganWakelock(Context ctx) {
-        android.os.PowerManager.WakeLock wl = null;
-        try {
-            android.os.PowerManager pm = (android.os.PowerManager)
-                    ctx.getSystemService(Context.POWER_SERVICE);
-            if (pm != null) {
-                wl = pm.newWakeLock(
-                        android.os.PowerManager.PARTIAL_WAKE_LOCK,
-                        "vaultwarden:tgbot-rantai");
-                wl.setReferenceCounted(false);
-                wl.acquire(WAKELOCK_POLL_RANTAI_MS);
+        cobaJalankanBg(() -> {
+            android.os.PowerManager.WakeLock wl = null;
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager)
+                        ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wl = pm.newWakeLock(
+                            android.os.PowerManager.PARTIAL_WAKE_LOCK,
+                            "vaultwarden:tgbot-rantai");
+                    wl.setReferenceCounted(false);
+                    wl.acquire(WAKELOCK_POLL_RANTAI_MS);
+                }
+            } catch (Exception ignored) {
+                wl = null;
             }
-        } catch (Exception ignored) {
-            wl = null;
-        }
-        final android.os.PowerManager.WakeLock milik = wl;
-        boolean masuk = cobaJalankanBg(() -> {
             try {
                 pollOnce(ctx);
             } finally {
                 try {
-                    if (milik != null && milik.isHeld()) {
-                        milik.release();
+                    if (wl != null && wl.isHeld()) {
+                        wl.release();
                     }
                 } catch (Exception ignored) {
                 }
             }
         });
-        if (!masuk) {
-            try {
-                if (milik != null && milik.isHeld()) {
-                    milik.release();
-                }
-            } catch (Exception ignored) {
-            }
-        }
     }
 
     static String rakitKeyboard(String[][] tombol) {

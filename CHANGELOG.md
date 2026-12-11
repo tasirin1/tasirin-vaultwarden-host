@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Wakelock poll rantai tak habis di antrean (Audit 3591)
+
+- `pollRantaiDenganWakelock` kini mengambil wakelock 90 detik di dalam tugas latar, tepat sebelum `pollOnce` jalan. Sebelumnya wakelock mulai berdetak saat tugas dimasukkan ke pool sehingga bisa kedaluwarsa di antrean sebelum long-poll dimulai.
+
 ## [Belum rilis] — Coba-ulang hapus tertunda tetap jalan (Audit 3590)
 
 - Penolakan pool di `cobaHapusTertunda` tak lagi dihitung `diproses`: sapuan berhenti dan entri tetap tercatat untuk poll berikut. Chat kosong dengan token masih ada tak lagi membatalkan coba-ulang (penghapusan hanya butuh token) dan alarm poll tetap hidup selama entri tertunda ada; token kosong dicatat ke log agar pemilik tahu pesan ber-PIN belum terhapus.
