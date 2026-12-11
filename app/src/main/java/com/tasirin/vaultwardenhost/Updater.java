@@ -1218,6 +1218,27 @@ public final class Updater {
         boolean dibatalkan();
     }
 
+    // Audit 3528: penjaga tanpa-kuota per utas untuk unduhan
+    // otomatis - gerbang AutoUpdate hanya dicek di awal,
+    // retry sesudah Wi-Fi putus bisa lewat seluler metered.
+    // AutoUpdate memasang penjaga ini selama tryUpdate/
+    // updateWebVault; tiap percobaan unduh menilai ulang.
+    private static final ThreadLocal<Boolean> HANYA_TANPA_KUOTA =
+            new ThreadLocal<>();
+
+    public static void pasangPenjagaTanpaKuota() {
+        HANYA_TANPA_KUOTA.set(Boolean.TRUE);
+    }
+
+    public static void lepasPenjagaTanpaKuota() {
+        HANYA_TANPA_KUOTA.remove();
+    }
+
+    static boolean bolehLanjutUnduhOtomatis(boolean penjagaAda,
+            boolean tanpaKuota) {
+        return !penjagaAda || tanpaKuota;
+    }
+
     public static final Object KUNCI_WEBVAULT = new Object();
 
     private static final java.util.concurrent.locks.ReentrantLock KUNCI_UPDATE_WV =
@@ -1709,6 +1730,15 @@ public final class Updater {
         try {
         for (int coba = 1; coba <= MAX_COBA_UNDUH; coba++) {
             try {
+                // Audit 3528: nilai ulang tanpa-kuota tiap
+                // percobaan, bukan hanya gerbang awal.
+                if (!bolehLanjutUnduhOtomatis(
+                        Boolean.TRUE.equals(HANYA_TANPA_KUOTA.get()),
+                        AutoUpdate.tanpaKuota(ctx))) {
+                    throw new IOException("Unduhan otomatis " + label
+                            + " ditunda: jaringan berubah metered"
+                            + " (kuota) - dilanjutkan saat tanpa kuota.");
+                }
                 if (dibatalkan(batal)) {
                     throw new IOException(pesanDibatalkan(label));
                 }

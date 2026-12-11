@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Retry unduhan otomatis menilai ulang jaringan tanpa kuota (Audit 3528)
+
+- Gerbang tanpa-kuota auto-update dulu hanya dicek di awal; Wi-Fi yang putus di tengah unduhan membuat retry lewat seluler metered. Tiap percobaan unduh otomatis kini menilai ulang keadaan jaringan dan menunda bila berubah metered.
+
 ## [Belum rilis] — Notifikasi update terblokir kanal tak lagi dinilai tampil (Audit 3527)
 
 - Kanal notifikasi vw_updates yang dimatikan atau notifikasi aplikasi yang mati dulu tetap dinilai tampil, sehingga penanda pengumuman tertulis dan versi itu tak pernah diumumkan ulang. Keadaan izin, notifikasi aplikasi, dan importance kanal kini dinilai jujur sebelum penanda dicatat.

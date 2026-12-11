@@ -1986,6 +1986,15 @@ public class UpdaterTest {
     }
 
     @Test
+    public void bolehLanjutUnduhOtomatisAudit3528() {
+        // Audit 3528: penjaga terpasang + metered = berhenti;
+        // tanpa penjaga (unduh manual) selalu boleh.
+        assertFalse(Updater.bolehLanjutUnduhOtomatis(true, false));
+        assertTrue(Updater.bolehLanjutUnduhOtomatis(true, true));
+        assertTrue(Updater.bolehLanjutUnduhOtomatis(false, false));
+    }
+
+    @Test
     public void ruangUnduhCukupAudit3523() {
         // Audit 3523: kebutuhan nyata aset wajib muat sisa
         // ruang; tak terukur/tak diketahui lolos gerbang awal.

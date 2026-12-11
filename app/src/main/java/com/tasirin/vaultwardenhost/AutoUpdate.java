@@ -414,7 +414,15 @@ public final class AutoUpdate {
                     } else {
                         String msgBin = null;
                         try {
-                            msgBin = Updater.tryUpdate(ctx);
+                            // Audit 3528: retry unduh menilai
+                            // ulang tanpa-kuota (Wi-Fi bisa
+                            // putus di tengah jalan).
+                            Updater.pasangPenjagaTanpaKuota();
+                            try {
+                                msgBin = Updater.tryUpdate(ctx);
+                            } finally {
+                                Updater.lepasPenjagaTanpaKuota();
+                            }
                             if (hasilUpdateTertunda(msgBin)) {
                                 // Audit 2862: tertunda bukan
                                 // sukses - stempel gagal tetap
@@ -527,7 +535,14 @@ public final class AutoUpdate {
                                             + " berumur 48 jam (masa soak).");
                                 } else if (ServerService.bolehCobaUnduhLagi(gagalWvAt,
                                         System.currentTimeMillis())) {
-                                    msgWv = Updater.updateWebVault(ctx);
+                                    // Audit 3528: cermin penjaga
+                                    // tanpa-kuota jalur binary.
+                                    Updater.pasangPenjagaTanpaKuota();
+                                    try {
+                                        msgWv = Updater.updateWebVault(ctx);
+                                    } finally {
+                                        Updater.lepasPenjagaTanpaKuota();
+                                    }
                                     if (hasilUpdateTertunda(msgWv)) {
                                         // Audit 3149: tertunda bukan
                                         // sukses - stempel gagal tetap
