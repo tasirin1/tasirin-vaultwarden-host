@@ -2688,9 +2688,11 @@ public class ServerService extends Service {
                 } else {
                     return false;
                 }
-            } else if (!capProbeOtomatis(sesi.binary)
-                    .equals(capProbeOtomatisTerakhir)
-                    && !detectBinaryVersion(sesi.binary)) {
+            // Audit 3583: detectBinaryVersion sendiri
+            // melewati probe bila cap cocok - cek cap di
+            // sini dulu meng-hash binary+shim penuh ekstra
+            // tiap Start di perangkat legacy.
+            } else if (!detectBinaryVersion(sesi.binary)) {
                 appendLog("[app] FATAL: binary gagal --version walau shim terpasang"
                         + " - start dibatalkan.");
                 setStatus("Binary tidak jalan di perangkat ini - cek log.");
@@ -5985,8 +5987,14 @@ public class ServerService extends Service {
     }
 
     private boolean detectBinaryVersionMode(File binary, int modeProbe) {
+        // Audit 3583: cap dihitung sekali dan dipakai ulang
+        // untuk vonis lewati-probe maupun cap yang disimpan
+        // - dulu hash penuh binary+shim dihitung dua kali
+        // di metode ini saja.
+        String capSekali = modeProbe == PROBE_OTOMATIS
+                ? capProbeOtomatis(binary) : null;
         if (modeProbe == PROBE_OTOMATIS
-                && probeBolehDilewati(capProbeOtomatis(binary),
+                && probeBolehDilewati(capSekali,
                         capProbeOtomatisTerakhir)) {
             return true;
         }
@@ -5998,8 +6006,7 @@ public class ServerService extends Service {
         Thread versiWatchdog = null;
         String capOtomatis = null;
         try {
-            capOtomatis = modeProbe == PROBE_OTOMATIS
-                    ? capProbeOtomatis(binary) : null;
+            capOtomatis = capSekali;
             ProcessBuilder pb = new ProcessBuilder(binary.getAbsolutePath(), "--version")
                     .redirectErrorStream(true);
             if (modeProbe == PROBE_PAKSA_SHIM

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cap probe di-hash sekali per Start (Audit 3583)
+
+- Jalur legacy tak lagi meng-hash penuh binary+shim sampai tiga kali per Start: cek cap ganda di `siapkanShim` dicabut (probe sendiri melewati bila cap cocok) dan cap di dalam probe dihitung sekali untuk vonis lewati maupun cap tersimpan. Semantik cap sidik isi Audit 3512 tak berubah.
+
 ## [Belum rilis] — Minta-restart token atomik (Audit 3582)
 
 - Cek gerbang restart token dan pemasangan penandanya kini satu langkah atomik di bawah kunci: dua pemanggil bersamaan (health tick, loop refresh MainActivity, Settings) tak lagi sama-sama meminta restart untuk perubahan token yang sama.
