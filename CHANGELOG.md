@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penyamaran kunci=nilai tak berhenti di &/;/, (Audit 3500)
+
+- Nilai rahasia yang mengandung `&`, `;`, atau `,` (token admin sah bisa) dulu hanya tersamar sampai aksara itu dan ekornya bocor ke log/ekspor/bagikan, sekaligus menggagalkan backstop nilai persis. Kini nilai dikonsumsi utuh kecuali pemisah yang diikuti parameter `kunci=` berikutnya.
+
 ## [Belum rilis] — Log beranda melacak generasi buffer (Audit 3499)
 
 - Log beranda dulu hanya membandingkan panjang buffer: sesudah buffer dipangkas/dikosongkan lalu tumbuh lagi melewati posisi lama dalam jeda pause, delta yang ditempel adalah fragmen bergeser yang bisa mulai di tengah nilai rahasia tanpa kata kunci. Kini ServerService menaikkan penanda generasi tiap pemangkasan/pengosongan dan beranda memuat ulang ekor log bila generasinya berubah.

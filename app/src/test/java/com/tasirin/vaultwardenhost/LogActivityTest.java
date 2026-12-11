@@ -702,5 +702,15 @@ public class LogActivityTest {
                 LogActivity.penandaClipBolehHapus(true, true, false));
     }
 
+    @Test
+    public void samarkanLog_nilaiBerAmpersandTersamarUtuhAudit3500() {
+        // Audit 3500: ekor sesudah &/;/, tak boleh bocor.
+        assertEquals("admin_token=*** akhir",
+                LogActivity.samarkanLog("admin_token=abcd&efghij akhir"));
+        assertEquals("admin_token=*** akhir",
+                LogActivity.samarkanLog("admin_token=abcd;efgh,ijkl akhir"));
+        // Audit 3500: parameter berikutnya tak ikut tertelan.
+        assertEquals("admin_token=***&lain=1 akhir",
+                LogActivity.samarkanLog("admin_token=abcd&lain=1 akhir"));
+    }
 }
-
