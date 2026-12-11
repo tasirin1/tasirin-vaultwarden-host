@@ -142,6 +142,14 @@ public class AutoUpdateTest {
                         + " tetap dipakai (dicek ulang saat aplikasi dibuka lagi)."));
         assertFalse(AutoUpdate.hasilUpdateTertunda(
                 "Web vault sudah versi terbaru: v1.37.5"));
+        // Audit 3526: dua bentuk latest tak terbaca.
+        assertTrue(AutoUpdate.hasilUpdateTertunda(
+                "Web vault v1.37.5 terpasang; cek versi terbaru gagal"
+                        + " (koneksi/rate-limit). Coba lagi nanti."));
+        assertTrue(AutoUpdate.hasilUpdateTertunda(
+                "Web vault terpasang (versi tak dikenal); cek versi"
+                        + " terbaru gagal (koneksi/rate-limit)."
+                        + " Coba lagi nanti agar hemat kuota."));
     }
 
     @Test

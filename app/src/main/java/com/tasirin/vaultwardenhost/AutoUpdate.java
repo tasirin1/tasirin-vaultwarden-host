@@ -188,7 +188,13 @@ public final class AutoUpdate {
                 || msg.startsWith("Cek web vault tertunda")
                 || msg.startsWith("Cek web vault terganggu")
                 || (msg.startsWith("Web vault v")
-                        && msg.contains("belum tersedia"));
+                        && msg.contains("belum tersedia"))
+                // Audit 3526: dua bentuk latest tak terbaca
+                // ("Web vault v... terpasang; cek versi terbaru
+                // gagal..." dan varian versi tak dikenal) -
+                // dulu dinilai sukses sehingga stempel gagal
+                // terhapus dan backoff hilang.
+                || msg.contains("cek versi terbaru gagal");
     }
 
     // Audit 2863: syarat cache dihapus - backoff sesudah

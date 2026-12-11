@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hasil tertunda web-vault bentuk cek-gagal kini dikenali (Audit 3526)
+
+- Dua bentuk hasil web-vault saat versi terbaru tak terbaca dulu tak dikenali sebagai tertunda, sehingga dinilai sukses, stempel gagal terhapus, dan backoff enam jam hilang. Keduanya kini dikenali seperti bentuk tertunda lain.
+
 ## [Belum rilis] — Galat HTTP permanen tak di-retry; zip gagal batas unzip dicatat (Audit 3525)
 
 - HTTP 401/403/429 dulu ikut ter-retry tiga kali karena frasa http generik, memperparah rate-limit GitHub; kini gagal langsung. Zip web-vault yang gagal batas ukuran/jumlah entri unzip dulu dihapus tanpa penanda sehingga diunduh ulang penuh tiap siklus auto-update; kini dicatat penanda gagal seperti payload hilang.
