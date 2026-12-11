@@ -3423,7 +3423,20 @@ public class SettingsActivity extends Activity {
                             TgBackup.amanBoolean(sp2, TgBackup.KEY_TG_AUTO, false));
                     TgBot.schedule(SettingsActivity.this);
                     appendUiLog("[app] Pengaturan dari backup ikut diterapkan.");
-                    uiPost(this::reloadSettingsFromPrefs);
+                    // Audit 3497: reload prefs restore picker
+                    // wajib tahan rotasi seperti impor/restore
+                    // Tg (Audit 3375) - uiPost biasa membuangnya
+                    // saat rotasi, field menampilkan nilai lama
+                    // dan Start berikut menimpa port hasil
+                    // restore diam-diam.
+                    final int pesanMuatRestore = tlsGagalPasang
+                            || !tlsDilewati.isEmpty()
+                            ? R.string.restore_selesai_tls_gagal
+                            : R.string.restore_selesai_restart;
+                    uiPostTahanRotasi(this::reloadSettingsFromPrefs, () -> {
+                        muatUlangRotasiPesan = pesanMuatRestore;
+                        serahkanKeInstanceAktif();
+                    });
                 }
             }
             } catch (Exception ePasca) {

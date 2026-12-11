@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Reload prefs restore picker tahan rotasi (Audit 3497)
+
+- Rotasi layar selama restore dari picker dulu membuang reload pengaturan, sehingga field menampilkan nilai lama dan Start berikut menimpa port hasil restore. Kini memakai jalur tahan-rotasi yang sama seperti impor config dan restore Telegram.
+
 ## [Belum rilis] — Otorisasi PIN lama tak lagi yatim tanpa kedaluwarsa (Audit 3496)
 
 - Rotasi layar selagi verifikasi PIN lama/dialog ganti PIN dulu meninggalkan otorisasi sekali pakai hidup selama sesi Settings (salin token/matikan PIN berikutnya tanpa PIN lama). Kini otorisasi terikat aksi tertunda, berkedaluwarsa 120 detik, hanya dipulihkan bersama dialog konfirmasinya, dan gugur bila dialog ganti PIN gagal tampil.
