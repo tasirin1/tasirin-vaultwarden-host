@@ -168,6 +168,26 @@ public final class StoragePerm {
         return false;
     }
 
+    // Audit 3551: hasil izin terinterupsi (grantResults kosong,
+    // mis. proses dibuat ulang saat dialog tampil) bukan
+    // penolakan pengguna - dulu divonis ditolak dan bisa
+    // berlabel PERMANEN palsu.
+    static boolean hasilIzinTerinterupsi(String[] permissions,
+            int[] grantResults) {
+        if (permissions == null || grantResults == null
+                || permissions.length == 0 || grantResults.length == 0) {
+            return true;
+        }
+        int n = Math.min(permissions.length, grantResults.length);
+        for (int i = 0; i < n; i++) {
+            if (Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    .equals(permissions[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static boolean mintaIzinBilaPerlu(Activity act, String dataDir,
             int reqTulis) {
         if (!butuhIzinEksternal(dataDir)) {
@@ -328,7 +348,11 @@ public final class StoragePerm {
     static void tanganiHasilIzinTulis(Activity act, String[] permissions,
             int[] grantResults, boolean lanjut, Runnable aksiLanjut) {
         boolean diberi = tulisDiizinkan(permissions, grantResults);
-        if (!diberi) {
+        if (!diberi && hasilIzinTerinterupsi(permissions, grantResults)) {
+            ServerService.catatLog(
+                    "[app] Permintaan izin penyimpanan terinterupsi;"
+                            + " bukan penolakan pengguna.");
+        } else if (!diberi) {
             tanganiPenolakan(act);
         }
         if (diberi && lanjut && !act.isFinishing() && !act.isDestroyed()) {

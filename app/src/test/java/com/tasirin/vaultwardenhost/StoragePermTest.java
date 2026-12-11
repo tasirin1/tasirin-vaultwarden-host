@@ -177,4 +177,26 @@ public class StoragePermTest {
         assertFalse(StoragePerm.butuhIzinEksternal("/data/data/com.tasirin.vaultwardenhost/files"));
         assertFalse(StoragePerm.butuhIzinEksternal("/data/user/0/com.tasirin.vaultwardenhost/files"));
     }
+
+    @Test
+    public void hasilIzinTerinterupsiAudit3551() {
+        // Audit 3551: grantResults kosong/null atau tanpa izin
+        // Audit 3551: tulis = terinterupsi, bukan penolakan;
+        // Audit 3551: hasil sungguhan (diberi/ditolak) bukan.
+        String tulis = android.Manifest.permission
+                .WRITE_EXTERNAL_STORAGE;
+        assertTrue(StoragePerm.hasilIzinTerinterupsi(
+                new String[0], new int[0]));
+        assertTrue(StoragePerm.hasilIzinTerinterupsi(null, null));
+        assertTrue(StoragePerm.hasilIzinTerinterupsi(
+                new String[]{tulis}, new int[0]));
+        assertFalse(StoragePerm.hasilIzinTerinterupsi(
+                new String[]{tulis},
+                new int[]{android.content.pm.PackageManager
+                        .PERMISSION_DENIED}));
+        assertFalse(StoragePerm.hasilIzinTerinterupsi(
+                new String[]{tulis},
+                new int[]{android.content.pm.PackageManager
+                        .PERMISSION_GRANTED}));
+    }
 }

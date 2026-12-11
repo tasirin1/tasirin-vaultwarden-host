@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Izin terinterupsi bukan penolakan permanen (Audit 3551)
+
+- Dialog izin yang terinterupsi (grantResults kosong) dulu divonis penolakan dan bisa berlabel PERMANEN palsu di toast dan log. Kini dikenali sebagai terinterupsi dan hanya dicatat apa adanya.
+
 ## [Belum rilis] — rsa_key.pem masuk denylist kunci privat (Audit 3550)
 
 - Kunci privat sesi Vaultwarden rsa_key.pem di folder tls/backups dulu lolos namaBolehDibagikan karena denylist hanya key.pem/ca-key.pem/.key. Kini rsa_key.pem beserta varian terbungkusnya ditolak.

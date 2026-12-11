@@ -1604,7 +1604,16 @@ public class LogActivity extends Activity {
                 }
             } else {
                 simpanUlangSetelahIzin = false;
-                StoragePerm.tanganiPenolakan(this);
+                // Audit 3551: terinterupsi bukan penolakan.
+                if (StoragePerm.hasilIzinTerinterupsi(
+                        permissions, grantResults)) {
+                    ServerService.catatLog(
+                            "[app] Permintaan izin penyimpanan"
+                                    + " terinterupsi; bukan penolakan"
+                                    + " pengguna.");
+                } else {
+                    StoragePerm.tanganiPenolakan(this);
+                }
             }
         }
     }
