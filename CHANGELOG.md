@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cap probe versi kini memuat sidik isi binary dan shim (Audit 3512)
+
+- Cap probe --version dulu hanya jalur+ukuran+mtime, sehingga binary terganti berukuran dan mtime sama mewarisi versi hasil probe lama yang dipercaya cacheSesuaiPin. Cap kini memuat sidik SHA-256 isi binary dan shim; sidik tak terbaca berarti probe tak pernah dilewati.
+
 ## [Belum rilis] — MY_PACKAGE_REPLACED tak lagi kerja ganda bersama boot (Audit 3511)
 
 - Broadcast MY_PACKAGE_REPLACED dulu bebas throttle dan flag proses, sehingga update tepat sesudah boot bisa menjalankan kerja boot dua kali bersamaan dan mengirim peringatan Telegram dobel. Kini aksi itu tetap bebas throttle waktu (auto-start sesudah update tak tertelan stempel boot) tetapi mengklaim flag proses yang sama dan dilewati bila kerja boot sedang berjalan.

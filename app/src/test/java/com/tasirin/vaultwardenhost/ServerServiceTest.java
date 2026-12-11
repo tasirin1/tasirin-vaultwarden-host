@@ -1010,6 +1010,10 @@ public class ServerServiceTest {
         assertTrue(ServerService.barisGemaRequest("   >> Matched: (login) POST /identity/connect/token"));
         assertTrue(ServerService.barisGemaRequest(">> No matching routes for GET /panicked/getrandom."));
         assertTrue(ServerService.barisGemaRequest("get /eaddrinuse"));
+        assertTrue(ServerService.capProbeBagian("/b", 10, 20, "").isEmpty());
+        assertTrue(ServerService.capProbeBagian("/b", 10, 20, null).isEmpty());
+        assertFalse(ServerService.capProbeBagian("/b", 10, 20, "abc")
+                .equals(ServerService.capProbeBagian("/b", 10, 20, "def")));
         assertTrue(ServerService.batasKataKiriGema('R'));
         assertTrue(ServerService.batasKataKiriGema('_'));
         assertFalse(ServerService.batasKataKiriGema(' '));

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 5ab68320bccf - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 5ad01ec534cc - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2538,5 +2538,6 @@ Audit 3507 | ecd3e55f6b2c | - | fix(ci): CHANGELOG masuk daftar saring-push cek-
 Audit 3508 | 3ef6fd5a4a39 | - | fix(gerbang): secret commit perantara rentang kini GAGAL (Audit 3508) | 2
 Audit 3509 | 938a32188689 | - | fix(server): saringan gema request wajib batas kata kiri (Audit 3509) | 1
 Audit 3510 | 5ab68320bccf | - | fix(alarm): cek-lalu-simpan throttle atomik berkunci (Audit 3510) | 1
+Audit 3511 | 5ad01ec534cc | - | fix(boot): ganti paket tak jalan bersamaan kerja boot (Audit 3511) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3511
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3512

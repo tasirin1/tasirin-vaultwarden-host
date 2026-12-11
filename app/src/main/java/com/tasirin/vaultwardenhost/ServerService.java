@@ -5780,12 +5780,28 @@ public class ServerService extends Service {
     // keadaan shim yang akan dipakai probe (terpasang utuh
     // atau tidak, plus identitas berkasnya). Dua probe dengan
     // cap sama persis menjawab pertanyaan yang sama.
+    // Audit 3512: cap wajib memuat sidik isi - ukuran+mtime
+    // sama tak membuktikan isi sama, binary terganti bisa
+    // mewarisi versi probe lama. Sidik kosong (berkas tak
+    // terbaca) berarti cap tak boleh cocok: probe jalan.
+    static String capProbeBagian(String jalur, long ukuran,
+            long mtime, String sidik) {
+        if (sidik == null || sidik.isEmpty()) {
+            return "";
+        }
+        return jalur + '|' + ukuran + '|' + mtime + '|' + sidik;
+    }
+
     private String capProbeOtomatis(File binary) {
         try {
+            String bagianBinary = capProbeBagian(
+                    binary.getAbsolutePath(), binary.length(),
+                    binary.lastModified(), Updater.sidikBerkas(binary));
+            if (bagianBinary.isEmpty()) {
+                return "";
+            }
             StringBuilder sb = new StringBuilder();
-            sb.append(binary.getAbsolutePath()).append('|')
-                    .append(binary.length()).append('|')
-                    .append(binary.lastModified()).append('|');
+            sb.append(bagianBinary).append('|');
             File shim = new File(getFilesDir(), "bin/" + KernelCompat.SHIM_ASSET);
             String shaShim = "";
             try {
@@ -5794,9 +5810,13 @@ public class ServerService extends Service {
             } catch (Exception ignored) {
             }
             if (Updater.shimUtuh(shim, shaShim)) {
-                sb.append(shim.getAbsolutePath()).append('|')
-                        .append(shim.length()).append('|')
-                        .append(shim.lastModified());
+                String bagianShim = capProbeBagian(
+                        shim.getAbsolutePath(), shim.length(),
+                        shim.lastModified(), Updater.sidikBerkas(shim));
+                if (bagianShim.isEmpty()) {
+                    return "";
+                }
+                sb.append(bagianShim);
             } else {
                 sb.append('-');
             }
