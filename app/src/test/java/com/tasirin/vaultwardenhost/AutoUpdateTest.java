@@ -112,6 +112,17 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void notifikasiBisaTampilAudit3527() {
+        // Audit 3527: kanal mati (importance 0) / aplikasi
+        // mati / izin ditolak = tak tampil; tak terbaca lolos.
+        assertTrue(AutoUpdate.notifikasiBisaTampil(true, true, 3));
+        assertTrue(AutoUpdate.notifikasiBisaTampil(true, true, -1));
+        assertFalse(AutoUpdate.notifikasiBisaTampil(true, true, 0));
+        assertFalse(AutoUpdate.notifikasiBisaTampil(true, false, 3));
+        assertFalse(AutoUpdate.notifikasiBisaTampil(false, true, 3));
+    }
+
+    @Test
     public void hasilUpdateTertunda_kenaliTigaBentukProduksi() {
         // Audit 2862.
         assertTrue(AutoUpdate.hasilUpdateTertunda(

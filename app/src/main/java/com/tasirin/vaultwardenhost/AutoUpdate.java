@@ -698,6 +698,16 @@ public final class AutoUpdate {
         }
     }
 
+    // Audit 3527: notifikasi hanya benar-benar tampil bila
+    // izin diberikan, notifikasi aplikasi hidup, dan kanal
+    // tak dimatikan (importance NONE). Nilai tak terbaca
+    // (-1) tak menghalangi - hanya bukti mati yang menolak.
+    static boolean notifikasiBisaTampil(boolean izinDiberikan,
+            boolean aplikasiAktif, int importanceKanal) {
+        return izinDiberikan && aplikasiAktif
+                && importanceKanal != NotificationManager.IMPORTANCE_NONE;
+    }
+
     public static boolean tampilkanNotifikasi(Context ctx, String version) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager)
@@ -737,17 +747,41 @@ public final class AutoUpdate {
         }
         try {
 
+            boolean izinDiberikan = true;
             if (android.os.Build.VERSION.SDK_INT >= 33) {
                 try {
-                    if (ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        ServerService.catatLog("[app] Notifikasi update tertahan:"
-                                + " izin notifikasi (POST_NOTIFICATIONS) belum diberikan.");
-                        return false;
-                    }
+                    izinDiberikan = ctx.checkSelfPermission(
+                            "android.permission.POST_NOTIFICATIONS")
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED;
                 } catch (Exception ignoredPerm) {
                     return false;
                 }
+            }
+            // Audit 3527: kanal vw_updates mati / notifikasi
+            // aplikasi dimatikan membuat sistem membuang
+            // notifikasi, tapi dulu dinilai tampil sehingga
+            // penanda pengumuman tertulis dan versi itu tak
+            // pernah diumumkan ulang.
+            boolean aplikasiAktif = true;
+            int importanceKanal = -1;
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    aplikasiAktif = nm.areNotificationsEnabled();
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    NotificationChannel kanalAda =
+                            nm.getNotificationChannel("vw_updates");
+                    if (kanalAda != null) {
+                        importanceKanal = kanalAda.getImportance();
+                    }
+                }
+            } catch (Exception ignoredKanal) {
+            }
+            if (!notifikasiBisaTampil(izinDiberikan, aplikasiAktif,
+                    importanceKanal)) {
+                ServerService.catatLog("[app] Notifikasi update tertahan:"
+                        + " izin/kanal notifikasi tidak aktif.");
+                return false;
             }
             nm.notify(2, n);
             return true;

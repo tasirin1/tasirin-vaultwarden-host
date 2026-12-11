@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Notifikasi update terblokir kanal tak lagi dinilai tampil (Audit 3527)
+
+- Kanal notifikasi vw_updates yang dimatikan atau notifikasi aplikasi yang mati dulu tetap dinilai tampil, sehingga penanda pengumuman tertulis dan versi itu tak pernah diumumkan ulang. Keadaan izin, notifikasi aplikasi, dan importance kanal kini dinilai jujur sebelum penanda dicatat.
+
 ## [Belum rilis] — Hasil tertunda web-vault bentuk cek-gagal kini dikenali (Audit 3526)
 
 - Dua bentuk hasil web-vault saat versi terbaru tak terbaca dulu tak dikenali sebagai tertunda, sehingga dinilai sukses, stempel gagal terhapus, dan backoff enam jam hilang. Keduanya kini dikenali seperti bentuk tertunda lain.
