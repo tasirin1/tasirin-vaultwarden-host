@@ -2939,6 +2939,25 @@ public class UpdaterTest {
     }
 
     @Test
+    public void unduhNyataDowngradeAudit3570() {
+        // Audit 3570: isi aset lebih lama dari terpasang
+        // ditolak jalur non-eksplisit tanpa pin.
+        assertTrue(Updater.unduhNyataDowngrade(
+                "1.36.0", "1.37.0", false, false));
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.38.0", "1.37.0", false, false));
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.37.0", "1.37.0", false, false));
+        // Audit 3570: eksplisit/pin tetap boleh downgrade.
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.36.0", "1.37.0", true, false));
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.36.0", "1.37.0", false, true));
+        assertFalse(Updater.unduhNyataDowngrade(
+                null, "1.37.0", false, false));
+    }
+
+    @Test
     public void versiStagingWvTerbacaAudit3569() {
         // Audit 3569: versi nyata terbaca lolos gerbang.
         assertTrue(Updater.versiStagingWvTerbaca("1.37.5"));

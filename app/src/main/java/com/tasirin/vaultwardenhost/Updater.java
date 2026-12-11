@@ -2386,7 +2386,7 @@ public final class Updater {
         }
         File out = new File(ctx.getFilesDir(), "bin/vaultwarden-" + ServerService.ABI);
         String msg = downloadBinaryVersi(ctx, out, latest, null,
-                urlChecksumSiap, checksumSiap);
+                urlChecksumSiap, checksumSiap, paksa);
         sp.edit().putString(ServerService.KEY_BIN_PATCH,
                 String.valueOf(ServerService.BIN_PATCH_REV)).apply();
         return msg;
@@ -2611,6 +2611,14 @@ public final class Updater {
     static String downloadBinaryVersi(Context ctx, File out, String versi,
                                       CekBatal batal, String urlChecksumSiap,
                                       HasilChecksum checksumSiap) throws Exception {
+        return downloadBinaryVersi(ctx, out, versi, batal,
+                urlChecksumSiap, checksumSiap, false);
+    }
+
+    static String downloadBinaryVersi(Context ctx, File out, String versi,
+                                      CekBatal batal, String urlChecksumSiap,
+                                      HasilChecksum checksumSiap,
+                                      boolean eksplisit) throws Exception {
         // Unduh + pasang diserialkan global: dua pemicu update bersamaan
         // (bot, Settings, AutoUpdate, Start) dengan target versi berbeda
         // sebelumnya hanya diserialkan pada momen swap, sedangkan
@@ -2626,7 +2634,7 @@ public final class Updater {
         mulaiUnduhan("binary");
         try {
             return downloadBinaryInner(ctx, out, versi, batal,
-                    urlChecksumSiap, checksumSiap);
+                    urlChecksumSiap, checksumSiap, eksplisit);
         } finally {
             try {
                 selesaiUnduhan("binary");
@@ -2643,7 +2651,8 @@ public final class Updater {
     @android.annotation.SuppressLint("ApplySharedPref")
     private static String downloadBinaryInner(Context ctx, File out, String diminta,
                                               CekBatal batal, String urlChecksumSiap,
-                                              HasilChecksum checksumSiap) throws Exception {
+                                              HasilChecksum checksumSiap,
+                                              boolean eksplisit) throws Exception {
         String latest = diminta;
 
         boolean known = latest != null && !latest.isEmpty();
@@ -2804,15 +2813,20 @@ public final class Updater {
                 // berikutnya tak mengunduh ulang sia-sia, dan
                 // lempar agar AutoUpdate menilainya tertunda
                 // (bukan sukses + auto-restart).
-                if (fallback) {
+                // Audit 3570: gerbang yang sama kini menilai
+                // aset non-fallback juga (isi tag mislabel
+                // lebih lama dari terpasang) pada jalur
+                // non-eksplisit tanpa pin.
+                if (!eksplisit && !adaKuncianBinary(ctx)) {
                     String terpasangBin = versiFileBinary(ctx);
                     if (terpasangBin == null || terpasangBin.isEmpty()) {
                         terpasangBin = TgBackup.amanString(spBin,
                                 ServerService.KEY_UPDATE_VERSION, "");
                     }
-                    if (fallbackDowngrade(asap, terpasangBin)) {
+                    if (unduhNyataDowngrade(asap, terpasangBin,
+                            eksplisit, false)) {
                         tmp.delete();
-                        if (known) {
+                        if (fallback && known) {
                             spBin.edit().putString(KEY_BIN_FALLBACK_FOR, latest)
                                     .putLong(KEY_BIN_FALLBACK_AT,
                                             System.currentTimeMillis())
@@ -2820,7 +2834,7 @@ public final class Updater {
                         }
                         throw new IOException("Binary v" + terpasangBin
                                 + " sudah terpasang; aset v" + latest
-                                + " belum tersedia dan fallback latest"
+                                + " belum tersedia dan isi unduhan"
                                 + " (v" + asap + ") lebih lama - downgrade"
                                 + " ditolak, coba lagi nanti.");
                     }
@@ -4335,9 +4349,13 @@ public final class Updater {
             // boleh downgrade, itu pilihan pemilik). Catat
             // fallback agar probe berikutnya menjawab "belum
             // tersedia" tanpa unduh ulang 150 MB.
-            if (wvFallback && !eksplisit && !adaKuncianWebVault(ctx)
-                    && fallbackDowngrade(versiStaging, installed)) {
-                if (latest != null) {
+            // Audit 3570: cermin binary - aset non-fallback
+            // yang payload nyatanya lebih lama dari terpasang
+            // ikut ditolak jalur non-eksplisit tanpa pin.
+            if (!eksplisit && !adaKuncianWebVault(ctx)
+                    && unduhNyataDowngrade(versiStaging, installed,
+                            eksplisit, false)) {
+                if (wvFallback && latest != null) {
                     sp.edit().putString(KEY_WV_FALLBACK_FOR, latest).commit();
                 }
                 lepasStagingAktif(newDir);
@@ -4345,7 +4363,7 @@ public final class Updater {
                 tmpZip.delete();
                 throw new IOException("Web vault v" + installed
                         + " sudah terpasang; aset v" + latest
-                        + " belum tersedia dan fallback latest (v"
+                        + " belum tersedia dan isi unduhan (v"
                         + versiStaging + ") lebih lama - downgrade"
                         + " ditolak, coba lagi nanti.");
             }
@@ -4765,6 +4783,20 @@ public final class Updater {
         return versiNyata != null && !versiNyata.isEmpty()
                 && versiTerpasang != null && !versiTerpasang.isEmpty()
                 && bandingVersi(versiNyata, versiTerpasang) < 0;
+    }
+
+    // Audit 3570: anti-downgrade versi NYATA berlaku juga
+    // aset non-fallback - tag vX berisi binary/payload vY
+    // (Y<X, di atas lantai, SHA sah karena aset diganti/
+    // mislabel) dulu tetap dipasang jalur non-eksplisit
+    // walau Y lebih lama dari terpasang, lalu cek berikut
+    // mengunduh ulang aset sama berulang-ulang. Pilihan
+    // eksplisit pengguna dan pin tetap boleh downgrade.
+    static boolean unduhNyataDowngrade(String versiNyata,
+            String versiTerpasang, boolean eksplisit,
+            boolean terkunci) {
+        return !eksplisit && !terkunci
+                && fallbackDowngrade(versiNyata, versiTerpasang);
     }
 
     // Audit 3058: keputusan penegakan lantai di titik

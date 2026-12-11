@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Versi nyata aset non-fallback yang lebih lama ditolak (Audit 3570)
+
+- Anti-downgrade versi nyata kini berlaku juga untuk aset non-fallback, binary dan web-vault: tag versi baru yang isinya ternyata versi lebih lama dari yang terpasang (aset diganti/mislabel, SHA tetap sah) ditolak pada jalur non-eksplisit tanpa pin, bukan dipasang lalu diunduh ulang berulang-ulang tiap siklus cek. Pilihan versi eksplisit pengguna dan pin tetap boleh downgrade seperti sebelumnya.
+
 ## [Belum rilis] — Payload web-vault tanpa vw-version.json terbaca ditolak (Audit 3569)
 
 - Payload staging web-vault yang versi nyatanya tak terbaca (`vw-version.json` hilang, rusak, terlalu besar, atau terlewat filter entri) kini ditolak sebelum swap, cermin `detectVersion` null di jalur binary. Dulu penilaian lantai jatuh ke versi target dan anti-downgrade fallback selalu lolos untuk versi null, sehingga payload lama tanpa versi bisa menggantikan yang lebih baru secara senyap. Zip yang sama dicatat gagal agar tak diunduh ulang sia-sia.
