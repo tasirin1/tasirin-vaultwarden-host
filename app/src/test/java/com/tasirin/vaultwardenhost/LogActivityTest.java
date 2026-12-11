@@ -834,4 +834,32 @@ public class LogActivityTest {
         assertFalse(LogActivity.bagikanMasihSegar(60_001));
         assertFalse(LogActivity.bagikanMasihSegar(-1));
     }
+
+    @Test
+    public void jalankanDenganResetBenderaGalatAudit3544() {
+        // Audit 3544: Error maupun RuntimeException dari tugas
+        // Audit 3544: latar tetap mereset bendera lalu dilempar
+        // Audit 3544: ulang; tugas normal tak menyentuh reset.
+        final boolean[] direset = {false};
+        LogActivity.jalankanDenganResetBendera(
+                () -> { }, () -> direset[0] = true);
+        assertFalse(direset[0]);
+        try {
+            LogActivity.jalankanDenganResetBendera(
+                    () -> { throw new OutOfMemoryError("uji"); },
+                    () -> direset[0] = true);
+            org.junit.Assert.fail("Error harus dilempar ulang");
+        } catch (OutOfMemoryError diharapkan) {
+            assertTrue(direset[0]);
+        }
+        direset[0] = false;
+        try {
+            LogActivity.jalankanDenganResetBendera(
+                    () -> { throw new IllegalStateException("uji"); },
+                    () -> direset[0] = true);
+            org.junit.Assert.fail("RuntimeException harus dilempar ulang");
+        } catch (IllegalStateException diharapkan) {
+            assertTrue(direset[0]);
+        }
+    }
 }

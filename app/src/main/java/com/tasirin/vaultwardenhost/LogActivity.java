@@ -301,8 +301,11 @@ public class LogActivity extends Activity {
                         redaksiJalan.set(false);
                     }
                 });
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                // Audit 3544: Error/OOM ikut mereset bendera
+                // redaksi, bukan hanya Exception.
                 redaksiJalan.set(false);
+                lastLogKey = null;
             }
         });
         if (!masuk) {
@@ -524,28 +527,46 @@ public class LogActivity extends Activity {
         return -1;
     }
 
+    // Audit 3544: galat utas latar (termasuk Error/OOM) dulu
+    // meninggalkan bendera dialog crash/redaksi macet permanen
+    // karena reset hanya di jalur Exception. Pembungkus ini
+    // menjamin reset di semua jalan keluar.
+    static void jalankanDenganResetBendera(Runnable tugas, Runnable reset) {
+        try {
+            tugas.run();
+        } catch (Throwable t) {
+            reset.run();
+            if (t instanceof Error) {
+                throw (Error) t;
+            }
+            if (t instanceof RuntimeException) {
+                throw (RuntimeException) t;
+            }
+        }
+    }
+
     private void showCrashDialog() {
         if (dialogCrashTampil) {
             return;
         }
         dialogCrashTampil = true;
-        boolean masuk = Util.jalankanBg(() -> {
-
-            String mentahCrash = ServerService.crashLogText(LogActivity.this);
-            final String crash = butuhSamaran(mentahCrash) ? samarkanLog(mentahCrash) : mentahCrash;
-            ui.post(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    dialogCrashTampil = false;
-                    return;
-                }
-                if (crash == null || crash.trim().isEmpty()) {
-                    dialogCrashTampil = false;
-                    toast(getString(R.string.log_crash_belum_ada));
-                    return;
-                }
-                tampilDialogCrash(crash);
-            });
-        });
+        boolean masuk = Util.jalankanBg(() ->
+                jalankanDenganResetBendera(() -> {
+                    String mentahCrash = ServerService.crashLogText(LogActivity.this);
+                    final String crash = butuhSamaran(mentahCrash) ? samarkanLog(mentahCrash) : mentahCrash;
+                    ui.post(() -> jalankanDenganResetBendera(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            dialogCrashTampil = false;
+                            return;
+                        }
+                        if (crash == null || crash.trim().isEmpty()) {
+                            dialogCrashTampil = false;
+                            toast(getString(R.string.log_crash_belum_ada));
+                            return;
+                        }
+                        tampilDialogCrash(crash);
+                    }, () -> dialogCrashTampil = false));
+                }, () -> dialogCrashTampil = false));
         if (!masuk) {
             dialogCrashTampil = false;
             toast(getString(R.string.antrean_penuh));

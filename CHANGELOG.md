@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Bendera dialog crash/redaksi tak macet sesudah galat (Audit 3544)
+
+- Galat utas latar termasuk Error/OOM dulu meninggalkan bendera dialog crash dan redaksi log macet permanen karena reset hanya di jalur Exception. Pembungkus jalankanDenganResetBendera kini menjamin reset di semua jalan keluar dan refreshLog menangkap Throwable.
+
 ## [Belum rilis] — Aksi log asinkron tak menulis di luar jendela PIN (Audit 3543)
 
 - Bagikan/salin/ekspor log yang selesai sesudah activity ditutup atau PIN kedaluwarsa dulu tetap menulis clipboard/berkas, dan chooser bagikan basi bisa muncul pada pembukaan berikutnya. Aksi kini memeriksa jendela PIN sebelum menulis dan chooser tertunda hanya segar 60 detik.
