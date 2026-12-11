@@ -69,6 +69,15 @@ public class BootReceiver extends BroadcastReceiver {
         return !AKSI_GANTI_PAKET.equals(action);
     }
 
+    // Audit 3511: MY_PACKAGE_REPLACED tetap bebas throttle
+    // waktu (auto-start sesudah update tak boleh tertelan
+    // stempel boot), tapi tak boleh jalan bersamaan dengan
+    // kerja boot yang sedang diproses - kerja ganda bisa
+    // mengirim peringatan Telegram dobel.
+    static boolean bolehKerjaGantiPaket(boolean sedangDiproses) {
+        return !sedangDiproses;
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent != null ? intent.getAction() : null;
@@ -85,6 +94,7 @@ public class BootReceiver extends BroadcastReceiver {
             final boolean[] perluCapBoot = {false};
             final boolean[] kerjaBootGagal = {false};
             final boolean[] startBootDitolak = {false};
+            final boolean[] klaimGantiPaket = {false};
             try {
                 if (perluThrottleBoot(action)) {
                     long kiniElapsed = android.os.SystemClock.elapsedRealtime();
@@ -119,6 +129,17 @@ public class BootReceiver extends BroadcastReceiver {
                         capBoot[1] = kiniWall;
                         capBoot[2] = kiniCount;
                         perluCapBoot[0] = true;
+                    }
+                } else {
+                    synchronized (KUNCI_BOOT) {
+                        if (!bolehKerjaGantiPaket(bootSedangDiproses)) {
+                            ServerService.catatLog("[app] Broadcast ganti paket"
+                                    + " diabaikan - kerja boot sedang diproses,"
+                                    + " auto-start ditangani kerja itu.");
+                            return;
+                        }
+                        bootSedangDiproses = true;
+                        klaimGantiPaket[0] = true;
                     }
                 }
                 SharedPreferences sp = ctx.getSharedPreferences(
@@ -228,6 +249,11 @@ public class BootReceiver extends BroadcastReceiver {
                 ServerService.catatLog("[app] Penanganan boot gagal: "
                         + e.getClass().getSimpleName());
             } finally {
+                if (klaimGantiPaket[0]) {
+                    synchronized (KUNCI_BOOT) {
+                        bootSedangDiproses = false;
+                    }
+                }
                 if (perluCapBoot[0]) {
                     synchronized (KUNCI_BOOT) {
                         bootSedangDiproses = false;

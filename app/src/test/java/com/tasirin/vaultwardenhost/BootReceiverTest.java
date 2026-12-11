@@ -14,6 +14,8 @@ public class BootReceiverTest {
         assertFalse(BootReceiver.perluThrottleBoot(BootReceiver.AKSI_GANTI_PAKET));
 
         assertTrue(BootReceiver.perluThrottleBoot(null));
+        assertTrue(BootReceiver.bolehKerjaGantiPaket(false));
+        assertFalse(BootReceiver.bolehKerjaGantiPaket(true));
     }
 
     @Test

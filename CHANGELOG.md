@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — MY_PACKAGE_REPLACED tak lagi kerja ganda bersama boot (Audit 3511)
+
+- Broadcast MY_PACKAGE_REPLACED dulu bebas throttle dan flag proses, sehingga update tepat sesudah boot bisa menjalankan kerja boot dua kali bersamaan dan mengirim peringatan Telegram dobel. Kini aksi itu tetap bebas throttle waktu (auto-start sesudah update tak tertelan stempel boot) tetapi mengklaim flag proses yang sama dan dilewati bila kerja boot sedang berjalan.
+
 ## [Belum rilis] — Throttle alarm cek-lalu-simpan kini atomik (Audit 3510)
 
 - lolosThrottleAlarm/lolosThrottleWaktu dulu membaca stempel, memutuskan, lalu menyimpan tanpa kunci, sehingga dua siaran bersamaan bisa sama-sama lolos throttle 60 detik dan memulai backup dua kali. Seluruh cek-lalu-simpan kini di dalam satu kunci statik yang sama.
