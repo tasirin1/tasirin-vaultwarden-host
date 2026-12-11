@@ -199,8 +199,10 @@ public class SettingsActivity extends Activity {
         return nama != null && nama.startsWith(PREFIX_ENCTMP) && nama.endsWith(".json");
     }
 
+    // Audit 3618: urutan akses agar entri tertua bisa
+    // digusur saat peta penuh (berkas baru tetap tercatat).
     private static final java.util.Map<String, Integer> GAGAL_IMPOR_DIGEST =
-            new java.util.HashMap<>();
+            new java.util.LinkedHashMap<>(16, 0.75f, true);
 
     static String sidikBerkas(java.io.File f) {
         try {
@@ -280,8 +282,20 @@ public class SettingsActivity extends Activity {
             String k = sidik == null ? "" : sidik;
             if (gagal <= 0) {
                 GAGAL_IMPOR_DIGEST.remove(k);
-            } else if (GAGAL_IMPOR_DIGEST.containsKey(k)
-                    || GAGAL_IMPOR_DIGEST.size() < MAKS_SIDIK_IMPOR) {
+            } else {
+                // Audit 3618: peta penuh menggusur entri
+                // tertua, bukan menolak sidik baru diam-diam
+                // (tebakan password berkas baru tak terbatas).
+                while (!GAGAL_IMPOR_DIGEST.containsKey(k)
+                        && GAGAL_IMPOR_DIGEST.size() >= MAKS_SIDIK_IMPOR) {
+                    java.util.Iterator<String> it =
+                            GAGAL_IMPOR_DIGEST.keySet().iterator();
+                    if (!it.hasNext()) {
+                        break;
+                    }
+                    it.next();
+                    it.remove();
+                }
                 GAGAL_IMPOR_DIGEST.put(k, gagal);
             }
         } catch (Exception ignored) {

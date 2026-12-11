@@ -548,6 +548,18 @@ public class SettingsActivityTest {
         assertTrue(SettingsActivity.imporDiblokir(SettingsActivity.ambilGagalImpor(kunci)));
         SettingsActivity.simpanGagalImpor(kunci, 0);
         assertEquals(0, SettingsActivity.ambilGagalImpor(kunci));
+
+    @Test
+    public void simpanGagalImporPetaPenuhAudit3618() {
+        // Audit 3618: sidik baru tetap tercatat saat peta
+        // penuh (entri tertua digusur).
+        for (int i = 0; i < 140; i++) {
+            SettingsActivity.simpanGagalImpor("sidik-uji-" + i, 1);
+        }
+        SettingsActivity.simpanGagalImpor("sidik-uji-baru", 4);
+        assertEquals(4, SettingsActivity.ambilGagalImpor("sidik-uji-baru"));
+        SettingsActivity.simpanGagalImpor("sidik-uji-baru", 0);
+    }
     }
 
     @Test

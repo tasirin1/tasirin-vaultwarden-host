@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Batas tebakan impor tetap berlaku (Audit 3618)
+
+- Perbaikan: peta gagal-impor yang penuh menggusur entri tertua agar berkas baru tetap tercatat dan batas percobaan berlaku.
+
 ## [Belum rilis] — TOCTOU provider fail-closed (Audit 3617)
 
 - Perbaikan: stat jalur yang gagal kini menolak akses berkas bagi, identitas inode wajib terbukti sebelum open.
