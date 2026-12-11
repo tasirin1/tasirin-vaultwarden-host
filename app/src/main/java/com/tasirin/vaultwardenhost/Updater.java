@@ -1756,9 +1756,12 @@ public final class Updater {
         // numerik> - pola lama [^"]*?/releases/assets/[^"]+
         // backtracking polynomial pada JSON rekayasa
         // (CodeQL java/polynomial-redos alert #6).
+        // Audit 3606: owner/repo dipin persis repo rilis
+        // sendiri - JSON termanipulasi tak bisa menunjuk
+        // aset .sha256 repo lain untuk kanal kedua.
         java.util.regex.Pattern polaUrl = java.util.regex.Pattern.compile(
                 "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/repos/"
-                        + "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+                        + "tasirin1/tasirin-vaultwarden-host"
                         + "/releases/assets/[0-9]+)\"");
         java.util.regex.Matcher cariUrl = polaUrl.matcher(badan);
         String dapat = null;

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — URL API aset dipin repo sendiri (Audit 3606)
+
+- Perbaikan: regex URL API aset kanal kedua kini hanya menerima tasirin1/tasirin-vaultwarden-host.
+
 ## [Belum rilis] — Penundaan metered bukan kegagalan (Audit 3605)
 
 - Perbaikan: penundaan karena jaringan metered tak lagi menulis stempel backoff 6 jam untuk binary maupun web-vault.

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 3495c3e89ed2 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 6e5250dba28a - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2633,5 +2633,6 @@ Audit 3601 | ac6d28804e53 | - | fix(backup): berkas kosong dan symlink lampiran 
 Audit 3602 | ceafd5c0f838 | - | fix(backup): staging rollback TLS unik eksklusif, tak mengikuti symlink (Audit 3602) | 1
 Audit 3603 | fb01dd1b79d0 | - | fix(backup): rahasia lama berawalan enc1: terbaca dan disembuhkan (Audit 3603) | 2
 Audit 3604 | 3495c3e89ed2 | - | fix(updater): checksum 401/403/429 gagal-cepat tanpa retry unduhan | 2
+Audit 3605 | 6e5250dba28a | - | fix(autoupdate): penundaan metered tak dicatat gagal unduh | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3605
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3606

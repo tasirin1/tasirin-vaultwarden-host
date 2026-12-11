@@ -3301,6 +3301,11 @@ public class UpdaterTest {
         String longgar = "{\"assets\":[{\"url\":\"https://api.github.com/"
                 + "x/y/releases/assets/abc\",\"name\":\"a.sha256\"}]}";
         assertNull(Updater.urlApiAsetDariRilisJson(longgar, "a.sha256"));
+        // Audit 3606: owner/repo lain ditolak walau bentuk sah.
+        String asing = "{\"assets\":[{\"url\":\"https://api.github.com/"
+                + "repos/penyerang/repo/releases/assets/123\","
+                + "\"name\":\"a.sha256\"}]}";
+        assertNull(Updater.urlApiAsetDariRilisJson(asing, "a.sha256"));
         StringBuilder jahat = new StringBuilder("{\"assets\":[{\"url\":\""
                 + "https://api.github.com/");
         for (int i = 0; i < 2000; i++) {
