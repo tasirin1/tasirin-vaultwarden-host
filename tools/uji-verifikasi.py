@@ -10214,6 +10214,43 @@ def _bagian_akhir(tmp):
                 and frasa3478 in out3478)
         shutil.rmtree(klon3478, ignore_errors=True)
 
+    for nama3560, suntik3560 in (
+            ("sdk3560backtick",
+             ("targetSdk = 28",
+              "targetSdk = 28\n        `targetSdk` += 6")),
+            ("sdk3560setter",
+             ("targetSdk = 28",
+              "targetSdk = 28\n        setTargetSdk(34)")),
+            ("sdk3560version",
+             ("targetSdk = 28",
+              "targetSdk = 28\n        targetSdkVersion(34)")),
+            ("sdk3560flavor",
+             ("    defaultConfig {",
+              "    productFlavors { create(\"jahat\") { "
+              "dimension = \"x\"; targetSdk = 34 } }\n\n"
+              "    defaultConfig {"))):
+        klon3560 = klon(tmp, nama3560)
+        p3560 = os.path.join(klon3560, "app", "build.gradle.kts")
+        with open(p3560, encoding="utf-8") as f:
+            isi3560 = f.read()
+        assert suntik3560[0] in isi3560, nama3560
+        with open(p3560, "w", encoding="utf-8") as f:
+            f.write(isi3560.replace(suntik3560[0],
+                                    suntik3560[1], 1))
+        with open(os.path.join(klon3560, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3560 -->\n")
+        git(klon3560, "add", "-A")
+        git(klon3560, "commit", "-qm", "test: skenario 3560")
+        rc3560, out3560 = jalan(klon3560, [sys.executable, GERBANG,
+                                           "--rentang",
+                                           "HEAD~1..HEAD"])
+        periksa("penugasan SDK tersamar " + nama3560
+                + ": gerbang gagal (Audit 3560)",
+                rc3560 != 0 and rc3560 != 124
+                and "targetSdk 34 >= 29" in out3560)
+        shutil.rmtree(klon3560, ignore_errors=True)
+
     for nama3506, suntik3506 in (
             ("izin3506alias",
              '    <uses-permission foo:name='

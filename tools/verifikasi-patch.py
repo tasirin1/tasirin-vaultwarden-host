@@ -32408,7 +32408,8 @@ def _hitung_ekspresi_sdk(rhs):
     # Audit 3478: nilai ruas kanan penugasan SDK -
     # literal/ekspresi angka sederhana saja; bentuk
     # lain -1 (gerbang gagal terang, bukan menebak).
-    rhs = rhs.split("//", 1)[0].strip().rstrip(";").strip()
+    rhs = rhs.split("//", 1)[0].split("}", 1)[0]\
+        .strip().rstrip(";").strip()
     if re.fullmatch(r"\d+", rhs):
         return int(rhs)
     if not re.fullmatch(r"[\d\s+\-*/()%]+" , rhs):
@@ -32448,41 +32449,79 @@ def _hitung_ekspresi_sdk(rhs):
         return -1
 
 
-def _nilai_sdk(tetap, nama):
-    # Audit 2890: Gradle memakai penugasan TERAKHIR.
-    # Audit 3478: penugasan majemuk (+= -= *= /= %=)
-    # dan ++/-- sesudah literal ikut dinilai berurutan -
-    # dulu regex hanya mengenal = polos sehingga
-    # "targetSdk = 28" + "targetSdk += 6" lolos padahal
-    # target efektif 34. Majemuk tanpa nilai awal yang
-    # terbaca = -1 (gagal terang).
-    tetap = kupas_java(tetap)
+def _blok_kurung(teks, mulai):
+    # Audit 3560: isi blok { ... } seimbang mulai dari
+    # kurung buka pertama sesudah posisi mulai.
+    i = teks.find("{", mulai)
+    if i == -1:
+        return None, -1
+    kedalaman = 0
+    for j in range(i, len(teks)):
+        if teks[j] == "{":
+            kedalaman += 1
+        elif teks[j] == "}":
+            kedalaman -= 1
+            if kedalaman == 0:
+                return teks[i + 1:j], j
+    return None, -1
+
+
+def _penugasan_sdk(teks, nama):
+    # Audit 3560: semua bentuk penugasan SDK yang sah
+    # Kotlin/DSL, urut posisi sumber: nama polos maupun
+    # backtick, majemuk, ++/-- awalan/akhiran, pemanggilan
+    # setter setTargetSdk(34), metode DSL
+    # targetSdkVersion(34)/targetSdk(34).
+    kapital = nama[0].upper() + nama[1:]
     pola = re.compile(
-        r"\b" + nama + r"\s*(?:(\+\+|--)|([+\-*/%])?=\s*([^\n]+))")
-    nilai = None
-    ketemu = False
-    for m in pola.finditer(tetap):
-        ketemu = True
-        if m.group(1):
+        r"(?P<awal>\+\+|--)\s*`?" + nama + r"`?\b"
+        r"|`?" + nama + r"`?\s*(?:(?P<akhir>\+\+|--)"
+        r"|(?P<majemuk>[+\-*/%])?=\s*(?P<rhs>[^\n;}]+))"
+        r"|\b(?:set" + kapital + r"|" + nama + r"Version|"
+        + nama + r")\s*\(\s*(?P<arg>[^)]*)\)")
+    hasil = []
+    for m in pola.finditer(teks):
+        if m.group("awal"):
+            hasil.append(("geser", 1 if m.group("awal") == "++"
+                          else -1))
+        elif m.group("akhir"):
+            hasil.append(("geser", 1 if m.group("akhir") == "++"
+                          else -1))
+        elif m.group("arg") is not None:
+            hasil.append(("tetap", _hitung_ekspresi_sdk(
+                m.group("arg"))))
+        elif m.group("majemuk"):
+            hasil.append(("majemuk" + m.group("majemuk"),
+                          _hitung_ekspresi_sdk(m.group("rhs"))))
+        else:
+            hasil.append(("tetap", _hitung_ekspresi_sdk(
+                m.group("rhs"))))
+    return hasil
+
+
+def _nilai_dari_penugasan(daftar, awal=None):
+    nilai = awal
+    for jenis, rhs in daftar:
+        if jenis == "geser":
             if nilai is None or nilai == -1:
                 return -1
-            nilai += 1 if m.group(1) == "++" else -1
+            nilai += rhs
             continue
-        rhs = _hitung_ekspresi_sdk(m.group(3))
         if rhs == -1:
             return -1
-        if m.group(2) is None:
+        if jenis == "tetap":
             nilai = rhs
             continue
         if nilai is None or nilai == -1:
             return -1
-        if m.group(2) == "+":
+        op = jenis[-1]
+        if op == "+":
             nilai += rhs
-        elif m.group(2) == "-":
+        elif op == "-":
             nilai -= rhs
-        elif m.group(2) == "*":
+        elif op == "*":
             nilai *= rhs
-        elif m.group(2) == "/":
+        elif op == "/":
             if rhs == 0:
                 return -1
             nilai //= rhs
@@ -32490,9 +32529,60 @@ def _nilai_sdk(tetap, nama):
             if rhs == 0:
                 return -1
             nilai %= rhs
-    if not ketemu:
-        return None
     return nilai
+
+
+def _nilai_sdk(tetap, nama):
+    # Audit 2890: Gradle memakai penugasan TERAKHIR.
+    # Audit 3478: penugasan majemuk dan ++/-- dinilai
+    # berurutan. Audit 3560: bentuk lain yang sah
+    # (backtick, setTargetSdk(34), targetSdkVersion(34),
+    # ++ awalan) ikut dinilai, dan penugasan di blok
+    # productFlavors menimpa defaultConfig tanpa peduli
+    # urutan sumber - nilai flavor adalah nilai efektif
+    # varian itu. Bentuk tak terbaca = -1 (gagal terang).
+    tetap = kupas_java(tetap)
+    # Audit 3560: pisahkan wilayah productFlavors dari
+    # sisanya (defaultConfig/android).
+    wilayah_flavor = []
+    sisa = tetap
+    m = re.search(r"\bproductFlavors\b", tetap)
+    if m:
+        isi, akhir = _blok_kurung(tetap, m.end())
+        if isi is not None:
+            sisa = tetap[:m.start()] + tetap[akhir + 1:]
+            # Audit 3560: tiap flavor create/register/
+            # named adalah varian sendiri; tanpa blok
+            # flavor bernama, seluruh isi satu wilayah.
+            blok_flavor = []
+            for mf in re.finditer(
+                    r"\b(?:create|register|named|getByName|"
+                    r"maybeCreate)\s*\(", isi):
+                sub, _ = _blok_kurung(isi, mf.end())
+                if sub is not None:
+                    blok_flavor.append(sub)
+            wilayah_flavor = blok_flavor or [isi]
+    daftar_default = _penugasan_sdk(sisa, nama)
+    nilai_default = _nilai_dari_penugasan(daftar_default)
+    nilai_flavor = []
+    for wilayah in wilayah_flavor:
+        daftar = _penugasan_sdk(wilayah, nama)
+        if daftar:
+            nilai_flavor.append(_nilai_dari_penugasan(
+                daftar, awal=nilai_default))
+    if nilai_flavor:
+        if -1 in nilai_flavor:
+            return -1
+        if nama == "minSdk":
+            for v in nilai_flavor:
+                if v != 21:
+                    return v
+            return 21
+        return max(nilai_flavor)
+    if not daftar_default:
+        return None
+    return nilai_default
+
 
 
 def nilai_target_sdk(tetap):
@@ -32554,6 +32644,20 @@ def cek_aturan_repo(gagal, berubah):
                      "gerbang tak bisa memastikan nilainya 21 (aturan repo)")
     elif minimum != 21:
         gagal.append("minSdk %s != 21 memutus dukungan Android 5 (aturan repo)" % minimum)
+    # Audit 3560: penugasan SDK dari berkas Gradle akar/
+    # settings (subprojects/allprojects) membelokkan nilai
+    # app/build.gradle.kts tanpa terlihat penilai di atas -
+    # keberadaannya saja gagal terang.
+    for berkas_lain in ("build.gradle.kts", "settings.gradle.kts"):
+        isi_lain = baca(berkas_lain)
+        if isi_lain and (_penugasan_sdk(kupas_java(isi_lain),
+                                        "targetSdk")
+                         or _penugasan_sdk(kupas_java(isi_lain),
+                                           "minSdk")):
+            gagal.append(
+                "Penugasan targetSdk/minSdk di %s - nilai SDK "
+                "wajib hanya di app/build.gradle.kts agar "
+                "terbaca gerbang (Audit 3560)" % berkas_lain)
     abi = himpun_abi(tetap)
     if "abiFilters" not in kupas_komentar_saja(tetap) or not abi:
         gagal.append("abiFilters tak ditemukan/tak terbaca di app/build.gradle.kts "

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penugasan SDK backtick/setter/flavor kini dinilai gerbang (Audit 3560)
+
+- Penilai SDK gerbang kini mengenal seluruh bentuk penugasan sah Kotlin/DSL: identifier backtick, `setTargetSdk(34)`, `targetSdkVersion(34)`, `++` awalan, dan penugasan di blok `productFlavors` yang menimpa `defaultConfig` tanpa peduli urutan sumber (nilai flavor = nilai efektif varian). Penugasan SDK di `build.gradle.kts`/`settings.gradle.kts` akar juga gagal terang.
+
 ## [Belum rilis] — Netralisasi langkah wajib workflow ditutup kelasnya (Audit 3559)
 
 - Gerbang workflow kini menilai kelas netralisasi, bukan tiga ejaan: ekspresi `if:`/`continue-on-error` dinilai konstan (`!true`, `always() && false`, `event_name == 'schedule'` tanpa pemicu schedule, `${{ true }}`), ekor `run:` penelan bentuk apa pun (`||` apa pun, pipa, `;` lanjutan, `set +e`), `shell`/`defaults.run.shell` bukan bash/sh bawaan, `working-directory` pembelok, `env` PATH/PYTHONPATH/LD_PRELOAD/BASH_ENV, `needs` job mati tanpa `always()`, checkout tak terpin SHA atau `ref` bukan head pemicu, pemicu `pull_request` branches/types yang tak pernah kena PR ke main, `container`, dan `runs-on` bukan Ubuntu GitHub pada job pemilik langkah wajib. Kondisi sah repo ini (`event_name != 'pull_request'`, `always() && ...`) tetap lolos.
