@@ -70,4 +70,15 @@ public class RahasiaKriptoTest {
             org.junit.Assert.assertNotNull(diharapkan);
         }
     }
+
+    @Test
+    public void panjangIvValidAudit3549() {
+        // Audit 3549: hanya IV tepat 12 byte yang sah untuk
+        // Audit 3549: format gabungan enkripsi/dekripsi.
+        org.junit.Assert.assertTrue(
+                RahasiaKripto.panjangIvValid(new byte[12]));
+        assertFalse(RahasiaKripto.panjangIvValid(new byte[16]));
+        assertFalse(RahasiaKripto.panjangIvValid(new byte[0]));
+        assertFalse(RahasiaKripto.panjangIvValid(null));
+    }
 }

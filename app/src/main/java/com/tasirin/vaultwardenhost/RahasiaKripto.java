@@ -25,11 +25,24 @@ final class RahasiaKripto {
         // cipher yang membuat IV-nya, lalu baca getIV().
         c.init(Cipher.ENCRYPT_MODE, kunci);
         byte[] iv = c.getIV();
+        // Audit 3549: format gabungan mengasumsikan IV 12 byte
+        // di dekripsi. Provider ber-IV lain dulu menghasilkan
+        // data tersimpan yang tak pernah bisa didekripsi tanpa
+        // sinyal saat menulis; gagal keras di sini agar pemanggil
+        // jatuh ke jalur cadangan, bukan menyimpan data mati.
+        if (!panjangIvValid(iv)) {
+            throw new IllegalStateException(
+                    "panjang IV cipher bukan " + PANJANG_IV);
+        }
         byte[] ct = c.doFinal(nilai);
         byte[] hasil = new byte[iv.length + ct.length];
         System.arraycopy(iv, 0, hasil, 0, iv.length);
         System.arraycopy(ct, 0, hasil, iv.length, ct.length);
         return hasil;
+    }
+
+    static boolean panjangIvValid(byte[] iv) {
+        return iv != null && iv.length == PANJANG_IV;
     }
 
     static byte[] dekripsi(SecretKey kunci, byte[] gabungan) throws Exception {

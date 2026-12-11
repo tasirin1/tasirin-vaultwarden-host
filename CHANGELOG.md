@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — IV cipher divalidasi 12 byte saat enkripsi (Audit 3549)
+
+- Provider ber-IV GCM bukan 12 byte dulu menghasilkan rahasia tersimpan yang tak pernah bisa didekripsi tanpa sinyal saat menulis. enkripsi kini gagal keras bila panjang IV bukan 12 agar pemanggil jatuh ke jalur cadangan.
+
 ## [Belum rilis] — Verifikasi PIN berbatas 256 aksara (Audit 3548)
 
 - Tempelan teks raksasa ke kolom PIN dulu memicu salinan berlipat dan PBKDF2, dan OOM melewati pencatatan kegagalan/lockout. verify kini menolak PIN di atas 256 aksara sebelum PBKDF2 dan kolom PIN dibatasi maxLength 256.
