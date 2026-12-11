@@ -49,6 +49,17 @@ public class TlsCertTest {
         assertFalse(TlsCert.algoritmaTandaTanganKuat("MD5withRSA"));
         assertTrue(TlsCert.algoritmaTandaTanganKuat("SHA256withRSA"));
         assertFalse(TlsCert.algoritmaTandaTanganKuat(null));
+        // Audit 3608: MD2/ECDSA/EC/SAN/EKU.
+        assertFalse(TlsCert.algoritmaTandaTanganKuat("MD2withRSA"));
+        assertTrue(TlsCert.algoritmaTandaTanganKuat("SHA256withECDSA"));
+        assertTrue(TlsCert.kunciEcCukup(256));
+        assertFalse(TlsCert.kunciEcCukup(192));
+        assertFalse(TlsCert.ekuLeafCukup(
+                java.util.Collections.singletonList("2.5.29.37.0")));
+        assertTrue(TlsCert.sanLeafCukup(java.util.Collections.singletonList(
+                java.util.Arrays.<Object>asList(2, "vault.local"))));
+        assertFalse(TlsCert.sanLeafCukup(java.util.Collections.singletonList(
+                java.util.Arrays.<Object>asList(1, "a@b.c"))));
         assertTrue(TlsCert.ekuLeafCukup(null));
         assertTrue(TlsCert.ekuLeafCukup(
                 java.util.Collections.singletonList("1.3.6.1.5.5.7.3.1")));

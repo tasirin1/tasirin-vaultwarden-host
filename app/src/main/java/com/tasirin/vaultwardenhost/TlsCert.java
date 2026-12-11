@@ -334,8 +334,11 @@ public final class TlsCert {
                 // dulu (server jalan, TLS tak diubah).
                 boolean leafAda = certFile.exists() && keyFile.exists()
                         && certFile.length() > 100 && keyFile.length() > 100;
+                // Audit 3608: leaf lemah tak dipakai terus
+                // selama jam mundur.
                 if (!leafAda || !pasanganCertKeyCocok(certFile, keyFile)
-                        || !ditandatanganiCa(certFile, caCert)) {
+                        || !ditandatanganiCa(certFile, caCert)
+                        || !leafKuat(certFile)) {
                     catatEnsureGagal("jam mundur dan leaf hilang/tak berpasangan"
                             + " - betulkan tanggal & jam lalu Start lagi");
                     return null;
@@ -586,8 +589,11 @@ public final class TlsCert {
             return false;
         }
         String a = sigAlg.toUpperCase(java.util.Locale.US);
-        return !a.contains("SHA1") && !a.contains("MD5")
-                && !a.startsWith("SHA-1");
+        // Audit 3608: daftar izin eksplisit - MD2 dan
+        // algoritma tak dikenal tak lagi lolos.
+        return a.contains("SHA256") || a.contains("SHA384")
+                || a.contains("SHA512") || a.contains("SHA3-")
+                || a.startsWith("ED25519") || a.startsWith("ED448");
     }
 
     static boolean kunciRsaCukup(int bitModulus) {
@@ -595,9 +601,51 @@ public final class TlsCert {
     }
 
     static boolean ekuLeafCukup(java.util.List<String> eku) {
+        // Audit 3608: anyEKU (2.5.29.37.0) tak cukup -
+        // serverAuth wajib disebut eksplisit bila EKU ada.
         return eku == null || eku.isEmpty()
-                || eku.contains("1.3.6.1.5.5.7.3.1")
-                || eku.contains("2.5.29.37.0");
+                || eku.contains("1.3.6.1.5.5.7.3.1");
+    }
+
+    // Audit 3608: SAN wajib memuat DNS (2) atau IP (7);
+    // SAN email saja tak melayani koneksi TLS host.
+    static boolean sanLeafCukup(java.util.Collection<java.util.List<?>> san) {
+        if (san == null) {
+            return false;
+        }
+        for (java.util.List<?> entri : san) {
+            if (entri != null && entri.size() >= 2
+                    && entri.get(0) instanceof Integer) {
+                int jenis = (Integer) entri.get(0);
+                if (jenis == 2 || jenis == 7) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Audit 3608: kunci EC sehat (P-256+) tak lagi dinilai
+    // lemah hanya karena bukan RSA.
+    static boolean kunciEcCukup(int bitOrde) {
+        return bitOrde >= 256;
+    }
+
+    private static boolean kunciPublikCukup(X509Certificate cert) {
+        try {
+            java.security.PublicKey pub = cert.getPublicKey();
+            if (pub instanceof java.security.interfaces.RSAPublicKey) {
+                return kunciRsaCukup(bitModulusRsa(cert));
+            }
+            if (pub instanceof java.security.interfaces.ECPublicKey) {
+                java.security.spec.ECParameterSpec params =
+                        ((java.security.interfaces.ECPublicKey) pub).getParams();
+                return params != null && kunciEcCukup(
+                        params.getOrder().bitLength());
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     private static int bitModulusRsa(X509Certificate cert) {
@@ -614,21 +662,21 @@ public final class TlsCert {
 
     static boolean caKuat(File caCert) {
         X509Certificate cert = bacaCert(caCert);
-        return cert != null && kunciRsaCukup(bitModulusRsa(cert))
+        return cert != null && kunciPublikCukup(cert)
                 && algoritmaTandaTanganKuat(cert.getSigAlgName())
                 && cert.getBasicConstraints() >= 0;
     }
 
     static boolean leafKuat(File certFile) {
         X509Certificate cert = bacaCert(certFile);
-        if (cert == null || !kunciRsaCukup(bitModulusRsa(cert))
+        if (cert == null || !kunciPublikCukup(cert)
                 || !algoritmaTandaTanganKuat(cert.getSigAlgName())) {
             return false;
         }
         try {
             java.util.Collection<java.util.List<?>> san =
                     cert.getSubjectAlternativeNames();
-            if (san == null || san.isEmpty()) {
+            if (!sanLeafCukup(san)) {
                 return false;
             }
             return ekuLeafCukup(cert.getExtendedKeyUsage());

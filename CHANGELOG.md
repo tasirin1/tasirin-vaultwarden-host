@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pemeriksaan sertifikat kuat diperketat (Audit 3608)
+
+- Perbaikan: MD2 ditolak, CA/leaf EC P-256+ diterima, SAN wajib DNS/IP, anyEKU tak cukup, dan leaf lemah tak dipakai saat jam mundur.
+
 ## [Belum rilis] — Scoping root bundel diperketat (Audit 3607)
 
 - Perbaikan: host root bundel sama persis allowlist redirect, cache factory kedaluwarsa bersama root terpasang terdekat, dan jeda bangun trust terpisah per sisi.
