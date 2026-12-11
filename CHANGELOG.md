@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penugasan majemuk SDK ikut dinilai gerbang (Audit 3478)
+
+- `nilai_target_sdk`/`nilai_min_sdk` kini menilai penugasan berurutan termasuk majemuk (`+= -= *= /= %=`) dan `++`/`--`: `targetSdk = 28` + `targetSdk += 6` kini terbaca 34 dan GAGAL aturan repo #4, `minSdk += 8` terbaca 29 dan GAGAL. Dua skenario suite baru (`sdk3478plus`/`sdk3478minplus`).
+
 ## [Belum rilis] — Langkah wajib workflow tak bisa dinetralkan diam-diam (Audit 3477)
 
 - Gerbang `cek_workflow_yaml` kini juga menilai langkah/job pemilik penanda wajib: `if:` konstan salah, `continue-on-error: true`, dan ekor penelan kegagalan (`|| true`/`|| :`/`|| exit 0`/`; true`) pada baris penanda kini GAGAL, bukan LOLOS. Kondisi sungguhan seperti `github.event_name != 'pull_request'` tetap sah. Tiga skenario suite baru (`wf3477iffalse`/`wf3477coe`/`wf3477ortrue`).

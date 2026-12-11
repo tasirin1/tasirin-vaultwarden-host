@@ -32090,20 +32090,14 @@ def jenis_pasif(path):
             return None
     return jenis
 
-def nilai_target_sdk(tetap):
-    tetap = kupas_java(tetap)
-    # Audit 2890: Gradle memakai penugasan TERAKHIR, jadi gerbang wajib
-    # menilai kemunculan terakhir juga (last-wins, pola yang sama dengan
-    # nilai efektif gradle.properties sejak Audit 854). Membaca kemunculan
-    # pertama membuat baris "targetSdk = 34" yang ditambahkan sesudah
-    # "targetSdk = 28" lolos tanpa GAGAL.
-    semua = re.findall(r"targetSdk\s*=\s*([^\n]+)", tetap)
-    if not semua:
-        return None
-    rhs = semua[-1].split("//", 1)[0].strip()
+def _hitung_ekspresi_sdk(rhs):
+    # Audit 3478: nilai ruas kanan penugasan SDK -
+    # literal/ekspresi angka sederhana saja; bentuk
+    # lain -1 (gerbang gagal terang, bukan menebak).
+    rhs = rhs.split("//", 1)[0].strip().rstrip(";").strip()
     if re.fullmatch(r"\d+", rhs):
         return int(rhs)
-    if not re.fullmatch(r"[\d\s+\-*/()%]+", rhs):
+    if not re.fullmatch(r"[\d\s+\-*/()%]+" , rhs):
         return -1
     try:
         pohon = ast.parse(rhs, mode="eval")
@@ -32140,16 +32134,59 @@ def nilai_target_sdk(tetap):
         return -1
 
 
-def nilai_min_sdk(tetap):
+def _nilai_sdk(tetap, nama):
+    # Audit 2890: Gradle memakai penugasan TERAKHIR.
+    # Audit 3478: penugasan majemuk (+= -= *= /= %=)
+    # dan ++/-- sesudah literal ikut dinilai berurutan -
+    # dulu regex hanya mengenal = polos sehingga
+    # "targetSdk = 28" + "targetSdk += 6" lolos padahal
+    # target efektif 34. Majemuk tanpa nilai awal yang
+    # terbaca = -1 (gagal terang).
     tetap = kupas_java(tetap)
-    # Audit 2890: last-wins seperti nilai_target_sdk di atas.
-    semua = re.findall(r"minSdk\s*=\s*([^\n]+)", tetap)
-    if not semua:
+    pola = re.compile(
+        r"\b" + nama + r"\s*(?:(\+\+|--)|([+\-*/%])?=\s*([^\n]+))")
+    nilai = None
+    ketemu = False
+    for m in pola.finditer(tetap):
+        ketemu = True
+        if m.group(1):
+            if nilai is None or nilai == -1:
+                return -1
+            nilai += 1 if m.group(1) == "++" else -1
+            continue
+        rhs = _hitung_ekspresi_sdk(m.group(3))
+        if rhs == -1:
+            return -1
+        if m.group(2) is None:
+            nilai = rhs
+            continue
+        if nilai is None or nilai == -1:
+            return -1
+        if m.group(2) == "+":
+            nilai += rhs
+        elif m.group(2) == "-":
+            nilai -= rhs
+        elif m.group(2) == "*":
+            nilai *= rhs
+        elif m.group(2) == "/":
+            if rhs == 0:
+                return -1
+            nilai //= rhs
+        else:
+            if rhs == 0:
+                return -1
+            nilai %= rhs
+    if not ketemu:
         return None
-    rhs = semua[-1].split("//", 1)[0].strip()
-    if re.fullmatch(r"\d+", rhs):
-        return int(rhs)
-    return -1
+    return nilai
+
+
+def nilai_target_sdk(tetap):
+    return _nilai_sdk(tetap, "targetSdk")
+
+
+def nilai_min_sdk(tetap):
+    return _nilai_sdk(tetap, "minSdk")
 
 
 def himpun_abi(tetap):

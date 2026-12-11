@@ -10048,6 +10048,32 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3477)
         shutil.rmtree(klon3477, ignore_errors=True)
 
+    for nama3478, suntik3478, frasa3478 in (
+            ("sdk3478plus", "targetSdk = 28\n        targetSdk += 6",
+             "targetSdk 34 >= 29"),
+            ("sdk3478minplus", "minSdk = 21\n        minSdk += 8",
+             "minSdk 29 != 21")):
+        klon3478 = klon(tmp, nama3478)
+        p3478 = os.path.join(klon3478, "app", "build.gradle.kts")
+        with open(p3478, encoding="utf-8") as f:
+            isi3478 = f.read()
+        asal3478 = suntik3478.split("\n")[0].strip()
+        assert asal3478 in isi3478, nama3478
+        with open(p3478, "w", encoding="utf-8") as f:
+            f.write(isi3478.replace(asal3478, suntik3478.strip(), 1))
+        with open(os.path.join(klon3478, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3478 -->\n")
+        git(klon3478, "add", "-A")
+        git(klon3478, "commit", "-qm", "test: skenario 3478")
+        rc3478, out3478 = jalan(klon3478, [sys.executable, GERBANG,
+                                           "--rentang", "HEAD~1..HEAD"])
+        periksa("penugasan majemuk SDK " + nama3478
+                + ": gerbang gagal (Audit 3478)",
+                rc3478 != 0 and rc3478 != 124
+                and frasa3478 in out3478)
+        shutil.rmtree(klon3478, ignore_errors=True)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)
