@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Stop di tengah cek kesehatan membatalkan restart health (Audit 3587)
+
+- `healthFail` kini memeriksa ulang niat sesudah cek TCP dan sesudah membunuh proses: Stop yang tiba di tengah pemeriksaan tak lagi ditimpa paksaan `autoRestart=true`, pencatatan riwayat pagar loop, dan penjadwalan restart.
+
 ## [Belum rilis] — Baca penanda + crash log ber-cap ukuran (Audit 3586)
 
 - `readText` (penanda `ips.txt`/`version.txt`) kini membaca baris pertama ber-cap 4 KB dan crash log ber-cap per baris 8 KB + total 512 KB. Berkas tanaman/terkorupsi ratusan MB di folder data tak lagi membuat Start/health menggantung atau OOM.

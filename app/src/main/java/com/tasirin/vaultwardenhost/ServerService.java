@@ -5016,11 +5016,20 @@ public class ServerService extends Service {
         return semasa != null && semasa == dicek;
     }
 
+    // Audit 3587: vonis health hanya berlaku bila tak ada
+    // Stop sejak pemeriksaan dimulai - Stop menaikkan
+    // nomorStop dan mematikan healthActive.
+    static boolean healthMasihBerlaku(boolean healthAktif,
+            long nomorStopAwal, long nomorStopKini) {
+        return healthAktif && nomorStopAwal == nomorStopKini;
+    }
+
     private void healthFail(String reason, Process pCek) {
 
         if (!healthActive) {
             return;
         }
+        final long nomorStopAwal = nomorStop.get();
         int gagal = healthFails.incrementAndGet();
         appendLog("[health] /alive gagal: " + reason + " (ke-" + gagal + "/3)");
         if (gagal >= 3) {
@@ -5045,6 +5054,15 @@ public class ServerService extends Service {
                         + " - dianggap gantung, server dihentikan.");
             }
 
+            // Audit 3587: Stop yang tiba selagi cek TCP di
+            // atas tak boleh ditimpa paksaan autoRestart,
+            // riwayat pagar loop, dan jadwal restart.
+            if (!healthMasihBerlaku(healthActive, nomorStopAwal,
+                    nomorStop.get())) {
+                appendLog("[health] Stop tiba di tengah cek"
+                        + " kesehatan - restart dibatalkan.");
+                return;
+            }
             autoRestart = true;
             healthFails.set(0);
             healthTcpLolos.set(0);
@@ -5088,6 +5106,16 @@ public class ServerService extends Service {
                 }
             }
 
+            // Audit 3587: cek ulang sesudah membunuh proses
+            // (bisa bermenit) sebelum mencatat riwayat dan
+            // menjadwalkan restart.
+            if (!healthMasihBerlaku(healthActive, nomorStopAwal,
+                    nomorStop.get())) {
+                autoRestart = false;
+                appendLog("[health] Stop tiba sesudah proses"
+                        + " dimatikan - restart dibatalkan.");
+                return;
+            }
             if (recordRestart("health ambang")) {
                 return;
             }

@@ -12,6 +12,15 @@ public class ServerServiceTest {
 
 
     @Test
+    public void healthMasihBerlakuAudit3587() {
+        // Audit 3587: Stop (nomor naik / health mati)
+        // membatalkan vonis health yang sedang berjalan.
+        assertTrue(ServerService.healthMasihBerlaku(true, 3, 3));
+        assertFalse(ServerService.healthMasihBerlaku(true, 3, 4));
+        assertFalse(ServerService.healthMasihBerlaku(false, 3, 3));
+    }
+
+    @Test
     public void bacaBarisBatasAudit3586() throws Exception {
         // Audit 3586: baris normal utuh, baris raksasa null,
         // EOF bersih null, CRLF ternormalisasi.
