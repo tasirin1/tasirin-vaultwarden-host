@@ -158,8 +158,11 @@ public class StoragePermTest {
 
     @Test
     public void awalanMiripBukanEksternal() {
-        assertFalse(StoragePerm.butuhIzinEksternal("/sdcard2evil/vault"));
-        assertFalse(StoragePerm.butuhIzinEksternal("/storagex"));
+        // Audit 3621: akar tak dikenal fail-closed butuh izin.
+        assertTrue(StoragePerm.butuhIzinEksternal("/sdcard2evil/vault"));
+        assertTrue(StoragePerm.butuhIzinEksternal("/storagex"));
+        assertTrue(StoragePerm.butuhIzinEksternal("/SDCARD/vault"));
+        assertTrue(StoragePerm.butuhIzinEksternal("vault/relatif"));
         assertTrue(StoragePerm.butuhIzinEksternal("/sdcard"));
         assertTrue(StoragePerm.butuhIzinEksternal("/sdcard/"));
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Izin eksternal fail-closed (Audit 3621)
+
+- Perbaikan: path relatif/huruf-besar/di luar akar dikenal kini dinilai butuh izin eksternal, folder internal privat tetap bebas.
+
 ## [Belum rilis] — cocokChat menolak bentuk mustahil (Audit 3620)
 
 - Perbaikan: awalan + pada config chat hanya sah untuk id positif digit murni.

@@ -67,9 +67,37 @@ public final class StoragePerm {
             }
             return !privatSesudahKanonik(d, kanonik);
         }
-        return d.equals("/sdcard") || d.startsWith("/sdcard/")
-                || d.equals("/storage") || d.startsWith("/storage/")
-                || d.equals("/mnt") || d.startsWith("/mnt/");
+        if (folderInternalPribadi(d)) {
+            return false;
+        }
+        // Audit 3621: path di luar akar dikenal (relatif,
+        // huruf besar, akar asing) fail-closed butuh izin -
+        // dulu false sehingga tulis gagal tanpa diarahkan
+        // ke layar izin.
+        return true;
+    }
+
+    // Audit 3621: folder internal privat aplikasi sendiri
+    // memang tak butuh izin eksternal.
+    static boolean folderInternalPribadi(String d) {
+        if (d == null) {
+            return false;
+        }
+        String pkg = "com.tasirin.vaultwardenhost";
+        if (d.equals("/data/data/" + pkg)
+                || d.startsWith("/data/data/" + pkg + "/")) {
+            return true;
+        }
+        for (String awalan : new String[]{"/data/user/", "/data/user_de/"}) {
+            if (d.startsWith(awalan)) {
+                int garis = d.indexOf('/', awalan.length());
+                if (garis > awalan.length()) {
+                    String sisa = d.substring(garis + 1);
+                    return sisa.equals(pkg) || sisa.startsWith(pkg + "/");
+                }
+            }
+        }
+        return false;
     }
 
     static boolean folderPribadiAplikasi(String d) {
