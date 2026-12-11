@@ -3328,10 +3328,13 @@ public class TgBotTest {
         String e = TgBot.entriHapusTertundaPenuh(
                 -100123L, 456, true, 1_700_000_000_000L,
                 123_000L);
-        assertEquals("-100123:456:a:1700000000000:123000", e);
+        // Audit 3597: bidang keenam = id bot pembuat entri;
+        // bentuk tanpa id bot eksplisit terbaca 0 (warisan).
+        assertEquals("-100123:456:a:1700000000000:123000:0", e);
         long[] u = TgBot.uraiEntriHapusTertunda(e);
         assertEquals(1_700_000_000_000L, u[3]);
         assertEquals(123_000L, u[4]);
+        assertEquals(0L, u[5]);
         long kini = 1_700_000_000_000L
                 + TgBot.BATAS_UMUR_HAPUS_TERTUNDA_MS;
         assertFalse(TgBot.hapusTertundaKedaluwarsa(

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tes entri hapus tertunda mengikuti format id bot (Audit 3597)
+
+- Perbaikan: tes pengunci lama format entri hapus tertunda kini menerima bidang keenam id bot pembuat entri yang ditetapkan Audit 3597 (bentuk tanpa id bot eksplisit terbaca `0`/warisan); sebelumnya tes masih mengunci format lima bidang sehingga CI merah.
+
 ## [Belum rilis] — Deteksi storage bersama kunci tak lagi false-positive folder temp/internal (Audit 3572)
 
 - Perbaikan: klasifikasi storage bersama Audit 3572 dulu menolak semua jalur di luar `/data/`, sehingga folder temp/internal sah ikut ditolak — `buatCa`/`ensure` selalu gagal di sana dan kunci `rsa_key` hasil restore tak terpasang. Kini yang ditolak fail-closed hanya storage bersama sungguhan (`/storage`, `/sdcard`, bentuk kanonik `/data/media`, mount `/mnt` selain volume adoptable `/mnt/expand/<uuid>`); akar lain hanya lolos bila bit izin POSIX aktual terbukti pemilik-saja (dibaca balik sesudah pengetatan, termasuk bit eksekusi grup/other dibersihkan), dan bila bit tak terbaca di platform itu hanya internal dikenal yang lolos.
