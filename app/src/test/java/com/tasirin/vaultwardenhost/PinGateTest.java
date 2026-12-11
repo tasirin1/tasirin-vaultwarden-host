@@ -143,4 +143,12 @@ public class PinGateTest {
         org.junit.Assert.assertFalse(
                 PinGate.otorisasiPinLamaBerlaku(true, 2000L, 1000L));
     }
+
+    @Test
+    public void commitGagalPerluCatatanAudit3552() {
+        // Audit 3552: commit() gagal wajib dicatat, berhasil
+        // Audit 3552: tak perlu catatan.
+        assertTrue(PinGate.commitGagalPerluCatatan(false));
+        assertFalse(PinGate.commitGagalPerluCatatan(true));
+    }
 }

@@ -244,6 +244,30 @@ public final class PinGate {
     // 1362 di badan metode); apply() yang tertunda
     // bisa menghilangkan hitungan gagal sebelum
     // tercatat dan lockout terlewat.
+    // Audit 3552: return commit() lockout/migrasi dulu diabaikan
+    // - disk penuh membuat hitungan gagal hanya di memori dan
+    // proses mati memberi jatah tebakan segar tanpa jejak.
+    // Kegagalan kini dicatat ke log aplikasi.
+    static boolean commitGagalPerluCatatan(boolean commitBerhasil) {
+        return !commitBerhasil;
+    }
+
+    private static void commitDenganCatatan(
+            android.content.SharedPreferences.Editor editor,
+            String konteks) {
+        boolean berhasil;
+        try {
+            berhasil = editor.commit();
+        } catch (Exception e) {
+            berhasil = false;
+        }
+        if (commitGagalPerluCatatan(berhasil)) {
+            ServerService.catatLog("[app] Commit " + konteks
+                    + " gagal disimpan (disk penuh?); catatan"
+                    + " hanya ada di memori proses ini.");
+        }
+    }
+
     @SuppressLint("ApplySharedPref")
     public static void catatHasil(Context ctx, boolean cocok, long sekarang) {
         if (ctx == null) {
@@ -268,15 +292,18 @@ public final class PinGate {
                     sekarang, SystemClock.elapsedRealtime());
             if (hasil == null) {
 
-                sp.edit().remove(KEY_GAGAL).remove(KEY_KUNCI_SAMPAI)
-                        .remove(KEY_KUNCI_ELAPSED).commit();
+                commitDenganCatatan(sp.edit().remove(KEY_GAGAL)
+                        .remove(KEY_KUNCI_SAMPAI)
+                        .remove(KEY_KUNCI_ELAPSED),
+                        "bersihkan lockout PIN");
                 return;
             }
 
-            sp.edit().putInt(KEY_GAGAL, (int) hasil[0])
+            commitDenganCatatan(sp.edit()
+                    .putInt(KEY_GAGAL, (int) hasil[0])
                     .putLong(KEY_KUNCI_SAMPAI, hasil[1])
-                    .putLong(KEY_KUNCI_ELAPSED, hasil[2])
-                    .commit();
+                    .putLong(KEY_KUNCI_ELAPSED, hasil[2]),
+                    "lockout PIN");
         }
     }
 
@@ -330,12 +357,8 @@ public final class PinGate {
         if (bungkus == null) {
             return simpan;
         }
-        try {
-            sp.edit().putString(KEY_PIN_HASH, bungkus).commit();
-        } catch (Exception ignored) {
-            ServerService.catatLog("[app] Migrasi paksa hash PIN"
-                    + " gagal disimpan: " + ignored);
-        }
+        commitDenganCatatan(sp.edit().putString(KEY_PIN_HASH, bungkus),
+                "migrasi paksa hash PIN");
         return bungkus;
     }
 }

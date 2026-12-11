@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kegagalan commit lockout/migrasi PIN dicatat (Audit 3552)
+
+- Return commit() pada catatan lockout dan migrasi hash PIN dulu diabaikan, jadi disk penuh menghilangkan hitungan gagal tanpa jejak dan proses mati memberi jatah tebakan segar. Kegagalan commit kini dicatat ke log aplikasi.
+
 ## [Belum rilis] — Izin terinterupsi bukan penolakan permanen (Audit 3551)
 
 - Dialog izin yang terinterupsi (grantResults kosong) dulu divonis penolakan dan bisa berlabel PERMANEN palsu di toast dan log. Kini dikenali sebagai terinterupsi dan hanya dicatat apa adanya.
