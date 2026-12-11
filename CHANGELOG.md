@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi compile pola sandi berkutip (Audit 3576)
+
+- Perbaikan: literal `\n` yang tertulis di sumber Java pada `POLA_SANDI_SPASI` (galat compile CI) diganti baris baru sungguhan; perilaku pola tak berubah.
+
 ## [Belum rilis] — Cek update berkala di service, receiver tak menahan broadcast (Audit 3588)
 
 - Alarm cek update harian kini menyerahkan unduhan bermenit-menit ke `ServerService` foreground dengan wakelock berbatas dan receiver selesai seketika, menggantikan `goAsync` yang menahan `PendingResult` bermenit-menit (risiko ANR broadcast). Bila start service ditolak batasan background, jalur cadangan thread + wakelock tetap jalan tanpa menahan broadcast; service berhenti sendiri sesudah cek bila server tak jalan.
