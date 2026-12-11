@@ -600,8 +600,9 @@ public class LogActivity extends Activity {
         }
     }
 
+    // Audit 3614: token: nilai dan token = nilai ikut tersamar.
     private static final java.util.regex.Pattern POLA_TOKEN_URL =
-            java.util.regex.Pattern.compile("(?i)(token=)[^&\\s]+");
+            java.util.regex.Pattern.compile("(?i)(\\btoken\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s&,;\"\']+)");
     // Audit 3502: nilai JSON sadar escape - kutip ter-escape di
     // dalam nilai dulu mengakhiri pola dan ekor rahasia bocor.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON =
@@ -638,7 +639,7 @@ public class LogActivity extends Activity {
     // (batas tak dikonsumsi), hitungan minimum (ekor ikut
     // tersamar), dan kedua bentuk modern ikut dikenali.
     private static final java.util.regex.Pattern POLA_KUNCI_API =
-            java.util.regex.Pattern.compile("AIza[A-Za-z0-9_:-]{35,}|(?<![A-Za-z0-9_])sk-(?:[A-Za-z0-9]{48,}|proj-[A-Za-z0-9_-]{20,}|ant-[A-Za-z0-9_-]{20,})|npm_[A-Za-z0-9]{36,}|glpat-[A-Za-z0-9_:-]{20,}");
+            java.util.regex.Pattern.compile("AIza[A-Za-z0-9_:-]{35,}|(?<![A-Za-z0-9_])sk-(?:[A-Za-z0-9]{48,}|proj-[A-Za-z0-9_-]{20,}|ant-[A-Za-z0-9_-]{20,})|npm_[A-Za-z0-9]{36,}|glpat-[A-Za-z0-9_:-]{20,}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{20,}");
     private static final java.util.regex.Pattern POLA_BOT_URL =
             java.util.regex.Pattern.compile("(?i)(api\\.telegram\\.org/bot)[A-Za-z0-9_-]+:[A-Za-z0-9_-]{6,}");
     // Audit 3500: POLA_ADMIN_ENV berjalan sebelum
@@ -656,9 +657,9 @@ public class LogActivity extends Activity {
     // kredensial >= 8 aksara agar kata basic/bearer biasa di
     // kalimat log tak ikut menelan kata berikutnya.
     private static final java.util.regex.Pattern POLA_BEARER =
-            java.util.regex.Pattern.compile("(?i)(Authorization\\s*:\\s*(?:Basic|Bearer)\\s+)\\S+");
+            java.util.regex.Pattern.compile("(?i)(Authorization\\s*:\\s*(?:Basic|Bearer|Token)\\s+)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|\\S+)");
     private static final java.util.regex.Pattern POLA_BASIC_BEARER_TELANJANG =
-            java.util.regex.Pattern.compile("(?i)((?:Basic|Bearer)\\s+)[A-Za-z0-9._~+/=-]{8,}");
+            java.util.regex.Pattern.compile("(?i)((?:Basic|Bearer)\\s+)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[A-Za-z0-9._~+/=-]{8,})");
 
     // Audit 3500: nilai boleh mengandung &/;/, (token admin sah
     // bisa) - pola lama berhenti di aksara itu dan ekor nilai
@@ -668,6 +669,10 @@ public class LogActivity extends Activity {
     // Audit 3576: nilai berkutip (kunci="nilai") dulu tak match dan lolos utuh.
     private static final java.util.regex.Pattern POLA_KREDENSIAL_NILAI =
             java.util.regex.Pattern.compile("(?i)((?:tg_token|tg_chat|pin_hash|admin_token|alarm_secret|tg_last_file|bin_sha)\\s*[:=]\\s*)(?:(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])[^\\s\"\'])+)");
+
+    // Audit 3614: kredensial generik komponen lain.
+    private static final java.util.regex.Pattern POLA_KREDENSIAL_GENERIK =
+            java.util.regex.Pattern.compile("(?i)(\\b(?:password|passwd|api_key|apikey|secret|client_secret|access_token)\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s&,;\"\']+)");
 
     private static final java.util.regex.Pattern POLA_IP_PRIVAT =
             java.util.regex.Pattern.compile("\\b(192\\.168\\.\\d{1,3}\\.\\d{1,3}|10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|172\\.(1[6-9]|2[0-9]|3[01])\\.\\d{1,3}\\.\\d{1,3})(:\\d+)?\\b");
@@ -728,11 +733,14 @@ public class LogActivity extends Activity {
     // metadata tata-letak perangkat yang tak boleh ikut terbagikan
     // (Audit 601).
     private static final java.util.regex.Pattern POLA_URL_DATABASE =
-            java.util.regex.Pattern.compile("(?i)((?:postgres|postgresql|mysql)://)[^\\s/@]+@");
+            java.util.regex.Pattern.compile("(?i)((?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|amqp)://)[^\s]+@");
 
     private static final java.util.regex.Pattern POLA_PATH_ABSOLUT =
             java.util.regex.Pattern.compile(
-                    "(?:/storage|/sdcard|/data|/mnt)/[^\\s\"',;\\]]*");
+                    "(?:/storage|/sdcard|/data|/mnt)/[^\\s\"',;\\]]+(?: [^\\s\"',;\\]/]+/[^\\s\"',;\\]]*)*");
+    // Audit 3614: path relatif Android/data|media.
+    private static final java.util.regex.Pattern POLA_PATH_RELATIF =
+            java.util.regex.Pattern.compile("(?<![\\w/])(?:Android/data|Android/media)/[^\\s\"',;\\]]+");
 
     // Audit 3501: nilai tg_pass boleh mengandung & - pola lama
     // melarang & di nilai sehingga bentuk query tg_pass=...&...
@@ -788,7 +796,11 @@ public class LogActivity extends Activity {
                     break;
                 case 'a':
                     if (cocokKunciAt(t, i, "admin") || cocokKunciAt(t, i, "alarm_secret")
-                            || cocokKunciAt(t, i, "api.telegram.org")) {
+                            || cocokKunciAt(t, i, "api.telegram.org")
+                            || cocokKunciAt(t, i, "api_key")
+                            || cocokKunciAt(t, i, "apikey")
+                            || cocokKunciAt(t, i, "access_token")
+                            || cocokKunciAt(t, i, "authorization")) {
                         return true;
                     }
                     break;
@@ -798,12 +810,20 @@ public class LogActivity extends Activity {
                     }
                     break;
                 case 'p':
-                    if (cocokKunciAt(t, i, "pin")) {
+                    if (cocokKunciAt(t, i, "pin")
+                            || cocokKunciAt(t, i, "password")
+                            || cocokKunciAt(t, i, "passwd")) {
+                        return true;
+                    }
+                    break;
+                case 's':
+                    if (cocokKunciAt(t, i, "secret")) {
                         return true;
                     }
                     break;
                 case 'c':
-                    if (cocokKunciAt(t, i, "chat_id") || cocokKunciAt(t, i, "chatid")) {
+                    if (cocokKunciAt(t, i, "chat_id") || cocokKunciAt(t, i, "chatid")
+                            || cocokKunciAt(t, i, "client_secret")) {
                         return true;
                     }
                     break;
@@ -826,6 +846,7 @@ public class LogActivity extends Activity {
     private static final int BIT_ALARM = 1 << 9;
     private static final int BIT_BINSHA = 1 << 10;
     private static final int BIT_DOMAIN = 1 << 11;
+    private static final int BIT_GENERIK = 1 << 12;
 
     private static int topengKunci(String t) {
         int topeng = 0;
@@ -854,6 +875,9 @@ public class LogActivity extends Activity {
                     if (cocokKunciAt(t, i, "chat_id") || cocokKunciAt(t, i, "chatid")) {
                         topeng |= BIT_CHAT;
                     }
+                    if (cocokKunciAt(t, i, "client_secret")) {
+                        topeng |= BIT_GENERIK;
+                    }
                     break;
                 case 'b':
                     if (cocokKunciAt(t, i, "bot")) {
@@ -879,10 +903,24 @@ public class LogActivity extends Activity {
                     if (cocokKunciAt(t, i, "api.telegram.org")) {
                         topeng |= BIT_TELEGRAM;
                     }
+                    if (cocokKunciAt(t, i, "api_key")
+                            || cocokKunciAt(t, i, "apikey")
+                            || cocokKunciAt(t, i, "access_token")) {
+                        topeng |= BIT_GENERIK;
+                    }
                     break;
                 case 'p':
                     if (cocokKunciAt(t, i, "pin")) {
                         topeng |= BIT_PIN;
+                    }
+                    if (cocokKunciAt(t, i, "password")
+                            || cocokKunciAt(t, i, "passwd")) {
+                        topeng |= BIT_GENERIK;
+                    }
+                    break;
+                case 's':
+                    if (cocokKunciAt(t, i, "secret")) {
+                        topeng |= BIT_GENERIK;
                     }
                     break;
                 case 'd':
@@ -895,7 +933,7 @@ public class LogActivity extends Activity {
             }
             if (topeng == (BIT_TOKEN_EQ | BIT_CHAT | BIT_BOT | BIT_TELEGRAM | BIT_ADMIN
                     | BIT_BEARER | BIT_TG_PASS | BIT_TG | BIT_PIN | BIT_ALARM
-                    | BIT_BINSHA | BIT_DOMAIN)) {
+                    | BIT_BINSHA | BIT_DOMAIN | BIT_GENERIK)) {
                 break;
             }
         }
@@ -1107,6 +1145,9 @@ public class LogActivity extends Activity {
         if ((topeng & BIT_DOMAIN) != 0) {
             r = POLA_DOMAIN.matcher(r).replaceAll("$1***");
         }
+        if ((topeng & BIT_GENERIK) != 0) {
+            r = POLA_KREDENSIAL_GENERIK.matcher(r).replaceAll("$1***");
+        }
 
         if (adaIpPrivat(r)) {
             r = POLA_IP_PRIVAT.matcher(r).replaceAll("[ip-privat]");
@@ -1137,6 +1178,9 @@ public class LogActivity extends Activity {
         if (adaPathAbsolut(r)) {
             r = POLA_PATH_ABSOLUT.matcher(r).replaceAll("[path]");
         }
+        if (r.contains("Android/data/") || r.contains("Android/media/")) {
+            r = POLA_PATH_RELATIF.matcher(r).replaceAll("[path]");
+        }
         // Audit 2783: samarkan juga kemunculan telanjang nilai
         // rahasia yang tersimpan (tanpa kata kunci di sekitar).
         r = samarkanNilaiTersimpan(r, nilaiRahasiaAktif);
@@ -1151,12 +1195,15 @@ public class LogActivity extends Activity {
         // skema campuran (Postgres://...) dulu tak terdeteksi.
         String r = t.toLowerCase(java.util.Locale.ROOT);
         return r.contains("postgres://") || r.contains("postgresql://")
-                || r.contains("mysql://");
+                || r.contains("mysql://") || r.contains("mongodb://")
+                || r.contains("mongodb+srv://") || r.contains("redis://")
+                || r.contains("amqp://");
     }
 
     static boolean adaPathAbsolut(String t) {
         return t != null && (t.contains("/storage/") || t.contains("/sdcard/")
-                || t.contains("/data/") || t.contains("/mnt/"));
+                || t.contains("/data/") || t.contains("/mnt/")
+                || t.contains("Android/data/") || t.contains("Android/media/"));
     }
 
     static boolean adaBentukTokenMentah(String t) {

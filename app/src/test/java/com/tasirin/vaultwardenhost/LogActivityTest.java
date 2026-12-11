@@ -62,6 +62,33 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_bentukKredensialLainAudit3614() {
+        // Audit 3614: bentuk-bentuk yang dulu lolos utuh.
+        assertEquals("token: ***", LogActivity.samarkanLog("token: abc123"));
+        assertEquals("token = ***", LogActivity.samarkanLog("token = abc123"));
+        assertEquals("Authorization: Token ***",
+                LogActivity.samarkanLog("Authorization: Token abc123"));
+        assertEquals("password=***", LogActivity.samarkanLog("password=abc123"));
+        assertEquals("api_key: ***", LogActivity.samarkanLog("api_key: abc123"));
+        assertEquals("secret=***", LogActivity.samarkanLog("secret=abc123"));
+        assertTrue(LogActivity.butuhSamaran("password=abc123"));
+        String ghp = "ghp_" + "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+        assertEquals("***", LogActivity.samarkanLog(ghp));
+        assertEquals("mongodb://***" + "@" + "h/db",
+                LogActivity.samarkanLog("mongodb://u:p" + "@" + "h/db"));
+        assertEquals("redis://***@h",
+                LogActivity.samarkanLog("redis://:p@h"));
+        assertEquals("postgres://***" + "@" + "host/db",
+                LogActivity.samarkanLog("postgres://u:p/ss" + "@" + "host/db"));
+        assertEquals("Bearer ***",
+                LogActivity.samarkanLog("Bearer \"nilai\""));
+        assertEquals("[path] selesai",
+                LogActivity.samarkanLog("/sdcard/folder saya/berkas.txt selesai"));
+        assertEquals("path [path] ok",
+                LogActivity.samarkanLog("path Android/data/com.x/a.txt ok"));
+    }
+
+    @Test
     public void logBolehTampilHanyaSaatPinMatiAtauSesiDibuka() {
 
         assertTrue(LogActivity.logBolehTampil(false, false));
