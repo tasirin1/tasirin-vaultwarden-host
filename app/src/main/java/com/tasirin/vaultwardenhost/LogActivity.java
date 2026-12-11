@@ -1271,8 +1271,6 @@ public class LogActivity extends Activity {
                 try {
                     bersihkanBilaIsiKita(app, etiket, sidik);
                 } catch (Exception ignored) {
-                } finally {
-                    hapusPenandaClipJikaCocok(app, sidik);
                 }
             }, CLIP_BERSIH_MS);
         } catch (Exception ignored) {
@@ -1314,22 +1312,47 @@ public class LogActivity extends Activity {
         bersihkanBilaIsiKita(app, "vaultwarden", sidik);
     }
 
+    // Audit 3482: penanda clip hanya boleh dihapus
+    // bila clipboard benar-benar terbaca dan isinya
+    // sudah bukan milik kita, atau isinya berhasil
+    // dibersihkan. Gagal baca (latar Android 10+:
+    // getPrimaryClip null/kosong) wajib menahan
+    // penanda agar bersihkanClipBasiJikaAda membersihkan
+    // saat aplikasi kembali ke depan - dulu finally
+    // menghapus penanda walau rahasia masih utuh di
+    // clipboard selamanya.
+    static boolean penandaClipBolehHapus(boolean terbaca, boolean cocok,
+            boolean terhapus) {
+        return terbaca && (!cocok || terhapus);
+    }
+
     private static void bersihkanBilaIsiKita(Context ctx, String label, String sidikTangkap) {
         if (sidikTangkap == null || sidikTangkap.isEmpty()) {
             return;
         }
+        boolean terbaca = false;
+        boolean cocok = false;
+        boolean terhapus = false;
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm == null) {
-                return;
-            }
-            android.content.ClipData cur = cm.getPrimaryClip();
-            if (cur != null && cur.getItemCount() > 0 && cur.getItemAt(0) != null
-                    && sidikTangkap.equals(sidikClip(String.valueOf(cur.getItemAt(0).getText())))) {
-                cm.setPrimaryClip(ClipData.newPlainText(label == null ? "vaultwarden" : label, ""));
+            if (cm != null) {
+                android.content.ClipData cur = cm.getPrimaryClip();
+                if (cur != null && cur.getItemCount() > 0
+                        && cur.getItemAt(0) != null
+                        && cur.getItemAt(0).getText() != null) {
+                    terbaca = true;
+                    cocok = sidikTangkap.equals(sidikClip(
+                            cur.getItemAt(0).getText().toString()));
+                    if (cocok) {
+                        cm.setPrimaryClip(ClipData.newPlainText(
+                                label == null ? "vaultwarden" : label, ""));
+                        terhapus = true;
+                    }
+                }
             }
         } catch (Exception ignored) {
-        } finally {
+        }
+        if (penandaClipBolehHapus(terbaca, cocok, terhapus)) {
             hapusPenandaClipJikaCocok(ctx, sidikTangkap);
         }
     }

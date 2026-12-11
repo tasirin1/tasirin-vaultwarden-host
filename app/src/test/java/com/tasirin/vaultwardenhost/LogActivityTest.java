@@ -685,5 +685,22 @@ public class LogActivityTest {
         String bersih = LogActivity.samarkanLog("server jalan di port 8088 jam 12:30");
         assertTrue(bersih.contains("12:30"));
     }
+    @Test
+    public void penandaClipBolehHapusAudit3482() {
+        // Audit 3482: gagal baca di latar menahan
+        // penanda; terbaca bukan-milik-kita atau
+        // berhasil dibersihkan boleh menghapusnya.
+        org.junit.Assert.assertFalse(
+                LogActivity.penandaClipBolehHapus(false, false, false));
+        org.junit.Assert.assertFalse(
+                LogActivity.penandaClipBolehHapus(false, true, false));
+        org.junit.Assert.assertTrue(
+                LogActivity.penandaClipBolehHapus(true, false, false));
+        org.junit.Assert.assertTrue(
+                LogActivity.penandaClipBolehHapus(true, true, true));
+        org.junit.Assert.assertFalse(
+                LogActivity.penandaClipBolehHapus(true, true, false));
+    }
+
 }
 

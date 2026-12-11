@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penanda clipboard ditahan bila gagal baca di latar (Audit 3482)
+
+- Pembersih clipboard 30 detik tak lagi menghapus penanda `clip_hash` di `finally` tanpa syarat: penanda hanya dihapus bila clipboard benar-benar terbaca dan isinya sudah bukan milik kita atau berhasil dibersihkan. Gagal baca di latar (Android 10+) menahan penanda sehingga pembersihan basi saat aplikasi kembali ke depan tetap jalan dan rahasia salinan tak tertinggal selamanya. Predikat murni `penandaClipBolehHapus` + tes.
+
 ## [Belum rilis] — Tampil/ganti field rahasia wajib PIN lama (Audit 3481)
 
 - Tombol mata token admin/bot, sandi backup, database URL dan tombol acak token kini wajib verifikasi PIN lama (sesi rahasia terbuka), sama seperti salin token Audit 3447; menyembunyikan lagi tetap bebas. Perubahan field rahasia (termasuk watcher token bot/chat/bin-sha) tak disimpan sebelum sesi terbuka — ditolak, field dipulihkan, toast penjelasan; Start meminta verifikasi dulu. PIN mati/alur pasang pertama tak berubah. String baru `pin_lama_wajib_rahasia` (en+in), tes `bolehAksesRahasiaTanpaPinAudit3481`.
