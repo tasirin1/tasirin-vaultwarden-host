@@ -7345,7 +7345,11 @@ public class ServerService extends Service {
             return true;
         }
 
-        return !bisaBind("0.0.0.0", port) || !bisaBind("::", port);
+        // Audit 3584: server hanya bind ROCKET_ADDRESS
+        // 0.0.0.0 - port yang hanya sibuk di IPv6 v6only
+        // tak menolak Start. Pemegang :: dual-stack tetap
+        // tertangkap karena bind 0.0.0.0-nya ikut gagal.
+        return !bisaBind("0.0.0.0", port);
     }
 
     // Audit 2775: ketersediaan IPv6 dicek struktural dari

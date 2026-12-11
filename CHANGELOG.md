@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Port sibuk IPv6 saja tak menolak Start (Audit 3584)
+
+- `isPortBusy` kini hanya menilai bind `0.0.0.0` yang sungguh dipakai server (`ROCKET_ADDRESS`); layanan lain yang memegang port yang sama khusus IPv6 v6only tak lagi menolak Start, sedangkan pemegang dual-stack tetap tertangkap karena bind IPv4-nya ikut gagal.
+
 ## [Belum rilis] — Cap probe di-hash sekali per Start (Audit 3583)
 
 - Jalur legacy tak lagi meng-hash penuh binary+shim sampai tiga kali per Start: cek cap ganda di `siapkanShim` dicabut (probe sendiri melewati bila cap cocok) dan cap di dalam probe dihitung sekali untuk vonis lewati maupun cap tersimpan. Semantik cap sidik isi Audit 3512 tak berubah.

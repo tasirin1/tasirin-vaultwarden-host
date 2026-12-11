@@ -12,6 +12,30 @@ public class ServerServiceTest {
 
 
     @Test
+    public void isPortBusy_portHanyaIpv6TakMenolakAudit3584()
+            throws Exception {
+        // Audit 3584: pemegang [::]:port v6only tak membuat
+        // port terbaca sibuk untuk server IPv4.
+        java.nio.channels.ServerSocketChannel kanal =
+                java.nio.channels.ServerSocketChannel.open(
+                        java.net.StandardProtocolFamily.INET6);
+        try {
+            kanal.setOption(
+                    java.net.StandardSocketOptions.IPV6_V6ONLY,
+                    true);
+            kanal.bind(new java.net.InetSocketAddress("::", 0));
+            int port = ((java.net.InetSocketAddress) kanal
+                    .getLocalAddress()).getPort();
+            assertFalse(ServerService.isPortBusy(port));
+        } catch (Exception tidakAdaIpv6) {
+            // Audit 3584: mesin uji tanpa IPv6 - tak ada
+            // yang bisa dibuktikan di sini.
+        } finally {
+            kanal.close();
+        }
+    }
+
+    @Test
     public void klaimRestartTokenAtomikAudit3582() {
         // Audit 3582: klaim kedua untuk sidik sama kalah,
         // sesudah dibersihkan klaim berikutnya menang lagi.

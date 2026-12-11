@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada f60233197134 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 3a1974662498 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2611,5 +2611,6 @@ Audit 3579 | e6620c74f9ee | - | fix(workflow): saring-push hanya mati bila build
 Audit 3580 | a35fdd54dbed | - | fix(gerbang): secret perantara semua wadah dipindai (Audit 3580) | 2
 Audit 3581 | 0b1c4107a31e | - | fix(gerbang): rentang tak dikenal gagal tertutup (Audit 3581) | 2
 Audit 3582 | f60233197134 | - | fix(server): minta-restart token atomik (Audit 3582) | 2
+Audit 3583 | 3a1974662498 | - | fix(server): cap probe di-hash sekali per Start (Audit 3583) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3583
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3584
