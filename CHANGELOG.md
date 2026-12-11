@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ekstraksi restore separser dengan verifikasi (Audit 3599)
+
+- Ekstraksi restore kini membaca lewat `ZipFile` (central directory) yang sama dengan verifikasi dan pindai, bukan `ZipInputStream` (local header): entri tambahan/ganda yang hanya ada di local header tak lagi bisa menyelinap terpasang. Nama ternormalisasi ganda di ekstraksi juga ditolak terang.
+
 ## [Belum rilis] — Entri ganda varian segmen zip tertangkap (Audit 3598)
 
 - Normalisasi nama entri zip kini merapikan segmen kosong dan `.` di tengah nama, sehingga `attachments/./x` dan `attachments//x` ternormalisasi sama dengan `attachments/x` dan cek entri ganda menolak zip berisi keduanya.

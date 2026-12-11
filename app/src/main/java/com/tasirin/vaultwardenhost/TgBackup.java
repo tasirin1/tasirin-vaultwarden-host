@@ -31,7 +31,6 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import javax.crypto.Cipher;
@@ -5090,6 +5089,14 @@ public final class TgBackup {
         }
     }
 
+    // Audit 3599: ekstraksi menolak nama ternormalisasi
+    // yang sama dua kali, apa pun parser-nya.
+    static boolean entriEkstrakGanda(java.util.Set<String> terlihat,
+            String nama) {
+        return nama != null && terlihat != null
+                && !terlihat.add(nama);
+    }
+
     static PindaiZip pindaiZipRestore(File zip) {
         if (zip == null || !zip.isFile()) {
             return new PindaiZip(null, -1);
@@ -5346,9 +5353,16 @@ public final class TgBackup {
         boolean adaWalZip = false;
         java.util.List<String> tlsTerStaging = new java.util.ArrayList<>();
         java.util.List<String> lampTerStaging = new java.util.ArrayList<>();
-        try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zip))) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
+        // Audit 3599: ekstraksi memakai ZipFile (central
+        // directory) yang sama dengan verifikasi/pindai -
+        // entri local-header tambahan yang tak tercatat di
+        // central directory tak lagi bisa menyelinap masuk.
+        java.util.Set<String> entriTerlihat = new java.util.HashSet<>();
+        try (ZipFile zfEkstrak = new ZipFile(zip)) {
+            java.util.Enumeration<? extends ZipEntry> enEkstrak =
+                    zfEkstrak.entries();
+            while (enEkstrak.hasMoreElements()) {
+                ZipEntry entry = enEkstrak.nextElement();
                 jumlahEntri++;
                 totalUnzip = Util.tambahUkuranUnzip(totalUnzip, 0,
                         Util.BATAS_UNZIP_RESTORE, jumlahEntri,
@@ -5356,36 +5370,25 @@ public final class TgBackup {
 
                 String nama = normalisasiEntriZip(entry.getName());
                 if (nama == null || "app-config.json".equals(nama)) {
-                    try {
-                        zis.closeEntry();
-                    } catch (Exception ignored) {
-                    }
                     continue;
                 }
                 if ("tls".equals(nama) && !entry.isDirectory()) {
 
-                    try {
-                        zis.closeEntry();
-                    } catch (Exception ignored) {
-                    }
                     continue;
                 }
 
                 if (!bolehTulisRestore(nama)) {
-                    try {
-                        zis.closeEntry();
-                    } catch (Exception ignored) {
-                    }
                     continue;
+                }
+                if (entriEkstrakGanda(entriTerlihat, nama)) {
+                    throw new java.io.IOException(
+                            "Zip backup berisi entri ganda: " + nama
+                                    + " - restore dibatalkan.");
                 }
 
                 String staging = namaStagingRestore(nama);
                 if (staging != null && entry.isDirectory()) {
 
-                    try {
-                        zis.closeEntry();
-                    } catch (Exception ignored) {
-                    }
                     continue;
                 }
                 if ("db.sqlite3".equals(nama)) {
@@ -5406,10 +5409,6 @@ public final class TgBackup {
                 File outFile = new File(dataFolder, namaTulis);
                 String kanon = outFile.getCanonicalPath();
                 if (!jalurKanonikAman(kanon, basePath, awalanAman)) {
-                    try {
-                        zis.closeEntry();
-                    } catch (Exception ignored) {
-                    }
                     continue;
                 }
                 if (entry.isDirectory()) {
@@ -5427,15 +5426,12 @@ public final class TgBackup {
                     if (!jalurKanonikAman(kanonUlang, basePath, awalanAman)) {
                         ServerService.catatLog("[restore] Entri dilewati - jalur kanonik"
                                 + " keluar folder data sesudah mkdirs (" + nama + ").");
-                        try {
-                            zis.closeEntry();
-                        } catch (Exception ignored) {
-                        }
                         continue;
                     }
-                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    try (java.io.InputStream inEntri = zfEkstrak.getInputStream(entry);
+                            FileOutputStream fos = new FileOutputStream(outFile)) {
                         int n;
-                        while ((n = zis.read(buf)) != -1) {
+                        while ((n = inEntri.read(buf)) != -1) {
                             totalUnzip = Util.tambahUkuranUnzip(totalUnzip, n,
                                     Util.BATAS_UNZIP_RESTORE, jumlahEntri,
                                     Util.BATAS_JUMLAH_ENTRI);
@@ -5457,7 +5453,6 @@ public final class TgBackup {
                         lampTerStaging.add(nama);
                     }
                 }
-                zis.closeEntry();
             }
         } catch (Exception eEkstrak) {
 

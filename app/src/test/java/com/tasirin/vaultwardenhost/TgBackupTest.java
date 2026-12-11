@@ -2808,6 +2808,14 @@ public class TgBackupTest {
     }
 
     @Test
+    public void entriEkstrakGandaAudit3599() {
+        java.util.Set<String> terlihat = new java.util.HashSet<>();
+        assertFalse(TgBackup.entriEkstrakGanda(terlihat, "db.sqlite3"));
+        assertTrue(TgBackup.entriEkstrakGanda(terlihat, "db.sqlite3"));
+        assertFalse(TgBackup.entriEkstrakGanda(terlihat, null));
+    }
+
+    @Test
     public void normalisasiEntriZip_segmenTitikAudit3598() {
         assertEquals("attachments/u/f", TgBackup.normalisasiEntriZip(
                 "attachments/./u/f"));

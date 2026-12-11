@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada c9fe37a11768 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 437cb1098a79 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2626,5 +2626,6 @@ Audit 3594 | 74ee5c5e5efa | - | fix(bot): update asing tak lagi merantai poll da
 Audit 3595 | 751e8c6d9316 | - | fix(bot): balasan sesi kedaluwarsa jujur soal penghapusan dan mencakup PIN terpecah (Audit 3595) | 1
 Audit 3596 | f31fd161c317 | - | fix(bot): pencabutan chat/ganti token berlaku untuk batch poll berjalan (Audit 3596) | 1
 Audit 3597 | c9fe37a11768 | - | fix(bot): entri hapus tertunda terikat bot pembuatnya (Audit 3597) | 1
+Audit 3598 | 437cb1098a79 | - | fix(backup): varian segmen titik entri zip ternormalisasi sama, ganda tertangkap (Audit 3598) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3598
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3599
