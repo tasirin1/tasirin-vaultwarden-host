@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koneksi non-HTTPS ditolak HttpsCompat (Audit 3537)
+
+- apply() dulu no-op diam-diam untuk koneksi non-HTTPS, sehingga URL http yang lolos pemanggil/redirect berjalan plaintext tanpa catatan. Kini gagal tertutup dengan catatan log aplikasi, seirama desain Audit 2848.
+
 ## [Belum rilis] — Cache factory TLS atomik factory+stempel (Audit 3536)
 
 - Pasangan cached/cachedPada dulu dua volatile terpisah sehingga pembaca bisa mengambil factory lama dengan stempel baru dan factory basi dinilai segar, melewatkan bangun-ulang 24 jam. Keduanya kini satu holder atomik untuk factory bundel maupun sistem.

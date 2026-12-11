@@ -301,8 +301,33 @@ public final class HttpsCompat {
     // tiga jalur TgBackup) berada di metode throws Exception
     // atau menangkap-lalu-melempar-ulang, jadi koneksi batal
     // dengan pesan jelas, bukan terdegradasi diam-diam.
+    // Audit 3537: koneksi non-HTTPS yang sampai ke apply
+    // adalah kebocoran plaintext (redirect http lolos
+    // penjaga pemanggil) - gagal tertutup + catat, bukan
+    // no-op diam-diam.
+    static boolean koneksiWajibHttps(boolean https) {
+        return https;
+    }
+
     public static void apply(HttpURLConnection c, Context ctx)
             throws java.io.IOException {
+        if (!koneksiWajibHttps(c instanceof HttpsURLConnection)) {
+            String url = "";
+            try {
+                url = c == null || c.getURL() == null ? ""
+                        : c.getURL().getProtocol() + "://"
+                                + c.getURL().getHost();
+            } catch (Exception ignored) {
+            }
+            try {
+                ServerService.catatLog("[app] Koneksi non-HTTPS ditolak"
+                        + " HttpsCompat (" + url + ") - plaintext"
+                        + " tidak diteruskan.");
+            } catch (Exception ignored) {
+            }
+            throw new java.io.IOException("Koneksi non-HTTPS ditolak"
+                    + " demi keamanan (plaintext tidak diteruskan).");
+        }
         if (c instanceof HttpsURLConnection) {
             try {
                 // Audit 3495: root bundel hanya untuk host

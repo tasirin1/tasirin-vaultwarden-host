@@ -13,6 +13,13 @@ import org.junit.Test;
 public class HttpsCompatTest {
 
     @Test
+    public void koneksiWajibHttpsAudit3537() {
+        // Audit 3537: non-HTTPS tak lolos apply.
+        assertTrue(HttpsCompat.koneksiWajibHttps(true));
+        assertFalse(HttpsCompat.koneksiWajibHttps(false));
+    }
+
+    @Test
     public void factorySegarDariAudit3536() {
         // Audit 3536: pasangan factory+stempel dinilai utuh.
         assertNull(HttpsCompat.factorySegarDari(null, 1000L));
