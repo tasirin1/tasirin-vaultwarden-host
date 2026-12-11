@@ -546,8 +546,12 @@ public final class AutoUpdate {
                             String targetWv = Updater.versiTargetWebVault(ctx);
                             String marker = Updater.webVaultFromVersion(ctx);
                             boolean terkunciWv = Updater.adaKuncianWebVault(ctx);
+                            // Audit 3568: integritas payload
+                            // dinilai walau versi sama.
+                            boolean payloadBerubah = Updater
+                                    .payloadWvTerpasangBerubah(ctx, dataDir);
                             if (Updater.webVaultOtomatisPerluUpdate(marker, targetWv,
-                                    terkunciWv)) {
+                                    terkunciWv, payloadBerubah)) {
                                 long gagalWvAt = TgBackup.amanLong(sp,
                                         ServerService.KEY_WV_DL_GAGAL_AT, 0);
                                 // Audit 2792: soak yang sama

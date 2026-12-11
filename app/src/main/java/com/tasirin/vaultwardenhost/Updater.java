@@ -538,36 +538,89 @@ public final class Updater {
     // membuktikan isi folder yang kini disajikan.
     static final String KEY_WV_PAYLOAD_SHA = "wv_payload_sha";
 
-    // Audit 3488: keputusan integritas payload - sidik
-    // tercatat kosong berarti instalasi lama sebelum audit
-    // ini (belum ada garis dasar, bukan bukti diubah);
-    // sidik kini tak terbaca padahal tercatat ada = payload
-    // berubah/hilang, wajib unduh ulang.
+    // Audit 3568: keputusan integritas payload - sidik
+    // tercatat kosong pada payload yang ADA berarti garis
+    // dasar belum pernah diverifikasi (instalasi lama):
+    // isinya tak boleh diberkati apa adanya, wajib unduh
+    // ulang terverifikasi SHA rilis sekali, sesudah itu
+    // sidik tercatat. Sidik kini tak terbaca/beda juga
+    // berubah. Pemanggil hanya menilai payload yang ada.
     static boolean payloadWvBerubah(String sidikTercatat,
             String sidikKini) {
         if (sidikTercatat == null || sidikTercatat.isEmpty()) {
-            return false;
+            return true;
         }
         return sidikKini == null || sidikKini.isEmpty()
                 || !expectedHexEquals(sidikTercatat, sidikKini);
     }
 
-    // Audit 3488: sidik dua berkas penentu payload -
-    // index.html (pintu masuk yang disajikan) dan
-    // vw-version.json (klaim versi). Mengubah salah satu
-    // sesudah pasang mengubah sidik gabungan.
+    // Audit 3568: sidik SELURUH pohon payload - nama
+    // relatif + ukuran + isi tiap berkas, urut nama agar
+    // deterministik. Dulu hanya index.html +
+    // vw-version.json, jadi mengubah aset JS/CSS yang
+    // benar-benar menjalankan vault tak mengubah sidik.
+    // Tautan simbol di mana pun, berkas penentu hilang,
+    // pohon membengkak tak wajar, atau galat baca = null
+    // (diperlakukan berubah oleh payloadWvBerubah).
     static String sidikPayloadWv(File targetDir) {
         try {
-            java.security.MessageDigest md = Util.mdSha256();
-            for (String nama : new String[] {"index.html",
-                    "vw-version.json"}) {
-                File f = new File(targetDir, nama);
-                if (!f.isFile() || tautanSimbol(f)) {
+            if (targetDir == null || !targetDir.isDirectory()
+                    || tautanSimbol(targetDir)) {
+                return null;
+            }
+            java.util.List<File> berkas = new java.util.ArrayList<>();
+            java.util.List<File> antre = new java.util.ArrayList<>();
+            antre.add(targetDir);
+            long totalByte = 0;
+            while (!antre.isEmpty()) {
+                File dir = antre.remove(antre.size() - 1);
+                File[] isi = dir.listFiles();
+                if (isi == null) {
                     return null;
                 }
+                for (File f : isi) {
+                    if (tautanSimbol(f)) {
+                        return null;
+                    }
+                    if (f.isDirectory()) {
+                        antre.add(f);
+                    } else if (f.isFile()) {
+                        berkas.add(f);
+                        totalByte += f.length();
+                        if (berkas.size() > 20000
+                                || totalByte > 512L * 1024 * 1024) {
+                            return null;
+                        }
+                    } else {
+                        return null;
+                    }
+                }
+            }
+            String basis = targetDir.getAbsolutePath()
+                    + File.separator;
+            java.util.Collections.sort(berkas,
+                    (a, b) -> a.getAbsolutePath()
+                            .compareTo(b.getAbsolutePath()));
+            boolean adaIndex = false;
+            boolean adaVersi = false;
+            java.security.MessageDigest md = Util.mdSha256();
+            byte[] buf = new byte[64 * 1024];
+            for (File f : berkas) {
+                String relatif = f.getAbsolutePath()
+                        .substring(basis.length())
+                        .replace(File.separatorChar, '/');
+                if ("index.html".equals(relatif)) {
+                    adaIndex = true;
+                } else if ("vw-version.json".equals(relatif)) {
+                    adaVersi = true;
+                }
+                md.update(relatif.getBytes(StandardCharsets.UTF_8));
+                md.update((byte) 0);
+                md.update(Long.toString(f.length())
+                        .getBytes(StandardCharsets.UTF_8));
+                md.update((byte) 0);
                 try (java.io.InputStream in =
                         new java.io.FileInputStream(f)) {
-                    byte[] buf = new byte[64 * 1024];
                     int n;
                     while ((n = in.read(buf)) != -1) {
                         md.update(buf, 0, n);
@@ -575,9 +628,40 @@ public final class Updater {
                 }
                 md.update((byte) 0);
             }
+            if (!adaIndex || !adaVersi) {
+                return null;
+            }
             return toHex(md.digest());
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    // Audit 3568: vonis integritas payload terpasang
+    // untuk jalur otomatis - folder data dulu, lalu
+    // salinan internal (prioritas webVaultReady). Tak ada
+    // payload di mana pun = false (gerbang terpasang lain
+    // yang menangani), ada payload = payloadWvBerubah.
+    static boolean payloadWvTerpasangBerubah(Context ctx,
+            String dataDir) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE);
+            String tercatat = TgBackup.amanString(
+                    sp, KEY_WV_PAYLOAD_SHA, "");
+            File[] calon = new File[] {
+                    dataDir == null ? null
+                            : new File(dataDir, "web-vault"),
+                    new File(ctx.getFilesDir(), "web-vault")};
+            for (File folder : calon) {
+                if (folder != null && wvPayloadBukanTautan(folder)) {
+                    return payloadWvBerubah(tercatat,
+                            sidikPayloadWv(folder));
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            return true;
         }
     }
 
@@ -2430,6 +2514,26 @@ public final class Updater {
         return bandingVersi(terpasang, target) < 0;
     }
 
+    // Audit 3568: payload berubah/tak terverifikasi wajib
+    // unduh ulang walau penanda versi sudah sama dengan
+    // target - dulu cek berkala tak pernah memanggil
+    // updateWebVaultInner pada versi sama, jadi payload
+    // yang diubah sesudah pasang dinilai terbaru selamanya.
+    // Terpasang lebih baru dari target tak diturunkan oleh
+    // jalur otomatis (anti-downgrade tetap menang).
+    static boolean webVaultOtomatisPerluUpdate(String terpasang,
+            String target, boolean terkunci, boolean payloadBerubah) {
+        if (target == null) {
+            return false;
+        }
+        if (payloadBerubah && (terkunci || terpasang == null
+                || terpasang.isEmpty()
+                || bandingVersi(terpasang, target) <= 0)) {
+            return true;
+        }
+        return webVaultOtomatisPerluUpdate(terpasang, target, terkunci);
+    }
+
     public static String downloadBinary(Context ctx, File out, CekBatal batal)
             throws Exception {
         return downloadBinaryVersi(ctx, out, versiTargetBinary(ctx), batal);
@@ -3820,24 +3924,21 @@ public final class Updater {
         // versinya sesudah pasang tak boleh dinilai terbaru.
         // Berubah = perlakukan seperti versi tak terbaca:
         // gerbang sudah-terbaru/anti-downgrade dilewati dan
-        // unduhan terverifikasi SHA berjalan. Instalasi lama
-        // tanpa sidik tercatat: catat garis dasar kini (seperti
-        // pin sementara binary) agar perubahan BERIKUTNYA
-        // tertangkap, dicatat ke log agar tak sunyi.
+        // unduhan terverifikasi SHA berjalan.
+        // Audit 3568: instalasi lama tanpa sidik tercatat tak
+        // lagi diberkati garis dasar apa adanya - payloadnya
+        // belum pernah dibandingkan ke SHA zip rilis, jadi
+        // payloadWvBerubah memvonis berubah dan unduhan
+        // terverifikasi sekali yang menjadi garis dasarnya.
         if (wvExists) {
             String sidikTercatat = TgBackup.amanString(
                     sp, KEY_WV_PAYLOAD_SHA, "");
             String sidikKini = sidikPayloadWv(targetDir);
             if (payloadWvBerubah(sidikTercatat, sidikKini)) {
                 ServerService.catatLog("[app] Web-vault: sidik payload"
-                        + " berubah sejak terpasang - unduh ulang"
+                        + " berubah/belum terverifikasi - unduh ulang"
                         + " terverifikasi.");
                 versiWvTakTerbaca = true;
-            } else if ((sidikTercatat == null || sidikTercatat.isEmpty())
-                    && sidikKini != null && !sidikKini.isEmpty()) {
-                sp.edit().putString(KEY_WV_PAYLOAD_SHA, sidikKini).apply();
-                ServerService.catatLog("[app] Web-vault: sidik payload"
-                        + " garis dasar dicatat (instalasi lama).");
             }
         }
         if (wvBolehAnggapTerbaru(wvExists, installed, latest, versiWvTakTerbaca)

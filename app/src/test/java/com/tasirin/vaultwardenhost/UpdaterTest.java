@@ -2965,9 +2965,60 @@ public class UpdaterTest {
                         + "ffffffffffffffffffffffffffffffff"));
         assertTrue(Updater.payloadWvBerubah(sidik, null));
         assertTrue(Updater.payloadWvBerubah(sidik, ""));
-        // Audit 3488: belum ada garis dasar bukan bukti diubah.
-        assertFalse(Updater.payloadWvBerubah("", sidik));
-        assertFalse(Updater.payloadWvBerubah(null, null));
+        // Audit 3568: belum ada garis dasar pada payload
+        // yang ada = belum terverifikasi, wajib unduh ulang
+        // terverifikasi (bukan diberkati apa adanya).
+        assertTrue(Updater.payloadWvBerubah("", sidik));
+        assertTrue(Updater.payloadWvBerubah(null, null));
+    }
+
+    @Test
+    public void sidikPayloadSeluruhPohonAudit3568() throws Exception {
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("wv-sidik").toFile();
+        try {
+            java.io.File aset = new java.io.File(dir, "assets");
+            assertTrue(aset.mkdirs());
+            java.nio.file.Files.write(new java.io.File(dir, "index.html")
+                    .toPath(), "<html/>".getBytes(StandardCharsets.UTF_8));
+            java.nio.file.Files.write(
+                    new java.io.File(dir, "vw-version.json").toPath(),
+                    "{}".getBytes(StandardCharsets.UTF_8));
+            java.io.File js = new java.io.File(aset, "app.js");
+            java.nio.file.Files.write(js.toPath(),
+                    "asli".getBytes(StandardCharsets.UTF_8));
+            String sidik = Updater.sidikPayloadWv(dir);
+            assertTrue(sidik != null && sidik.length() == 64);
+            // Audit 3568: mengubah aset JS mengubah sidik.
+            java.nio.file.Files.write(js.toPath(),
+                    "diubah".getBytes(StandardCharsets.UTF_8));
+            assertFalse(sidik.equals(Updater.sidikPayloadWv(dir)));
+            // Audit 3568: berkas tambahan pun mengubah sidik.
+            java.nio.file.Files.write(js.toPath(),
+                    "asli".getBytes(StandardCharsets.UTF_8));
+            assertEquals(sidik, Updater.sidikPayloadWv(dir));
+            java.nio.file.Files.write(new java.io.File(aset, "baru.css")
+                    .toPath(), "x".getBytes(StandardCharsets.UTF_8));
+            assertFalse(sidik.equals(Updater.sidikPayloadWv(dir)));
+        } finally {
+            Updater.deleteRecursive(dir);
+        }
+    }
+
+    @Test
+    public void webVaultOtomatisPayloadBerubahAudit3568() {
+        // Audit 3568: versi sama, payload berubah = unduh ulang.
+        assertTrue(Updater.webVaultOtomatisPerluUpdate(
+                "1.35.0", "1.35.0", false, true));
+        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+                "1.35.0", "1.35.0", false, false));
+        // Audit 3568: anti-downgrade tetap menang.
+        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+                "1.36.0", "1.35.0", false, true));
+        assertTrue(Updater.webVaultOtomatisPerluUpdate(
+                "1.36.0", "1.35.0", true, true));
+        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+                "1.35.0", null, false, true));
     }
 
     @Test

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada ee00d42ee2ab - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 17977a5b5eba - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2595,5 +2595,6 @@ Audit 3563 | 79b4d6cec831 | - | fix(server): smoke test --version wajib versi te
 Audit 3564 | 91fbda591192 | - | fix(server): penanda restart token kedaluwarsa, trampolin gugur membersihkan (Audit 3564) | 3
 Audit 3565 | b2a631bdcf45 | - | fix(server): penanda swap .bak unik per swap, gagal buat membatalkan swap (Audit 3565) | 2
 Audit 3566 | ee00d42ee2ab | - | fix(trampolin): token sekali-konsumsi, Stop membatalkan alarm cadangan (Audit 3566) | 4
+Audit 3567 | 17977a5b5eba | - | fix(backup): gerbang ruang menilai puncak gabungan + pre-backup restore (Audit 3567) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3567
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3568

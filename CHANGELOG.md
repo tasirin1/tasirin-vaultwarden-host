@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sidik payload web-vault mencakup seluruh pohon dan dicek jalur otomatis (Audit 3568)
+
+- Sidik integritas payload web-vault kini meng-hash seluruh pohon berkas (nama relatif + ukuran + isi, termasuk aset JS/CSS di `assets/`), bukan hanya `index.html` + `vw-version.json`. Cek update berkala menilai integritas payload walau penanda versi sudah sama dengan target, jadi payload yang diubah sesudah pasang memicu unduh ulang terverifikasi alih-alih dinilai terbaru selamanya. Instalasi lama tanpa sidik tercatat tak lagi diberkati garis dasar apa adanya: payloadnya diunduh ulang terverifikasi SHA rilis sekali, lalu sidiknya dicatat.
+
 ## [Belum rilis] — Gerbang ruang backup/restore menilai puncak disk nyata (Audit 3567)
 
 - Bila cache dan folder data satu filesystem (umumnya satu partisi userdata, dicek lewat `st_dev`; gagal cek dianggap sama), gerbang backup terenkripsi kini menuntut puncak gabungan ~3× ukuran sumber (zip di cache + `.enc` di folder data + hasil dekripsi roundtrip di cache), bukan 2×/1× terpisah terhadap kolam bebas yang sama. Gerbang restore menuntut isi zip + salinan pre-backup DB lama (db+wal+shm) + margin. Kedua gerbang mengukur ruang bebas segar tanpa memo 30 detik.
