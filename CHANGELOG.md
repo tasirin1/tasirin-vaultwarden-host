@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aksi log asinkron tergerbang grace (Audit 3623)
+
+- Perbaikan: refresh log terantre, dialog crash, dan tombol salin crash kini dicek ulang terhadap grace PIN sebelum tampil/beraksi.
+
 ## [Belum rilis] — Penyapu cache tak hapus operasi berjalan (Audit 3622)
 
 - Perbaikan: berkas impor dan enctmp ekspor hanya disapu sesudah berumur 10 menit, operasi instance lama sesudah rotasi aman.

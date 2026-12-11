@@ -278,6 +278,13 @@ public class LogActivity extends Activity {
                         if (isDestroyed() || isFinishing()) {
                             return;
                         }
+                        // Audit 3623: grace bisa kedaluwarsa
+                        // selagi refresh terantre - cek ulang
+                        // sebelum menampilkan.
+                        if (!logMasihBolehTampil()) {
+                            finish();
+                            return;
+                        }
                         lineCount = barisTotal;
                         logCount.setText(getString(R.string.log_lines, lineCount));
                         if (bisaDelta) {
@@ -555,7 +562,10 @@ public class LogActivity extends Activity {
                     String mentahCrash = ServerService.crashLogText(LogActivity.this);
                     final String crash = butuhSamaran(mentahCrash) ? samarkanLog(mentahCrash) : mentahCrash;
                     ui.post(() -> jalankanDenganResetBendera(() -> {
-                        if (isFinishing() || isDestroyed()) {
+                        if (isFinishing() || isDestroyed()
+                                // Audit 3623: dialog crash tak
+                                // tampil sesudah grace kedaluwarsa.
+                                || !logMasihBolehTampil()) {
                             dialogCrashTampil = false;
                             return;
                         }
@@ -588,6 +598,11 @@ public class LogActivity extends Activity {
                 .setTitle(R.string.log_crash_judul)
                 .setView(sv)
                 .setPositiveButton(R.string.copy, (dlg, w) -> {
+                    // Audit 3623: salin crash dicek ulang
+                    // terhadap grace saat tombol ditekan.
+                    if (!aksiLogMasihBoleh()) {
+                        return;
+                    }
                     salinClipboardBersihOtomatis("vaultwarden-crash", crash);
                     toast(getString(R.string.log_crash_disalin));
                 })
