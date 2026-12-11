@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ensure TLS dari UI thread tercatat di log aplikasi (Audit 3538)
+
+- Jalur ensure() yang dibatalkan karena dipanggil dari UI thread dulu hanya mencatat ke logcat, sehingga Start gagal tanpa jejak penyebab terlihat pengguna. Kini tercatat ke log aplikasi seperti jalur gagal ensure lain.
+
 ## [Belum rilis] — Koneksi non-HTTPS ditolak HttpsCompat (Audit 3537)
 
 - apply() dulu no-op diam-diam untuk koneksi non-HTTPS, sehingga URL http yang lolos pemanggil/redirect berjalan plaintext tanpa catatan. Kini gagal tertutup dengan catatan log aplikasi, seirama desain Audit 2848.

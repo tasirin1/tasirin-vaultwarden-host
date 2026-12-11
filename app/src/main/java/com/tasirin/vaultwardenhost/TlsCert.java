@@ -232,6 +232,10 @@ public final class TlsCert {
                 android.util.Log.w("TlsCert", "[tls] ensure dipanggil dari UI thread, batal agar tak ANR");
             } catch (Exception ignored) {
             }
+            // Audit 3538: residu Audit 3426 - jalur ini dulu
+            // hanya logcat, Start gagal tanpa jejak penyebab
+            // di log aplikasi seperti jalur gagal lain.
+            catatEnsureGagal("ensure dipanggil dari UI thread");
             return null;
         }
         synchronized (KUNCI_ENSURE) {

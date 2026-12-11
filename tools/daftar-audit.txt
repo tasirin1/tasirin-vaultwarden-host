@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada a3f6470d2279 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 3746b6f36dfa - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2564,5 +2564,6 @@ Audit 3533 | 8b51bf8e03f7 | - | fix(tls): izin kunci diketatkan sebelum menulis 
 Audit 3534 | 6576208624f9 | - | fix(tls): reset menyapu staging .restore-tmp (Audit 3534) | 2
 Audit 3535 | 9a700f62b704 | - | fix(https): soket gagal ditutup, non-SSL ditolak (Audit 3535) | 2
 Audit 3536 | a3f6470d2279 | - | fix(https): cache factory+stempel satu holder atomik (Audit 3536) | 2
+Audit 3537 | 3746b6f36dfa | - | fix(https): apply non-HTTPS gagal tertutup (Audit 3537) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3537
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3538
