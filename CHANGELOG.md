@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rentang tak dikenal gagal tertutup, tak menyempit diam-diam (Audit 3581)
+
+- `--rentang` yang tak terurai atau ujungnya tak terjangkau (mis. `before` sesudah force-push) kini GAGAL terang. Dulu gerbang diam-diam menyempit ke `HEAD~1...HEAD` sehingga pelanggaran di commit-commit sebelumnya lolos dengan check hijau; cadangan satu commit tetap dijalankan untuk menangkap racun, tetapi vonisnya tak lagi LOLOS.
+
 ## [Belum rilis] — Pindai secret perantara mencakup pesan, nama, biner, belahan, UTF-16, evil merge (Audit 3580)
 
 - Pindai secret commit perantara kini per commit: pesan commit, nama berkas, dan isi blob baru terhadap tiap induk (evil merge tertangkap), dibaca sebagai UTF-8/UTF-16 dan bentuk tanpa spasi (token terbelah antar baris). Token yang ditambah lalu dihapus dalam satu rentang push tak lagi lolos hanya karena wadahnya diganti.

@@ -7043,11 +7043,22 @@ def _bagian_awal(tmp):
     rc, out = jalan(rentang2893a,
                     [sys.executable, GERBANG,
                      "--rentang", "ngawur..banget"])
-    periksa("rentang tak valid: cadangan HEAD~1..HEAD "
-            "tetap menangkap racun (Audit 2893)",
+    periksa("rentang tak valid: GAGAL terang + cadangan "
+            "tetap menangkap racun (Audit 3581)",
             rc != 0 and rc != 124 and "rentang tak valid"
-            in out and "tanpa Locale.US/" in out)
+            in out and "Audit 3581" in out
+            and "tanpa Locale.US/" in out)
     shutil.rmtree(rentang2893a, ignore_errors=True)
+
+    rentang3581 = klon(tmp, "rentang3581")
+    rc, out = jalan(rentang3581,
+                    [sys.executable, GERBANG, "--rentang",
+                     "1234567890abcdef1234567890abcdef12345678"
+                     "...HEAD"])
+    periksa("rentang sha tak dikenal di pohon bersih: "
+            "gerbang gagal tertutup (Audit 3581)",
+            rc != 0 and rc != 124 and "Audit 3581" in out)
+    shutil.rmtree(rentang3581, ignore_errors=True)
 
     rentang2893b = klon(tmp, "rentang2893b")
     rc, out = jalan(rentang2893b,

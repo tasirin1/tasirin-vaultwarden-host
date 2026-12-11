@@ -34401,19 +34401,31 @@ def utama():
     elif args.rentang:
         r = rentang_normal(args.rentang)
         if r is None:
-
+            # Audit 3581: rentang yang diminta eksplisit tapi
+            # tak terurai adalah GAGAL terang, bukan menyempit
+            # diam-diam ke satu commit terakhir.
+            gagal.append("Rentang '%s' tak terurai - cek diff "
+                         "tak bisa dipercaya, gerbang gagal "
+                         "tertutup (Audit 3581)" % args.rentang)
             r = rentang_cadangan()
             if r is None:
-                print("info: rentang kosong dan repo satu commit — cek keadaan penuh.")
+                print("info: rentang tak valid dan repo satu commit — cek keadaan penuh.")
             else:
-                print("info: rentang kosong/tak valid — bandingkan HEAD~1...HEAD.")
+                print("info: rentang tak valid — bandingkan HEAD~1...HEAD.")
         if r is None:
             berubah = [p for p in jalan_repo("app") if not p.endswith(".md")]
         else:
             rentang_cek = r[0] + r[1] + r[2]
             daftar = daftar_berkas_berubah(rentang_cek)
             if daftar is None:
-
+                # Audit 3581: ujung rentang tak terjangkau
+                # (mis. before sesudah force-push) - seluruh
+                # cek diff + secret perantara tak boleh
+                # menyempit ke commit terakhir dengan hijau.
+                gagal.append("Rentang '%s' tak dikenal/tak "
+                             "terjangkau - cek diff tak bisa "
+                             "dipercaya, gerbang gagal tertutup "
+                             "(Audit 3581)" % args.rentang)
                 r = rentang_cadangan()
                 if r is not None:
                     rentang_cek = r[0] + r[1] + r[2]
