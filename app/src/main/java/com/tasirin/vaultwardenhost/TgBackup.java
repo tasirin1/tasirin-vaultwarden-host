@@ -2224,12 +2224,31 @@ public final class TgBackup {
                 || kiniMs - warnedMs >= 24L * 60 * 60 * 1000;
     }
 
+    // Audit 3519: cari entri menurut nama ternormalisasi -
+    // zip berbungkus folder (backup/db.sqlite3) didukung
+    // normalisasiEntriZip/pindai/ekstraksi, jadi verifikasi
+    // tak boleh menuntut nama persis di akar.
+    static java.util.zip.ZipEntry cariEntriZip(
+            java.util.zip.ZipFile zf, String namaNormal) {
+        java.util.Enumeration<? extends java.util.zip.ZipEntry> semua =
+                zf.entries();
+        while (semua.hasMoreElements()) {
+            java.util.zip.ZipEntry entri = semua.nextElement();
+            if (!entri.isDirectory()
+                    && namaNormal.equals(
+                            normalisasiEntriZip(entri.getName()))) {
+                return entri;
+            }
+        }
+        return null;
+    }
+
     static String verifikasiZip(File zip) {
         if (zip == null || !zip.isFile() || zip.length() == 0) {
             return "file backup kosong/hilang";
         }
         try (ZipFile zf = new ZipFile(zip)) {
-            java.util.zip.ZipEntry db = zf.getEntry("db.sqlite3");
+            java.util.zip.ZipEntry db = cariEntriZip(zf, "db.sqlite3");
             if (db == null) {
                 return "tidak berisi db.sqlite3";
             }
@@ -2307,13 +2326,13 @@ public final class TgBackup {
             if (zf.size() > Util.BATAS_JUMLAH_ENTRI) {
                 return "terlalu banyak entri zip (" + zf.size() + ")";
             }
-            if (zf.getEntry("db.sqlite3") == null) {
+            if (cariEntriZip(zf, "db.sqlite3") == null) {
                 return "tidak berisi db.sqlite3";
             }
             long total = 0;
             byte[] buf = new byte[64 * 1024];
             for (String nama : BERKAS_DB) {
-                java.util.zip.ZipEntry entri = zf.getEntry(nama);
+                java.util.zip.ZipEntry entri = cariEntriZip(zf, nama);
                 if (entri == null) {
                     continue;
                 }

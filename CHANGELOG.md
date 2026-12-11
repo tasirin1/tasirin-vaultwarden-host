@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restore zip berbungkus folder tak lagi ditolak verifikasi (Audit 3519)
+
+- verifikasiZip dan verifikasiIsiDbZip dulu menuntut entri db.sqlite3 bernama persis di akar, padahal normalisasi, pindai, dan ekstraksi restore mendukung zip berbungkus folder - dukungan itu jadi kode mati dan restore manual zip-folder selalu gagal. Entri kini dicari menurut nama ternormalisasi.
+
 ## [Belum rilis] — Banjir pesan mirip PIN tak lagi menahan utas poll (Audit 3518)
 
 - Pool penghapusan yang penuh dulu jatuh ke penghapusan sebaris di utas poll dengan anggaran retry 60 detik, sehingga banjir pesan asing mirip PIN saat Telegram 429 menahan update resmi puluhan detik per pesan. Kini entri yang sudah tercatat persisten cukup dicoba lagi async di awal poll berikut.

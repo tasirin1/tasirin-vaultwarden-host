@@ -19,6 +19,30 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void verifikasiZipBungkusFolderAudit3519() throws Exception {
+        File zip = File.createTempFile("vw-bungkus", ".zip");
+        try {
+            byte[] db = new byte[512];
+            byte[] magic = "SQLite format 3\0".getBytes("UTF-8");
+            System.arraycopy(magic, 0, db, 0, magic.length);
+            try (ZipOutputStream zos = new ZipOutputStream(
+                    new FileOutputStream(zip))) {
+                zos.putNextEntry(new ZipEntry("backup/db.sqlite3"));
+                zos.write(db);
+                zos.closeEntry();
+            }
+            try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip)) {
+                assertNotNull(TgBackup.cariEntriZip(zf, "db.sqlite3"));
+                assertNull(TgBackup.cariEntriZip(zf, "app-config.json"));
+            }
+            assertNull(TgBackup.verifikasiZip(zip));
+            assertNull(TgBackup.verifikasiIsiDbZip(zip));
+        } finally {
+            zip.delete();
+        }
+    }
+
+    @Test
     public void memoBebasMasihSegarAudit3489() {
         // Audit 3489: dalam TTL segar, tepat TTL basi.
         assertTrue(TgBackup.memoBebasMasihSegar(1_000, 1_000));
