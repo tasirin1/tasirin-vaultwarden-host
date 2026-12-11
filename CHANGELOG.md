@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aktivasi PIN desinkron tergerbang (Audit 3619)
+
+- Perbaikan: mencentang PIN saat prefs sudah aktif (desinkron dari bot) kini wajib verifikasi PIN lama sebelum hash ditimpa.
+
 ## [Belum rilis] — Batas tebakan impor tetap berlaku (Audit 3618)
 
 - Perbaikan: peta gagal-impor yang penuh menggusur entri tertua agar berkas baru tetap tercatat dan batas percobaan berlaku.

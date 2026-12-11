@@ -1060,6 +1060,23 @@ public class SettingsActivity extends Activity {
                         () -> pinLamaTerverifikasi = false);
                 return;
             }
+            // Audit 3619: centang bisa desinkron dari prefs
+            // (PIN dinyalakan lewat bot selagi Settings
+            // terbuka) - aktivasi yang menimpa hash PIN
+            // aktif wajib verifikasi PIN lama dulu.
+            if (aktivasiPinPerluVerifikasiLama(
+                    TgBackup.amanBoolean(getSharedPreferences(
+                            ServerService.PREFS, MODE_PRIVATE),
+                            PinGate.KEY_PIN_ON, false),
+                    bolehUbahPin())) {
+                pinCentangProgram = true;
+                b.setChecked(false);
+                pinCentangProgram = false;
+                mintaVerifikasiPinLama(
+                        () -> toast(getString(R.string.pin_aktif)),
+                        () -> pinLamaTerverifikasi = false);
+                return;
+            }
             String fieldPin = pinInput.getText() == null ? ""
                     : pinInput.getText().toString();
             // Audit 2799: gerbang pasang PIN disamakan dengan
@@ -6033,6 +6050,13 @@ public class SettingsActivity extends Activity {
     private void appendUiLog(String line) {
         lastUiLogRefresh = Util.catatLogTerjadwal(line, lastUiLogRefresh,
                 ui, refreshLoop);
+    }
+
+    // Audit 3619: PIN aktif di prefs + belum boleh ubah =
+    // aktivasi ulang wajib verifikasi PIN lama.
+    static boolean aktivasiPinPerluVerifikasiLama(boolean pinOnPrefs,
+            boolean bolehUbah) {
+        return pinOnPrefs && !bolehUbah;
     }
 
     static boolean aktivasiPinMasihBerlaku(int epPermintaan, int epTerbaru) {

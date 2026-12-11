@@ -550,6 +550,14 @@ public class SettingsActivityTest {
         assertEquals(0, SettingsActivity.ambilGagalImpor(kunci));
 
     @Test
+    public void aktivasiPinPerluVerifikasiLamaAudit3619() {
+        // Audit 3619: desinkron centang tak melewati PIN lama.
+        assertTrue(SettingsActivity.aktivasiPinPerluVerifikasiLama(true, false));
+        assertFalse(SettingsActivity.aktivasiPinPerluVerifikasiLama(true, true));
+        assertFalse(SettingsActivity.aktivasiPinPerluVerifikasiLama(false, false));
+    }
+
+    @Test
     public void simpanGagalImporPetaPenuhAudit3618() {
         // Audit 3618: sidik baru tetap tercatat saat peta
         // penuh (entri tertua digusur).
