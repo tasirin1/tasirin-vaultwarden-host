@@ -173,6 +173,17 @@ public class FileShareProvider extends ContentProvider {
 
         try {
             String canonUlang = buka.getCanonicalPath();
+            // Audit 3504: canonUlang wajib sama persis dengan
+            // kanonik terverifikasi - resolusi ulang sesudah
+            // penukaran symlink/rename menunjuk target lain dan
+            // cek stat/fd di bawah konsisten dengan target itu,
+            // sehingga berkas luar allowlist lolos. Ikat ke path
+            // terverifikasi dan nilai ulang allowlist-nya.
+            if (!kanonUlangSesuaiTerverifikasi(canonUlang, buka.getPath())
+                    || !isShareable(buka.getPath(), akarBagi())
+                    || adaSymlinkInduk(buka.getPath())) {
+                throw new FileNotFoundException("Akses ditolak.");
+            }
             // Audit 2829: identitas (device + inode) path
             // terverifikasi dicatat SEBELUM buka - cek jalur
             // fd saja tak menutup penukaran rename() atomik
@@ -238,6 +249,13 @@ public class FileShareProvider extends ContentProvider {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    // Audit 3504: resolusi ulang hanya sah bila hasilnya persis
+    // kanonik yang sudah lolos verifikasi allowlist.
+    static boolean kanonUlangSesuaiTerverifikasi(String canonUlang,
+            String kanonTerverifikasi) {
+        return canonUlang != null && canonUlang.equals(kanonTerverifikasi);
     }
 
     static boolean identitasSama(long devA, long inoA, long devB, long inoB) {

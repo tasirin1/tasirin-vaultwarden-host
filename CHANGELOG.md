@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — openFile provider terikat kanonik terverifikasi (Audit 3504)
+
+- Cek fd/inode FileShareProvider dulu terikat hasil resolusi ulang path, sehingga penukaran symlink/rename di antara verifikasi dan buka membuat semua cek konsisten dengan target rahasia dan berkas luar allowlist terkirim. Kini resolusi ulang wajib sama persis dengan kanonik terverifikasi dan allowlist dinilai ulang sebelum buka.
+
 ## [Belum rilis] — Izin sistem dan dialog start menunggu PIN terbuka (Audit 3503)
 
 - Cold start dulu meminta izin tulis/notifikasi dan bisa menampilkan dialog port start susulan sebelum layar PIN, sehingga pemegang HP tanpa PIN bisa menghabiskan jatah minta izin sekali. Kini aksi awal itu ditunda sampai PIN lolos (atau PIN mati) lalu dijalankan seperti biasa.

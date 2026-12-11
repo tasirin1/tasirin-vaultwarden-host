@@ -191,4 +191,15 @@ public class FileShareProviderTest {
         assertFalse(FileShareProvider.namaCacheBolehDibagikan("vwtg-restore.zip"));
         assertFalse(FileShareProvider.namaCacheBolehDibagikan(null));
     }
+
+    @Test
+    public void kanonUlangSesuaiTerverifikasiAudit3504() {
+        // Audit 3504: target hasil tukar symlink ditolak.
+        assertTrue(FileShareProvider.kanonUlangSesuaiTerverifikasi(
+                "/data/tls/ca.pem", "/data/tls/ca.pem"));
+        assertFalse(FileShareProvider.kanonUlangSesuaiTerverifikasi(
+                "/data/db.sqlite3", "/data/tls/ca.pem"));
+        assertFalse(FileShareProvider.kanonUlangSesuaiTerverifikasi(
+                null, "/data/tls/ca.pem"));
+    }
 }

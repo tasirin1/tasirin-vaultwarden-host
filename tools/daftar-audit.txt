@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 40183f66e5fa - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 097585b0fc16 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2530,5 +2530,6 @@ Audit 3499 | f245e84ee9c2 | - | fix(log): beranda melacak generasi buffer, delta
 Audit 3500 | c09002b8851b | - | fix(log): penyamaran kunci=nilai mengonsumsi ekor ber-&/;/, (Audit 3500) | 2
 Audit 3501 | 1c6cb8e54cf5 | - | fix(log): tg_pass ber-& kini tersamar (Audit 3501) | 2
 Audit 3502 | 40183f66e5fa | - | fix(log): penyamaran JSON sadar escape, ekor tak bocor (Audit 3502) | 2
+Audit 3503 | 097585b0fc16 | - | fix(pin): izin awal dan start susulan menunggu PIN terbuka (Audit 3503) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3503
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3504
