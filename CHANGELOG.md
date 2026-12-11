@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penyamaran JSON kutip-tunggal/numerik (Audit 3613)
+
+- Perbaikan: nilai JSON kutip-tunggal sadar escape dan nilai numerik kunci rahasia kini tersamar utuh.
+
 ## [Belum rilis] — Shim otomatis ikut soak (Audit 3612)
 
 - Perbaikan: shim getrandom di jalur auto-update diunduh dari rilis target hasil soak yang sama, tanpa fallback latest.

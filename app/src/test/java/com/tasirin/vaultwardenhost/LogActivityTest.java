@@ -50,6 +50,18 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_jsonSqEscapeDanNumerikAudit3613() {
+        // Audit 3613: ekor sesudah kutip ter-escape dan
+        // nilai numerik ikut tersamar.
+        assertEquals("'tg_pass': '***'",
+                LogActivity.samarkanLog("'tg_pass': 'a\\'EKOR'"));
+        assertEquals("{\"tg_chat\":***}",
+                LogActivity.samarkanLog("{\"tg_chat\":123456789}"));
+        assertEquals("{'tg_chat': ***}",
+                LogActivity.samarkanLog("{'tg_chat': -123456789}"));
+    }
+
+    @Test
     public void logBolehTampilHanyaSaatPinMatiAtauSesiDibuka() {
 
         assertTrue(LogActivity.logBolehTampil(false, false));

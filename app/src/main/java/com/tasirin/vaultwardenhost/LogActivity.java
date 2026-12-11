@@ -606,8 +606,13 @@ public class LogActivity extends Activity {
     // dalam nilai dulu mengakhiri pola dan ekor rahasia bocor.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON =
             java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)\\\"\\s*:\\s*\\\")(?:\\\\.|[^\\\"\\\\])*\\\"");
+    // Audit 3613: kutip tunggal sadar escape seperti
+    // kutip ganda - ekor sesudah \' tak lagi bocor.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_SQ =
-            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)'\\s*:\\s*')[^']*'");
+            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)'\\s*:\\s*')(?:\\\\.|[^'\\\\])*'");
+    // Audit 3613: nilai JSON numerik (tg_chat angka).
+    private static final java.util.regex.Pattern POLA_TOKEN_JSON_ANGKA =
+            java.util.regex.Pattern.compile("(?i)((?:[\"'](?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)[\"'])\\s*:\\s*)-?\\d+");
     private static final java.util.regex.Pattern POLA_CHAT_ID =
             java.util.regex.Pattern.compile("(?i)(chat_id\\s*[\"']?\\s*[:=]\\s*[\"']?)[^&\\s,\"'}\\]]+");
     private static final java.util.regex.Pattern POLA_BOT_TOKEN =
@@ -1061,6 +1066,7 @@ public class LogActivity extends Activity {
             if (r.indexOf('\'') >= 0) {
                 r = POLA_TOKEN_JSON_SQ.matcher(r).replaceAll("$1***'");
             }
+            r = POLA_TOKEN_JSON_ANGKA.matcher(r).replaceAll("$1***");
         }
         if ((topeng & BIT_CHAT) != 0) {
             r = POLA_CHAT_ID.matcher(r).replaceAll("$1***");
