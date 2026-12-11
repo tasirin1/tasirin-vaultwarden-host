@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cache factory TLS atomik factory+stempel (Audit 3536)
+
+- Pasangan cached/cachedPada dulu dua volatile terpisah sehingga pembaca bisa mengambil factory lama dengan stempel baru dan factory basi dinilai segar, melewatkan bangun-ulang 24 jam. Keduanya kini satu holder atomik untuk factory bundel maupun sistem.
+
 ## [Belum rilis] — Soket gagal gerbang TLS ditutup, soket polos ditolak (Audit 3535)
 
 - nyalakan() dulu melempar tanpa menutup soket terhubung sehingga FD bocor sampai GC dan kegagalan berulang menumpuk soket yatim; soket non-SSL juga lolos apa adanya sebagai plaintext. Semua jalan gagal kini menutup soket dan soket polos digagalkan.

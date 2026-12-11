@@ -19,16 +19,33 @@ import javax.net.ssl.TrustManagerFactory;
 
 public final class HttpsCompat {
 
-    private static volatile SSLSocketFactory cached;
+    // Audit 3536: factory + stempel bangun satu holder
+    // atomik - dulu dua volatile terpisah, pembaca bisa
+    // mengambil factory lama lalu stempel baru sehingga
+    // factory basi dinilai segar dan bangun-ulang 24 jam
+    // terlewat.
+    static final class CacheFactory {
+        final SSLSocketFactory factory;
+        final long dibangunPada;
 
-    private static volatile long cachedPada = 0;
+        CacheFactory(SSLSocketFactory factory, long dibangunPada) {
+            this.factory = factory;
+            this.dibangunPada = dibangunPada;
+        }
+    }
+
+    static SSLSocketFactory factorySegarDari(CacheFactory cache, long kini) {
+        return (cache != null && cache.factory != null
+                && cacheFactorySegar(cache.dibangunPada, kini))
+                ? cache.factory : null;
+    }
+
+    private static volatile CacheFactory cacheBundel;
 
     // Audit 3495: factory kedua TANPA root bundel untuk host
     // non-GitHub (mis. api.telegram.org) - root bundel rantai
     // GitHub tak lagi jadi trust anchor semua host.
-    private static volatile SSLSocketFactory cachedSistem;
-
-    private static volatile long cachedSistemPada = 0;
+    private static volatile CacheFactory cacheSistem;
 
     // Audit 3495: host yang boleh memakai root bundel
     // github-chain.pem. Selain ini (Telegram dll) hanya
@@ -362,18 +379,17 @@ public final class HttpsCompat {
 
     private static SSLSocketFactory socketFactory(Context ctx,
             boolean pakaiBundel) throws Exception {
-        SSLSocketFactory f = pakaiBundel ? cached : cachedSistem;
-        long fPada = pakaiBundel ? cachedPada : cachedSistemPada;
-        if (f != null && cacheFactorySegar(fPada,
-                android.os.SystemClock.elapsedRealtime())) {
+        SSLSocketFactory f = factorySegarDari(
+                pakaiBundel ? cacheBundel : cacheSistem,
+                android.os.SystemClock.elapsedRealtime());
+        if (f != null) {
             return f;
         }
         synchronized (HttpsCompat.class) {
 
-            f = pakaiBundel ? cached : cachedSistem;
-            fPada = pakaiBundel ? cachedPada : cachedSistemPada;
-            if (f != null && cacheFactorySegar(fPada,
-                    android.os.SystemClock.elapsedRealtime())) {
+            f = factorySegarDari(pakaiBundel ? cacheBundel : cacheSistem,
+                    android.os.SystemClock.elapsedRealtime());
+            if (f != null) {
                 return f;
             }
             if (!bolehBangunTrust(bangunGagalAt,
@@ -411,10 +427,10 @@ public final class HttpsCompat {
             // (Audit 2851); penjaga lama mengembalikan
             // cache apa pun, membuat cabang bangun-ulang
             // di bawahnya tak terjangkau.
-            SSLSocketFactory fAda = pakaiBundel ? cached : cachedSistem;
-            long fAdaPada = pakaiBundel ? cachedPada : cachedSistemPada;
-            if (fAda != null && cacheFactorySegar(fAdaPada,
-                    android.os.SystemClock.elapsedRealtime())) {
+            SSLSocketFactory fAda = factorySegarDari(
+                    pakaiBundel ? cacheBundel : cacheSistem,
+                    android.os.SystemClock.elapsedRealtime());
+            if (fAda != null) {
                 return fAda;
             }
             KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
@@ -526,12 +542,12 @@ public final class HttpsCompat {
             }
             sc.init(null, tmf.getTrustManagers(), acakBersama());
             SSLSocketFactory jadi = new PabrikTls12(sc.getSocketFactory());
+            CacheFactory cacheBaru = new CacheFactory(jadi,
+                    android.os.SystemClock.elapsedRealtime());
             if (pakaiBundel) {
-                cached = jadi;
-                cachedPada = android.os.SystemClock.elapsedRealtime();
+                cacheBundel = cacheBaru;
             } else {
-                cachedSistem = jadi;
-                cachedSistemPada = android.os.SystemClock.elapsedRealtime();
+                cacheSistem = cacheBaru;
             }
             bangunGagalAt = 0;
             // Audit 3153: bangun sukses membersihkan jeda -
@@ -544,7 +560,8 @@ public final class HttpsCompat {
             mentahProtokol = null;
             mentahCipher = null;
         }
-        return pakaiBundel ? cached : cachedSistem;
+        CacheFactory cacheJadi = pakaiBundel ? cacheBundel : cacheSistem;
+        return cacheJadi == null ? null : cacheJadi.factory;
     }
 
     private static final class PabrikTls12 extends SSLSocketFactory {

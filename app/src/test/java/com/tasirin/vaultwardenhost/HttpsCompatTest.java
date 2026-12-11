@@ -13,6 +13,14 @@ import org.junit.Test;
 public class HttpsCompatTest {
 
     @Test
+    public void factorySegarDariAudit3536() {
+        // Audit 3536: pasangan factory+stempel dinilai utuh.
+        assertNull(HttpsCompat.factorySegarDari(null, 1000L));
+        assertNull(HttpsCompat.factorySegarDari(
+                new HttpsCompat.CacheFactory(null, 1000L), 1000L));
+    }
+
+    @Test
     public void tutupSoketGagalAudit3535() throws Exception {
         // Audit 3535: soket gagal gerbang benar-benar ditutup.
         java.net.Socket s = new java.net.Socket();

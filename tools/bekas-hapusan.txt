@@ -161,3 +161,6 @@ field:sidikTokenPanjang
 field:sidikTokenHasil
 unduhBolehDicobaBilaJamMundur
 potretTls_gagalBacaMengembalikanNull
+field:cachedPada
+field:cachedSistem
+field:cachedSistemPada
