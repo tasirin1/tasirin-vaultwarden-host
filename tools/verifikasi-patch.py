@@ -31965,7 +31965,87 @@ def _urai_entitas_xml(teks):
                   r"amp|lt|gt|quot|apos);", ganti, teks)
 
 
+# Audit 3578: izin berbahaya yang memang dipakai aplikasi
+# dan sudah ada di manifest pohon - cek pohon mengizinkan
+# ketiganya, izin berbahaya lain di pohon adalah GAGAL
+# walau masuknya dua langkah (format ulang lalu ganti nama)
+# sehingga baris tag-nya tak pernah ada di satu diff.
+IZIN_BERBAHAYA_DIIZINKAN = {
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+}
+
+
+def _placeholder_manifest():
+    # Audit 3578: nilai manifestPlaceholders dari gradle
+    # (bentuk indeks, put, dan mapOf) agar nama izin
+    # placeholder ${...} bisa dinilai nilai aslinya.
+    try:
+        teks = kupas_komentar_saja(baca("app/build.gradle.kts"))
+    except OSError:
+        return {}
+    nilai = {}
+    for cocok in re.finditer(
+            r"manifestPlaceholders\s*(?:\[\s*[\"']([\w.-]+)[\"']\s*\]"
+            r"|\.put\s*\(\s*[\"']([\w.-]+)[\"']\s*,)"
+            r"\s*=\s*[\"']([^\"']*)[\"']", teks):
+        nilai[cocok.group(1) or cocok.group(2)] = cocok.group(3)
+    for cocok in re.finditer(
+            r"manifestPlaceholders\s*(?:=|\+=)\s*mapOf\s*\((.*?)\)",
+            teks, re.S):
+        for pasangan in re.finditer(
+                r"[\"']([\w.-]+)[\"']\s+to\s+[\"']([^\"']*)[\"']",
+                cocok.group(1)):
+            nilai[pasangan.group(1)] = pasangan.group(2)
+    return nilai
+
+
+def _larutkan_placeholder(nama, placeholder):
+    # Audit 3578: ${x} -> nilai gradle; tak dikenal -> None
+    # (fail-closed di cek pohon).
+    cocok = re.fullmatch(r"\$\{([\w.-]+)\}", nama.strip())
+    if not cocok:
+        return nama
+    return placeholder.get(cocok.group(1))
+
+
+def _cek_izin_pohon(gagal):
+    # Audit 3578: nilai manifest POHON (parser XML asli:
+    # spasi sekitar =, > di dalam nilai atribut, dan entitas
+    # semua terurai seperti di build), bukan hanya baris
+    # tambah diff - sekali lolos tak lagi abadi.
+    try:
+        pohon = ET.parse(os.path.join(
+            AKAR, "app/src/main/AndroidManifest.xml"))
+    except (ET.ParseError, OSError):
+        return
+    placeholder = _placeholder_manifest()
+    for el in pohon.getroot().iter():
+        if not el.tag.startswith("uses-permission"):
+            continue
+        nama = None
+        for kunci, isi in el.attrib.items():
+            if kunci == "name" or kunci.endswith("}name"):
+                nama = isi
+        if not nama:
+            continue
+        larut = _larutkan_placeholder(nama, placeholder)
+        if larut is None:
+            gagal.append("Placeholder izin %s tak dikenal di "
+                         "manifestPlaceholders gradle - izin tak "
+                         "bisa dinilai, gerbang gagal tertutup "
+                         "(Audit 3578)" % nama)
+        elif larut in IZIN_BERBAHAYA \
+                and larut not in IZIN_BERBAHAYA_DIIZINKAN:
+            gagal.append("Izin berbahaya %s di manifest pohon - "
+                         "aplikasi vault tidak membutuhkannya; "
+                         "cabut, atau minta keputusan pemilik "
+                         "dulu (Audit 3578)" % larut)
+
+
 def cek_izin_baru(gagal, peringatan, diff):
+    _cek_izin_pohon(gagal)
     # Audit 2906: atribut android:name bisa jatuh di baris
     # berikut tag uses-permission - nilai teks tergabung per
     # berkas manifest, bukan per baris.
@@ -31986,10 +32066,17 @@ def cek_izin_baru(gagal, peringatan, diff):
         # terhadap keduanya. Urai entitas numerik/nama dasar dan
         # terima awalan namespace apa pun pada atribut name.
         teks = _urai_entitas_xml(teks)
+        # Audit 3578: spasi sekitar = sah di XML dan > di
+        # dalam nilai atribut tak mengakhiri tag - pindai
+        # tag sadar kutip, bukan [^>]*? polos.
         for cocok in re.finditer(
-                r"uses-permission[^>]*?(?:[\w.-]+:)?name=[\"']([^\"']+)[\"']",
+                r"uses-permission(?:-sdk-\d+)?\b"
+                r"(?:[^>\"']|\"[^\"]*\"|'[^']*')*?"
+                r"(?:[\w.-]+:)?name\s*=\s*[\"']([^\"']+)[\"']",
                 teks):
-            nama_izin = cocok.group(1)
+            nama_izin = _larutkan_placeholder(
+                cocok.group(1), _placeholder_manifest()) \
+                or cocok.group(1)
             if nama_izin in IZIN_BERBAHAYA:
                 gagal.append("Izin berbahaya baru %s - aplikasi vault "
                              "tidak membutuhkannya; cabut, atau minta "

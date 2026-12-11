@@ -10280,6 +10280,86 @@ def _bagian_akhir(tmp):
                 and "Izin berbahaya baru" in out3506)
         shutil.rmtree(klon3506, ignore_errors=True)
 
+    # Audit 3578: spasi =, > di atribut, placeholder, dan
+    # ganti nama dua langkah - semua dulu LOLOS.
+    for nama3578, suntik3578, gradle3578 in (
+            ("izin3578spasi",
+             '    <uses-permission android:name = '
+             '"android.permission.CAMERA" />\n', None),
+            ("izin3578atribut",
+             '    <uses-permission tools:ignore="x>y" '
+             'android:name="android.permission.CAMERA" />\n',
+             None),
+            ("izin3578placeholder",
+             '    <uses-permission android:name='
+             '"${izinJahat}" />\n',
+             'manifestPlaceholders["izinJahat"] = '
+             '"android.permission.CAMERA"\n')):
+        klon3578 = klon(tmp, nama3578)
+        p3578 = os.path.join(klon3578, "app", "src", "main",
+                             "AndroidManifest.xml")
+        with open(p3578, encoding="utf-8") as f:
+            isi3578 = f.read()
+        assert "</manifest>" in isi3578, nama3578
+        with open(p3578, "w", encoding="utf-8") as f:
+            f.write(isi3578.replace(
+                "</manifest>", suntik3578 + "</manifest>", 1))
+        if gradle3578:
+            with open(os.path.join(klon3578, "app",
+                                   "build.gradle.kts"), "a",
+                      encoding="utf-8") as f:
+                f.write("\n" + gradle3578)
+        with open(os.path.join(klon3578, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3578 -->\n")
+        git(klon3578, "add", "-A")
+        git(klon3578, "commit", "-qm", "test: skenario 3578")
+        rc3578, out3578 = jalan(klon3578, [sys.executable, GERBANG,
+                                           "--rentang",
+                                           "HEAD~1..HEAD"])
+        periksa("izin berbahaya tersamar " + nama3578
+                + ": gerbang gagal (Audit 3578)",
+                rc3578 != 0 and rc3578 != 124
+                and "Izin berbahaya" in out3578)
+        shutil.rmtree(klon3578, ignore_errors=True)
+
+    klon3578b = klon(tmp, "izin3578duakalimat")
+    p3578b = os.path.join(klon3578b, "app", "src", "main",
+                          "AndroidManifest.xml")
+    with open(p3578b, encoding="utf-8") as f:
+        isi3578b = f.read()
+    lama3578b = ('<uses-permission android:name='
+                 '"android.permission.MANAGE_EXTERNAL_STORAGE" />')
+    assert lama3578b in isi3578b
+    with open(p3578b, "w", encoding="utf-8") as f:
+        f.write(isi3578b.replace(
+            lama3578b,
+            '<uses-permission\n        android:name='
+            '"android.permission.MANAGE_EXTERNAL_STORAGE" />', 1))
+    with open(os.path.join(klon3578b, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n<!-- skenario 3578 langkah 1 -->\n")
+    git(klon3578b, "add", "-A")
+    git(klon3578b, "commit", "-qm", "test: format ulang izin")
+    with open(p3578b, encoding="utf-8") as f:
+        isi3578b = f.read()
+    with open(p3578b, "w", encoding="utf-8") as f:
+        f.write(isi3578b.replace(
+            "MANAGE_EXTERNAL_STORAGE", "CAMERA", 1))
+    with open(os.path.join(klon3578b, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n<!-- skenario 3578 langkah 2 -->\n")
+    git(klon3578b, "add", "-A")
+    git(klon3578b, "commit", "-qm", "test: ganti nama izin")
+    rc3578b, out3578b = jalan(klon3578b, [sys.executable, GERBANG,
+                                          "--rentang",
+                                          "HEAD~1..HEAD"])
+    periksa("izin berbahaya ganti nama dua langkah: gerbang "
+            "gagal dari cek pohon (Audit 3578)",
+            rc3578b != 0 and rc3578b != 124
+            and "manifest pohon" in out3578b)
+    shutil.rmtree(klon3578b, ignore_errors=True)
+
     klon3507 = klon(tmp, "saring3507")
     p3507 = os.path.join(klon3507, ".github", "workflows",
                          "cek-wajib.yml")

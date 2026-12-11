@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Izin berbahaya dinilai dari manifest pohon + placeholder terlarut (Audit 3578)
+
+- Cek izin gerbang kini menilai manifest pohon dengan parser XML asli (spasi sekitar `=`, `>` di dalam nilai atribut, dan entitas terurai seperti di build), melarutkan placeholder `${...}` dari `manifestPlaceholders` gradle (tak dikenal = gagal tertutup), dan memindai diff secara sadar kutip. Izin berbahaya yang masuk dua langkah (format ulang lalu ganti nama) atau lewat placeholder tak lagi lolos; tiga izin storage yang memang dipakai tetap diizinkan di pohon.
+
 ## [Belum rilis] — Backstop nilai log mencakup database_url dan tg_chat (Audit 3577)
 
 - Backstop penyamaran berbasis nilai kini mendaftarkan `database_url` utuh, sandi di userinfo-nya (semua skema, bukan hanya postgres/mysql), dan `tg_chat`, termasuk pemicu pendaftaran ulang saat kedua kunci itu berubah. URL database mentah atau chat id telanjang tanpa kata kunci tak lagi lolos ke log ter-share/ter-salin.
