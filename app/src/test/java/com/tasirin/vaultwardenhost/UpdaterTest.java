@@ -2841,6 +2841,24 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvUnduhDiBawahLantaiAudit3486() {
+        // Audit 3486: versi staging terbukti di bawah lantai
+        // Audit 3486: ditolak walau target diminta aman.
+        assertTrue(Updater.wvUnduhDiBawahLantai("1.32.0", "1.37.5"));
+        assertTrue(Updater.wvUnduhDiBawahLantai("1.30.1", null));
+        // Audit 3486: staging aman menang atas target basi.
+        assertFalse(Updater.wvUnduhDiBawahLantai("1.33.0", "1.32.0"));
+        assertFalse(Updater.wvUnduhDiBawahLantai("1.37.5", "1.37.5"));
+        // Audit 3486: staging tak terbaca jatuh ke target.
+        assertTrue(Updater.wvUnduhDiBawahLantai(null, "1.32.7"));
+        assertTrue(Updater.wvUnduhDiBawahLantai("", "1.32.7"));
+        assertFalse(Updater.wvUnduhDiBawahLantai(null, "1.37.5"));
+        // Audit 3486: keduanya tak terbaca tak terbukti.
+        assertFalse(Updater.wvUnduhDiBawahLantai(null, null));
+        assertFalse(Updater.wvUnduhDiBawahLantai("", ""));
+    }
+
+    @Test
     public void pesanMismatchKanalAudit3480() {
         // Audit 3480: mismatch kanal kedua terbukti
         // dibedakan dari tak terjangkau - pesan lemparan

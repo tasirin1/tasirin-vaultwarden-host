@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Web-vault unduhan segar diperiksa lantai 1.33.0 sebelum swap (Audit 3486)
+
+- Payload staging hasil ekstrak kini dibaca versinya (`vw-version.json` isi zip) dan ditolak sebelum swap bila terbukti di bawah lantai aman 1.33.0; versi staging tak terbaca jatuh ke versi target teresolusi. Sebelumnya hanya versi yang diminta yang dicek, jadi latest rollback / zip genuine lama ber-SHA sah bisa menggantikan payload baik dan `.bak` ikut terhapus. Zip yang sama dicatat gagal agar tak diunduh ulang. Predikat murni `wvUnduhDiBawahLantai` + tes.
+
 ## [Belum rilis] — PIN tombol Telegram yang benar kini sungguh membuat login (Audit 3485)
 
 - `authDangerous` kini menyimpan sesi login 7 hari lewat `simpanLoginBilaHashTetap` sesudah PIN terbukti cocok di chat pribadi resmi, sama seperti `/login` teks (hash wajib tetap sama sejak terbukti; grup tak pernah login). Sebelumnya prompt PIN tombol menjanjikan "PIN yang benar sekaligus membuatmu login" tapi jalur pending hanya memverifikasi per aksi sehingga pemilik pemakai tombol dipaksa mengetik PIN berulang tiap aksi. Gagal menyimpan sesi tak membatalkan aksi dan kini dicatat ke log. Predikat murni `bolehSimpanLoginDariPin` + tes.

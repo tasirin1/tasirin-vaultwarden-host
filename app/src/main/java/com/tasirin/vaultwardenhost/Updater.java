@@ -3921,6 +3921,24 @@ public final class Updater {
                 throw new IOException("Web vault updated tapi index.html tidak ditemukan"
                         + " atau kosong - versi lama dipertahankan.");
             }
+            // Audit 3486: lantai 1.33.0 ditegakkan pada payload
+            // staging SEBELUM swap - dulu hanya versi yang
+            // diminta dicek (updateWebVaultVersiIsi), jadi latest
+            // rollback / zip genuine di bawah lantai menggantikan
+            // payload baik dan .bak ikut terhapus. Zip yang sama
+            // dicatat gagal agar tak diunduh ulang sia-sia.
+            String versiStaging = readWvVersion(
+                    new File(newDir, "vw-version.json"));
+            if (wvUnduhDiBawahLantai(versiStaging, latest)) {
+                catatZipGagal(penandaGagal, tmpZip, expectedSha);
+                lepasStagingAktif(newDir);
+                deleteRecursive(newDir);
+                throw new IOException("Web vault hasil unduhan versi "
+                        + (versiStaging != null && !versiStaging.isEmpty()
+                                ? versiStaging : latest)
+                        + " di bawah lantai aman " + VERSI_MINIMUM_BINARY
+                        + " - versi lama dipertahankan.");
+            }
             tmpZip.delete();
             penandaGagal.delete();
 
@@ -4289,6 +4307,23 @@ public final class Updater {
     // hanya berarti "tak terbukti di bawah lantai".
     static boolean hasilUnduhDiBawahLantai(String versiTerdeteksi) {
         return versiDiBawahLantai(versiTerdeteksi);
+    }
+
+    // Audit 3486: keputusan penegakan lantai di titik pasang
+    // web-vault unduhan segar - cermin hasilUnduhDiBawahLantai
+    // jalur binary (Audit 3450). Versi NYATA payload staging
+    // (vw-version.json isi zip) yang menentukan, bukan versi
+    // yang diminta: latest rollback / zip genuine lama ber-SHA
+    // sah tetap membawa payload di bawah lantai. Versi staging
+    // tak terbaca jatuh ke versi target teresolusi (latest
+    // hasil latestVersion tak melewati cek versi diminta);
+    // keduanya tak terbaca = tak terbukti di bawah lantai.
+    static boolean wvUnduhDiBawahLantai(String versiStaging,
+            String versiTarget) {
+        if (versiStaging != null && !versiStaging.isEmpty()) {
+            return versiDiBawahLantai(versiStaging);
+        }
+        return versiDiBawahLantai(versiTarget);
     }
 
     // Audit 3058: keputusan penegakan lantai di titik
