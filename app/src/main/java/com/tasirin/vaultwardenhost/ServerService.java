@@ -7461,10 +7461,15 @@ public class ServerService extends Service {
         }
 
         // Audit 3584: server hanya bind ROCKET_ADDRESS
-        // 0.0.0.0 - port yang hanya sibuk di IPv6 v6only
-        // tak menolak Start. Pemegang :: dual-stack tetap
-        // tertangkap karena bind 0.0.0.0-nya ikut gagal.
-        return !bisaBind("0.0.0.0", port);
+        // 0.0.0.0 (IPv4) - port yang hanya sibuk di IPv6
+        // tak menolak Start. Probe bind 0.0.0.0 lewat
+        // ServerSocket Java dual-stack ikut menilai IPv6
+        // (pemegang ::1 saja membuat bind wildcard gagal
+        // di JVM runner), jadi probe memakai loopback
+        // IPv4 127.0.0.1: pemegang 0.0.0.0, 127.0.0.1,
+        // dan :: dual-stack tetap tertangkap, pemegang
+        // IPv6-only lolos seperti bind Rocket sungguhan.
+        return !bisaBind("127.0.0.1", port);
     }
 
     // Audit 2775: ketersediaan IPv6 dicek struktural dari

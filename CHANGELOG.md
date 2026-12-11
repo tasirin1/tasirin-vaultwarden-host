@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Probe port sibuk murni IPv4 (Audit 3584)
+
+- Perbaikan: `isPortBusy` kini probe bind loopback IPv4 `127.0.0.1`, bukan wildcard `0.0.0.0` lewat ServerSocket Java dual-stack yang ikut menilai IPv6 sehingga pemegang `[::1]` saja terbaca sibuk padahal server (`ROCKET_ADDRESS=0.0.0.0`) bisa jalan; pemegang `0.0.0.0`/`127.0.0.1`/`::` dual-stack tetap tertangkap.
+
 ## [Belum rilis] — Authorization Token dan path relatif tersamar utuh (Audit 3614)
 
 - Perbaikan: header `Authorization` kini membuka gerbang pola penyamaran skema Basic/Bearer/Token (sebelumnya skema `Token` tak memuat kata bearer/basic sehingga pola tak pernah jalan dan nilainya bocor ke log), dan path relatif `Android/data/...` disamar sebelum pola path absolut agar tak menyisakan awalan `Android`.

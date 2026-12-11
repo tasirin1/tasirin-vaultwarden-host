@@ -49,8 +49,10 @@ public class ServerServiceTest {
     @Test
     public void isPortBusy_portHanyaIpv6TakMenolakAudit3584()
             throws Exception {
-        // Audit 3584: pemegang [::]:port v6only tak membuat
-        // port terbaca sibuk untuk server IPv4.
+        // Audit 3584: pemegang [::1]:port IPv6 saja tak
+        // membuat port terbaca sibuk untuk server IPv4;
+        // probe isPortBusy bind loopback IPv4, bukan
+        // wildcard dual-stack yang ikut menilai IPv6.
         // Audit 3584: ServerSocketChannel.open(ProtocolFamily)
         // tak ada di android.jar - pakai ServerSocket biasa
         // terikat alamat IPv6 loopback saja.
