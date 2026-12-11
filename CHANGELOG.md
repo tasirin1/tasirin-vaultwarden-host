@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — SendGrid terbelah tertangkap fase bungkus (Audit 3626)
+
+- Perbaikan: kunci SendGrid yang terbelah dua baris kini tertangkap gerbang lokal — perataan fase bungkus mengupas kedua titiknya sehingga pola bertitik tak pernah cocok di blob; bentuk tanpa titik dinilai penjaga campuran aksara kunci acak, dan ekor pola per-baris ditoleransi 41-43 aksara.
+
 ## [Belum rilis] — cek-cepat jauh lebih cepat (Audit 3625)
 
 - Perbaikan: gerbang lokal tak lagi timeout di CI — locale dipaksa C (mode multibyte UTF-8 terukur 50,7 dtk vs 12,5 dtk lokal), pemeriksaan bungkus dibatch per 64 KB, kupasan per baris digabung, dan pencarian NUL tak lagi lewat od. Hasil lokal 12,5 dtk menjadi sekitar 4 dtk tanpa melemahkan deteksi.

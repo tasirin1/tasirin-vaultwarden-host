@@ -146,7 +146,11 @@ fi
 # Audit 3624: format kunci modern lain (OpenAI proj,
 # OpenRouter, Groq, xAI, SendGrid, DigitalOcean,
 # Supabase, Stripe webhook) ikut tertangkap.
-POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}|(^|[^[:alnum:]_-])sk-proj-[[:alnum:]_-]{48}([^[:alnum:]_-]|$)|sk-or-v1-[[:xdigit:]]{64}|gsk_[[:alnum:]]{52}|xai-[[:alnum:]]{48}|(^|[^[:alnum:]_-])SG\.[[:alnum:]_-]{22}\.[[:alnum:]_-]{43}([^[:alnum:]_-]|$)|dop_v1_[[:xdigit:]]{64}|sbp_[[:xdigit:]]{40}|whsec_[[:alnum:]]{32}'
+# Audit 3626: ekor SendGrid ditoleransi 41-43 aksara
+# dan fase bungkus menangkap bentuk terbelahnya lewat
+# kenaSendGrid di bawah - titiknya dikupas perataan
+# sehingga pola SG\. tak pernah cocok di blob.
+POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}|(^|[^[:alnum:]_-])sk-proj-[[:alnum:]_-]{48}([^[:alnum:]_-]|$)|sk-or-v1-[[:xdigit:]]{64}|gsk_[[:alnum:]]{52}|xai-[[:alnum:]]{48}|(^|[^[:alnum:]_-])SG\.[[:alnum:]_-]{22}\.[[:alnum:]_-]{41,43}([^[:alnum:]_-]|$)|dop_v1_[[:xdigit:]]{64}|sbp_[[:xdigit:]]{40}|whsec_[[:alnum:]]{32}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
 # Audit 1505: pola bungkus juga menoleransi sisipan di TENGAH
 # frasa (PRIVATE ... KEY), bukan hanya di antara BEGIN dan
@@ -510,8 +514,36 @@ function kenaHeader(b,   sisa, p, s2, q, s3, r, s4, t, ekor, i, c) {
   }
   return 0
 }
+function kenaSendGrid(b,   sisa, p, ekor, i, c, d, u, l) {
+  # Audit 3626: kunci SendGrid terbelah dua baris tak
+  # pernah cocok pola SG\. di blob karena perataan
+  # mengupas kedua titiknya - yang tersisa "SG" +
+  # 63-65 aksara [A-Za-z0-9_-] beruntun (22 + ekor
+  # 41-43). Bentuk tanpa titik itu dinilai di sini
+  # dengan penjaga campuran aksara kunci acak pada
+  # 63 aksara pertama (>=2 digit, >=10 huruf besar,
+  # 10-35 huruf kecil - prosa/kode yang menyambung di
+  # blob huruf kecilnya mendominasi jauh di atas itu)
+  # agar teks biasa berawalan SG tak ikut tervonis.
+  sisa = b
+  while ((p = index(sisa, "SG")) > 0) {
+    ekor = substr(sisa, p + 2)
+    d = 0; u = 0; l = 0
+    for (i = 1; i <= 63; i++) {
+      c = substr(ekor, i, 1)
+      if (c ~ /[0-9]/) d++
+      else if (c ~ /[A-Z]/) u++
+      else if (c ~ /[a-z]/) l++
+      else if (c != "_" && c != "-") break
+    }
+    if (i > 63 && d >= 2 && u >= 10 && l >= 10 && l <= 35) return 1
+    sisa = substr(sisa, p + 2)
+  }
+  return 0
+}
 function kenaPola(b) {
   if (b ~ POLA) return 1
+  if (kenaSendGrid(b)) return 1
   return kenaHeader(b)
 }
 function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
