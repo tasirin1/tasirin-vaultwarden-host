@@ -1650,6 +1650,12 @@ public final class TlsCert {
 
     private static void writePem(File f, String type, byte[] der) throws IOException {
         FileOutputStream fos = new FileOutputStream(f);
+        // Audit 3533: izin kunci diketatkan SEBELUM isi
+        // ditulis - dulu kunci privat tertulis penuh dengan
+        // izin bawaan baru diketatkan sesudah tutup.
+        if (type.contains("PRIVATE") || f.getName().contains("key")) {
+            ketatkanIzinKunci(f);
+        }
         try {
             OutputStreamWriter w = new OutputStreamWriter(fos, StandardCharsets.US_ASCII);
             w.write("-----BEGIN " + type + "-----\n");
@@ -1671,9 +1677,6 @@ public final class TlsCert {
             } catch (Exception ignored) {
             }
         }
-        if (type.contains("PRIVATE") || f.getName().contains("key")) {
-            ketatkanIzinKunci(f);
-        }
     }
 
     // Audit 1569: predikat + pengetatan izin berkas kunci
@@ -1685,23 +1688,38 @@ public final class TlsCert {
         return nama != null && nama.contains("key");
     }
 
-    static void ketatkanIzinKunci(java.io.File f) {
+    // Audit 3533: hasil pengetatan dinilai dan kegagalan/
+    // storage bersama dicatat ke log aplikasi, bukan hanya
+    // logcat yang tak terlihat pengguna STB.
+    static boolean ketatkanIzinKunci(java.io.File f) {
+        boolean ok = true;
         try {
-            f.setReadable(false, false);
-            f.setReadable(true, true);
-            f.setWritable(false, false);
-            f.setWritable(true, true);
-
-            try {
-                String p = f.getCanonicalPath();
-                if (!p.startsWith("/data/")) {
-                    android.util.Log.w("TlsCert",
-                            "[tls] kunci di storage bersama, pindahkan data_dir ke internal");
+            ok &= f.setReadable(false, false);
+            ok &= f.setReadable(true, true);
+            ok &= f.setWritable(false, false);
+            ok &= f.setWritable(true, true);
+            String p = f.getCanonicalPath();
+            if (!p.startsWith("/data/")) {
+                ok = false;
+                try {
+                    ServerService.catatLog("[tls] kunci privat di storage"
+                            + " bersama (" + p + ") - izin pemilik-saja"
+                            + " mungkin tak berlaku, pindahkan data_dir"
+                            + " ke internal.");
+                } catch (Exception ignoredLog) {
                 }
-            } catch (Exception ignored2) {
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            ok = false;
         }
+        if (!ok) {
+            try {
+                android.util.Log.w("TlsCert",
+                        "[tls] pengetatan izin kunci tak sepenuhnya berlaku: " + f);
+            } catch (Exception ignored) {
+            }
+        }
+        return ok;
     }
 
     private interface DerFn {

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada ab7b4224d7d9 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 79dcd86d14ce - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2559,5 +2559,6 @@ Audit 3528 | b4e81d143314 | - | fix(autoupdate): retry unduh cek ulang tanpa-kuo
 Audit 3529 | 54661c16096e | - | fix(autoupdate): target soak jadi target pasang tetap (Audit 3529) | 2
 Audit 3530 | c55055b84e34 | - | fix(autoupdate): alarm rahasia basi dijadwal ulang (Audit 3530) | 1
 Audit 3531 | ab7b4224d7d9 | - | fix(https): cipher CBC/SHA1 ditolak saringan kuat (Audit 3531) | 2
+Audit 3532 | 79dcd86d14ce | - | fix(tls): sertifikat lemah dibuat ulang, tak dipakai terus (Audit 3532) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3532
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3533

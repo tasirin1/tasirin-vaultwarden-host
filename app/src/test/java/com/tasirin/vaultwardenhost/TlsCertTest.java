@@ -983,7 +983,9 @@ public class TlsCertTest {
         File dir = Files.createTempDirectory("tls1569").toFile();
         File f = new File(dir, "key.pem");
         Files.write(f.toPath(), new byte[]{1, 2, 3});
-        TlsCert.ketatkanIzinKunci(f);
+        // Audit 3533: di luar /data dinilai tak sepenuhnya
+        // berlaku (storage bersama) walau bit izin diketatkan.
+        assertFalse(TlsCert.ketatkanIzinKunci(f));
         java.util.Set<java.nio.file.attribute.PosixFilePermission> izin =
                 Files.getPosixFilePermissions(f.toPath());
         assertFalse(izin.contains(
