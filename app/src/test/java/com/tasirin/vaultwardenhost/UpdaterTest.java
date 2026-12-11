@@ -1331,6 +1331,21 @@ public class UpdaterTest {
     }
 
     @Test
+    public void checksumRateLimitTanpaCobaLagiAudit3604() {
+        // Audit 3604: pesan produksi checksum 403/429 memuat
+        // kode HTTP sehingga loop unduh gagal-cepat.
+        assertTrue(Updater.checksumTanpaCobaLagi(401));
+        assertTrue(Updater.checksumTanpaCobaLagi(403));
+        assertTrue(Updater.checksumTanpaCobaLagi(429));
+        assertFalse(Updater.checksumTanpaCobaLagi(503));
+        assertFalse(Updater.checksumTanpaCobaLagi(404));
+        assertFalse(Updater.bolehCobaLagiUnduh(new java.io.IOException(
+                "Verifikasi SHA-256 tidak bisa diambil dari release"
+                        + " karena gangguan jaringan/rate-limit (HTTP 429)"
+                        + " - coba lagi nanti. Update dibatalkan demi keamanan.")));
+    }
+
+    @Test
     public void bolehCobaLagiUnduh_angkaByteBukanKode404() {
         // Audit 1699: hitungan byte yang memuat "404" bukan
         // kode HTTP 404 - unduhan terputus tetap boleh lanjut.

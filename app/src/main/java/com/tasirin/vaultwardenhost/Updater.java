@@ -1644,7 +1644,11 @@ public final class Updater {
 
                         throw new IOException(pesanNull
                                 + (hasil.sementara
-                                        ? " karena gangguan jaringan/rate-limit - coba lagi nanti."
+                                        ? " karena gangguan jaringan/rate-limit"
+                                                + (hasil.kodeHttp > 0
+                                                        ? " (HTTP " + hasil.kodeHttp + ")"
+                                                        : "")
+                                                + " - coba lagi nanti."
                                         : " (aset belum terbit di rilis).")
                                 // Audit 1696: tanpa menanam saran di
                                 // dalam pesan - perender luar yang
@@ -5106,6 +5110,12 @@ public final class Updater {
         return kode == 403 || kode == 408 || kode == 429 || kode >= 500;
     }
 
+    // Audit 3604: kode checksum yang tak boleh memicu coba
+    // lagi unduhan (permanen/rate-limit, cermin Audit 3525).
+    static boolean checksumTanpaCobaLagi(int kode) {
+        return kode == 401 || kode == 403 || kode == 429;
+    }
+
     // Murni (Audit 932): pecah badan checksum menjadi maksimal 200 baris,
     // tiap baris maksimal 4096 karakter, CR di ujung baris dibuang.
     static java.util.List<String> pecahBarisChecksum(String badan) {
@@ -5145,7 +5155,12 @@ public final class Updater {
                 c = open(ctx, url, connectMs, readMs);
                 int kode = c.getResponseCode();
                 if (kode != 200) {
-
+                    // Audit 3604: 401/403/429 gagal-cepat tanpa
+                    // coba ulang internal dan kodenya diteruskan
+                    // ke pemanggil (bolehCobaLagiUnduh menolak).
+                    if (checksumTanpaCobaLagi(kode)) {
+                        return new HasilChecksum(null, true, kode);
+                    }
                     if (kodeSementara(kode)) {
                         throw new IOException("HTTP " + kode);
                     }
@@ -5184,9 +5199,19 @@ public final class Updater {
 
         final boolean sementara;
 
+        // Audit 3604: kode HTTP penyebab gangguan (0 bila
+        // bukan galat HTTP) agar 401/403/429 tak hilang
+        // tertelan frasa gangguan jaringan.
+        final int kodeHttp;
+
         private HasilChecksum(String hex, boolean sementara) {
+            this(hex, sementara, 0);
+        }
+
+        private HasilChecksum(String hex, boolean sementara, int kodeHttp) {
             this.hex = hex;
             this.sementara = sementara;
+            this.kodeHttp = kodeHttp;
         }
 
         static final HasilChecksum BELUM_TERBIT = new HasilChecksum(null, false);

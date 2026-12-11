@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Checksum rate-limit gagal-cepat (Audit 3604)
+
+- Perbaikan: kode HTTP endpoint checksum diteruskan ke pesan galat dan 401/403/429 tak lagi memicu coba ulang unduhan lewat frasa gangguan jaringan.
+
 ## [Belum rilis] — Koreksi compile tes port IPv6 (Audit 3584)
 
 - Perbaikan: tes port IPv6 memakai `ServerSocketChannel.open(ProtocolFamily)` yang tak ada di android.jar (galat compile CI); diganti `ServerSocket` terikat `::1`.
