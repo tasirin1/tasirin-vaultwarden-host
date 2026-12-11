@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — CA belum valid tak lagi menelan regenerasi leaf (Audit 3494)
+
+- Jam STB mundur melewati notBefore CA: `ensure()` kini memeriksa leaf ada + berpasangan + ditandatangani CA sebelum menyatakan siap; leaf hilang/tak berpasangan gagal jujur, dan penanda `ips.txt` ditahan selama CA belum valid agar leaf ber-SAN IP baru diregenerasi sesudah jam dibetulkan (dulu penanda terlanjur diperbarui, klien menolak SAN selamanya).
+
 ## [Belum rilis] — Kabar restart manual sesudah auto-update (Audit 3493)
 
 - Update otomatis yang terpasang selagi server jalan dengan auto-restart mati kini mengabari pemilik lewat Telegram + log aplikasi agar restart manual. Sebelumnya senyap (toast jalur alarm hanya log, Telegram hanya cabang auto-restart) sehingga versi baru di disk tak pernah aktif. Predikat murni `perluKabarRestartManual` + tes.

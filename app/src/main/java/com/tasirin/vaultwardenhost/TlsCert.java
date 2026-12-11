@@ -187,6 +187,20 @@ public final class TlsCert {
         return Math.max(0, masa[1] - kini);
     }
 
+    // Audit 3494: penanda IP (ips.txt) hanya boleh ditulis
+    // bila CA sudah valid; selama jam mundur leaf tak bisa
+    // diregenerasi untuk IP baru, jadi penanda harus tetap
+    // basi agar Start berikut (jam sudah benar) memaksa
+    // regenerasi leaf ber-SAN IP kini.
+    static boolean penandaIpBolehDitulis(long sisaCaMs) {
+        return sisaCaMs != -2;
+    }
+
+    static boolean caBelumValid(File dir) {
+        return dir != null
+                && !penandaIpBolehDitulis(sisaMs(new File(dir, CA_CERT_FILE)));
+    }
+
     public static long daysLeft(File certFile) {
         long ms = sisaMs(certFile);
         if (ms < 0) {
@@ -288,7 +302,25 @@ public final class TlsCert {
                 writeVersion(dir);
             }
             if (sisaMs(caCert) == -2) {
-
+                // Audit 3494: CA belum valid (jam mundur) dulu
+                // langsung return dir tanpa memeriksa leaf -
+                // pemanggil lalu menulis ips.txt seolah IP kini
+                // sudah tertangani, sehingga leaf basi/hilang
+                // tak pernah diregenerasi sesudah jam dibetulkan
+                // dan klien menolak SAN selamanya. Leaf wajib
+                // ada + berpasangan + ditandatangani CA ini;
+                // selain itu gagal jujur (null) agar penanda IP
+                // tak tertulis dan regenerasi dicoba lagi Start
+                // berikut. Leaf sehat tetap return dir seperti
+                // dulu (server jalan, TLS tak diubah).
+                boolean leafAda = certFile.exists() && keyFile.exists()
+                        && certFile.length() > 100 && keyFile.length() > 100;
+                if (!leafAda || !pasanganCertKeyCocok(certFile, keyFile)
+                        || !ditandatanganiCa(certFile, caCert)) {
+                    catatEnsureGagal("jam mundur dan leaf hilang/tak berpasangan"
+                            + " - betulkan tanggal & jam lalu Start lagi");
+                    return null;
+                }
                 try {
                     ServerService.catatLog("[tls] jam STB mundur - TLS tidak diubah,"
                             + " betulkan tanggal & jam lalu Start lagi");

@@ -6447,10 +6447,19 @@ public class ServerService extends Service {
             // gagal); cukup catat log, penanda
             // basi hanya memicu regenerasi
             // ulang pada Start berikut.
-            try {
-                writeText(ipFile, cur);
-            } catch (Exception e) {
-                appendLog("[app] Gagal menulis penanda IP: " + e);
+            // Audit 3494: selama CA belum valid (jam mundur)
+            // leaf tak diregenerasi untuk IP baru - penanda IP
+            // JANGAN diperbarui, atau leaf ber-SAN lama dinilai
+            // sudah menangani IP kini selamanya.
+            if (TlsCert.caBelumValid(dir)) {
+                appendLog("[app] Penanda IP ditahan (jam mundur) -"
+                        + " sertifikat diregenerasi sesudah jam benar.");
+            } else {
+                try {
+                    writeText(ipFile, cur);
+                } catch (Exception e) {
+                    appendLog("[app] Gagal menulis penanda IP: " + e);
+                }
             }
 
             synchronized (KUNCI_SSL) {

@@ -977,4 +977,12 @@ public class TlsCertTest {
         assertTrue(izin.contains(
                 java.nio.file.attribute.PosixFilePermission.OWNER_READ));
     }
+    @Test
+    public void penandaIpBolehDitulisAudit3494() {
+        assertFalse(TlsCert.penandaIpBolehDitulis(-2));
+        assertTrue(TlsCert.penandaIpBolehDitulis(-1));
+        assertTrue(TlsCert.penandaIpBolehDitulis(0));
+        assertTrue(TlsCert.penandaIpBolehDitulis(86_400_000L));
+        assertFalse(TlsCert.caBelumValid(null));
+    }
 }
