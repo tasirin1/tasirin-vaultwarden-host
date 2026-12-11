@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pola kunci API berdampingan/ekor/sk-proj/sk-ant (Audit 3542)
+
+- Penjaga batas pola kunci API lama mengonsumsi aksara batas sehingga kunci sk- kedua yang berdampingan lolos, hitungan persis menyisakan ekor kunci lebih panjang, dan bentuk sk-proj-/sk-ant- tak dikenal. Kini lookbehind, hitungan minimum, dan kedua bentuk modern dikenali.
+
 ## [Belum rilis] — Authorization Basic/Bearer telanjang tersamar (Audit 3541)
 
 - Kredensial Basic base64 dan Bearer telanjang dari log HTTP/crash dulu bocor utuh, dan kata basic bahkan tak menyalakan butuhSamaran. Bentuk berheader Authorization kini disamar untuk Basic maupun Bearer, bentuk telanjang mensyaratkan token kredensial minimal 8 aksara.

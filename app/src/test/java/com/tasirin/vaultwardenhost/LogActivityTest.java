@@ -797,4 +797,30 @@ public class LogActivityTest {
         assertTrue(LogActivity.butuhSamaran(
                 "Authorization: Basic dXNlcjpwYXNz"));
     }
+
+    @Test
+    public void samarkanLog_kunciApiBerdampinganAudit3542() {
+        // Audit 3542: dua kunci sk- berdampingan sama-sama
+        // Audit 3542: tersamar (batas tak dikonsumsi), ekor
+        // Audit 3542: kunci lebih panjang ikut tersamar, dan
+        // Audit 3542: bentuk sk-proj-/sk-ant- dikenali.
+        String kunci = "sk-" + "AbCdEfG" + "HiJkLmN" + "OpQrStU"
+                + "VwXyZ12" + "3456789" + "AbCdEfG" + "HiJkLm";
+        assertEquals("*** ***",
+                LogActivity.samarkanLog(kunci + " " + kunci));
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + kunci + "EkorPanjang y"));
+        String proj = "sk-" + "proj-" + "AbCdEfG" + "HiJkLmN"
+                + "OpQrStU" + "VwXyZ12" + "3456789";
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + proj + " y"));
+        String ant = "sk-" + "ant-" + "api03-" + "AbCdEfG"
+                + "HiJkLmN" + "OpQrStU" + "VwXyZ12";
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + ant + " y"));
+        String npm = "npm_" + "AbCdEfG" + "HiJkLmN" + "OpQrStU"
+                + "VwXyZ12" + "3456789" + "AbCd";
+        assertEquals("x *** y",
+                LogActivity.samarkanLog("x " + npm + " y"));
+    }
 }

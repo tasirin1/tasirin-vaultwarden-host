@@ -605,8 +605,14 @@ public class LogActivity extends Activity {
     // dieja POSIX [[:alnum:]] karena Java tak
     // mengenalnya; baris pola di sini aman lewat
     // tanda kutip penutupnya).
+    // Audit 3542: penjaga batas pola lama mengonsumsi aksara
+    // batas, jadi kunci sk- kedua yang berdampingan lolos;
+    // hitungan persis menyisakan ekor kunci yang lebih panjang;
+    // bentuk sk-proj-/sk-ant- tak dikenal. Kini lookbehind
+    // (batas tak dikonsumsi), hitungan minimum (ekor ikut
+    // tersamar), dan kedua bentuk modern ikut dikenali.
     private static final java.util.regex.Pattern POLA_KUNCI_API =
-            java.util.regex.Pattern.compile("AIza[A-Za-z0-9_:-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[A-Za-z0-9_:-]{20}");
+            java.util.regex.Pattern.compile("AIza[A-Za-z0-9_:-]{35,}|(?<![A-Za-z0-9_])sk-(?:[A-Za-z0-9]{48,}|proj-[A-Za-z0-9_-]{20,}|ant-[A-Za-z0-9_-]{20,})|npm_[A-Za-z0-9]{36,}|glpat-[A-Za-z0-9_:-]{20,}");
     private static final java.util.regex.Pattern POLA_BOT_URL =
             java.util.regex.Pattern.compile("(?i)(api\\.telegram\\.org/bot)[A-Za-z0-9_-]+:[A-Za-z0-9_-]{6,}");
     private static final java.util.regex.Pattern POLA_ADMIN_ENV =
@@ -1002,11 +1008,11 @@ public class LogActivity extends Activity {
 
         // Audit 3458: kunci API modern ikut disamarkan
         // telanjang - dulu hanya token Telegram mentah
-        // yang punya jalur tanpa kata kunci. Penjaga
-        // batas kata di sekitar awalan OpenAI ikut
-        // dipertahankan di hasil ($1/$2).
+        // yang punya jalur tanpa kata kunci.
+        // Audit 3542: batas kini lookbehind, tak ada grup
+        // batas yang perlu dipertahankan di hasil.
         if (adaKunciApi(r)) {
-            r = POLA_KUNCI_API.matcher(r).replaceAll("$1***$2");
+            r = POLA_KUNCI_API.matcher(r).replaceAll("***");
         }
 
         if ((topeng & BIT_TELEGRAM) != 0) {
