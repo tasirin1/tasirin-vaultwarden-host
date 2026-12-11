@@ -1668,13 +1668,28 @@ public final class TlsCert {
     }
 
     private static void writePem(File f, String type, byte[] der) throws IOException {
-        FileOutputStream fos = new FileOutputStream(f);
         // Audit 3533: izin kunci diketatkan SEBELUM isi
         // ditulis - dulu kunci privat tertulis penuh dengan
         // izin bawaan baru diketatkan sesudah tutup.
-        if (type.contains("PRIVATE") || f.getName().contains("key")) {
-            ketatkanIzinKunci(f);
+        // Audit 3572: hasil pengetatan wajib dihormati -
+        // gagal/storage bersama = isi kunci TIDAK ditulis
+        // (fail-closed), berkas kosongnya dibuang, dan
+        // pemanggil menerima galat yang menyebut jalan
+        // keluarnya. Dulu hasil dibuang dan kunci berdiri
+        // terbaca aplikasi lain hanya dengan satu baris log.
+        if (type.contains("PRIVATE") || namaBerkasKunci(f.getName())) {
+            if (!f.exists()) {
+                f.createNewFile();
+            }
+            if (!ketatkanIzinKunci(f)) {
+                f.delete();
+                throw new IOException("Kunci privat tidak ditulis: "
+                        + "izin pemilik-saja tak berlaku di folder ini"
+                        + " (storage bersama?) - pindahkan data_dir"
+                        + " ke penyimpanan internal aplikasi.");
+            }
         }
+        FileOutputStream fos = new FileOutputStream(f);
         try {
             OutputStreamWriter w = new OutputStreamWriter(fos, StandardCharsets.US_ASCII);
             w.write("-----BEGIN " + type + "-----\n");
@@ -1710,6 +1725,15 @@ public final class TlsCert {
     // Audit 3533: hasil pengetatan dinilai dan kegagalan/
     // storage bersama dicatat ke log aplikasi, bukan hanya
     // logcat yang tak terlihat pengguna STB.
+    // Audit 3572: hanya penyimpanan internal aplikasi
+    // (/data/...) yang menjamin izin pemilik-saja;
+    // jalur lain (storage bersama/FAT) tak bisa
+    // diketatkan sungguhan.
+    static boolean jalurKunciStorageBersama(String jalurKanonik) {
+        return jalurKanonik == null
+                || !jalurKanonik.startsWith("/data/");
+    }
+
     static boolean ketatkanIzinKunci(java.io.File f) {
         boolean ok = true;
         try {
@@ -1718,7 +1742,7 @@ public final class TlsCert {
             ok &= f.setWritable(false, false);
             ok &= f.setWritable(true, true);
             String p = f.getCanonicalPath();
-            if (!p.startsWith("/data/")) {
+            if (jalurKunciStorageBersama(p)) {
                 ok = false;
                 try {
                     ServerService.catatLog("[tls] kunci privat di storage"

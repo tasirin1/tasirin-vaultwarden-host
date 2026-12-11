@@ -1022,6 +1022,18 @@ public class TlsCertTest {
                 java.nio.file.attribute.PosixFilePermission.OWNER_READ));
     }
     @Test
+    public void jalurKunciStorageBersamaAudit3572() {
+        // Audit 3572: internal aplikasi bukan storage bersama.
+        assertFalse(TlsCert.jalurKunciStorageBersama(
+                "/data/user/0/com.tasirin.vaultwardenhost/files/tls/key.pem"));
+        // Audit 3572: storage bersama/FAT tak menjamin izin.
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "/storage/emulated/0/vaultwarden/tls/key.pem"));
+        assertTrue(TlsCert.jalurKunciStorageBersama(null));
+        assertTrue(TlsCert.jalurKunciStorageBersama("/data"));
+    }
+
+    @Test
     public void penandaIpBolehDitulisAudit3494() {
         assertFalse(TlsCert.penandaIpBolehDitulis(-2));
         assertTrue(TlsCert.penandaIpBolehDitulis(-1));

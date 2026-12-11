@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kunci privat tak ditulis/dipasang bila izin pemilik-saja tak berlaku (Audit 3572)
+
+- `writePem` kini fail-closed: bila pengetatan izin kunci privat gagal atau foldernya storage bersama, isi kunci tidak ditulis dan pemanggil menerima galat yang menyarankan memindahkan `data_dir` ke penyimpanan internal. Jalur restore menghormati hasil yang sama — kunci TLS dan `rsa_key` dinilai pengetatannya pada staging sebelum dipasang; gagal berarti TLS di-rollback / entri kunci RSA dilaporkan gagal dengan staging dipertahankan, bukan kunci berdiri terbaca aplikasi lain.
+
 ## [Belum rilis] — Gerbang ruang fail-closed bila ukuran unduh/ekstrak tak diketahui (Audit 3571)
 
 - Respons unduhan tanpa Content-Length (chunked) kini dinilai terhadap sisa batas ukuran maksimum labelnya (binary 128 MB, web-vault 150 MB, shim 8 MB) dan ditolak di awal bila ruang bebas di bawahnya, bukan lolos gerbang lalu menghabiskan disk di tengah unduh. Cerminnya di ekstrak web-vault: total ukuran entri zip yang tak diketahui dinilai terhadap batas unzip 300 MB.

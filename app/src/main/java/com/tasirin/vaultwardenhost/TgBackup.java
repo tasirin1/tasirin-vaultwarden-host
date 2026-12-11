@@ -5819,14 +5819,20 @@ public final class TgBackup {
                 // kanoniknya diperiksa dulu (lihat
                 // gantiAtomikKanonikAman); tolak = lempar
                 // seperti gagal pasang (pemanggil rollback TLS).
+                // Audit 3572: pengetatan dinilai pada staging
+                // SEBELUM kunci dipasang - gagal/storage
+                // bersama = lempar (pemanggil rollback TLS),
+                // kunci tak berdiri terbaca di tujuan.
+                if (TlsCert.namaBerkasKunci(nama)
+                        && !TlsCert.ketatkanIzinKunci(staging)) {
+                    throw new IOException("Kunci TLS hasil restore tidak"
+                            + " dipasang: izin pemilik-saja tak berlaku"
+                            + " di folder data (storage bersama?) -"
+                            + " pindahkan data_dir ke internal.");
+                }
                 if (!gantiAtomikKanonikAman(dataFolder, staging, tujuan)) {
                     throw new IOException("Pindah TLS ditolak - jalur kanonik keluar"
                             + " folder data (" + nama + ").");
-                }
-                // Audit 1569: kunci hasil restore diketatkan
-                // seperti kunci buatan baru (TlsCert).
-                if (TlsCert.namaBerkasKunci(nama)) {
-                    TlsCert.ketatkanIzinKunci(tujuan);
                 }
             }
         }
@@ -5995,10 +6001,6 @@ public final class TgBackup {
                     // kanoniknya diperiksa dulu (lihat
                     // gantiAtomikKanonikAman); tolak = gagal
                     // seperti pindah biasa (masuk daftar gagal).
-                    if (!gantiAtomikKanonikAman(dataFolder, dari, tujuan)) {
-                        throw new IOException("Pindah lampiran ditolak - jalur kanonik"
-                                + " keluar folder data (" + nama + ").");
-                    }
                     // Audit 1569: rsa_key hasil restore juga
                     // diketatkan.
                     // Audit 1575: pengetatan hanya untuk
@@ -6007,8 +6009,20 @@ public final class TgBackup {
                     // menembak berkas lampiran biasa dari
                     // zip rekayasa (nama lampiran tidak
                     // divalidasi bentuk UUID-nya).
-                    if (namaKunciLampiran(nama)) {
-                        TlsCert.ketatkanIzinKunci(tujuan);
+                    // Audit 3572: dinilai pada staging sebelum
+                    // dipasang - gagal = entri gagal, staging
+                    // dipertahankan, kunci tak terpasang
+                    // terbaca di tujuan.
+                    if (namaKunciLampiran(nama)
+                            && !TlsCert.ketatkanIzinKunci(dari)) {
+                        throw new IOException("Kunci RSA hasil restore"
+                                + " tidak dipasang: izin pemilik-saja"
+                                + " tak berlaku di folder data"
+                                + " (storage bersama?).");
+                    }
+                    if (!gantiAtomikKanonikAman(dataFolder, dari, tujuan)) {
+                        throw new IOException("Pindah lampiran ditolak - jalur kanonik"
+                                + " keluar folder data (" + nama + ").");
                     }
                 } catch (Exception e) {
                     // Audit 3005: kunci RSA dicoba sekali
@@ -6018,8 +6032,11 @@ public final class TgBackup {
                     boolean pulih = false;
                     if (namaKunciLampiran(nama) && dari.isFile()) {
                         try {
-                            if (gantiAtomikKanonikAman(dataFolder, dari, tujuan)) {
-                                TlsCert.ketatkanIzinKunci(tujuan);
+                            // Audit 3572: coba-ulang pun wajib
+                            // lolos pengetatan staging dulu.
+                            if (TlsCert.ketatkanIzinKunci(dari)
+                                    && gantiAtomikKanonikAman(
+                                            dataFolder, dari, tujuan)) {
                                 pulih = true;
                             }
                         } catch (Exception e2) {

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada c417653d849d - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 99993dcff7f1 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2599,5 +2599,6 @@ Audit 3567 | 17977a5b5eba | - | fix(backup): gerbang ruang menilai puncak gabung
 Audit 3568 | bbbaa5a3b7a7 | - | fix(updater): sidik payload web-vault seluruh pohon, dicek otomatis, garis dasar lama diverifikasi (Audit 3568) | 3
 Audit 3569 | 87c0dadce508 | - | fix(updater): payload web-vault staging tanpa versi terbaca ditolak (Audit 3569) | 2
 Audit 3570 | c417653d849d | - | fix(updater): versi nyata aset non-fallback lebih lama dari terpasang ditolak (Audit 3570) | 2
+Audit 3571 | 99993dcff7f1 | - | fix(updater): gerbang ruang fail-closed bila ukuran tak diketahui (Audit 3571) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3571
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3572
