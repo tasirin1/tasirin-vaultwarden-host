@@ -86,7 +86,23 @@ public final class AutoUpdate {
     // Audit 2858: cek dari alarm berkala - tanpa layar:
     // kabar lewat log aplikasi, notifikasi, dan
     // Telegram (ditangani cek() sendiri).
+    // Audit 3491: batas wakelock cek berkala - unduhan
+    // binary/web-vault bermenit-menit; 60 menit menutup
+    // anggaran unduh sah tanpa menahan perangkat bangun
+    // selamanya bila cek tersangkut.
+    static final long BATAS_WAKELOCK_CEK_MS = 60L * 60 * 1000;
+
     public static void cekBerkala(final Context ctx) {
+        cekBerkala(ctx, null);
+    }
+
+    // Audit 3491: varian dengan callback selesai untuk
+    // pemanggil receiver (goAsync + wakelock di
+    // AlarmReceiver) - callback wajib jalan di semua jalan
+    // keluar, termasuk gagal membuat thread, agar
+    // PendingResult/wakelock tak menggantung.
+    public static void cekBerkala(final Context ctx,
+            final Runnable selesai) {
         Thread t = new Thread(() -> {
             try {
                 cek(ctx.getApplicationContext(), new Aksi() {
@@ -109,10 +125,26 @@ public final class AutoUpdate {
                 }, versi -> {
                 }, true);
             } catch (Exception ignored) {
+            } finally {
+                if (selesai != null) {
+                    try {
+                        selesai.run();
+                    } catch (Exception ignored) {
+                    }
+                }
             }
         }, "vw-cek-berkala");
         t.setDaemon(true);
-        t.start();
+        try {
+            t.start();
+        } catch (Exception e) {
+            if (selesai != null) {
+                try {
+                    selesai.run();
+                } catch (Exception ignored) {
+                }
+            }
+        }
     }
 
     static boolean tawarkanBaru(String sudah, String versi) {

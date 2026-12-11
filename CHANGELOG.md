@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cek berkala auto-update dilindungi goAsync + wakelock (Audit 3491)
+
+- Alarm cek update kini memakai `goAsync()` + wakelock parsial berbatas 60 menit (cermin `TgBotReceiver`) yang dilepas callback selesai di semua jalan keluar, termasuk gagal membuat thread. Sebelumnya receiver langsung kembali dan thread daemon unduhan bisa dibunuh Doze/proses cached di tengah jalan sehingga auto-update gagal berulang tiap hari. Tes `batasWakelockCekAudit3491`.
+
 ## [Belum rilis] — Sakelar auto-update Settings menjadwalkan alarm (Audit 3490)
 
 - Listener sakelar auto-update binary/web-vault di Settings kini memanggil `AutoUpdate.jadwalkanCekBerkala` sesudah menulis pref: menyalakan langsung memasang alarm cek harian, mematikan keduanya membatalkannya. Sebelumnya alarm hanya dipasang dari `MainActivity.onCreate`/boot sehingga perubahan sakelar tak berlaku sampai aplikasi dibuat ulang. Tes `cekBerkalaAktifAudit3490`.

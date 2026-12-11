@@ -192,7 +192,30 @@ public class AlarmReceiver extends BroadcastReceiver {
                         + " tak cocok.");
                 return;
             }
-            AutoUpdate.cekBerkala(context);
+            // Audit 3491: cek berkala mengunduh bermenit-menit
+            // di thread daemon - receiver yang langsung kembali
+            // membiarkan Doze/proses cached membunuhnya di
+            // tengah jalan. goAsync + wakelock berbatas waktu
+            // (cermin TgBotReceiver) menahan proses sampai cek
+            // selesai; keduanya dilepas callback selesai.
+            final PendingResult pr;
+            try {
+                pr = goAsync();
+            } catch (Exception e) {
+                AutoUpdate.cekBerkala(context);
+                return;
+            }
+            final android.os.PowerManager.WakeLock wl =
+                    ambilWakelockCek(context);
+            AutoUpdate.cekBerkala(context, () -> {
+                try {
+                    pr.finish();
+                } finally {
+                    if (wl != null && wl.isHeld()) {
+                        wl.release();
+                    }
+                }
+            });
             return;
         }
 
@@ -389,4 +412,25 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (Exception ignored) {
         }
     }
+    // Audit 3491: wakelock parsial berbatas waktu untuk cek
+    // berkala; gagal ambil = null dan cek tetap berjalan
+    // (goAsync saja), bukan batal.
+    private static android.os.PowerManager.WakeLock ambilWakelockCek(
+            Context context) {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager)
+                    context.getSystemService(Context.POWER_SERVICE);
+            if (pm == null) {
+                return null;
+            }
+            android.os.PowerManager.WakeLock wl = pm.newWakeLock(
+                    android.os.PowerManager.PARTIAL_WAKE_LOCK,
+                    "vaultwarden:cek-update");
+            wl.acquire(AutoUpdate.BATAS_WAKELOCK_CEK_MS);
+            return wl;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
 }

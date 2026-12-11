@@ -10,6 +10,14 @@ public class AutoUpdateTest {
 
 
     @Test
+    public void batasWakelockCekAudit3491() {
+        // Audit 3491: wakelock cukup untuk unduhan
+        // Audit 3491: bermenit-menit tapi tetap berbatas.
+        assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS >= 30L * 60 * 1000);
+        assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS <= 90L * 60 * 1000);
+    }
+
+    @Test
     public void cekBerkalaAktifAudit3490() {
         // Audit 3490: alarm hidup bila salah satu sakelar
         // Audit 3490: menyala, mati hanya bila keduanya mati.
