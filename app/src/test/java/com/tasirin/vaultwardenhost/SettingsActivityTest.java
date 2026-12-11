@@ -12,6 +12,13 @@ public class SettingsActivityTest {
 
 
     @Test
+    public void izinBolehDimintaAudit3573() {
+        // Audit 3573: PIN menahan = izin ditunda.
+        assertFalse(SettingsActivity.izinBolehDiminta(true));
+        assertTrue(SettingsActivity.izinBolehDiminta(false));
+    }
+
+    @Test
     public void berkasMulaiZip_hanyaMagicPk() throws Exception {
         // Audit 3075: intip magic zip untuk potret TLS
         // sebelum hapusWalShm.

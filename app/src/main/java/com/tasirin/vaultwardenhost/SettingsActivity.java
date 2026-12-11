@@ -509,6 +509,9 @@ public class SettingsActivity extends Activity {
 
     private boolean pinBukaJalan = false;
     private boolean kontenTersegel = false;
+    // Audit 3573: permintaan izin storage yang ditunda
+    // sampai PIN lolos (cermin MainActivity Audit 3503).
+    private boolean izinTertundaPin = false;
 
     @Override
 
@@ -1152,11 +1155,31 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    private void mulaiRefresh(SharedPreferences sp) {
+    // Audit 3573: dialog izin sistem hanya boleh tampil
+    // bila PIN tak menahan konten.
+    static boolean izinBolehDiminta(boolean pinMenahan) {
+        return !pinMenahan;
+    }
+
+    private void mintaIzinStorage() {
         StoragePerm.mintaIzinBilaPerlu(this,
-                TgBackup.amanString(sp, ServerService.KEY_DATA_DIR,
+                TgBackup.amanString(
+                        getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
+                        ServerService.KEY_DATA_DIR,
                         ServerService.dataDirBawaanSegar()),
                 REQ_WRITE);
+    }
+
+    private void mulaiRefresh(SharedPreferences sp) {
+        // Audit 3573: dulu izin diminta di sini tanpa
+        // syarat - dialog sistem tampil di atas konten
+        // tersegel PIN dan menghabiskan jatah minta-sekali
+        // Android sebelum pengguna tahu konteksnya.
+        if (izinBolehDiminta(pinMenahanKonten())) {
+            mintaIzinStorage();
+        } else {
+            izinTertundaPin = true;
+        }
 
         bundledVersion = Updater.readBundledVersionLabel(this);
         bundledRaw = Updater.readBundledVersionRaw(this);
@@ -2669,6 +2692,12 @@ public class SettingsActivity extends Activity {
             pinBukaJalan = false;
             if (resultCode == RESULT_OK) {
                 PinGate.catatPinDibuka();
+                // Audit 3573: izin tertunda baru diminta
+                // sesudah PIN lolos.
+                if (izinTertundaPin) {
+                    izinTertundaPin = false;
+                    mintaIzinStorage();
+                }
             } else {
                 finish();
             }

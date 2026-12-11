@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Izin storage Settings diminta sesudah PIN lolos (Audit 3573)
+
+- Settings tak lagi meminta izin storage dari `onCreate` sebelum layar PIN selesai: permintaan ditunda selama PIN menahan konten dan baru dijalankan sesudah PIN lolos, cermin perbaikan MainActivity Audit 3503. Dialog izin sistem tak lagi tampil di atas konten tersegel dan menghabiskan jatah minta-sekali Android.
+
 ## [Belum rilis] — Kunci privat tak ditulis/dipasang bila izin pemilik-saja tak berlaku (Audit 3572)
 
 - `writePem` kini fail-closed: bila pengetatan izin kunci privat gagal atau foldernya storage bersama, isi kunci tidak ditulis dan pemanggil menerima galat yang menyarankan memindahkan `data_dir` ke penyimpanan internal. Jalur restore menghormati hasil yang sama — kunci TLS dan `rsa_key` dinilai pengetatannya pada staging sebelum dipasang; gagal berarti TLS di-rollback / entri kunci RSA dilaporkan gagal dengan staging dipertahankan, bukan kunci berdiri terbaca aplikasi lain.
