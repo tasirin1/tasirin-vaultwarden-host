@@ -776,4 +776,25 @@ public class LogActivityTest {
             LogActivity.catatNilaiRahasia();
         }
     }
+
+    @Test
+    public void samarkanLog_basicBearerTelanjangAudit3541() {
+        // Audit 3541: Authorization Basic dan Basic/Bearer
+        // Audit 3541: telanjang tersamar; kata basic biasa tak
+        // Audit 3541: menelan kata pendek berikutnya.
+        assertEquals("Authorization: Basic ***",
+                LogActivity.samarkanLog(
+                        "Authorization: Basic dXNlcjpwYXNz"));
+        assertEquals("Authorization: Bearer ***",
+                LogActivity.samarkanLog(
+                        "Authorization: Bearer abcdefghij"));
+        assertEquals("Basic ***",
+                LogActivity.samarkanLog("Basic dXNlcjpwYXNz"));
+        assertEquals("Bearer ***",
+                LogActivity.samarkanLog("Bearer abcdefghij.klmnop"));
+        assertEquals("basic auth gagal",
+                LogActivity.samarkanLog("basic auth gagal"));
+        assertTrue(LogActivity.butuhSamaran(
+                "Authorization: Basic dXNlcjpwYXNz"));
+    }
 }

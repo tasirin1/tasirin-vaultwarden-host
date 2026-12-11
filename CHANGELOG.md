@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Authorization Basic/Bearer telanjang tersamar (Audit 3541)
+
+- Kredensial Basic base64 dan Bearer telanjang dari log HTTP/crash dulu bocor utuh, dan kata basic bahkan tak menyalakan butuhSamaran. Bentuk berheader Authorization kini disamar untuk Basic maupun Bearer, bentuk telanjang mensyaratkan token kredensial minimal 8 aksara.
+
 ## [Belum rilis] — Dasar sandi backup diambil sesudah reload prefs (Audit 3540)
 
 - reloadSettingsFromPrefs dulu mengambil dasar sandi backup dari isi field lama sebelum field diisi prefs, sehingga onPause menilai nilai reload sebagai suntingan dan bisa menimpa perubahan eksternal yang lebih baru. Field kini diisi sebelum dasar diambil, cermin empat field lain.

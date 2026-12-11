@@ -611,8 +611,16 @@ public class LogActivity extends Activity {
             java.util.regex.Pattern.compile("(?i)(api\\.telegram\\.org/bot)[A-Za-z0-9_-]+:[A-Za-z0-9_-]{6,}");
     private static final java.util.regex.Pattern POLA_ADMIN_ENV =
             java.util.regex.Pattern.compile("(?i)(ADMIN_TOKEN\\s*=\\s*)[^\\s]+");
+    // Audit 3541: bentuk Authorization Basic dan Basic/Bearer
+    // telanjang dulu tak tersamar, dan kata basic bahkan tak
+    // menyalakan butuhSamaran. Bentuk berheader disamar apa pun
+    // kredensialnya; bentuk telanjang mensyaratkan token
+    // kredensial >= 8 aksara agar kata basic/bearer biasa di
+    // kalimat log tak ikut menelan kata berikutnya.
     private static final java.util.regex.Pattern POLA_BEARER =
-            java.util.regex.Pattern.compile("(?i)(Authorization\\s*:\\s*Bearer\\s+)\\S+");
+            java.util.regex.Pattern.compile("(?i)(Authorization\\s*:\\s*(?:Basic|Bearer)\\s+)\\S+");
+    private static final java.util.regex.Pattern POLA_BASIC_BEARER_TELANJANG =
+            java.util.regex.Pattern.compile("(?i)((?:Basic|Bearer)\\s+)[A-Za-z0-9._~+/=-]{8,}");
 
     // Audit 3500: nilai boleh mengandung &/;/, (token admin sah
     // bisa) - pola lama berhenti di aksara itu dan ekor nilai
@@ -732,6 +740,7 @@ public class LogActivity extends Activity {
                     break;
                 case 'b':
                     if (cocokKunciAt(t, i, "bot") || cocokKunciAt(t, i, "bearer")
+                            || cocokKunciAt(t, i, "basic")
                             || cocokKunciAt(t, i, "bin_sha")) {
                         return true;
                     }
@@ -809,7 +818,8 @@ public class LogActivity extends Activity {
                     if (cocokKunciAt(t, i, "bot")) {
                         topeng |= BIT_BOT;
                     }
-                    if (cocokKunciAt(t, i, "bearer")) {
+                    if (cocokKunciAt(t, i, "bearer")
+                            || cocokKunciAt(t, i, "basic")) {
                         topeng |= BIT_BEARER;
                     }
                     if (cocokKunciAt(t, i, "bin_sha")) {
@@ -1007,6 +1017,7 @@ public class LogActivity extends Activity {
         }
         if ((topeng & BIT_BEARER) != 0) {
             r = POLA_BEARER.matcher(r).replaceAll("$1***");
+            r = POLA_BASIC_BEARER_TELANJANG.matcher(r).replaceAll("$1***");
         }
         if ((topeng & BIT_TG_PASS) != 0) {
             r = POLA_SANDI_SPASI.matcher(r).replaceAll("$1***");
