@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Secret commit perantara kini tertangkap gerbang rentang (Audit 3508)
+
+- Secret yang ditambah commit perantara lalu dihapus commit berikut dulu lolos hook dan gerbang CI karena hanya diff neto/HEAD yang dipindai, padahal secret tetap masuk histori remote. Gerbang `--rentang` kini memindai baris tambah tiap commit dalam rentang dengan pola token yang sama seperti cek-cepat.
+
 ## [Belum rilis] — Push README+CHANGELOG kini menjalankan gerbang (Audit 3507)
 
 - Push yang hanya menyentuh README+CHANGELOG dulu memicu cek-wajib lalu gerbangnya dimatikan saring-push (CHANGELOG di luar daftar), sedangkan build-apk tak terpicu — tak ada gerbang berjalan di mana pun. CHANGELOG.md kini masuk daftar paths dan case saring-push (sinkron, dijaga Audit 3028).

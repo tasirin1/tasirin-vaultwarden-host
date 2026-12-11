@@ -33695,6 +33695,69 @@ def jalan_diff(*args):
         return "", False
     return hasil, True
 
+def _pola_secret_cek_cepat():
+    # Audit 3508: satu sumber pola token = POLA_TOKEN
+    # cek-cepat.sh; dibaca saat jalan agar tak ada salinan
+    # kedua yang bisa menyimpang. Kelas POSIX diterjemahkan
+    # ke ejaan Python.
+    try:
+        with open(os.path.join(AKAR, "scripts", "cek-cepat.sh"),
+                  encoding="utf-8", errors="replace") as f:
+            for baris in f:
+                if baris.startswith("POLA_TOKEN="):
+                    nilai = baris.split("=", 1)[1].strip()
+                    if len(nilai) >= 2 and nilai[0] in chr(34) + chr(39) \
+                            and nilai[-1] == nilai[0]:
+                        nilai = nilai[1:-1]
+                    nilai = nilai.replace("[[:alnum:]]",
+                                          "[A-Za-z0-9]")
+                    nilai = nilai.replace("[[:blank:]]", "[ \t]")
+                    nilai = nilai.replace("[[:space:]]", "\\s")
+                    return re.compile(nilai)
+    except (OSError, re.error):
+        return None
+    return None
+
+
+def cek_secret_perantara(gagal, rentang):
+    # Audit 3508: diff neto rentang menyembunyikan secret yang
+    # ditambah commit perantara lalu dihapus commit berikut -
+    # pola maraton multi-commit sekali push persis bentuk itu,
+    # dan secret tetap masuk histori remote. Pindai baris
+    # tambah tiap commit dalam rentang (satu git log -p).
+    r = rentang_normal(rentang)
+    if r is None:
+        return
+    pola = _pola_secret_cek_cepat()
+    pola_kunci = re.compile(
+        r"-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY( BLOCK)?-----",
+        re.IGNORECASE)
+    out = jalan("git", "log", "-p", "--no-color",
+                "--format=commit %H", r[0] + ".." + r[2])
+    if out is None:
+        gagal.append("Pindai secret perantara gagal: git log "
+                     "rentang tak terbaca (Audit 3508)")
+        return
+    commit_kini = "?"
+    for baris in out.splitlines():
+        if baris.startswith("commit "):
+            commit_kini = baris[7:15]
+        elif baris.startswith("+") and not baris.startswith("+++"):
+            if pola_kunci.search(baris) or (pola is not None
+                                            and pola.search(baris)):
+                gagal.append(
+                    "Secret pada commit perantara %s dalam rentang "
+                    "- menghapusnya di commit berikut tak "
+                    "mengeluarkannya dari histori; tulis ulang "
+                    "histori sebelum push (Audit 3508)"
+                    % commit_kini)
+                return
+    if pola is None:
+        gagal.append("Pola secret cek-cepat tak terbaca - pindai "
+                     "secret perantara tak bisa dipercaya "
+                     "(Audit 3508)")
+
+
 def utama():
     parser = argparse.ArgumentParser(description="Verifikasi patch yang baru dikerjakan.")
     parser.add_argument("jalur", nargs="*", help="berkas spesifik (opsional)")
@@ -33876,6 +33939,7 @@ def utama():
         cek_literal_rahasia_utuh(gagal, diff, berubah)
         cek_definisi_baru(peringatan, diff)
     if args.rentang and rentang_cek:
+        cek_secret_perantara(gagal, rentang_cek)
         cek_format_commit(gagal, rentang_cek)
         cek_audit_disebut(peringatan, diff, rentang_cek)
     if args.semua:

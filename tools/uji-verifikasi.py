@@ -10121,6 +10121,26 @@ def _bagian_akhir(tmp):
             and "CHANGELOG.md" in out3507)
     shutil.rmtree(klon3507, ignore_errors=True)
 
+    klon3508 = klon(tmp, "secret3508")
+    p3508 = os.path.join(klon3508, "catatan-uji.txt")
+    with open(p3508, "w", encoding="utf-8") as f:
+        f.write("token " + "gh" + "p_" + "A" * 36 + "\n")
+    with open(os.path.join(klon3508, "CHANGELOG.md"), "a",
+              encoding="utf-8") as f:
+        f.write("\n<!-- skenario 3508 -->\n")
+    git(klon3508, "add", "-A")
+    git(klon3508, "commit", "-qm", "fix: skenario 3508 tambah")
+    os.remove(p3508)
+    git(klon3508, "add", "-A")
+    git(klon3508, "commit", "-qm", "fix: skenario 3508 hapus")
+    rc3508, out3508 = jalan(klon3508, [sys.executable, GERBANG,
+                                       "--rentang", "HEAD~2..HEAD"])
+    periksa("secret commit perantara: gerbang gagal "
+            "(Audit 3508)",
+            rc3508 != 0 and rc3508 != 124
+            and "Secret pada commit perantara" in out3508)
+    shutil.rmtree(klon3508, ignore_errors=True)
+
     skenario_substitusi(tmp, 'sub3098',
                         '> >(rclone --log-level INFO rcat remote:path; cat >> "$GITHUB_OUTPUT")',
                         'rclone --log-level menggeser sub: gerbang gagal (Audit 3098)', False)
