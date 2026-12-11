@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kabar restart manual sesudah auto-update (Audit 3493)
+
+- Update otomatis yang terpasang selagi server jalan dengan auto-restart mati kini mengabari pemilik lewat Telegram + log aplikasi agar restart manual. Sebelumnya senyap (toast jalur alarm hanya log, Telegram hanya cabang auto-restart) sehingga versi baru di disk tak pernah aktif. Predikat murni `perluKabarRestartManual` + tes.
+
 ## [Belum rilis] — Jangkar soak tak lagi di-rebase lompatan jam (Audit 3492)
 
 - Jangkar soak auto-update kini hanya di-rebase bila jam dinding konsisten dengan taksiran monotonik dalam 5 menit (dulu 24 jam): lompatan jam ≤24 jam tak lagi menyusutkan soak pada panggilan kedua putaran yang sama. Ketidakkonsistenan besar ditahan taksiran monotonik; koreksi jam sah yang selisihnya stabil ≥48 jam nyata diterima sebagai jangkar baru sehingga soak tak terkunci sampai reboot. Predikat `selisihJangkarSoak`/`jangkarSoakBolehRebase`/`koreksiSoakMatang` + tes.

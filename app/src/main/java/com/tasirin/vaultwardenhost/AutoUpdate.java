@@ -56,6 +56,14 @@ public final class AutoUpdate {
         return autoBinary || autoWv;
     }
 
+    // Audit 3493: kabar restart manual wajib bila update
+    // terpasang selagi server jalan dan auto-restart mati -
+    // selain itu versi baru di disk tak pernah aktif senyap.
+    static boolean perluKabarRestartManual(boolean adaTerpasang,
+            boolean serverJalan, boolean autoRestart) {
+        return adaTerpasang && serverJalan && !autoRestart;
+    }
+
     // Audit 2858: pasang/batalkan alarm cek update
     // harian (satu jam sesudah tengah malam, menyusul
     // backup harian) mengikuti sakelar auto-update.
@@ -560,6 +568,23 @@ public final class AutoUpdate {
                     }
                 }
 
+            }
+            if (perluKabarRestartManual(adaTerpasang, ServerService.running,
+                    TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_RESTART_UPDATE, false))) {
+                // Audit 3493: update terpasang selagi server
+                // jalan tapi auto-restart mati - dulu senyap
+                // (toast jalur alarm hanya log, Telegram hanya
+                // cabang auto-restart) sehingga versi baru tak
+                // pernah aktif dan pemilik mengira terlindungi.
+                aksi.catat("[app] Update otomatis terpasang - restart"
+                        + " server manual agar versi baru aktif.");
+                try {
+                    TgBackup.sendMessage(ctx, "Update otomatis terpasang"
+                            + " - server masih menjalankan versi lama."
+                            + " Kirim /restart ke bot atau restart dari"
+                            + " aplikasi agar versi baru aktif.");
+                } catch (Exception ignoredKabar) {
+                }
             }
             if (adaTerpasang && ServerService.running
                     && TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_RESTART_UPDATE, false)) {

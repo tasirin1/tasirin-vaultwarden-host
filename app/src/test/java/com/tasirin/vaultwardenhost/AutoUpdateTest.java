@@ -10,6 +10,15 @@ public class AutoUpdateTest {
 
 
     @Test
+    public void perluKabarRestartManualAudit3493() {
+        // Audit 3493: terpasang + jalan + auto-restart mati.
+        assertTrue(AutoUpdate.perluKabarRestartManual(true, true, false));
+        assertFalse(AutoUpdate.perluKabarRestartManual(true, true, true));
+        assertFalse(AutoUpdate.perluKabarRestartManual(true, false, false));
+        assertFalse(AutoUpdate.perluKabarRestartManual(false, true, false));
+    }
+
+    @Test
     public void jangkarSoakAudit3492() {
         long jam = 3600_000L;
         // Audit 3492: lompatan +23 jam tak boleh rebase.
