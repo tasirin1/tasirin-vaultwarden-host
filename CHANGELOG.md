@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — PIN tombol Telegram yang benar kini sungguh membuat login (Audit 3485)
+
+- `authDangerous` kini menyimpan sesi login 7 hari lewat `simpanLoginBilaHashTetap` sesudah PIN terbukti cocok di chat pribadi resmi, sama seperti `/login` teks (hash wajib tetap sama sejak terbukti; grup tak pernah login). Sebelumnya prompt PIN tombol menjanjikan "PIN yang benar sekaligus membuatmu login" tapi jalur pending hanya memverifikasi per aksi sehingga pemilik pemakai tombol dipaksa mengetik PIN berulang tiap aksi. Gagal menyimpan sesi tak membatalkan aksi dan kini dicatat ke log. Predikat murni `bolehSimpanLoginDariPin` + tes.
+
 ## [Belum rilis] — Saringan gema request mengenali absolute-form (Audit 3484)
 
 - `barisGemaRequest` kini mengenali juga bentuk absolute-form (`GET http://host/...` / `GET https://host/...`), bukan hanya `METHOD /path`. Sebelumnya satu request absolute-form ber-URI pemicu (`panicked`+`getrandom`) dari LAN tanpa auth lolos saring dan crash apa pun sesudahnya bisa salah digolongkan panic kernel (auto-restart mati + penanda persisten). Syarat bentuk request dipertahankan (metode + spasi + skema) sehingga baris panic/bind asli tetap tak tersaring. Tes predikat Audit 3484 ditambah.

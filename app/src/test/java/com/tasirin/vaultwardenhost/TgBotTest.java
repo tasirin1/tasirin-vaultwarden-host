@@ -3471,6 +3471,19 @@ public class TgBotTest {
     }
 
     @Test
+    public void bolehSimpanLoginDariPinAudit3485() {
+        // Audit 3485: PIN terbukti di chat pribadi menyimpan
+        // sesi login seperti /login; PIN salah, grup, dan
+        // hash kosong tak pernah menyimpan sesi.
+        assertTrue(TgBot.bolehSimpanLoginDariPin(true, 123456, "hashA"));
+        assertFalse(TgBot.bolehSimpanLoginDariPin(false, 123456, "hashA"));
+        assertFalse(TgBot.bolehSimpanLoginDariPin(true, -100123, "hashA"));
+        assertFalse(TgBot.bolehSimpanLoginDariPin(true, 0, "hashA"));
+        assertFalse(TgBot.bolehSimpanLoginDariPin(true, 123456, ""));
+        assertFalse(TgBot.bolehSimpanLoginDariPin(true, 123456, null));
+    }
+
+    @Test
     public void simpanLoginBilaHashTetap_ctxNullAman() {
         TgBot.simpanLoginBilaHashTetap(null, 123, "hash");
         TgBot.simpanLoginBilaHashTetap(null, 123, "");

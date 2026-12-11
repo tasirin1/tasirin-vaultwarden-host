@@ -4070,6 +4070,16 @@ public final class TgBot {
         }
     }
 
+    // Audit 3485: syarat simpan sesi dari PIN terbukti -
+    // cermin syarat /login teks: PIN cocok, chat pribadi
+    // (idRuang>0; grup negatif tak pernah login), dan ada
+    // hash terbukti yang bisa diikat sesi.
+    static boolean bolehSimpanLoginDariPin(boolean cocok, long idRuang,
+            String hashTerbukti) {
+        return cocok && idRuang > 0 && hashTerbukti != null
+                && !hashTerbukti.isEmpty();
+    }
+
     static boolean simpanLoginBilaHashTetap(Context ctx, long idRuang,
             String hashTerbukti) {
         if (ctx == null || idRuang < 0 || hashTerbukti == null
@@ -5345,10 +5355,29 @@ public final class TgBot {
                         String kini = TgBackup.amanString(sp, PinGate.KEY_PIN_HASH, "");
                         if (hash.equals(kini)) {
                             sp.edit().putString(PinGate.KEY_PIN_HASH, hashBaru).apply();
+                            hash = hashBaru;
                         }
                     }
                 } catch (Exception ignored) {
                 }
+            }
+            // Audit 3485: prompt PIN tombol menjanjikan
+            // "PIN yang benar sekaligus membuatmu login",
+            // tapi jalur pending dulu hanya memverifikasi
+            // per aksi - sesi tak pernah disimpan, pemilik
+            // pemakai tombol dipaksa ketik PIN tiap aksi.
+            // PIN terbukti di chat pribadi resmi (gerbang
+            // cocokChatBanyak di poll + idRuang<0 ditolak di
+            // atas) kini menyimpan sesi yang sama seperti
+            // /login teks: simpanLoginBilaHashTetap menolak
+            // bila hash sudah berganti sejak terbukti.
+            // Gagal simpan tak membatalkan aksi (PIN sudah
+            // terbukti) - dicatat agar tak sunyi.
+            if (bolehSimpanLoginDariPin(cocok, idRuang, hash)
+                    && !simpanLoginBilaHashTetap(ctx, idRuang, hash)) {
+                ServerService.catatLog("[tg] PIN benar tapi sesi login"
+                        + " gagal disimpan (PIN mungkin baru diganti"
+                        + " atau penyimpanan bermasalah).");
             }
             return rest;
         }
