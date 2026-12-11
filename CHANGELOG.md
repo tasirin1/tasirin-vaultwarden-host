@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Staging rollback TLS tak mengikuti symlink (Audit 3602)
+
+- Staging rollback TLS kini berjalur unik acak dan dibuat eksklusif seperti tmp enkripsi; symlink yang ditanam di jalur prediktabel lama tak diikuti saat rollback dan tak dipindah menjadi berkas live. Sisa staging rollback juga ikut disapu pembersihan staging TLS.
+
 ## [Belum rilis] — Backup tak kehilangan isi diam-diam (Audit 3601)
 
 - Berkas 0 byte yang ada (mis. lampiran kosong) kini tetap masuk zip backup, kecuali wal/shm kosong. Symlink berkas lampiran/kiriman yang menunjuk keluar folder data kini menggagalkan backup dengan pesan jelas di lapis snapshot maupun lapis zip, bukan dilewati diam-diam.

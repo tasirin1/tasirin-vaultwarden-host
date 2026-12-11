@@ -2666,7 +2666,7 @@ public final class TgBackup {
                 if (isi == null) {
                     continue;
                 }
-                File tmp = new File(tlsDir, nama + ".rollback-tmp");
+                File tmp = buatStagingRollback(tlsDir, nama);
                 tulisStagingRollback(tmp, isi);
                 staging.put(nama, tmp);
             }
@@ -2738,6 +2738,36 @@ public final class TgBackup {
         }
         TlsCert.fsyncDirektori(tlsDir);
         return gagal;
+    }
+
+    // Audit 3602: staging rollback berjalur unik +
+    // createNewFile eksklusif seperti tmp enkripsi -
+    // symlink yang ditanam di jalur prediktabel lama
+    // tak diikuti dan tak dipindah jadi berkas live.
+    static String namaStagingRollback(String nama, String unik) {
+        return nama + ".rollback-" + unik + ".tmp";
+    }
+
+    static boolean isStagingRollback(String namaBerkas) {
+        return namaBerkas != null
+                && (namaBerkas.endsWith(".rollback-tmp")
+                        || (namaBerkas.contains(".rollback-")
+                                && namaBerkas.endsWith(".tmp")));
+    }
+
+    private static File buatStagingRollback(File tlsDir, String nama)
+            throws java.io.IOException {
+        for (int coba = 0; coba < 8; coba++) {
+            String unik = Long.toHexString(System.nanoTime())
+                    + Long.toHexString(SECURE_RANDOM.nextLong());
+            File calon = new File(tlsDir,
+                    namaStagingRollback(nama, unik));
+            if (calon.createNewFile()) {
+                return calon;
+            }
+        }
+        throw new java.io.IOException(
+                "Staging rollback TLS tak bisa dibuat.");
     }
 
     private static void tulisStagingRollback(File tmp, byte[] isi)
@@ -5745,6 +5775,17 @@ public final class TgBackup {
         }
         for (String nama : ENTRI_TLS_RESTORE) {
             new File(dataFolder, namaStagingTls(nama)).delete();
+        }
+        // Audit 3602: sisa staging rollback (unik maupun
+        // bentuk lama) ikut disapu.
+        File tlsDir = new File(dataFolder, "tls");
+        File[] isiTls = tlsDir.listFiles();
+        if (isiTls != null) {
+            for (File f : isiTls) {
+                if (isStagingRollback(f.getName())) {
+                    f.delete();
+                }
+            }
         }
     }
 

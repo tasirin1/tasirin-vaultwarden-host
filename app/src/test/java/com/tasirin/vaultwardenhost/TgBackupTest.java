@@ -2808,6 +2808,17 @@ public class TgBackupTest {
     }
 
     @Test
+    public void stagingRollbackUnikAudit3602() {
+        assertFalse(TgBackup.namaStagingRollback("key.pem", "u1")
+                .equals(TgBackup.namaStagingRollback("key.pem", "u2")));
+        assertTrue(TgBackup.isStagingRollback(
+                TgBackup.namaStagingRollback("key.pem", "u1")));
+        assertTrue(TgBackup.isStagingRollback("key.pem.rollback-tmp"));
+        assertFalse(TgBackup.isStagingRollback("key.pem"));
+        assertFalse(TgBackup.isStagingRollback(null));
+    }
+
+    @Test
     public void backupTakKehilanganIsiAudit3601() {
         assertTrue(TgBackup.entriKosongTetapMasuk("attachments/u/f"));
         assertTrue(TgBackup.entriKosongTetapMasuk("tls/cert.pem"));
