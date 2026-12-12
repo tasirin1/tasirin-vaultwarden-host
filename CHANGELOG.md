@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Shim pin permanen dicek berkala ke rilis (Audit 3718)
+
+- Perbaikan: Pin SHA shim yang sudah permanen dulu tak pernah dibandingkan lagi dengan hash rilis, sehingga perbaikan shim yang terbit di rilis baru tak pernah sampai ke instalasi lama; kini ensureShimFile mengecek ulang pin permanen seminggu sekali (stempel shim_cek_at, kegagalan tetap berjeda 15 menit), hash beda memicu unduh shim terverifikasi, dan gagal unduh tak menggagalkan Start karena shim lama yang utuh tetap dipakai, dikunci uji predikat jeda cek.
+
 ## [Belum rilis] — Cap versi web-vault mengikuti versi nyata staging (Audit 3717)
 
 - Perbaikan: Cap KEY_WV_FROM dulu mengikuti tag yang diminta: fetch latest yang gagal (latest null) tapi unduhan URL-terbaru sukses menghasilkan cap null sehingga penanda lama tak pernah diperbarui walau payload baru terpasang; kini cap selalu versi nyata staging yang baru terpasang (termasuk mislabel di bawah target dan jalur fallback), tag hanya cadangan bila versi nyata tak terbaca dan pembacaan disk jadi jaring terakhir, dikunci uji matriks cap.

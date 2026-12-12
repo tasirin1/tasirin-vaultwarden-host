@@ -1674,6 +1674,20 @@ public class UpdaterTest {
     }
 
     @Test
+    public void shimPerluCekBerkala_semingguSekali() {
+        // Audit 3718: pin permanen dicek ulang berkala.
+        long kini = 100L * 24L * 3600L * 1000L;
+        assertTrue(Updater.shimPerluCekBerkala(0, kini));
+        assertTrue(Updater.shimPerluCekBerkala(-1, kini));
+        assertFalse(Updater.shimPerluCekBerkala(kini, kini));
+        assertFalse(Updater.shimPerluCekBerkala(
+                kini - Updater.JEDA_CEK_SHIM_MS + 1, kini));
+        assertTrue(Updater.shimPerluCekBerkala(
+                kini - Updater.JEDA_CEK_SHIM_MS, kini));
+        assertFalse(Updater.shimPerluCekBerkala(kini + 1000, kini));
+    }
+
+    @Test
     public void shimUtuh_hashTersimpanMenentukan() throws Exception {
         java.io.File shim = berkasElf((byte) 40, (byte) 0, 2048);
         java.io.File lain = berkasElf((byte) 40, (byte) 0, 4096);

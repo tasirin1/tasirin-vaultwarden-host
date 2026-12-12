@@ -3604,6 +3604,25 @@ public final class Updater {
     static final String KEY_SHIM_VERIF_GAGAL_AT =
             "shim_verif_gagal_at";
 
+    // Audit 3718: stempel cek berkala pin PERMANEN shim -
+    // dulu pin permanen tak pernah dibandingkan lagi
+    // dengan hash rilis, jadi perbaikan shim tak pernah
+    // sampai ke instalasi lama. Cek ulang seminggu sekali
+    // (shim berubah sangat jarang) di ensureShimFile.
+    static final String KEY_SHIM_CEK_AT = "shim_cek_at";
+
+    static final long JEDA_CEK_SHIM_MS = 7L * 24L * 3600L * 1000L;
+
+    static boolean shimPerluCekBerkala(long cekTerakhir, long kini) {
+        if (cekTerakhir <= 0) {
+            return true;
+        }
+        if (kini < cekTerakhir) {
+            return false;
+        }
+        return kini - cekTerakhir >= JEDA_CEK_SHIM_MS;
+    }
+
     // Audit 3700: sentinel hash rilis shim tak ada karena
     // aset .sha256 belum terbit (latest terbaca) -
     // dibedakan dari offline/rate-limit (null) supaya log
@@ -4165,8 +4184,62 @@ public final class Updater {
                         return out;
                     }
                     try {
-                        sp.edit().remove(KEY_SHIM_PIN_SEMENTARA).apply();
+                        sp.edit().remove(KEY_SHIM_PIN_SEMENTARA)
+                                .putLong(KEY_SHIM_CEK_AT,
+                                        System.currentTimeMillis())
+                                .apply();
                     } catch (Exception ignored) {
+                    }
+                }
+            } else if (shimPerluCekBerkala(TgBackup.amanLong(
+                    sp, KEY_SHIM_CEK_AT, 0),
+                    System.currentTimeMillis())) {
+                // Audit 3718: pin permanen dicek berkala ke
+                // hash rilis; beda = shim rilis baru terbit,
+                // unduh terverifikasi. Gagal unduh tak
+                // menggagalkan Start - shim lama yang utuh
+                // tetap dipakai dan cek diulang sesudah jeda
+                // gangguan.
+                String shaRilis = shaRilisShimBerjeda(ctx, sp);
+                if (shaRilis != null
+                        && SHA_MISMATCH_KANAL.equals(shaRilis)) {
+                    try {
+                        sp.edit().putLong(KEY_SHIM_VERIF_GAGAL_AT,
+                                System.currentTimeMillis()).apply();
+                    } catch (Exception ignored) {
+                    }
+                } else if (shaRilis != null) {
+                    if (!expectedHexEquals(shaRilis, sha256Hex(out))) {
+                        try {
+                            downloadShim(ctx, out);
+                            if (!shimValid(out)) {
+                                throw new IOException(
+                                        "File shim tidak valid.");
+                            }
+                            ServerService.catatLog("[app] Shim"
+                                    + " getrandom diperbarui ke"
+                                    + " rilis terbaru.");
+                            return out;
+                        } catch (Exception e) {
+                            try {
+                                sp.edit().putLong(
+                                        KEY_SHIM_VERIF_GAGAL_AT,
+                                        System.currentTimeMillis())
+                                        .apply();
+                            } catch (Exception ignored) {
+                            }
+                            ServerService.catatLog("[app] Shim"
+                                    + " rilis baru gagal diunduh ("
+                                    + e.getMessage() + ") - shim"
+                                    + " lama tetap dipakai.");
+                        }
+                    } else {
+                        try {
+                            sp.edit().putLong(KEY_SHIM_CEK_AT,
+                                    System.currentTimeMillis())
+                                    .apply();
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
             }
@@ -4272,7 +4345,9 @@ public final class Updater {
             ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_SHIM_SHA, sha256Hex(out))
                     .remove(KEY_SHIM_PIN_SEMENTARA)
-                    .remove(KEY_SHIM_VERIF_GAGAL_AT).apply();
+                    .remove(KEY_SHIM_VERIF_GAGAL_AT)
+                    .putLong(KEY_SHIM_CEK_AT,
+                            System.currentTimeMillis()).apply();
         } catch (Exception ignored) {
         }
         return "Shim getrandom terpasang.";
