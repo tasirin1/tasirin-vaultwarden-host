@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada bc1ea5fdfe10 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 6e61e4a85aed - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2127,7 +2127,7 @@ Audit 3022 | 18ac6867656a | - | fix(webvault): versi dibaca dari disk folder akt
 Audit 3024 | cf392c44cfee | - | fix(backup): batas entri ditegakkan saat pengumpulan berkas | 2
 Audit 3028 | 90d7e1758e9e | - | fix(ci): gerbang samakan daftar paths vs case di cek-wajib | 2
 Audit 3029 | a564c68b3c43 | - | fix(ci): HARUS_BUILD mencakup uji-verifikasi-1/2 + gerbang paritas | 2
-Audit 3030 | 531bab24033b | - | fix(hook): pre-push ikut memindai ref baru via merge-base | 1
+Audit 3030 | 531bab24033b | - | fix(hook): pre-push ikut memindai ref baru via merge-base | 2
 Audit 3033 | a0a55b6d6f56 | - | fix(update): penanda versi dibersihkan saat binary unduhan dibuang | 1
 Audit 3035 | ce0ec711eeba | - | fix(tls): kunci publik hanya dihapus bila salinan internal terbukti lengkap | 2
 Audit 3036 | 1f35a52ae2f5 | - | fix(backup): retensi bandingkan stempel di nama, bukan awalan nama | 2
@@ -2667,4 +2667,4 @@ Audit 3636 | d709e22b3a43 | - | fix(gerbang): SDK plugin/berkas luar pin Gradle 
 Audit 3637 | bc1ea5fdfe10 | - | fix(ci): SDK APK hasil build diasersi aapt2 (Audit 3637) | 3
 Audit 3638 | d3a480434553 | - | fix(gerbang): if/coe wajib terbukti benar di konteks wajib (Audit 3631) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): -
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3639

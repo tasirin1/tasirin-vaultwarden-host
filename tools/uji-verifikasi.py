@@ -7060,6 +7060,68 @@ def _bagian_awal(tmp):
             rc != 0 and rc != 124 and "Audit 3581" in out)
     shutil.rmtree(rentang3581, ignore_errors=True)
 
+    # Audit 3639: ujung kiri nol diikat titik temu
+    # origin/main - secret perantara sesudah titik temu
+    # tertangkap; tanpa ikatan gagal terang.
+    rentang3639 = klon(tmp, "rentang3639")
+    git(rentang3639, "update-ref",
+        "refs/remotes/origin/main", "HEAD")
+    with open(os.path.join(rentang3639, "catatan3639.txt"),
+              "w", encoding="utf-8") as f:
+        f.write("token " + "ghp_" + "A" * 36 + "\n")
+    git(rentang3639, "add", "-A")
+    git(rentang3639, "commit", "-qm", "test: secret 3639")
+    for i3639 in range(5):
+        with open(os.path.join(rentang3639, "catatan3639.txt"),
+                  "a", encoding="utf-8") as f:
+            f.write("bersih %d\n" % i3639)
+        git(rentang3639, "add", "-A")
+        git(rentang3639, "commit", "-qm",
+            "test: bersih 3639 %d" % i3639)
+    rc, out = jalan(rentang3639,
+                    [sys.executable, GERBANG, "--rentang",
+                     "0" * 40 + "...HEAD"])
+    periksa("rentang ujung nol secret perantara: gerbang "
+            "gagal (Audit 3639)",
+            rc != 0 and rc != 124
+            and "Secret pada commit perantara" in out)
+    shutil.rmtree(rentang3639, ignore_errors=True)
+
+    rentang3639b = klon(tmp, "rentang3639b")
+    git(rentang3639b, "update-ref",
+        "refs/remotes/origin/main", "HEAD")
+    for i3639 in range(2):
+        with open(os.path.join(rentang3639b, "CHANGELOG.md"),
+                  "a", encoding="utf-8") as f:
+            f.write("\n<!-- bersih 3639 %d -->\n" % i3639)
+        git(rentang3639b, "add", "-A")
+        git(rentang3639b, "commit", "-qm",
+            "test: bersih saja 3639 %d" % i3639)
+    rc, out = jalan(rentang3639b,
+                    [sys.executable, GERBANG, "--rentang",
+                     "0" * 40 + "...HEAD"])
+    periksa("rentang ujung nol bersih sesudah titik temu: "
+            "gerbang lolos (Audit 3639)", rc == 0,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(rentang3639b, ignore_errors=True)
+
+    rentang3639c = klon(tmp, "rentang3639c")
+    rc, out = jalan(rentang3639c,
+                    [sys.executable, GERBANG, "--rentang",
+                     "...HEAD"])
+    periksa("rentang ujung kosong tanpa origin/main: "
+            "gagal terang (Audit 3639)",
+            rc != 0 and rc != 124 and "Audit 3639" in out)
+    git(rentang3639c, "update-ref",
+        "refs/remotes/origin/main", "HEAD")
+    rc, out = jalan(rentang3639c,
+                    [sys.executable, GERBANG, "--rentang",
+                     "0" * 40 + "...HEAD"])
+    periksa("rentang ujung nol tanpa commit baru: gagal "
+            "terang (Audit 3639)",
+            rc != 0 and rc != 124 and "Audit 3639" in out)
+    shutil.rmtree(rentang3639c, ignore_errors=True)
+
     rentang2893b = klon(tmp, "rentang2893b")
     rc, out = jalan(rentang2893b,
                     [sys.executable, GERBANG,

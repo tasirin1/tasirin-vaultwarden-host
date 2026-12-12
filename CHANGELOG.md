@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rentang ujung kiri kosong/nol tak lagi menyempit diam-diam (Audit 3639)
+
+- Perbaikan: rentang before=nol/kosong kini diikat ke titik temu origin/main sehingga seluruh commit baru branch terperiksa (secret perantara tertangkap), dan bila tak terikat gerbang gagal terang — bukan menyempit ke satu commit terakhir. workflow_dispatch menulis rentang sha~1...sha eksplisit di workflow build-apk/build-binary.
+
 ## [Belum rilis] — Saring-push dipin utuh terhadap daftar kanonis (Audit 3638)
 
 - Perbaikan: job saring-push cek-wajib kini dipin utuh — if/outputs/needs/langkah kanonis, baris skrip di luar case persis urutan kanonis, tepat tiga lengan case dengan himpunan pola persis daftar kanonis gerbang (lengan penanggung persis transformasi paths build-apk+build-binary, bukan superset) dan badan lengan persis. Lengan berlebih SECURITY.md/docs, *) DITANGGUNG=true, badan tertukar, LANJUT=false awal, dan echo lanjut=false semua gugur.

@@ -51,6 +51,8 @@ jobs:
 
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             RENTANG="${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RENTANG="${{ github.sha }}~1...${{ github.sha }}"
           else
             RENTANG="${{ github.event.before }}...${{ github.sha }}"
           fi

@@ -944,13 +944,19 @@ _RUN_RENTANG_KANONIS = {
         'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
     ),
     "build-apk.yml": (
+        'if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then',
+        'RENTANG="${{ github.sha }}~1...${{ github.sha }}"',
+        "else",
         'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
+        "fi",
         'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
     ),
     "build-binary.yml": (
         'if [ "${{ github.event_name }}" = "pull_request" ]; then',
         'RENTANG="${{ github.event.pull_request.base.sha }}'
         '...${{ github.event.pull_request.head.sha }}"',
+        'elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then',
+        'RENTANG="${{ github.sha }}~1...${{ github.sha }}"',
         "else",
         'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
         "fi",
@@ -31984,9 +31990,25 @@ def rentang_normal(rentang):
         if pemisah in rentang:
             a, b = rentang.split(pemisah, 1)
             if not a or set(a) == {"0"}:
+                # Audit 3639: ujung kiri kosong/nol (push
+                # pertama/branch baru, before=nol) dulu
+                # menyempit diam-diam ke b~1...b - secret
+                # commit perantara sebelumnya lolos. Ikat
+                # ke titik temu origin/main (preseden hook
+                # Audit 3030); tak terikat = None sehingga
+                # utama gagal terang (Audit 3581).
                 if not b:
                     return None
-                a = b + "~1"
+                basis = jalan("git", "merge-base",
+                              "origin/main", b)
+                ujung = jalan("git", "rev-parse", "--verify",
+                              b + "^{commit}")
+                if basis is None or ujung is None:
+                    return None
+                basis = basis.strip()
+                if not basis or basis == ujung.strip():
+                    return None
+                a = basis
             return a, pemisah, b
     return None
 
@@ -35206,9 +35228,11 @@ def utama():
             # Audit 3581: rentang yang diminta eksplisit tapi
             # tak terurai adalah GAGAL terang, bukan menyempit
             # diam-diam ke satu commit terakhir.
-            gagal.append("Rentang '%s' tak terurai - cek diff "
-                         "tak bisa dipercaya, gerbang gagal "
-                         "tertutup (Audit 3581)" % args.rentang)
+            gagal.append("Rentang '%s' tak terurai/ujung kiri "
+                         "kosong-nol tak terikat origin/main "
+                         "- cek diff tak bisa dipercaya, "
+                         "gerbang gagal tertutup "
+                         "(Audit 3581/3639)" % args.rentang)
             r = rentang_cadangan()
             if r is None:
                 print("info: rentang tak valid dan repo satu commit — cek keadaan penuh.")
