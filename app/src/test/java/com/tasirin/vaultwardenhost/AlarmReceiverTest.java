@@ -62,4 +62,15 @@ public class AlarmReceiverTest {
         assertTrue(AlarmReceiver.bolehAlarmJalan(120_000,
                 AlarmReceiver.throttleEfektif(0, 60_000), 60_000));
     }
+
+    @Test
+    public void klaimSelesaiFallback_sekaliSaja() {
+        // Audit 3724: PendingResult fallback goAsync hanya
+        // diselesaikan callback pertama.
+        java.util.concurrent.atomic.AtomicBoolean selesai =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        assertTrue(AlarmReceiver.klaimSelesaiFallback(selesai));
+        assertFalse(AlarmReceiver.klaimSelesaiFallback(selesai));
+        assertFalse(AlarmReceiver.klaimSelesaiFallback(null));
+    }
 }

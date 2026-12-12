@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Fallback cek berkala menahan broadcast dengan goAsync (Audit 3724)
+
+- Perbaikan: Bila start service foreground untuk cek update berkala ditolak, fallback thread+wakelock dulu berjalan tanpa goAsync sehingga proses menjadi cached sesudah onReceive kembali dan bisa dibunuh di tengah unduhan, cek mati diam-diam; kini fallback menahan PendingResult goAsync dan menyelesaikannya sekali di callback selesai cek bersama pelepasan wakelock, dikunci uji klaim selesai sekali.
+
 ## [Belum rilis] — webVaultFromVersion memvalidasi folder data prefs (Audit 3723)
 
 - Perbaikan: webVaultFromVersion dulu membaca data_dir prefs apa adanya (hanya kosong yang diganti bawaan), sehingga folder lewat symlink induk yang ditolak jalur update tetap menyumbang versi payload di ujung symlink ke status/penawaran update; kini folder itu lewat dataDirWvTervalidasi yang sama dengan pemasang dan vonis sidik, dikunci uji symlink induk ke folder terlarang.

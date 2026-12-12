@@ -239,13 +239,29 @@ public class AlarmReceiver extends BroadcastReceiver {
             // broadcast di sebagian OEM, residu Audit 3491).
             // Start service ditolak (background Android 12+)
             // = jalan terbaik yang tersisa: thread +
-            // wakelock tanpa menahan broadcast.
+            // wakelock. Audit 3724: fallback ini wajib
+            // goAsync - tanpa PendingResult yang ditahan,
+            // proses jadi cached sesudah onReceive kembali
+            // dan bisa dibunuh LMK di tengah unduhan; cek
+            // mati diam-diam. PendingResult diselesaikan
+            // sekali di callback selesai cek.
             if (!ServerService.cekUpdateBerkala(context)) {
+                final PendingResult pending = goAsync();
                 final android.os.PowerManager.WakeLock wl =
                         ambilWakelockCek(context);
+                final java.util.concurrent.atomic.AtomicBoolean
+                        selesai = new java.util.concurrent.atomic
+                                .AtomicBoolean(false);
                 AutoUpdate.cekBerkala(context, () -> {
+                    if (!klaimSelesaiFallback(selesai)) {
+                        return;
+                    }
                     if (wl != null && wl.isHeld()) {
                         wl.release();
+                    }
+                    try {
+                        pending.finish();
+                    } catch (Exception ignored) {
                     }
                 });
             }
@@ -453,6 +469,13 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (Exception ignored) {
         }
     }
+    // Audit 3724: callback selesai fallback hanya boleh
+    // menyelesaikan PendingResult/wakelock sekali.
+    static boolean klaimSelesaiFallback(
+            java.util.concurrent.atomic.AtomicBoolean selesai) {
+        return selesai != null && selesai.compareAndSet(false, true);
+    }
+
     // Audit 3491: wakelock parsial berbatas waktu untuk cek
     // berkala; gagal ambil = null dan cek tetap berjalan
     // (goAsync saja), bukan batal.
