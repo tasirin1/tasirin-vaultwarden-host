@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kebutuhan unduh negatif tak lagi tak-dikenal, zip gerbang ekstrak dibuang (Audit 3697)
+
+- Perbaikan: Content-Length diketahui yang lebih kecil dari resume pada respons 200 dulu menghasilkan kebutuhan negatif yang ditafsir ukuran tak diketahui lalu dinilai terhadap sisa batas maksimum label, menolak unduhan kecil yang muat; kini kebutuhan 200 dipotong ke nol (tmp lama dipotong) dan hanya Content-Length absen yang dinilai batas maksimum. Gerbang ruang ekstrak web-vault yang menolak sesudah unduhan kini ikut membuang zip-nya, tak lagi tertahan di disk sempit ditolak gerbang yang sama tiap percobaan, dikunci uji kebutuhan.
+
 ## [Belum rilis] — Log soak tak terbaca jujur, pin prerelease dapat saran stabil (Audit 3696)
 
 - Perbaikan: Penundaan soak auto-update dulu selalu dicatat belum berumur 48 jam walau waktu terbit rilis tak terbaca, sehingga pin prerelease yang rilisnya tak pernah ada di repo stabil ini mati permanen dengan log menyesatkan; kini pesan membedakan waktu terbit tak terbaca (offline/rate-limit atau rilis tak ada, lengkap saran versi stabil untuk prerelease) dari rilis yang sungguh belum 48 jam, fail-closed soak tetap, dikunci uji pesan.

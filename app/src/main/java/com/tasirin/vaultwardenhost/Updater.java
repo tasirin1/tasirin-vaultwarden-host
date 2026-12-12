@@ -568,11 +568,19 @@ public final class Updater {
 
     // Audit 3523: kebutuhan byte tambahan dari respons unduh -
     // 206 hanya sisa sesudah resume, 200 seluruh isi.
+    // Audit 3697: 200 memotong tmp lama, jadi kebutuhan
+    // tambahan tak pernah negatif - negatif dulu ditafsir
+    // varian 4-argumen sebagai ukuran tak diketahui lalu
+    // dinilai terhadap sisa batas maksimum label (CL 10 MB
+    // + resume 60 MB dinilai butuh 68 MB). Satu-satunya
+    // nilai negatif kini -1 = Content-Length tak diketahui.
     static long kebutuhanUnduh(int kode, long contentLength, long resumeFrom) {
         if (contentLength < 0) {
             return -1;
         }
-        return kode == 206 ? contentLength : contentLength - resumeFrom;
+        return kode == 206 ? contentLength
+                : Math.max(0L, contentLength
+                        - Math.max(0L, resumeFrom));
     }
 
     // Audit 3571: Content-Length absen (chunked) dulu
@@ -584,9 +592,10 @@ public final class Updater {
     // fail-closed bila ruang bebas di bawahnya.
     static long kebutuhanUnduh(int kode, long contentLength,
             long resumeFrom, long batasMaksimum) {
-        long kebutuhan = kebutuhanUnduh(kode, contentLength, resumeFrom);
-        if (kebutuhan >= 0) {
-            return kebutuhan;
+        // Audit 3697: hanya Content-Length tak diketahui
+        // yang jatuh ke penilaian batas maksimum.
+        if (contentLength >= 0) {
+            return kebutuhanUnduh(kode, contentLength, resumeFrom);
         }
         if (batasMaksimum <= 0) {
             return -1;
@@ -4831,6 +4840,11 @@ public final class Updater {
         // batas unzip maksimum (kebutuhanEkstrakWv).
         long kebutuhanEkstrak = kebutuhanEkstrakWv(totalEkstrak);
         if (bebasEkstrak >= 0 && bebasEkstrak < kebutuhanEkstrak) {
+            // Audit 3697: zip yang baru diunduh wajib ikut
+            // dibuang - dulu tertinggal di disk yang justru
+            // sempit dan percobaan berikut resume-selesai
+            // lalu ditolak gerbang yang sama selamanya.
+            tmpZip.delete();
             throw new IOException("Sisa penyimpanan tinggal "
                     + TgBackup.humanBytes(bebasEkstrak)
                     + " - butuh minimal "

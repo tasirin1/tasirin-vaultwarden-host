@@ -2171,6 +2171,14 @@ public class UpdaterTest {
         assertEquals(40L, Updater.kebutuhanUnduh(200, 100L, 60L,
                 Updater.BATAS_UNDUH_BINARY));
         assertEquals(-1L, Updater.kebutuhanUnduh(200, -1L, 0L, 0L));
+        // Audit 3697: CL diketahui lebih kecil dari resume
+        // pada 200 = kebutuhan 0 (tmp dipotong), bukan
+        // tak-diketahui yang dinilai sisa batas maksimum.
+        assertEquals(0L, Updater.kebutuhanUnduh(200, 10L, 60L));
+        assertEquals(0L, Updater.kebutuhanUnduh(200, 10L, 60L,
+                Updater.BATAS_UNDUH_BINARY));
+        assertEquals(0L, Updater.kebutuhanUnduh(200, 0L, 60L,
+                Updater.BATAS_UNDUH_BINARY));
         assertFalse(Updater.ruangUnduhCukup(60L * 1024 * 1024,
                 Updater.kebutuhanUnduh(200, -1L, 0L,
                         Updater.BATAS_UNDUH_BINARY)));
