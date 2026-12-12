@@ -25,15 +25,14 @@ public class TlsCertTest {
                 new java.io.RandomAccessFile(besar, "rw")) {
             raf.setLength(TlsCert.BATAS_SIDIK_ISI + 1000);
         }
-        // Audit 3609: sidik berkas besar ikut isi cuplikan -
-        // penggantian seukuran terbaca berbeda.
-        long sidikBesar = TlsCert.sidikIsi(besar);
-        try (java.io.RandomAccessFile raf =
-                new java.io.RandomAccessFile(besar, "rw")) {
-            raf.seek(0);
-            raf.write(7);
+        // Audit 3762: berkas besar tak disidik cuplikan
+        // (titik buta antar-cuplikan) - sidik menolak agar
+        // memo dilewati dan vonis selalu segar.
+        try {
+            TlsCert.sidikIsi(besar);
+            org.junit.Assert.fail("sidik berkas besar harus menolak");
+        } catch (java.io.IOException diharapkan) {
         }
-        org.junit.Assert.assertNotEquals(sidikBesar, TlsCert.sidikIsi(besar));
         besar.delete();
     }
 

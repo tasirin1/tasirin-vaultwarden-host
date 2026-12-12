@@ -165,26 +165,14 @@ public final class TlsCert {
     static long sidikIsi(File f) throws java.io.IOException {
         long panjang = f.length();
         if (!ukuranSidikWajar(panjang)) {
-            // Audit 3609: sentinel panjang saja membuat
-            // penggantian seukuran+semtime menyajikan memo
-            // basi - campur CRC cuplikan awal/tengah/akhir
-            // agar isi berbeda terbaca berbeda tanpa
-            // membaca berkas raksasa utuh.
-            java.util.zip.CRC32 crcBesar = new java.util.zip.CRC32();
-            try (java.io.RandomAccessFile raf =
-                    new java.io.RandomAccessFile(f, "r")) {
-                byte[] cuplik = new byte[8192];
-                long[] posisi = {0L, Math.max(0L, panjang / 2 - 4096),
-                        Math.max(0L, panjang - 8192)};
-                for (long pos : posisi) {
-                    raf.seek(pos);
-                    int n = raf.read(cuplik);
-                    if (n > 0) {
-                        crcBesar.update(cuplik, 0, n);
-                    }
-                }
-            }
-            return -1L - panjang - crcBesar.getValue();
+            // Audit 3762: cuplikan awal/tengah/akhir punya
+            // titik buta antar-cuplikan - penggantian byte
+            // di luar cuplikan berukuran+mtime sama menyajikan
+            // memo basi. Berkas sertifikat/kunci sah jauh di
+            // bawah batas ini; yang lebih besar tak dimemoisasi
+            // sama sekali (kunciStat null, vonis selalu segar)
+            // tanpa membaca berkas raksasa utuh.
+            throw new java.io.IOException("berkas terlalu besar untuk sidik");
         }
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {

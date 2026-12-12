@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — sidik berkas besar tak lagi cuplikan bertitik buta (Audit 3762)
+
+- Perbaikan: berkas di atas 256 KB kini menolak disidik sehingga kunci memo null dan vonis pasangan/masa selalu dibaca segar, bukan CRC tiga cuplikan yang buta di antar-cuplikan.
+
 ## [Belum rilis] — eksponen publik RSA diperiksa di caKuat/leafKuat (Audit 3761)
 
 - Perbaikan: kunciPublikCukup kini menolak eksponen publik e=1, genap, atau raksasa (>33 bit) yang dulu lolos hanya bermodal modulus >=2048.
