@@ -1263,6 +1263,22 @@ public class SettingsActivity extends Activity {
         maybeShowPinLock();
         ui.removeCallbacks(refreshLoop);
         ui.post(refreshLoop);
+        // Audit 3375: instance ini kini yang hidup - catat
+        // untuk serah-terima operasi yang selesai saat
+        // rotasi, walau pengurasannya menunggu PIN.
+        instanceAktif = new java.lang.ref.WeakReference<>(this);
+        // Audit 3666: aksi tertunda resume (retry start
+        // rotasi, dialog impor/restore/konfirmasi, kuras
+        // slot rotasi termasuk share-chooser ekspor)
+        // hanya jalan/tampil sesudah PIN lolos, cermin
+        // MainActivity Audit 3503 - dulu saveAndStart
+        // menyalakan server dan dialog tampil di
+        // belakang/di atas layar PIN. Penanda tertunda
+        // SENGAJA tak dibersihkan di sini: onResume
+        // sesudah hasil PIN yang menjalankannya.
+        if (!aksiTertundaResumeBolehJalan(pinMenahanKonten())) {
+            return;
+        }
 
         // Audit 3396: gerbang retry rotasi disamakan dengan
         // Audit 3396: MainActivity.onResume (Audit 3388) - server
@@ -1325,11 +1341,16 @@ public class SettingsActivity extends Activity {
                 konfirmasiUri = null;
             }
         }
-        // Audit 3375: instance ini kini yang hidup - catat
-        // untuk serah-terima operasi yang selesai saat rotasi,
-        // lalu kuras slot yang sudah terisi sebelum resume.
-        instanceAktif = new java.lang.ref.WeakReference<>(this);
+        // Audit 3375: kuras slot yang sudah terisi
+        // sebelum resume (instanceAktif dicatat di atas,
+        // sebelum gerbang PIN Audit 3666).
         selesaikanOperasiRotasi();
+    }
+
+    // Audit 3666: aksi tertunda onResume hanya boleh
+    // jalan/tampil bila PIN tak menahan konten.
+    static boolean aksiTertundaResumeBolehJalan(boolean pinMenahan) {
+        return !pinMenahan;
     }
 
     @Override
@@ -6500,6 +6521,16 @@ public class SettingsActivity extends Activity {
     // sungguhan membuang seperti jalur lama (unduhan restore
     // dihapus + kunci dilepas agar tak bocor).
     private void selesaikanOperasiRotasi() {
+        // Audit 3666: penyelesaian operasi yang diserahkan
+        // ke instance aktif selagi layar PIN tampil tak
+        // boleh menampilkan dialog/share-chooser di atas
+        // PIN - slot dibiarkan utuh untuk onResume
+        // sesudah PIN lolos; activity yang benar-benar
+        // mati tetap masuk pembersihan di bawah.
+        if (!isFinishing() && !isDestroyed()
+                && !aksiTertundaResumeBolehJalan(pinMenahanKonten())) {
+            return;
+        }
         File fRestore = restoreRotasiFile;
         String namaRestore = restoreRotasiNama;
         String pathEkspor = eksporRotasiPath;

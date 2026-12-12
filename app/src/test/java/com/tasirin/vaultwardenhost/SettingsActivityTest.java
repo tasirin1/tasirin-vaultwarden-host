@@ -34,6 +34,14 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void aksiTertundaResumeBolehJalanAudit3666() {
+        // Audit 3666: PIN menahan = retry start/dialog/
+        // share-chooser tertunda menunggu PIN lolos.
+        assertFalse(SettingsActivity.aksiTertundaResumeBolehJalan(true));
+        assertTrue(SettingsActivity.aksiTertundaResumeBolehJalan(false));
+    }
+
+    @Test
     public void izinBolehDimintaAudit3573() {
         // Audit 3573: PIN menahan = izin ditunda.
         assertFalse(SettingsActivity.izinBolehDiminta(true));

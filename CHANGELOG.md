@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aksi tertunda onResume menunggu PIN lolos (Audit 3666)
+
+- Perbaikan: Retry start rotasi/proses-mati, dialog password impor, konfirmasi restore Telegram dan konfirmasi pulihan, serta pengurasan slot rotasi (termasuk share-chooser ekspor) di onResume Settings kini ditunda selama PIN menahan konten dan baru jalan pada onResume sesudah PIN lolos, cermin MainActivity — server tak lagi menyala dan dialog tak lagi tampil di belakang/di atas layar PIN; serah-terima operasi latar ke instance aktif digerbang yang sama.
+
 ## [Belum rilis] — Dialog ganti PIN memeriksa ulang otorisasi saat OK (Audit 3665)
 
 - Perbaikan: Tombol OK dialog ganti PIN kini memeriksa ulang bolehUbahPin (otorisasi PIN lama beserta TTL 120 detik dan keadaan PIN terkini) sebelum menulis hash, cermin matikanPinTerkonfirmasi — dialog lama yang bertahan melewati TTL atau PIN yang dinyalakan jalur lain selagi dialog tampil tak lagi mengubah PIN dan menghapus lockout hanya berbekal grace; kandidat dibuang dan pemilik diminta PIN lama.
