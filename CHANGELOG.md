@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Payload berubah di atas target diperbaiki ke versi terpasang (Audit 3643)
+
+- Perbaikan: payload web-vault yang terbukti berubah kini tetap diperbaiki otomatis walau versi terpasang di atas target/latest yang mundur — unduhan digeser ke versi terpasang yang sama (bukan downgrade, bukan dibiarkan tersaji berubah), termasuk saat versi target tak terbaca; pin pemilik tetap menang.
+
 ## [Belum rilis] — Gerbang ruang unduh bereservasi antar unduhan (Audit 3642)
 
 - Perbaikan: unduhan binary dan web-vault yang berjalan bersamaan kini saling mereservasi kebutuhan ruangnya — gerbang ruang menilai kebutuhan sendiri ditambah sisa reservasi unduhan lain (menyusut mengikuti pertumbuhan berkas tmp-nya), jadi keduanya tak lagi lolos sendiri-sendiri lalu bersama kehabisan ruang di tengah unduhan.

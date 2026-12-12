@@ -2700,19 +2700,43 @@ public final class Updater {
     // target - dulu cek berkala tak pernah memanggil
     // updateWebVaultInner pada versi sama, jadi payload
     // yang diubah sesudah pasang dinilai terbaru selamanya.
-    // Terpasang lebih baru dari target tak diturunkan oleh
-    // jalur otomatis (anti-downgrade tetap menang).
+    // Audit 3643: terpasang lebih baru dari target juga
+    // wajib diperbaiki - target unduhnya digeser ke versi
+    // TERPASANG (targetPerbaikanWv), bukan downgrade ke
+    // target dan bukan dibiarkan tersaji berubah.
     static boolean webVaultOtomatisPerluUpdate(String terpasang,
             String target, boolean terkunci, boolean payloadBerubah) {
+        if (payloadBerubah) {
+            if (terpasang != null && !terpasang.isEmpty()) {
+                return true;
+            }
+            return target != null;
+        }
         if (target == null) {
             return false;
         }
-        if (payloadBerubah && (terkunci || terpasang == null
-                || terpasang.isEmpty()
-                || bandingVersi(terpasang, target) <= 0)) {
-            return true;
-        }
         return webVaultOtomatisPerluUpdate(terpasang, target, terkunci);
+    }
+
+    // Audit 3643: target efektif perbaikan payload -
+    // payload berubah dan terpasang di atas target (atau
+    // target tak terbaca) tanpa pin: unduh ulang versi
+    // terpasang yang formatnya sah. Pin tetap menang
+    // (target pilihan pemilik), payload utuh tak digeser.
+    static String targetPerbaikanWv(String terpasang,
+            String target, boolean terkunci,
+            boolean payloadBerubah) {
+        if (!payloadBerubah || terkunci) {
+            return target;
+        }
+        String rapi = normalisasiPinVersi(terpasang);
+        if (rapi == null) {
+            return target;
+        }
+        if (target == null || bandingVersi(rapi, target) > 0) {
+            return rapi;
+        }
+        return target;
     }
 
     public static String downloadBinary(Context ctx, File out, CekBatal batal)
@@ -4152,6 +4176,7 @@ public final class Updater {
         // belum pernah dibandingkan ke SHA zip rilis, jadi
         // payloadWvBerubah memvonis berubah dan unduhan
         // terverifikasi sekali yang menjadi garis dasarnya.
+        boolean payloadBerubahWv = false;
         if (wvExists) {
             String sidikTercatat = TgBackup.amanString(
                     sp, KEY_WV_PAYLOAD_SHA, "");
@@ -4161,6 +4186,25 @@ public final class Updater {
                         + " berubah/belum terverifikasi - unduh ulang"
                         + " terverifikasi.");
                 versiWvTakTerbaca = true;
+                payloadBerubahWv = true;
+            }
+        }
+        // Audit 3643: payload berubah di atas target
+        // diperbaiki dengan mengunduh ulang versi
+        // terpasang, bukan downgrade ke target (yang
+        // ditolak anti-downgrade staging sesudah unduh
+        // penuh) dan bukan dibiarkan. Jalur eksplisit
+        // tetap memasang versi yang diminta pemilik.
+        if (!eksplisit && payloadBerubahWv) {
+            String targetEfektif = targetPerbaikanWv(installed,
+                    latest, adaKuncianWebVault(ctx), true);
+            if (targetEfektif != null
+                    && !targetEfektif.equals(latest)) {
+                latest = targetEfektif;
+                tmpZip = new File(dataFolder,
+                        namaTmpUnduh("web-vault.zip", latest));
+                sapuTmpUnduhBasi(dataFolder, "web-vault.zip",
+                        tmpZip);
             }
         }
         if (wvBolehAnggapTerbaru(wvExists, installed, latest, versiWvTakTerbaca)

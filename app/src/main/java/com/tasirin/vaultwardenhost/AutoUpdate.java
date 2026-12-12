@@ -569,6 +569,13 @@ public final class AutoUpdate {
                             // dinilai walau versi sama.
                             boolean payloadBerubah = Updater
                                     .payloadWvTerpasangBerubah(ctx, dataDir);
+                            // Audit 3643: payload berubah di
+                            // atas target diperbaiki ke versi
+                            // terpasang, bukan ditunda
+                            // anti-downgrade selamanya.
+                            targetWv = Updater.targetPerbaikanWv(
+                                    marker, targetWv, terkunciWv,
+                                    payloadBerubah);
                             if (Updater.webVaultOtomatisPerluUpdate(marker, targetWv,
                                     terkunciWv, payloadBerubah)) {
                                 long gagalWvAt = TgBackup.amanLong(sp,

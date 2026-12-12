@@ -3178,13 +3178,44 @@ public class UpdaterTest {
                 "1.35.0", "1.35.0", false, true));
         assertFalse(Updater.webVaultOtomatisPerluUpdate(
                 "1.35.0", "1.35.0", false, false));
-        // Audit 3568: anti-downgrade tetap menang.
-        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+        // Audit 3643: di atas target pun diperbaiki (ke
+        // versi terpasang), bukan dibiarkan berubah.
+        assertTrue(Updater.webVaultOtomatisPerluUpdate(
                 "1.36.0", "1.35.0", false, true));
         assertTrue(Updater.webVaultOtomatisPerluUpdate(
                 "1.36.0", "1.35.0", true, true));
-        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+        assertTrue(Updater.webVaultOtomatisPerluUpdate(
                 "1.35.0", null, false, true));
+        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+                null, null, false, true));
+        assertTrue(Updater.webVaultOtomatisPerluUpdate(
+                null, "1.35.0", false, true));
+    }
+
+    @Test
+    public void targetPerbaikanWvAudit3643() {
+        // Audit 3643: berubah + di atas target = versi
+        // terpasang; target tak terbaca pun terpasang.
+        assertEquals("1.38.0", Updater.targetPerbaikanWv(
+                "1.38.0", "1.37.5", false, true));
+        assertEquals("1.38.0", Updater.targetPerbaikanWv(
+                "v1.38.0", null, false, true));
+        // Audit 3643: sama/di bawah target tetap target.
+        assertEquals("1.37.5", Updater.targetPerbaikanWv(
+                "1.37.5", "1.37.5", false, true));
+        assertEquals("1.37.5", Updater.targetPerbaikanWv(
+                "1.37.4", "1.37.5", false, true));
+        // Audit 3643: pin dan payload utuh tak digeser.
+        assertEquals("1.37.5", Updater.targetPerbaikanWv(
+                "1.38.0", "1.37.5", true, true));
+        assertEquals("1.37.5", Updater.targetPerbaikanWv(
+                "1.38.0", "1.37.5", false, false));
+        // Audit 3643: terpasang tak berformat sah tak
+        // dijadikan target unduhan.
+        assertEquals("1.37.5", Updater.targetPerbaikanWv(
+                "rusak", "1.37.5", false, true));
+        assertNull(Updater.targetPerbaikanWv(
+                null, null, false, true));
     }
 
     @Test
