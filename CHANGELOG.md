@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Delta log disamar dengan konteks baris sebelumnya (Audit 3751)
+
+- Perbaikan: Refresh delta menyamar potongan baru sendirian tanpa konteks, sehingga rahasia yang kuncinya tercetak di tick sebelumnya dan nilainya tiba di delta (JSON pretty antar-tick) tampil mentah di layar walau ekspor buffer penuh aman; kini samarkanDeltaLog menyamar gabungan ekor konteks 8192 aksara + delta lalu membuang bagian konteks yang sudah tampil (awalan bersama terpanjang bila penyamaran menyeberangi batas), dikunci uji kunci-di-baris-sebelumnya untuk JSON dan token polos plus kontrol delta biasa.
+
 ## [Belum rilis] — Path ber-spasi multi-kata tersamar utuh (Audit 3750)
 
 - Perbaikan: POLA_PATH_ABSOLUT hanya mengizinkan satu segmen ber-spasi sebelum garis miring sehingga /sdcard/folder name with spaces/secret.txt hanya tersamar sampai /sdcard/folder dan ekornya bocor ke ekspor; kini kata-kata ber-spasi multi-kata sebelum garis miring ikut tersamar dengan kuantor posesif tanpa backtracking (kata kalimat sesudah path tetap tak tertelan), dan ekor yang sama diterapkan ke path relatif Android/data|media, dikunci uji path multi-kata absolut/relatif plus kontrol satu kata dan path biasa.

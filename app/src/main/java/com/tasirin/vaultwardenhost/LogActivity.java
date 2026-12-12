@@ -263,9 +263,13 @@ public class LogActivity extends Activity {
                         ? null : highlightLog(tampilAman, cari);
                 final String deltaMentah = bisaDelta
                         ? tampil.substring(teksTampilTerakhir.length()) : null;
+                // Audit 3751: delta disamar bersama ekor
+                // Audit 3751: konteks teks sebelumnya - kunci
+                // Audit 3751: di baris sebelumnya dan nilai di
+                // Audit 3751: delta dulu tampil mentah.
                 final CharSequence sorotDelta = bisaDelta
-                        ? highlightLog(butuhSamaran(deltaMentah)
-                                ? samarkanLog(deltaMentah) : deltaMentah, cari)
+                        ? highlightLog(samarkanDeltaLog(
+                                teksTampilTerakhir, deltaMentah), cari)
                         : null;
                 final int barisTotal = bisaDelta
                         ? barisTampilTerakhir + hitungBaris(deltaMentah) : hitung;
@@ -1356,6 +1360,47 @@ public class LogActivity extends Activity {
         // rahasia yang tersimpan (tanpa kata kunci di sekitar).
         r = samarkanNilaiTersimpan(r, nilaiRahasiaAktif);
         return r;
+    }
+
+    // Audit 3751: samarkan delta log dengan konteks
+    // Audit 3751: ekor teks yang sudah tampil. Kunci
+    // Audit 3751: rahasia bisa berada di baris
+    // Audit 3751: sebelumnya dan nilainya baru tiba di
+    // Audit 3751: delta (JSON pretty antar-tick);
+    // Audit 3751: delta sendirian tak menyalakan
+    // Audit 3751: butuhSamaran sehingga nilai tampil
+    // Audit 3751: mentah. Gabungan konteks+delta
+    // Audit 3751: disamar, lalu bagian konteks yang
+    // Audit 3751: sudah tampil dibuang dari hasil;
+    // Audit 3751: bila penyamaran menyeberangi batas,
+    // Audit 3751: awalan bersama terpanjang yang dibuang
+    // Audit 3751: agar tak ada fragmen mentah lolos.
+    static String samarkanDeltaLog(String sebelum, String delta) {
+        if (delta == null || delta.isEmpty()) {
+            return delta == null ? "" : delta;
+        }
+        String konteks = sebelum == null ? "" : sebelum;
+        if (konteks.length() > 8192) {
+            konteks = konteks.substring(konteks.length() - 8192);
+        }
+        String gabung = konteks + delta;
+        if (!butuhSamaran(gabung)) {
+            return delta;
+        }
+        String amanGabung = samarkanLog(gabung);
+        String amanKonteks = butuhSamaran(konteks)
+                ? samarkanLog(konteks) : konteks;
+        if (amanGabung.startsWith(amanKonteks)) {
+            return amanGabung.substring(amanKonteks.length());
+        }
+        int sama = 0;
+        int batas = Math.min(amanGabung.length(),
+                amanKonteks.length());
+        while (sama < batas
+                && amanGabung.charAt(sama) == amanKonteks.charAt(sama)) {
+            sama++;
+        }
+        return amanGabung.substring(sama);
     }
 
     static boolean adaUrlDatabase(String t) {

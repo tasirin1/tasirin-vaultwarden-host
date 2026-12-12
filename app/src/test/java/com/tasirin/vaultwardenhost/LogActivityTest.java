@@ -103,6 +103,28 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanDeltaLog_konteksBarisSebelumnyaAudit3751() {
+        // Audit 3751: kunci di tick sebelumnya, nilai di delta.
+        assertEquals("\"***\"}\n",
+                LogActivity.samarkanDeltaLog(
+                        "{\"tg_token\":\n", "\"x7QkRahasia123\"}\n"));
+        assertEquals("***\n",
+                LogActivity.samarkanDeltaLog(
+                        "token:\n", "abc123rahasia\n"));
+        // Audit 3751: delta biasa tanpa rahasia utuh.
+        assertEquals("baris biasa\n",
+                LogActivity.samarkanDeltaLog(
+                        "awal\n", "baris biasa\n"));
+        // Audit 3751: rahasia utuh di delta tetap tersamar.
+        assertEquals("token: ***\n",
+                LogActivity.samarkanDeltaLog(
+                        "awal\n", "token: abc123rahasia\n"));
+        assertEquals("", LogActivity.samarkanDeltaLog("awal\n", null));
+        assertEquals("isi\n",
+                LogActivity.samarkanDeltaLog(null, "isi\n"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(
