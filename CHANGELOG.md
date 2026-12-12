@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — rilisTerbitMs di-cache per versi (Audit 3701)
+
+- Perbaikan: Waktu terbit rilis untuk soak dulu diambil tanpa cache sehingga binary dan web-vault target sama memanggil API GitHub sampai enam kali per siklus dan menghabiskan kuota tanpa-auth IP bersama; kini hasil terbaca di-cache per versi seumur proses (waktu terbit tak pernah berubah) dan kegagalan hanya 15 menit, dikunci uji kesegaran cache.
+
 ## [Belum rilis] — Pin sementara shim berjeda cek, aset belum terbit dibedakan offline (Audit 3700)
 
 - Perbaikan: Verifikasi ulang pin sementara shim dulu mengulang fetch versi dan checksum di tiap Start tanpa jeda dan tak membedakan offline dari aset .sha256 yang belum terbit; kini kegagalan menstempel jeda cek 15 menit cermin binary (fetch dilewati selama jeda, pin sementara dipertahankan, keberhasilan menghapus stempel) dan aset belum terbit dicatat sebagai sebabnya sendiri, dikunci uji klasifikasi sentinel dan jeda.

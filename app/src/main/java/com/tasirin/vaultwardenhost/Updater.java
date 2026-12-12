@@ -422,9 +422,52 @@ public final class Updater {
         }
     }
 
+    // Audit 3701: cache waktu terbit per versi - dulu
+    // tanpa cache, binary + web-vault target sama
+    // memanggil API sampai 6x per siklus (daftar + tag-v
+    // + tag polos per komponen) dan menghabiskan kuota
+    // 60/jam/IP bersama. Waktu terbit rilis tak pernah
+    // berubah, jadi hasil terbaca di-cache seumur proses;
+    // kegagalan (-1) hanya 15 menit agar pemulihan
+    // jaringan/terbitnya rilis tak tertunda lama.
+    private static final java.util.Map<String, long[]>
+            CACHE_TERBIT_RILIS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    static final long CACHE_TERBIT_GAGAL_MS = 15L * 60L * 1000L;
+
+    static boolean cacheTerbitMasihSegar(long terbitMs,
+            long diambilElapsed, long kiniElapsed) {
+        if (terbitMs >= 0) {
+            return true;
+        }
+        return diambilElapsed > 0
+                && kiniElapsed >= diambilElapsed
+                && kiniElapsed - diambilElapsed
+                        < CACHE_TERBIT_GAGAL_MS;
+    }
+
     // Audit 2792: waktu terbit rilis binary di repo
     // rilis aplikasi ini; -1 bila tak terbaca.
     static long rilisTerbitMs(Context ctx, String versi) {
+        if (versi != null && !versi.isEmpty()) {
+            long[] tercatat = CACHE_TERBIT_RILIS.get(versi);
+            if (tercatat != null && cacheTerbitMasihSegar(
+                    tercatat[0], tercatat[1],
+                    SystemClock.elapsedRealtime())) {
+                return tercatat[0];
+            }
+        }
+        long hasil = rilisTerbitMsTanpaCache(ctx, versi);
+        if (versi != null && !versi.isEmpty()) {
+            CACHE_TERBIT_RILIS.put(versi, new long[] {hasil,
+                    SystemClock.elapsedRealtime()});
+        }
+        return hasil;
+    }
+
+    private static long rilisTerbitMsTanpaCache(
+            Context ctx, String versi) {
         long dariDaftar = terbitMsDariUrl(ctx, RELEASE_LIST_API, versi);
         if (dariDaftar >= 0 || versi == null || versi.isEmpty()) {
             return dariDaftar;

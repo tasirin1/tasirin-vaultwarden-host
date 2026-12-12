@@ -3734,6 +3734,21 @@ public class UpdaterTest {
     }
 
     @Test
+    public void cacheTerbitMasihSegarAudit3701() {
+        // Audit 3701: hasil terbaca segar selamanya
+        // (waktu terbit tak berubah), kegagalan hanya
+        // 15 menit.
+        assertTrue(Updater.cacheTerbitMasihSegar(
+                1_700_000_000_000L, 1000L, Long.MAX_VALUE / 2));
+        assertTrue(Updater.cacheTerbitMasihSegar(
+                -1L, 1000L, 1000L + 60_000L));
+        assertFalse(Updater.cacheTerbitMasihSegar(-1L, 1000L,
+                1000L + Updater.CACHE_TERBIT_GAGAL_MS));
+        assertFalse(Updater.cacheTerbitMasihSegar(-1L, 0L, 1000L));
+        assertFalse(Updater.cacheTerbitMasihSegar(-1L, 2000L, 1000L));
+    }
+
+    @Test
     public void hashDuaKanalCocokAudit3452() {
         // Audit 3452: hash API vs hash aset - sama
         // (tak peduli huruf/spasi) -> cocok; beda /
