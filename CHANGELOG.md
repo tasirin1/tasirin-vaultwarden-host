@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — interpreter telanjang dikenal model stdin (Audit 3772)
+
+- Perbaikan: julia/clojure/scala/groovy/scheme/guile/clisp/ghci/octave/maxima/erl/iex/mongosh/jshell/runghc telanjang atau beroperand - kini dinilai menguras stdin; operand berkas/bantuan/opsi berkode menekan. nu sengaja tetap False (stdin pipa ditolak, vonis hakim); elvish belum terbukti dan tak dimasukkan.
+
 ## [Belum rilis] — pagar kode README ~~~ dan menjorok dikenali (Audit 3771)
 
 - Perbaikan: struktur_judul dan ukuran_seksi kini memakai penilai pagar CommonMark bersama (```/~~~, maks 3 spasi menjorok, penutup sejenis tanpa info); komentar # di blok ~~~ tak lagi terhitung judul pemicu alarm drift palsu.

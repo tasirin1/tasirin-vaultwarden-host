@@ -11136,6 +11136,32 @@ def _bagian_akhir(tmp):
                         '> >(sha256sum berkas.txt -; cat >> "$GITHUB_OUTPUT")',
                         'sha256sum berkas.txt -: gerbang gagal (Audit 3695)', False)
 
+    # Audit 3772: interpreter telanjang penguras
+    # stdin; kontrol berkas/bantuan/nu.
+    for idx3772, nama3772 in enumerate((
+            "julia", "clojure", "scala", "groovy",
+            "scheme", "guile", "clisp", "ghci",
+            "octave", "maxima", "erl", "iex",
+            "mongosh", "jshell", "runghc")):
+        skenario_substitusi(
+            tmp, "sub3772%02d" % idx3772,
+            "> >(" + nama3772
+            + '; cat >> "$GITHUB_OUTPUT")',
+            nama3772 + ": gerbang gagal (Audit 3772)",
+            False)
+    skenario_substitusi(tmp, 'sub377220',
+                        '> >(runghc -; cat >> "$GITHUB_OUTPUT")',
+                        'runghc -: gerbang gagal (Audit 3772)', False)
+    skenario_substitusi(tmp, 'sub377221',
+                        '> >(julia berkas.jl; cat >> "$GITHUB_OUTPUT")',
+                        'julia berkas.jl: gerbang lolos (Audit 3772)', True)
+    skenario_substitusi(tmp, 'sub377222',
+                        '> >(julia --help; cat >> "$GITHUB_OUTPUT")',
+                        'julia --help: gerbang lolos (Audit 3772)', True)
+    skenario_substitusi(tmp, 'sub377223',
+                        '> >(nu; cat >> "$GITHUB_OUTPUT")',
+                        'nu: gerbang lolos (Audit 3772)', True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

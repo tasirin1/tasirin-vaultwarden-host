@@ -6408,6 +6408,26 @@ def _menguras_interpreter(perintah, toks, awal):
                 continue
             return t == "-"
         return True
+    if perintah in ("julia", "clojure", "scala",
+                    "groovy", "scheme", "guile",
+                    "clisp", "ghci", "octave",
+                    "maxima", "erl", "iex",
+                    "mongosh", "jshell", "runghc"):
+        # Audit 3772: telanjang/"-" membaca stdin;
+        # operand berkas = skrip (menekan); bantuan/
+        # versi dan opsi berkode (-e/-c/-x/--eval,
+        # isi arbitrer = batas model) tak membaca.
+        while i < n:
+            t = toks[i].strip("\"'")
+            if t in ("--help", "--version", "-h",
+                     "-help", "--eval", "-e", "-c",
+                     "-x"):
+                return False
+            if t.startswith("-") and t != "-":
+                i += 1
+                continue
+            return t == "-"
+        return True
     if perintah in ("bash", "sh", "dash", "zsh", "rbash",
                     "rzsh",
                     # Audit 1638: shell lain sekeluarga —
@@ -28084,7 +28104,18 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                            # Audit 1737: shell keluarga kedua
                            # (mksh = sh bawaan Android).
                            "mksh", "tcsh", "csh", "yash",
-                           "ruby", "php", "lua", "luajit"):
+                           "ruby", "php", "lua", "luajit",
+                           # Audit 3772: interpreter/shell
+                           # telanjang lain membaca stdin
+                           # (REPL/skrip pipa); nu SENGAJA
+                           # tak masuk (stdin pipa ditolak,
+                           # vonis hakim) dan elvish belum
+                           # terbukti perilaku pipanya.
+                           "julia", "clojure", "scala",
+                           "groovy", "scheme", "guile",
+                           "clisp", "ghci", "octave",
+                           "maxima", "erl", "iex",
+                           "mongosh", "jshell", "runghc"):
 # Audit 1796: bendera xargs_sendiri (Audit 971) berlaku
             # di semua jalur return dispatch - xargs tanpa -a
             # menguras stdin untuk itemnya apa pun anaknya.
