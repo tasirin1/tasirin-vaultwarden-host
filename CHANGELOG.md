@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tmp unduhan Telegram unik dan eksklusif (Audit 3744)
+
+- Perbaikan: Tmp unduhan backup Telegram bernama terprediksi <dest>.tmp dan dibuka FileOutputStream non-eksklusif sehingga symlink yang ditanam di folder backups bersama diikuti, isi unduhan ditulis ke targetnya, lalu rename memindahkan symlink jadi dest (dua lokasi lain di issue terbukti sudah unik); kini cermin Audit 3520 nama acak vwtg-unduh-* dibuat createNewFile eksklusif dan yatimnya ikut tersapu retensi, dikunci uji nama tmp unduh.
+
 ## [Belum rilis] — rsa_key kosong tak ikut backup dan tak dipasang restore (Audit 3743)
 
 - Perbaikan: rsa_key.pem/der 0 byte ikut zip backup karena pengecualian berkas kosong hanya wal/shm, verifikasiZip hanya menolak db kosong, dan pasangLampiranRestore memasang staging tanpa cek ukuran sehingga kunci kosong menimpa kunci sehat tujuan; kini rsa_key kosong tak masuk zip, ditolak verifikasi, dan staging kosong masuk daftar gagal tanpa dipasang, dikunci uji entri kosong dan predikat kunci kosong.

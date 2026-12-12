@@ -93,6 +93,18 @@ public class TgBackupTest {
     }
 
     @Test
+    public void namaTmpUnduhUnikAudit3744() {
+        // Audit 3744: tmp unduhan tak lagi <dest>.tmp
+        // terprediksi dan yatimnya ikut tersapu retensi.
+        assertFalse(TgBackup.namaTmpUnduh("backup.zip", "x1")
+                .equals("backup.zip.tmp"));
+        assertFalse(TgBackup.namaTmpUnduh("backup.zip", "x1")
+                .equals(TgBackup.namaTmpUnduh("backup.zip", "x2")));
+        assertTrue(TgBackup.tmpYatimPerluSapu(
+                TgBackup.namaTmpUnduh("backup.zip", "x1")));
+    }
+
+    @Test
     public void namaTmpEnkripsiUnikAudit3520() {
         assertFalse(TgBackup.namaTmpEnkripsi("a.enc", "x1")
                 .equals("a.enc.tmp"));

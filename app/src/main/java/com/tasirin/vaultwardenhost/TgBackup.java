@@ -3465,6 +3465,7 @@ public final class TgBackup {
         String dasar = nama.substring(0, nama.length() - 4);
         return isFileBackup(dasar)
                 || nama.startsWith("vwtg-enc-")
+                || nama.startsWith("vwtg-unduh-")
                 || nama.startsWith(PREFIX_DEC_TMP)
                 || nama.startsWith(PREFIX_PLAIN_TMP);
     }
@@ -4241,8 +4242,27 @@ public final class TgBackup {
             if (code != 200) {
                 throw new IOException("Unduh backup gagal (Telegram HTTP " + code + ")");
             }
-            File tmpUnduh = new File(dest.getParentFile(),
-                    dest.getName() + ".tmp");
+            // Audit 3744: tmp unduhan dulu bernama terprediksi
+            // (<dest>.tmp) dan dibuka non-eksklusif - symlink
+            // yang ditanam di folder backups bersama diikuti,
+            // isi unduhan ditulis ke targetnya, lalu rename
+            // memindahkan symlink jadi dest. Cermin tmp
+            // enkripsi Audit 3520: nama unik acak +
+            // createNewFile eksklusif.
+            File tmpUnduh = null;
+            for (int coba = 0; coba < 8 && tmpUnduh == null; coba++) {
+                String unik = Long.toHexString(System.nanoTime())
+                        + Long.toHexString(SECURE_RANDOM.nextLong());
+                File calon = new File(dest.getParentFile(),
+                        namaTmpUnduh(dest.getName(), unik));
+                if (calon.createNewFile()) {
+                    tmpUnduh = calon;
+                }
+            }
+            if (tmpUnduh == null) {
+                throw new IOException(
+                        "Berkas sementara unduhan tak bisa dibuat.");
+            }
             try (InputStream in = conn.getInputStream();
                  FileOutputStream fos = new FileOutputStream(tmpUnduh)) {
                 byte[] buf = new byte[64 * 1024];
@@ -4739,6 +4759,12 @@ public final class TgBackup {
 
     static String namaTmpEnkripsi(String namaOut, String unik) {
         return "vwtg-enc-" + unik + "-" + namaOut + ".tmp";
+    }
+
+    // Audit 3744: nama tmp unduhan unik per percobaan,
+    // awalan vwtg-unduh- agar yatimnya ikut tersapu retensi.
+    static String namaTmpUnduh(String namaDest, String unik) {
+        return "vwtg-unduh-" + unik + "-" + namaDest + ".tmp";
     }
 
     private static void tulisTerenkripsi(File in, File out, String pass) throws Exception {
