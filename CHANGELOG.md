@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — sandiDariDatabaseUrl memakai @ terakhir otoritas (Audit 3756)
+
+- Perbaikan: Ekstraksi sandi userinfo memakai indexOf('@') pertama sesudah skema sehingga sandi ber-@ tak ter-encode terpotong di @ pertama, potongan pendeknya dibuang backstop nilai (<8 aksara), dan kemunculan telanjang sandi utuh tak tersamar walau URL utuh terdaftar; kini pemisah adalah @ terakhir sebelum akhir otoritas (/ ? # pertama) sehingga @ di query/fragment tak ikut, dikunci uji sandi satu/banyak @ plus kontrol @ query dan tanpa sandi.
+
 ## [Belum rilis] — Ekspor log API <29 menulis lewat bukaan tervalidasi fd (Audit 3755)
 
 - Perbaikan: Jalur API <29 membuat berkas eksklusif dan memeriksa kanonik, lalu membuka FileOutputStream berbasis path sehingga penukaran symlink di jendela TOCTOU antara cek dan buka membuat ekspor menimpa target symlink (nama acak 48-bit, jendela sempit); kini penulisan lewat tulisLogKeBerkasAman yang memakai ServerService.bukaTulisAman pola Audit 3342 - RandomAccessFile tanpa potong, identitas fd dan kanonik divalidasi, baru setLength(0) - dikunci uji berkas biasa tertimpa bersih dan tautan tanaman ditolak dengan target utuh.

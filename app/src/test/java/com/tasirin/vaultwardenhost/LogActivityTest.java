@@ -133,6 +133,27 @@ public class LogActivityTest {
     }
 
     @Test
+    public void sandiDariDatabaseUrl_berAtAudit3756() {
+        assertEquals("p@ssw0rdrahasia",
+                LogActivity.sandiDariDatabaseUrl(
+                        "postgres://pengguna:p@ssw0rdrahasia"
+                                + "@" + "hostdb/db"));
+        assertEquals("a@b@crahasia",
+                LogActivity.sandiDariDatabaseUrl(
+                        "mysql://pengguna:a@b@crahasia"
+                                + "@" + "hostdb"));
+        // Audit 3756: @ di query/fragment bukan pemisah.
+        assertEquals("sandirahasia",
+                LogActivity.sandiDariDatabaseUrl(
+                        "postgres://pengguna:sandirahasia"
+                                + "@" + "hostdb/db?x=a@b"));
+        assertEquals(null, LogActivity.sandiDariDatabaseUrl(
+                "postgres://hostdb/db?x=a@b"));
+        assertEquals(null, LogActivity.sandiDariDatabaseUrl(
+                "postgres://pengguna" + "@" + "hostdb/db"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(

@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada e9344d520a13 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 9a681b455512 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2777,6 +2777,7 @@ Audit 3751 | 631d499951a6 | - | fix(log): delta disamar dengan konteks sebelumny
 Audit 3752 | d6bcb6eb78ce | - | fix(log): Clear mengecek ulang grace PIN (Audit 3752) | 1
 Audit 3753 | 2dc5fecf36b7 | - | fix(provider): denylist db.sqlite3/full-backup diperlebar (Audit 3753) | 2
 Audit 3754 | e9344d520a13 | - | fix(provider): symlink induk fail-closed saat lstat gagal (Audit 3754) | 2
+Audit 3755 | 9a681b455512 | - | fix(log): ekspor API<29 lewat bukaan tervalidasi fd (Audit 3755) | 1
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3755
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3756

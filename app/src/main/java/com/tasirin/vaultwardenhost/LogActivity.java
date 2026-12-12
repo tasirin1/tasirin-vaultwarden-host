@@ -1199,8 +1199,22 @@ public class LogActivity extends Activity {
         if (skema < 0) {
             return null;
         }
-        int at = url.indexOf('@', skema + 3);
-        if (at < 0) {
+        // Audit 3756: pemisah userinfo adalah @ TERAKHIR
+        // Audit 3756: di otoritas (sebelum / ? # pertama),
+        // Audit 3756: bukan @ pertama - sandi ber-@ tak
+        // Audit 3756: ter-encode dulu terpotong di @
+        // Audit 3756: pertama dan potongan pendeknya
+        // Audit 3756: dibuang backstop (<8 aksara).
+        int akhirOtoritas = url.length();
+        for (int i = skema + 3; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == '/' || c == '?' || c == '#') {
+                akhirOtoritas = i;
+                break;
+            }
+        }
+        int at = url.lastIndexOf('@', akhirOtoritas - 1);
+        if (at < skema + 3) {
             return null;
         }
         int titikDua = url.indexOf(':', skema + 3);
