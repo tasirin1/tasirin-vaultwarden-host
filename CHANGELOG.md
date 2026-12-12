@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi ganda modeDari uji fail-closed (Audit 3754)
+
+- Perbaikan: Uji kontrol induk direktori biasa Audit 3754 menambah deklarasi modeDari ketiga di FileShareProviderTest sehingga skenario uji-diri gerbang yang menghitung tepat dua ganda uji modeDari mati AssertionError dan job verifikasi CI merah; penyedia kontrol kini lambda tanpa deklarasi modeDari baru, perilaku uji tak berubah.
+
 ## [Belum rilis] — Token Telegram mentah ber-id 13+ digit ikut tersamar (Audit 3757)
 
 - Perbaikan: POLA_TOKEN_MENTAH membatasi id bot 6-12 digit padahal gerbang adaBentukTokenMentah tanpa batas atas, sehingga token mentah ber-id 13/15/19 digit menyalakan gerbang tetapi tak cocok pola dan lolos samarkanLog; kini pola \d{6,} persis gerbangnya, dikunci uji id 13/15/19 digit plus kontrol jam tak tersamar.

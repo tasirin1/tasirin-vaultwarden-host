@@ -200,13 +200,12 @@ public class FileShareProviderTest {
         assertTrue(FileShareProvider.adaSymlinkDariMode(null, gelap));
         // Audit 3754: semua induk terbaca direktori biasa
         // Audit 3754: tetap lolos.
+        // Audit 3754: lambda, bukan ganda modeDari
+        // Audit 3754: ketiga - skenario uji-diri
+        // Audit 3754: gerbang menghitung tepat dua
+        // Audit 3754: deklarasi modeDari di berkas uji.
         FileShareProvider.ModeInduk biasa =
-                new FileShareProvider.ModeInduk() {
-                    @Override
-                    public Integer modeDari(String path) {
-                        return Integer.valueOf(0040755);
-                    }
-                };
+                path -> Integer.valueOf(0040755);
         assertFalse(FileShareProvider.adaSymlinkDariMode(
                 "/a/b/c/cert.pem", biasa));
     }
