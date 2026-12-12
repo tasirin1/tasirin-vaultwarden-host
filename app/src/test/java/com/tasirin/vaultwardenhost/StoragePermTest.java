@@ -204,6 +204,29 @@ public class StoragePermTest {
     }
 
     @Test
+    public void internalSesudahKanonikSymlinkAudit3736() {
+        // Audit 3736: symlink keluar dari folder internal
+        // privat membuat path kanonik tak internal -> butuh
+        // izin; kanonik /data/user/0 tetap bebas izin dan
+        // segmen .. ditolak tekstual.
+        String internal = "/data/data/"
+                + "com.tasirin.vaultwardenhost/files/tautan";
+        assertFalse(StoragePerm.internalSesudahKanonik(
+                internal, "/storage/emulated/0/Download/bersama"));
+        assertTrue(StoragePerm.internalSesudahKanonik(
+                internal, "/data/user/0/"
+                        + "com.tasirin.vaultwardenhost/files/tautan"));
+        assertFalse(StoragePerm.internalSesudahKanonik(
+                internal, null));
+        assertFalse(StoragePerm.folderInternalPribadi(
+                "/data/data/com.tasirin.vaultwardenhost/"
+                        + "../../com.aplikasi.lain/files"));
+        assertTrue(StoragePerm.butuhIzinEksternal(
+                "/data/data/com.tasirin.vaultwardenhost/"
+                        + "../com.aplikasi.lain/files"));
+    }
+
+    @Test
     public void privatSesudahKanonikSymlinkAudit3553() {
         // Audit 3553: symlink keluar dari folder privat membuat
         // Audit 3553: path kanonik tak privat -> butuh izin;

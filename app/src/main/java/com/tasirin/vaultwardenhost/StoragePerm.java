@@ -68,7 +68,17 @@ public final class StoragePerm {
             return !privatSesudahKanonik(d, kanonik);
         }
         if (folderInternalPribadi(d)) {
-            return false;
+            // Audit 3736: cermin Audit 3553 untuk folder
+            // internal - symlink di dalam /data/data/<pkg>/
+            // ke storage bersama dulu lolos tanpa diarahkan
+            // ke layar izin; path kanonik wajib ikut internal
+            // privat, kanonik tak terbaca = fail-closed.
+            String kanonik = null;
+            try {
+                kanonik = new java.io.File(d).getCanonicalPath();
+            } catch (Exception ignored) {
+            }
+            return !internalSesudahKanonik(d, kanonik);
         }
         // Audit 3621: path di luar akar dikenal (relatif,
         // huruf besar, akar asing) fail-closed butuh izin -
@@ -82,6 +92,24 @@ public final class StoragePerm {
     static boolean folderInternalPribadi(String d) {
         if (d == null) {
             return false;
+        }
+        // Audit 3736: segmen ".." ditolak mentah-mentah,
+        // cermin folderPribadiAplikasi (Audit 3437) -
+        // pencocokan awalan di bawah tekstual sehingga
+        // /data/data/<pkg>/../../aplikasi.lain ternilai
+        // internal privat padahal keluar folder sendiri.
+        int dari = 0;
+        while (true) {
+            int garis = d.indexOf('/', dari);
+            String bagian = garis < 0
+                    ? d.substring(dari) : d.substring(dari, garis);
+            if (bagian.equals("..")) {
+                return false;
+            }
+            if (garis < 0) {
+                break;
+            }
+            dari = garis + 1;
         }
         String pkg = "com.tasirin.vaultwardenhost";
         if (d.equals("/data/data/" + pkg)
@@ -167,6 +195,18 @@ public final class StoragePerm {
         return folderPribadiAplikasi(tekstual)
                 && kanonik != null
                 && folderPribadiAplikasi(kanonik);
+    }
+
+    // Audit 3736: internal privat tekstual hanya sah bila
+    // path kanonik (symlink teresolusi) juga internal
+    // privat aplikasi ini; /data/data/<pkg> terkanonisasi
+    // ke /data/user/0/<pkg> tetap lolos karena kedua
+    // bentuk diterima folderInternalPribadi.
+    static boolean internalSesudahKanonik(String tekstual,
+            String kanonik) {
+        return folderInternalPribadi(tekstual)
+                && kanonik != null
+                && folderInternalPribadi(kanonik);
     }
 
     static boolean cukupAkses(int sdk, boolean kelolaSemuaFile, boolean tulisDiberikan) {

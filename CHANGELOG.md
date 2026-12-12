@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Folder internal privat dicek kanonik dan segmen titik-titik (Audit 3736)
+
+- Perbaikan: butuhIzinEksternal menilai folder internal privat murni tekstual sehingga symlink di dalam /data/data/<pkg>/ ke storage bersama lolos tanpa diarahkan ke layar izin dan segmen .. tak ditolak; kini cermin Audit 3553 path kanonik wajib ikut internal privat (kanonik tak terbaca fail-closed) dan segmen .. ditolak, dikunci uji symlink keluar, kanonik /data/user/0, dan .. ke aplikasi lain.
+
 ## [Belum rilis] — Koreksi anotasi @Test ganda sisipan uji (Audit 3727)
 
 - Perbaikan: Sisipan uji baru Audit 3727-3734 meninggalkan @Test metode lama bertumpuk di atas metode baru sehingga kompilasi uji CI gagal tujuh anotasi ganda; anotasi ganda dibuang, isi uji tak berubah.
