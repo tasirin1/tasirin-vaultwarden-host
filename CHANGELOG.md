@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — hook asing lama dirantai, bukan berkas mati (Audit 3784)
+
+- Perbaikan: Hook pre-push lama yang dicadangkan kini dicatat di pre-push.rantai dan dijalankan hook baru lebih dulu dengan argumen + stdin ref yang sama (stdin ditampung sekali); gagalnya menggagalkan push. Pemasangan ulang identik mempertahankan rantai.
+
 ## [Belum rilis] — penanda self-test hook bukan lagi nama remote (Audit 3783)
 
 - Perbaikan: Hook hanya keluar-dini pada PASANG_HOOK_SELF_TEST=1 tanpa argumen; remote bernama --self-test kini menjalankan verifikasi penuh seperti remote lain.

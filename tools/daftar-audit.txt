@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada c2e50c6e3b2b - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 10147369b7d2 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2801,6 +2801,7 @@ Audit 3779 | a5109ee26769 | - | fix(daftar-audit): FIFO tak menggantung generato
 Audit 3780 | 14e1a129d482 | - | fix(pasang-hook): target symlink hook lama tak ditimpa (Audit 3780) | 2
 Audit 3781 | 104fe03b56a5 | - | fix(pasang-hook): hook terpotong gagal, noexec rc bukan nol (Audit 3781) | 2
 Audit 3782 | c2e50c6e3b2b | - | fix(pasang-hook): hook lama FIFO/direktori ditolak di muka (Audit 3782) | 2
+Audit 3783 | 10147369b7d2 | - | fix(pasang-hook): penanda self-test bukan nama remote (Audit 3783) | 2
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 2913, Audit 3174, Audit 3592, Audit 3762, Audit 3783
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 2913, Audit 3174, Audit 3592, Audit 3762, Audit 3784

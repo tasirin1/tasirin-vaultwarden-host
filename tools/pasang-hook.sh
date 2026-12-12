@@ -52,6 +52,26 @@ fi
 if [ "${PASANG_HOOK_SELF_TEST:-}" = "1" ] && [ $# -eq 0 ]; then
     exit 0
 fi
+# Audit 3784: hook asing lama yang dicadangkan
+# installer dirantai - dijalankan lebih dulu dengan
+# argumen + stdin yang sama; gagalnya menggagalkan
+# push. Stdin ditampung sekali agar rantai dan
+# pemeriksaan ini membaca baris ref yang sama.
+masukan3784=$(mktemp) || exit 1
+trap 'rm -f "$masukan3784"' EXIT
+cat > "$masukan3784"
+rantai3784="$(dirname "$0")/pre-push.rantai"
+if [ -f "$rantai3784" ]; then
+    nama3784=$(cat "$rantai3784")
+    case "$nama3784" in
+        */*|"") ;;
+        *)
+            if [ -x "$(dirname "$0")/$nama3784" ]; then
+                "$(dirname "$0")/$nama3784" "$@" < "$masukan3784" || exit $?
+            fi
+            ;;
+    esac
+fi
 rentang_semua=""
 perlu_fallback=0
 sha_cek=""
@@ -83,7 +103,7 @@ while read -r ref_lokal sha_lokal ref_remote sha_remote; do
             ;;
         *) rentang_semua="$rentang_semua $sha_remote..$sha_lokal" ;;
     esac
-done
+done < "$masukan3784"
 if [ -n "$rentang_semua" ]; then
     for rentang in $rentang_semua; do
         if ! python3 tools/verifikasi-patch.py --rentang "$rentang"; then exit 1; fi
@@ -119,9 +139,15 @@ for sha in $sha_cek; do
     git worktree remove --force "$tmp_w/w" 2>/dev/null
     rm -rf "$tmp_w"
 done
+rm -f "$masukan3784"
 exec bash scripts/cek-cepat.sh
 # penanda-akhir-hook-3781
 HOOK
+rantai3784=""
+identik3784=0
+if [ -f "$HOOK" ] && cmp -s "$sementara" "$HOOK"; then
+    identik3784=1
+fi
 if [ -f "$HOOK" ] && ! cmp -s "$sementara" "$HOOK"; then
     cadang="$HOOK.bak"
     n=1
@@ -136,7 +162,8 @@ if [ -f "$HOOK" ] && ! cmp -s "$sementara" "$HOOK"; then
         rm -f "$sementara"
         exit 1
     fi
-    echo "Hook pre-push lama dicadangkan: $cadang"
+    rantai3784=$(basename "$cadang")
+    echo "Hook pre-push lama dicadangkan dan dirantai (tetap dijalankan sebelum hook ini): $cadang"
 fi
 # Audit 3780: pasang via mv atomik - symlink hook
 # lama digantikan dirinya sendiri, target di luar
@@ -159,6 +186,15 @@ if ! grep -q 'penanda-akhir-hook-3781' "$sementara"; then
 fi
 chmod +x "$sementara"
 mv -f "$sementara" "$HOOK"
+# Audit 3784: catat rantai; pemasangan ulang hook
+# identik mempertahankan rantai lama, pemasangan
+# segar tanpa hook asing membersihkannya.
+if [ -n "$rantai3784" ]; then
+    rm -f "$HOOK.rantai"
+    printf '%s\n' "$rantai3784" > "$HOOK.rantai"
+elif [ "$identik3784" != 1 ]; then
+    rm -f "$HOOK.rantai"
+fi
 if PASANG_HOOK_SELF_TEST=1 "$HOOK" 2>/dev/null; then
     echo "Kait pre-push terpasang dan terbukti bisa dieksekusi: $HOOK"
 else

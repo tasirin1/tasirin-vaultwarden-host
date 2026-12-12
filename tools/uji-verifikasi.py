@@ -11439,6 +11439,41 @@ def _bagian_akhir(tmp):
             out3783[-200:])
     shutil.rmtree(klon3783, ignore_errors=True)
 
+    # Audit 3784: hook asing lama dirantai -
+    # dijalankan lebih dulu, gagalnya menggagalkan.
+    # Klon scratch, hooksPath lokal.
+    klon3784 = klon(tmp, "hook3784")
+    hooks3784 = os.path.join(klon3784, ".git", "hooks")
+    os.makedirs(hooks3784, exist_ok=True)
+    git(klon3784, "config", "core.hooksPath", hooks3784)
+    asing3784 = os.path.join(hooks3784, "pre-push")
+    with open(asing3784, "w") as fh:
+        fh.write("#!/bin/sh\n"
+                 "cat > \"$(dirname \"$0\")/asing-stdin\"\n"
+                 "exit 7\n")
+    os.chmod(asing3784, 0o755)
+    rc3784, out3784 = jalan(
+        klon3784, ["sh", "tools/pasang-hook.sh"])
+    rc_rantai3784, _o = jalan(
+        klon3784,
+        ["/bin/sh", "-c",
+         "printf 'refs/heads/main abc "
+         "refs/heads/main def\\n' | \"$1\" origin url",
+         "sh", asing3784])
+    stdin3784 = ""
+    p_stdin3784 = os.path.join(hooks3784,
+                               "asing-stdin")
+    if os.path.exists(p_stdin3784):
+        with open(p_stdin3784) as fh:
+            stdin3784 = fh.read()
+    periksa("hook asing dirantai + stdin sama "
+            "(Audit 3784)",
+            rc3784 == 0 and rc_rantai3784 == 7
+            and "refs/heads/main abc" in stdin3784
+            and os.path.exists(asing3784 + ".rantai"),
+            out3784[-300:] + stdin3784)
+    shutil.rmtree(klon3784, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
