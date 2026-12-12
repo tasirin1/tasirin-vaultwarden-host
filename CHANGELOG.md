@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Alias/header kredensial umum ikut tersamar (Audit 3749)
+
+- Perbaikan: X-Api-Key/api-key berstrip, Cookie/Set-Cookie, passphrase, pwd, private_key, dan blok PEM kunci privat tak menyalakan gerbang samaran maupun pola apa pun sehingga diekspor mentah bila log komponen lain memuatnya; kini gerbang pindai/topeng dan pola generik/JSON/kutip-tak-tertutup mengenal alias itu, header cookie disamar sebaris penuh (ekor pasangan titik-koma tak bocor), dan blok PEM termasuk yang terpotong tanpa END disamar utuh, dikunci uji tiap bentuk plus kontrol kata cookie biasa.
+
 ## [Belum rilis] — chatid tanpa garis bawah ikut tersamar (Audit 3748)
 
 - Perbaikan: Gerbang topengKunci mengenali chatid dan menyalakan BIT_CHAT, tetapi POLA_CHAT_ID hanya mencocokkan literal chat_id sehingga chatid=123456789, chatid: ..., dan JSON "chatid": ... lolos kecuali backstop nilai tg_chat tersimpan; kini pola menerima chat_?id untuk kedua ejaan, dikunci uji ketiga bentuk plus chatId dan kontrol chat_id.

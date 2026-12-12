@@ -624,14 +624,14 @@ public class LogActivity extends Activity {
     // JSON berkutip/angka ikut pola ini - dulu hanya
     // bentuk kunci=nilai yang tersamar, JSON bocor utuh.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON =
-            java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)\\\"\\s*:\\s*\\\")(?:\\\\.|[^\\\"\\\\])*\\\"");
+            java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|passphrase|pwd|private_key|cookie|x-api-key|api_key|apikey|api-key|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)\\\"\\s*:\\s*\\\")(?:\\\\.|[^\\\"\\\\])*\\\"");
     // Audit 3613: kutip tunggal sadar escape seperti
     // kutip ganda - ekor sesudah \' tak lagi bocor.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_SQ =
-            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)'\\s*:\\s*')(?:\\\\.|[^'\\\\])*'");
+            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|passphrase|pwd|private_key|cookie|x-api-key|api_key|apikey|api-key|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)'\\s*:\\s*')(?:\\\\.|[^'\\\\])*'");
     // Audit 3613: nilai JSON numerik (tg_chat angka).
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_ANGKA =
-            java.util.regex.Pattern.compile("(?i)((?:[\"'](?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)[\"'])\\s*:\\s*)-?\\d+");
+            java.util.regex.Pattern.compile("(?i)((?:[\"'](?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|passphrase|pwd|private_key|cookie|x-api-key|api_key|apikey|api-key|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)[\"'])\\s*:\\s*)-?\\d+");
     // Audit 3747: nilai berkutip tak tertutup (baris
     // Audit 3747: terpotong di tengah nilai) dulu lolos
     // Audit 3747: utuh karena semua pola berkutip menuntut
@@ -640,7 +640,7 @@ public class LogActivity extends Activity {
     // Audit 3747: jadi nilai tertutup tak tersentuh dan
     // Audit 3747: baris berikutnya tak ikut tertelan.
     private static final java.util.regex.Pattern POLA_KUTIP_TAK_TERTUTUP =
-            java.util.regex.Pattern.compile("(?i)([\"']?\\b(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN|authorization|chat_id|chatid)[\"']?\\s*[:=]\\s*(?:[A-Za-z][A-Za-z0-9_-]*\\s+)?)(?:\"(?:\\\\.|[^\"\\\\\\n])*(?=\\n|$)|'(?:\\\\.|[^'\\\\\\n])*(?=\\n|$))");
+            java.util.regex.Pattern.compile("(?i)([\"']?\\b(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|passphrase|pwd|private_key|cookie|x-api-key|api_key|apikey|api-key|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN|authorization|chat_id|chatid)[\"']?\\s*[:=]\\s*(?:[A-Za-z][A-Za-z0-9_-]*\\s+)?)(?:\"(?:\\\\.|[^\"\\\\\\n])*(?=\\n|$)|'(?:\\\\.|[^'\\\\\\n])*(?=\\n|$))");
     // Audit 3748: gerbang topengKunci mengenali chatid
     // Audit 3748: tanpa garis bawah, tetapi pola ini dulu
     // Audit 3748: hanya mencocokkan chat_id sehingga
@@ -720,8 +720,19 @@ public class LogActivity extends Activity {
     // rahasia bocor; kini berhenti hanya di pemisah
     // yang diikuti kunci= berikut atau ;/, + spasi.
     private static final java.util.regex.Pattern POLA_KREDENSIAL_GENERIK =
-            java.util.regex.Pattern.compile("(?i)(\\b(?:password|passwd|api_key|apikey|secret|client_secret|access_token)\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])(?![;,](?:\\s|$))[^\\s\"\'])+)");
+            java.util.regex.Pattern.compile("(?i)(\\b(?:password|passwd|passphrase|pwd|private_key|x-api-key|api_key|apikey|api-key|secret|client_secret|access_token)\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])(?![;,](?:\\s|$))[^\\s\"\'])+)");
 
+    // Audit 3749: header Cookie/Set-Cookie nilainya
+    // Audit 3749: daftar pasangan ber-titik-koma - pola
+    // Audit 3749: generik berhenti di pasangan berikutnya
+    // Audit 3749: sehingga ekor cookie bocor; header ini
+    // Audit 3749: disamar sampai akhir baris.
+    private static final java.util.regex.Pattern POLA_COOKIE =
+            java.util.regex.Pattern.compile("(?i)(\\b(?:set-)?cookie\\s*[:=]\\s*)[^\\n]+");
+    // Audit 3749: blok PEM kunci privat (termasuk yang
+    // Audit 3749: terpotong tanpa baris END) disamar utuh.
+    private static final java.util.regex.Pattern POLA_PEM_PRIVAT =
+            java.util.regex.Pattern.compile("-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\\s\\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)");
     private static final java.util.regex.Pattern POLA_IP_PRIVAT =
             java.util.regex.Pattern.compile("\\b(192\\.168\\.\\d{1,3}\\.\\d{1,3}|10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|172\\.(1[6-9]|2[0-9]|3[01])\\.\\d{1,3}\\.\\d{1,3})(:\\d+)?\\b");
 
@@ -853,6 +864,7 @@ public class LogActivity extends Activity {
                             || cocokKunciAt(t, i, "api.telegram.org")
                             || cocokKunciAt(t, i, "api_key")
                             || cocokKunciAt(t, i, "apikey")
+                            || cocokKunciAt(t, i, "api-key")
                             || cocokKunciAt(t, i, "access_token")
                             || cocokKunciAt(t, i, "authorization")) {
                         return true;
@@ -880,7 +892,10 @@ public class LogActivity extends Activity {
                 case 'p':
                     if (cocokKunciAt(t, i, "pin")
                             || cocokKunciAt(t, i, "password")
-                            || cocokKunciAt(t, i, "passwd")) {
+                            || cocokKunciAt(t, i, "passwd")
+                            || cocokKunciAt(t, i, "passphrase")
+                            || cocokKunciAt(t, i, "pwd")
+                            || cocokKunciAt(t, i, "private")) {
                         return true;
                     }
                     break;
@@ -891,7 +906,20 @@ public class LogActivity extends Activity {
                     break;
                 case 'c':
                     if (cocokKunciAt(t, i, "chat_id") || cocokKunciAt(t, i, "chatid")
-                            || cocokKunciAt(t, i, "client_secret")) {
+                            || cocokKunciAt(t, i, "client_secret")
+                            || cocokKunciAt(t, i, "cookie")) {
+                        return true;
+                    }
+                    break;
+                case 'x':
+                    // Audit 3749: header X-Api-Key.
+                    if (cocokKunciAt(t, i, "x-api-key")) {
+                        return true;
+                    }
+                    break;
+                case '-':
+                    // Audit 3749: awal blok PEM.
+                    if (cocokKunciAt(t, i, "-----begin")) {
                         return true;
                     }
                     break;
@@ -943,7 +971,20 @@ public class LogActivity extends Activity {
                     if (cocokKunciAt(t, i, "chat_id") || cocokKunciAt(t, i, "chatid")) {
                         topeng |= BIT_CHAT;
                     }
-                    if (cocokKunciAt(t, i, "client_secret")) {
+                    if (cocokKunciAt(t, i, "client_secret")
+                            || cocokKunciAt(t, i, "cookie")) {
+                        topeng |= BIT_GENERIK;
+                    }
+                    break;
+                case 'x':
+                    // Audit 3749: header X-Api-Key.
+                    if (cocokKunciAt(t, i, "x-api-key")) {
+                        topeng |= BIT_GENERIK;
+                    }
+                    break;
+                case '-':
+                    // Audit 3749: awal blok PEM.
+                    if (cocokKunciAt(t, i, "-----begin")) {
                         topeng |= BIT_GENERIK;
                     }
                     break;
@@ -973,6 +1014,7 @@ public class LogActivity extends Activity {
                     }
                     if (cocokKunciAt(t, i, "api_key")
                             || cocokKunciAt(t, i, "apikey")
+                            || cocokKunciAt(t, i, "api-key")
                             || cocokKunciAt(t, i, "access_token")) {
                         topeng |= BIT_GENERIK;
                     }
@@ -989,7 +1031,10 @@ public class LogActivity extends Activity {
                         topeng |= BIT_PIN;
                     }
                     if (cocokKunciAt(t, i, "password")
-                            || cocokKunciAt(t, i, "passwd")) {
+                            || cocokKunciAt(t, i, "passwd")
+                            || cocokKunciAt(t, i, "passphrase")
+                            || cocokKunciAt(t, i, "pwd")
+                            || cocokKunciAt(t, i, "private")) {
                         topeng |= BIT_GENERIK;
                     }
                     break;
@@ -1252,6 +1297,11 @@ public class LogActivity extends Activity {
             r = POLA_DOMAIN.matcher(r).replaceAll("$1***");
         }
         if ((topeng & BIT_GENERIK) != 0) {
+            // Audit 3749: PEM utuh dan header cookie
+            // Audit 3749: sebaris penuh lebih dulu, baru
+            // Audit 3749: kredensial generik per nilai.
+            r = POLA_PEM_PRIVAT.matcher(r).replaceAll("***");
+            r = POLA_COOKIE.matcher(r).replaceAll("$1***");
             r = POLA_KREDENSIAL_GENERIK.matcher(r).replaceAll("$1***");
         }
 

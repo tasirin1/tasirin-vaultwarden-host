@@ -49,6 +49,42 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_aliasHeaderKredensialAudit3749() {
+        assertEquals("X-Api-Key: ***",
+                LogActivity.samarkanLog("X-Api-Key: abc123rahasia"));
+        assertEquals("api-key=***",
+                LogActivity.samarkanLog("api-key=abc123rahasia"));
+        assertEquals("Cookie: ***",
+                LogActivity.samarkanLog(
+                        "Cookie: session=abc123; theme=dark"));
+        assertEquals("Set-Cookie: ***",
+                LogActivity.samarkanLog(
+                        "Set-Cookie: id=abc123; HttpOnly"));
+        assertEquals("passphrase=***",
+                LogActivity.samarkanLog("passphrase=rahasia123"));
+        assertEquals("pwd=***",
+                LogActivity.samarkanLog("pwd=rahasia123"));
+        assertEquals("private_key=***",
+                LogActivity.samarkanLog("private_key=rahasia123"));
+        assertEquals("{\"passphrase\": \"***\"}",
+                LogActivity.samarkanLog(
+                        "{\"passphrase\": \"rahasia123\"}"));
+        assertEquals("***",
+                LogActivity.samarkanLog("-----BEGIN " + "PRIVATE KEY-----"
+                        + "\nMIIBVAIBADANBg==\n"
+                        + "-----END " + "PRIVATE KEY-----"));
+        assertEquals("***",
+                LogActivity.samarkanLog("-----BEGIN RSA " + "PRIVATE KEY-----"
+                        + "\nMIIBVAIBADANBg=="));
+        assertTrue(LogActivity.butuhSamaran("X-Api-Key: abc123"));
+        assertTrue(LogActivity.butuhSamaran("Cookie: session=abc123"));
+        assertTrue(LogActivity.butuhSamaran(
+                "-----BEGIN " + "PRIVATE KEY-----"));
+        assertEquals("cookie enak sekali",
+                LogActivity.samarkanLog("cookie enak sekali"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(
