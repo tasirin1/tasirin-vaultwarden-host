@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Prerelease senilai numerik tak lagi lolos anti-downgrade (Audit 3645)
+
+- Perbaikan: aset prerelease (mis. 1.37.5-beta di tag stabil) tak lagi mengganti final senilai numerik secara senyap di jalur binary maupun web-vault, dan perangkat yang terpasang prerelease kini ditawari/dinaikkan ke finalnya oleh cek otomatis; kecocokan versi, peringatan downgrade, dan target perbaikan payload ikut ketat sufiks.
+
 ## [Belum rilis] — Aset mislabel di bawah target tak diunduh ulang selamanya (Audit 3644)
 
 - Perbaikan: aset binary/web-vault yang isinya versi lebih lama dari tag-nya (mislabel) kini dicatat dedup beserta SHA-nya — penolakan downgrade non-fallback tak lagi mengunduh penuh tiap siklus, isi yang sama persis dengan terpasang tak dipasang ulang, dan cap versi web-vault menulis versi nyata staging. Siklus berikut cukup mem-probe SHA aset; aset yang diperbaiki (SHA berubah) langsung dicoba lagi.

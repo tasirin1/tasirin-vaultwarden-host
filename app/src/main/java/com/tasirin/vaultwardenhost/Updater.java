@@ -861,11 +861,21 @@ public final class Updater {
 
     // Audit 3644: versi nyata hasil unduhan tak mencapai
     // target yang diminta (isi tag lebih lama).
+    // Audit 3645: prerelease senilai numerik dengan
+    // target final juga tak mencapai - bandingVersi
+    // membuang sufiks sehingga beta dinilai sama final.
     static boolean nyataTakMencapaiTarget(String nyata,
             String target) {
-        return nyata != null && !nyata.isEmpty()
-                && target != null && !target.isEmpty()
-                && bandingVersi(nyata, target) < 0;
+        if (nyata == null || nyata.isEmpty()
+                || target == null || target.isEmpty()) {
+            return false;
+        }
+        int banding = bandingVersi(nyata, target);
+        return banding < 0 || (banding == 0
+                && !ServerService.sufiksPrerelease(nyata)
+                        .isEmpty()
+                && ServerService.sufiksPrerelease(target)
+                        .isEmpty());
     }
 
     // Audit 3644: isi unduhan sama persis dengan yang
@@ -2786,7 +2796,9 @@ public final class Updater {
         if (terkunci) {
             return !versiSamaPersis(terpasang, target);
         }
-        return bandingVersi(terpasang, target) < 0;
+        // Audit 3645: prerelease terpasang senilai target
+        // final wajib ditawari finalnya.
+        return versiPerluNaik(terpasang, target);
     }
 
     // Audit 3568: payload berubah/tak terverifikasi wajib
@@ -2827,7 +2839,9 @@ public final class Updater {
         if (rapi == null) {
             return target;
         }
-        if (target == null || bandingVersi(rapi, target) > 0) {
+        // Audit 3645: target prerelease senilai terpasang
+        // final juga di bawah terpasang.
+        if (target == null || versiPerluNaik(target, rapi)) {
             return rapi;
         }
         return target;
@@ -5158,14 +5172,32 @@ public final class Updater {
         return hasil;
     }
 
+    // Audit 3645: kecocokan versi ketat sufiks seperti
+    // versiSamaPersis - prerelease tak lagi dinilai cocok
+    // dengan final senilai numerik (penanda tertunda,
+    // tawaran update, dan beda versi web-vault semua
+    // memakai pintu ini). Toleransi segmen hilang dan
+    // +build tetap sama seperti versiSamaPersis.
     static boolean versiCocok(String a, String b) {
+        return versiSamaPersis(a, b);
+    }
 
-        String ra = normVersion(a);
-        String rb = normVersion(b);
-        if (ra == null || ra.isEmpty() || rb == null || rb.isEmpty()) {
+    // Audit 3645: terpasang perlu naik ke target bila
+    // numeriknya lebih lama, atau prerelease senilai
+    // target final. Final ke prerelease senilai bukan
+    // kenaikan.
+    static boolean versiPerluNaik(String terpasang,
+            String target) {
+        if (terpasang == null || terpasang.isEmpty()
+                || target == null || target.isEmpty()) {
             return false;
         }
-        return bandingVersi(ra, rb) == 0;
+        int banding = bandingVersi(terpasang, target);
+        return banding < 0 || (banding == 0
+                && !ServerService.sufiksPrerelease(terpasang)
+                        .isEmpty()
+                && ServerService.sufiksPrerelease(target)
+                        .isEmpty());
     }
 
     // Audit 794: kesetaraan KETAT untuk keputusan pin/target — bandingVersi
@@ -5255,9 +5287,21 @@ public final class Updater {
     // ditolak di titik pasang (binary + web-vault).
     static boolean fallbackDowngrade(String versiNyata,
             String versiTerpasang) {
-        return versiNyata != null && !versiNyata.isEmpty()
-                && versiTerpasang != null && !versiTerpasang.isEmpty()
-                && bandingVersi(versiNyata, versiTerpasang) < 0;
+        if (versiNyata == null || versiNyata.isEmpty()
+                || versiTerpasang == null
+                || versiTerpasang.isEmpty()) {
+            return false;
+        }
+        int banding = bandingVersi(versiNyata, versiTerpasang);
+        // Audit 3645: prerelease senilai numerik mengganti
+        // final (atau prerelease lain) adalah downgrade
+        // senyap; final mengganti prerelease senilai
+        // adalah kenaikan yang sah.
+        return banding < 0 || (banding == 0
+                && !ServerService.sufiksPrerelease(versiNyata)
+                        .isEmpty()
+                && !versiSamaPersis(versiNyata,
+                        versiTerpasang));
     }
 
     // Audit 3570: anti-downgrade versi NYATA berlaku juga
@@ -5292,12 +5336,10 @@ public final class Updater {
 
     // Audit 2788: true bila target lebih lama dari
     // yang terpasang (downgrade).
+    // Audit 3645: target prerelease senilai terpasang
+    // final ikut downgrade (peringatan bot).
     static boolean versiDowngrade(String terpasang, String target) {
-        if (terpasang == null || terpasang.isEmpty()
-                || target == null || target.isEmpty()) {
-            return false;
-        }
-        return bandingVersi(target, terpasang) < 0;
+        return fallbackDowngrade(target, terpasang);
     }
 
     static int bandingVersi(String a, String b) {

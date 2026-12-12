@@ -1917,7 +1917,9 @@ public class UpdaterTest {
     public void versiCocok_toleranFormat() {
         assertTrue(Updater.versiCocok("1.37.3", "1.37.3"));
         assertTrue(Updater.versiCocok("v1.37.3", "1.37.3"));
-        assertTrue(Updater.versiCocok("1.37.3-beta", "1.37.3"));
+        // Audit 3645: prerelease tak cocok dengan final.
+        assertFalse(Updater.versiCocok("1.37.3-beta", "1.37.3"));
+        assertTrue(Updater.versiCocok("1.37.3-beta", "1.37.3-beta"));
         assertTrue(Updater.versiCocok("1.37", "1.37.0"));
         assertFalse(Updater.versiCocok("1.37.3", "1.37.4"));
         assertFalse(Updater.versiCocok(null, "1.37.3"));
@@ -3103,6 +3105,52 @@ public class UpdaterTest {
         assertFalse(Updater.versiStagingWvTerbaca(null));
         assertFalse(Updater.versiStagingWvTerbaca(""));
         assertFalse(Updater.versiStagingWvTerbaca("  "));
+    }
+
+    @Test
+    public void prereleaseSenilaiAudit3645() {
+        // Audit 3645: beta mengganti final senilai =
+        // downgrade; final mengganti beta = kenaikan.
+        assertTrue(Updater.fallbackDowngrade(
+                "1.37.5-beta", "1.37.5"));
+        assertFalse(Updater.fallbackDowngrade(
+                "1.37.5", "1.37.5-beta"));
+        assertFalse(Updater.fallbackDowngrade(
+                "1.37.5-beta", "1.37.5-beta"));
+        assertTrue(Updater.fallbackDowngrade(
+                "1.37.5-rc", "1.37.5-beta"));
+        assertTrue(Updater.unduhNyataDowngrade(
+                "1.37.5-beta", "1.37.5", false, false));
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.37.5", "1.37.5-beta", false, false));
+        // Audit 3645: beta terpasang ditawari final.
+        assertTrue(Updater.versiPerluNaik(
+                "1.37.5-beta", "1.37.5"));
+        assertFalse(Updater.versiPerluNaik(
+                "1.37.5", "1.37.5-beta"));
+        assertFalse(Updater.versiPerluNaik(
+                "1.37.5", "1.37.5"));
+        assertTrue(Updater.versiPerluNaik(
+                "1.37.4", "1.37.5"));
+        assertFalse(Updater.versiPerluNaik(null, "1.37.5"));
+        assertTrue(Updater.webVaultOtomatisPerluUpdate(
+                "1.37.5-beta", "1.37.5", false));
+        assertFalse(Updater.webVaultOtomatisPerluUpdate(
+                "1.37.5", "1.37.5-beta", false));
+        // Audit 3645: nyata beta tak mencapai target
+        // final; peringatan downgrade bot ikut ketat.
+        assertTrue(Updater.nyataTakMencapaiTarget(
+                "1.37.5-beta", "1.37.5"));
+        assertFalse(Updater.nyataTakMencapaiTarget(
+                "1.37.5", "1.37.5-beta"));
+        assertTrue(Updater.versiDowngrade(
+                "1.37.5", "1.37.5-beta"));
+        assertFalse(Updater.versiDowngrade(
+                "1.37.5-beta", "1.37.5"));
+        // Audit 3645: perbaikan payload final tak turun
+        // ke target beta senilai.
+        assertEquals("1.37.5", Updater.targetPerbaikanWv(
+                "1.37.5", "1.37.5-beta", false, true));
     }
 
     @Test

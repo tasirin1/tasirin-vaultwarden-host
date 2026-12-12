@@ -406,7 +406,7 @@ public final class AutoUpdate {
             // pemasangan putaran ini, tanpa stempel.
             boolean pinTakTerbukti = false;
             if (latest != null && Updater.adaKuncianBinary(ctx)
-                    && Updater.bandingVersi(current, latest) < 0) {
+                    && Updater.versiPerluNaik(current, latest)) {
                 Updater.HasilChecksum probe = Updater.fetchChecksumRinci(ctx,
                         Updater.binaryAssetUrl(latest, ServerService.ABI)
                                 + ".sha256", 20000, 20000);
@@ -437,7 +437,7 @@ public final class AutoUpdate {
                 sp.edit().putString(ServerService.KEY_UPDATE_VERSION, real).apply();
                 pending.atur(null);
                 batalkanNotifikasiUpdate(ctx);
-            } else if (!pinTakTerbukti && Updater.bandingVersi(current, latest) < 0) {
+            } else if (!pinTakTerbukti && Updater.versiPerluNaik(current, latest)) {
                 if (TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_UPDATE, false) && tanpaKuota(ctx)) {
 
                     long gagalAt = TgBackup.amanLong(sp, ServerService.KEY_BIN_DL_GAGAL_AT, 0);
