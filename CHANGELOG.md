@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kanal kedua hash URL fallback latest tak lagi bergeser (Audit 3698)
+
+- Perbaikan: Hash kanal kedua untuk URL aset fallback latest dulu diambil dari ujung releases/latest pada saat pemeriksaan, sehingga rilis baru yang terbit di antara unduhan dan fetch hash membuat unduhan sah dibuang sebagai mismatch; kini URL tanpa versi tak dinilai lewat ujung latest yang bergeser - kanal kedua dilewati dan dicatat (hash aset rilis tetap dicek), jalur berversi tetap dua kanal terpin tag, dikunci uji urlApiRilis.
+
 ## [Belum rilis] — Kebutuhan unduh negatif tak lagi tak-dikenal, zip gerbang ekstrak dibuang (Audit 3697)
 
 - Perbaikan: Content-Length diketahui yang lebih kecil dari resume pada respons 200 dulu menghasilkan kebutuhan negatif yang ditafsir ukuran tak diketahui lalu dinilai terhadap sisa batas maksimum label, menolak unduhan kecil yang muat; kini kebutuhan 200 dipotong ke nol (tmp lama dipotong) dan hanya Content-Length absen yang dinilai batas maksimum. Gerbang ruang ekstrak web-vault yang menolak sesudah unduhan kini ikut membuang zip-nya, tak lagi tertahan di disk sempit ditolak gerbang yang sama tiap percobaan, dikunci uji kebutuhan.

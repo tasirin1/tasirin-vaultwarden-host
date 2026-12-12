@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 5de56a9ced13 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 80ef665782bf - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2723,5 +2723,6 @@ Audit 3693 | e39d632dbe09 | - | fix(cek-cepat): ekor token lebih panjang tertang
 Audit 3694 | fb0f213835d3 | - | fix(gerbang): operand stdin di antara berkas menguras stdin (Audit 3694) | 2
 Audit 3695 | 6f519fba24ae | - | fix(gerbang): col/m4/at/batch/age dikenal stdin-drainer (Audit 3695) | 2
 Audit 3696 | 5de56a9ced13 | - | fix(autoupdate): log soak tak terbaca jujur + saran stabil prerelease (Audit 3696) | 2
+Audit 3697 | 80ef665782bf | - | fix(updater): kebutuhanUnduh negatif + zip gerbang ekstrak dibuang (Audit 3697) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3697
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3698

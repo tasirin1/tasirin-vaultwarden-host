@@ -70,9 +70,6 @@ public final class Updater {
     private static final String RELEASE_API_TAG =
             "https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host/releases/tags/";
 
-    private static final String RELEASE_API_LATEST =
-            "https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host/releases/latest";
-
     // Audit 3452: penanda galat hash kanal-kedua tak
     // cocok - dipakai unduhKeTmp untuk gagal-cepat
     // (tanpa unduh ulang 3x) dan buangParsialRusak
@@ -2024,8 +2021,9 @@ public final class Updater {
                 String hashApi = shaRilisViaApi(ctx, urlAkhir);
                 if (hashApi == null) {
                     ServerService.catatLog("[app] Hash .sha256 via GitHub API"
-                            + " tak terjangkau - verifikasi kanal kedua"
-                            + " dilewati (hash aset rilis tetap dicek).");
+                            + " tak terjangkau/URL latest tanpa versi"
+                            + " - verifikasi kanal kedua dilewati"
+                            + " (hash aset rilis tetap dicek).");
                 } else if (!hashDuaKanalCocok(hashApi, hexAset)) {
                     throw new IOException(HASH_API_TAK_COCOK
                             + " dengan hash .sha256 aset rilis"
@@ -2049,14 +2047,21 @@ public final class Updater {
     }
 
     // Audit 3452: ujung API GitHub untuk rilis yang
-    // memuat aset ini - tags bila versinya terbaca,
-    // latest bila URL tanpa versi (fallback latest).
+    // memuat aset ini - tags bila versinya terbaca.
+    // Audit 3698: URL fallback latest tanpa versi TAK
+    // lagi dinilai lewat ujung releases/latest - rilis
+    // baru yang terbit di antara unduhan aset dan fetch
+    // hash membuat hash kanal kedua milik rilis lain dan
+    // unduhan sah dibuang sebagai mismatch. Tanpa tag
+    // yang terpin, kanal kedua dilewati + dicatat
+    // pemanggil (hash aset rilis tetap dicek); jalur
+    // berversi (utama) tetap dua kanal.
     static String urlApiRilis(String urlAset) {
         if (urlAset == null) {
             return null;
         }
         String tag = tagDariUrlAset(urlAset);
-        return tag == null ? RELEASE_API_LATEST : RELEASE_API_TAG + tag;
+        return tag == null ? null : RELEASE_API_TAG + tag;
     }
 
     // Audit 3452: cari URL API (api.github.com/...

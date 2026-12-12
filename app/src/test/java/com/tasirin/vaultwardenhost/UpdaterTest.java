@@ -3641,11 +3641,12 @@ public class UpdaterTest {
                 Updater.urlApiRilis(
                         "https://github.com/tasirin1/tasirin-vaultwarden-host"
                                 + "/releases/download/v1.37.3/vaultwarden-armeabi-v7a"));
-        assertEquals("https://api.github.com/repos/tasirin1/tasirin-vaultwarden-host"
-                        + "/releases/latest",
-                Updater.urlApiRilis(
-                        "https://github.com/tasirin1/tasirin-vaultwarden-host"
-                                + "/releases/latest/download/vaultwarden-armeabi-v7a"));
+        // Audit 3698: URL latest tanpa versi tak dinilai
+        // lewat ujung latest yang bisa bergeser di tengah
+        // verifikasi - kanal kedua dilewati, bukan mismatch.
+        assertNull(Updater.urlApiRilis(
+                "https://github.com/tasirin1/tasirin-vaultwarden-host"
+                        + "/releases/latest/download/vaultwarden-armeabi-v7a"));
         assertNull(Updater.urlApiRilis(null));
     }
 
