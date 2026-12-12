@@ -781,6 +781,150 @@ def _job_berjalan(nama, jobs, nama_job, konteks, dilihat):
     return True
 
 
+# Audit 3632: daftar paths pemicu kanonis workflow
+# gerbang - sumber tunggal untuk pin pemicu di sini
+# dan pin saring-push (Audit 3638). Menambah path
+# pemicu = mengubah tabel ini di commit yang sama,
+# sadar; menyusutkan daftar workflow + saring
+# sekaligus tetap tertangkap karena tabel ini yang
+# menjadi acuan, bukan berkas workflow lain.
+PATHS_WAJIB = {
+    "cek-wajib.yml": (
+        ".github/dependabot.yml",
+        ".gitignore",
+        ".github/workflows/auto-merge.yml",
+        ".github/workflows/cek-wajib.yml",
+        ".github/workflows/codeql.yml",
+        ".github/workflows/gitleaks.yml",
+        ".github/workflows/label-audit.yml",
+        ".github/workflows/labeler.yml",
+        ".github/workflows/stale.yml",
+        "tools/pasang-hook.sh",
+        ".github/labeler.yml",
+        ".github/CODEOWNERS",
+        ".editorconfig",
+        "LICENSE",
+        "LICENSE.vaultwarden",
+        "README.md",
+        "README.id.md",
+        "README.ru.md",
+        "AGENTS.md",
+        "tools/daftar-audit.py",
+        "tools/daftar-audit.txt",
+        "CHANGELOG.md",
+    ),
+    "build-apk.yml": (
+        "app/**",
+        "build.gradle.kts",
+        "settings.gradle.kts",
+        "gradle.properties",
+        "gradle/**",
+        "gradlew",
+        "gradlew.bat",
+        "tools/verifikasi-patch.py",
+        "tools/uji-verifikasi.py",
+        "tools/uji-verifikasi-1.py",
+        "tools/uji-verifikasi-2.py",
+        "tools/uji-cek-cepat-1.py",
+        "tools/uji-cek-cepat.py",
+        "tools/uji-cek-cepat-2.py",
+        "tools/uji_bersama.py",
+        "tools/lari-paruh.py",
+        "tools/bekas-hapusan.txt",
+        "scripts/cek-cepat.sh",
+        ".github/workflows/build-apk.yml",
+        ".github/actions/resolve-vw/**",
+    ),
+    "build-binary.yml": (
+        ".github/workflows/build-binary.yml",
+        ".github/actions/resolve-vw/**",
+        "shim/**",
+    ),
+}
+
+# Audit 3632: himpunan event wajib persis per
+# workflow gerbang; event tambahan (mis.
+# pull_request_target) maupun event hilang = gagal.
+EVENT_WAJIB = {
+    "cek-wajib.yml": {"pull_request", "push"},
+    "build-apk.yml": {"push", "pull_request",
+                      "workflow_dispatch"},
+    "build-binary.yml": {"push", "pull_request",
+                         "workflow_dispatch", "schedule"},
+}
+
+
+def _cek_pemicu_wajib(nama, data, laporkan):
+    # Audit 3632: pin spesifikasi pemicu fail-closed -
+    # hapus pemicu, branches-ignore, paths-ignore,
+    # paths tak-ada, negasi sesudah positif, tags-saja,
+    # dan pull_request_target semua gugur oleh bentuk
+    # kanonis, tanpa menafsir semantik pola GitHub.
+    on = data.get("on", data.get(True))
+    if not isinstance(on, dict):
+        laporkan("pemicu on: bukan peta kanonis")
+        return
+    event = {str(k) for k in on}
+    if event != EVENT_WAJIB[nama]:
+        laporkan("himpunan pemicu %r != wajib %r"
+                 % (sorted(event),
+                    sorted(EVENT_WAJIB[nama])))
+    for acara, node in on.items():
+        acara = str(acara)
+        if acara == "workflow_dispatch":
+            if node is not None and not (
+                    isinstance(node, dict)
+                    and "inputs" not in node):
+                laporkan("workflow_dispatch ber-inputs")
+            continue
+        if acara == "schedule":
+            if not (isinstance(node, list) and node and all(
+                    isinstance(x, dict)
+                    and set(x) == {"cron"} for x in node)):
+                laporkan("schedule bukan daftar cron kanonis")
+            continue
+        if acara not in ("push", "pull_request"):
+            continue
+        if node is None:
+            if nama == "cek-wajib.yml" \
+                    and acara == "pull_request":
+                continue
+            laporkan("pemicu %s tanpa filter kanonis" % acara)
+            continue
+        if not isinstance(node, dict):
+            laporkan("pemicu %s bukan peta" % acara)
+            continue
+        kunci_izin = {"branches", "paths", "types"}
+        asing = set(node) - kunci_izin
+        if asing:
+            laporkan("pemicu %s kunci asing %r"
+                     % (acara, sorted(asing)))
+        cabang = node.get("branches")
+        if cabang is not None and cabang != ["main"]:
+            laporkan("pemicu %s branches %r != [main]"
+                     % (acara, cabang))
+        tipe = node.get("types")
+        if tipe is not None:
+            if acara != "pull_request" or not (
+                    isinstance(tipe, list) and {
+                        "opened", "synchronize",
+                        "reopened"} <= {str(x) for x in tipe}):
+                laporkan("pemicu %s types %r tak kanonis"
+                         % (acara, tipe))
+        daftar = node.get("paths")
+        if nama == "cek-wajib.yml" and acara == "pull_request":
+            if daftar is not None:
+                laporkan("pull_request cek-wajib ber-paths "
+                         "(PR dokumen wajib kena gerbang)")
+        elif daftar is None or \
+                {str(p) for p in daftar} != set(PATHS_WAJIB[nama]) \
+                or len(daftar) != len(PATHS_WAJIB[nama]):
+            laporkan("pemicu %s paths tak persis daftar "
+                     "kanonis" % acara)
+        if acara == "push" and cabang != ["main"]:
+            laporkan("push branches %r != [main]" % (cabang,))
+
+
 def _run_menelan_gagal(teks_run, langkah):
     # Audit 3477+3559: kegagalan perintah penanda tak
     # boleh ditelan bentuk apa pun - ekor || apa pun,
@@ -881,27 +1025,11 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             "boleh dimatikan lewat workflow "
             "(Audit 3559)" % (nama, langkah, sebab))
 
-    # Audit 3559: pemicu pull_request yang menyaring
-    # habis PR ke main mematikan gerbang PR.
-    on = data.get("on", data.get(True))
-    pr = on.get("pull_request") if isinstance(on, dict) else None
-    if isinstance(pr, dict):
-        cabang = pr.get("branches")
-        if isinstance(cabang, list) and cabang and not any(
-                str(c) in ("main", "*", "**") for c in cabang):
-            for langkah in penanda:
-                laporkan(langkah,
-                         "pemicu pull_request branches %r tak "
-                         "mencakup main" % (cabang,))
-        tipe = pr.get("types")
-        if isinstance(tipe, list) and tipe and not any(
-                str(x) in ("opened", "synchronize", "reopened")
-                for x in tipe):
-            for langkah in penanda:
-                laporkan(langkah,
-                         "pemicu pull_request types %r tak "
-                         "pernah jalan saat PR dibuka/diubah"
-                         % (tipe,))
+    # Audit 3632: pin pemicu kanonis fail-closed.
+    _cek_pemicu_wajib(
+        nama, data,
+        lambda sebab: [laporkan(langkah, sebab)
+                       for langkah in penanda])
     wf_defaults = _defaults_run(data)
     wf_env = _env_berbahaya(data)
     for nama_job, job in jobs.items():

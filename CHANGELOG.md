@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pemicu workflow gerbang dipin kanonis (Audit 3632)
+
+- Perbaikan: himpunan event dan filter pemicu tiga workflow gerbang kini dipin persis (paths kanonis sebagai sumber tunggal, branches persis [main], kunci asing seperti branches-ignore/paths-ignore/tags ditolak, pull_request_target ditolak) — menghapus pemicu atau menyaringnya habis tak lagi lolos. Menambah path/event sah = mengubah tabel kanonis gerbang di commit yang sama.
+
 ## [Belum rilis] — if:/coe gerbang wajib terbukti benar di konteks wajib (Audit 3631)
 
 - Perbaikan: gerbang workflow tak lagi bertanya 'terbukti konstan-salah?' melainkan 'terbukti benar di setiap konteks wajib dalam tata bahasa yang dikenal?' — failure()/cancelled(), event/ref yang tak pernah cocok di PR, kontradiksi event, ekspresi konstan 1==2, contains/fromJSON/env/steps/matrix, dan coe tak dikenal kini gagal fail-closed. Needs dinilai transitif dengan success() implisit GitHub, jadi menghapus always() dari job verifikasi cek-wajib tertangkap.

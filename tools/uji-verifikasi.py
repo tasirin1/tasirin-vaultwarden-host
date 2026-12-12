@@ -10216,6 +10216,59 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3631)
         shutil.rmtree(klon3631, ignore_errors=True)
 
+    # Audit 3632: pemicu gerbang dipin kanonis -
+    # mematikan/menyaring pemicu bentuk apa pun gagal.
+    for nama3632, berkas3632, suntik3632 in (
+            ("wf3632hapuspr", "cek-wajib.yml",
+             ("  pull_request:\n", "")),
+            ("wf3632hapuspush", "cek-wajib.yml",
+             ("  push:\n    branches: [main]\n", "")),
+            ("wf3632negasi", "cek-wajib.yml",
+             ("  pull_request:\n",
+              "  pull_request:\n"
+              "    branches: ['**', '!main']\n")),
+            ("wf3632cabangignore", "cek-wajib.yml",
+             ("  pull_request:\n",
+              "  pull_request:\n"
+              "    branches-ignore: [main]\n")),
+            ("wf3632pathsignore", "cek-wajib.yml",
+             ("  pull_request:\n",
+              "  pull_request:\n"
+              "    paths-ignore: ['**']\n")),
+            ("wf3632prpaths", "cek-wajib.yml",
+             ("  pull_request:\n",
+              "  pull_request:\n"
+              "    paths: ['tak-ada/**']\n")),
+            ("wf3632pushnegasi", "cek-wajib.yml",
+             ("    branches: [main]\n",
+              "    branches: [main, '!main']\n")),
+            ("wf3632tags", "cek-wajib.yml",
+             ("    branches: [main]\n",
+              "    tags: ['v*']\n")),
+            ("wf3632prt", "cek-wajib.yml",
+             ("  pull_request:\n",
+              "  pull_request_target:\n")),
+            ("wf3632kurangpath", "build-apk.yml",
+             ("      - 'app/**'\n", ""))):
+        klon3632 = klon(tmp, nama3632)
+        p3632 = os.path.join(klon3632, ".github", "workflows",
+                             berkas3632)
+        with open(p3632, encoding="utf-8") as f:
+            isi3632 = f.read()
+        assert suntik3632[0] in isi3632, nama3632
+        with open(p3632, "w", encoding="utf-8") as f:
+            f.write(isi3632.replace(suntik3632[0],
+                                    suntik3632[1], 1))
+        git(klon3632, "add", "-A")
+        git(klon3632, "commit", "-qm", "test: skenario 3632")
+        rc3632, out3632 = jalan(klon3632, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("pemicu gerbang dimatikan " + nama3632
+                + ": gerbang gagal (Audit 3632)",
+                rc3632 != 0 and rc3632 != 124
+                and "dinetralkan" in out3632)
+        shutil.rmtree(klon3632, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
