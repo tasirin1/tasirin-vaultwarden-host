@@ -3499,10 +3499,25 @@ public final class TgBot {
     // pool latar, peringatan kegagalannya ikut di dalamnya.
     // Pool penuh = jatuh ke cara lama sebaris, agar pesan
     // ber-PIN tak pernah dibiarkan tak terhapus diam-diam.
+    // Audit 3674: id bot dari token kini (0 bila tak
+    // terurai) - identitas tugas hapus terikat bot ini.
+    static long idBotKiniHapus(Context ctx) {
+        try {
+            return Long.parseLong(idBotDariToken(
+                    TgBackup.amanString(ctx.getSharedPreferences(
+                            ServerService.PREFS,
+                            Context.MODE_PRIVATE),
+                            TgBackup.KEY_TG_TOKEN, "")));
+        } catch (Exception ignored) {
+            return 0;
+        }
+    }
+
     private static void hapusPesanAsync(Context ctx, long idRuang, int idPesan) {
         // Audit 2830: catat persisten SEBELUM antre -
         // proses mati sebelum tugas jalan tak lagi
         // menghilangkan penghapusan ini selamanya.
+        long idBotAwal = idBotKiniHapus(ctx);
         catatHapusTertunda(ctx, idRuang, idPesan, false);
         // Audit 3518: pool penuh tak lagi jatuh sebaris di
         // utas poll - banjir pesan mirip PIN saat Telegram
@@ -3511,25 +3526,55 @@ public final class TgBot {
         // tercatat persisten di atas dan dicoba lagi async
         // di awal pollOnce berikut (cobaHapusTertunda),
         // jadi pesan ber-PIN tak dibiarkan diam-diam.
-        cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, false));
+        cobaJalankanBg(() -> jalankanHapusTertunda(
+                ctx, idRuang, idPesan, false, idBotAwal));
     }
 
     // Audit 3143: kerangka tugas hapus dulu disalin 4x
     // (lambda pool + fallback sebaris, di dua varian) -
     // kini satu pekerja bersama; pool penuh tetap jatuh
     // ke cara lama sebaris lewat pemanggil di atas.
+    // Audit 3674: tugas hapus yang mengantre di pool dulu
+    // membaca token segar saat eksekusi tanpa cek bot -
+    // bot berganti selagi antre membuat bot baru mencoba
+    // menghapus (dan memperingatkan chat asing yang tak
+    // dikenalnya). Kini terikat id bot saat antre, cermin
+    // penyapu Audit 3597: bot lain = entri dicoret + log,
+    // tanpa peringatan.
     private static void jalankanHapusTertunda(Context ctx, long idRuang,
-            int idPesan, boolean asing) {
-        if (!mulaiHapusTertunda(idRuang, idPesan, asing)) {
+            int idPesan, boolean asing, long idBotAwal) {
+        if (!mulaiHapusTertunda(idRuang, idPesan, asing, idBotAwal)) {
             return;
         }
         try {
-            if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, asing)) {
+            if (entriHapusMilikBotLain(idBotAwal,
+                    idBotKiniHapus(ctx))) {
+                selesaikanHapusTertundaUntuk(ctx, idRuang,
+                        idPesan, asing, idBotAwal);
+                ServerService.catatLog("[tg] Tugas hapus tertunda"
+                        + " era bot lama dibuang (bot sudah ganti)"
+                        + " - pesan ber-PIN itu mungkin perlu"
+                        + " dihapus manual.");
                 return;
             }
-            boolean terhapus = hapusPesanPerintah(ctx, idRuang, idPesan);
+            if (!hapusTertundaMasihTercatat(ctx, idRuang,
+                    idPesan, asing, idBotAwal)) {
+                return;
+            }
+            boolean terhapus = hapusPesanPerintah(
+                    ctx, idRuang, idPesan, idBotAwal);
             if (terhapus) {
-                selesaikanHapusTertundaUntuk(ctx, idRuang, idPesan, asing);
+                selesaikanHapusTertundaUntuk(ctx, idRuang,
+                        idPesan, asing, idBotAwal);
+            } else if (entriHapusMilikBotLain(idBotAwal,
+                    idBotKiniHapus(ctx))) {
+                selesaikanHapusTertundaUntuk(ctx, idRuang,
+                        idPesan, asing, idBotAwal);
+                ServerService.catatLog("[tg] Tugas hapus tertunda"
+                        + " era bot lama dibuang (bot sudah ganti)"
+                        + " - pesan ber-PIN itu mungkin perlu"
+                        + " dihapus manual.");
+                return;
             }
             if (asing) {
                 if (!terhapus) {
@@ -3539,12 +3584,13 @@ public final class TgBot {
                 peringatkanBilaTakBisaHapus(ctx, terhapus, idRuang);
             }
         } finally {
-            selesaiHapusTertunda(idRuang, idPesan, asing);
+            selesaiHapusTertunda(idRuang, idPesan, asing, idBotAwal);
         }
     }
 
     private static void hapusPesanAsingAsync(Context ctx, long idRuang, int idPesan) {
         // Audit 2830: catat persisten SEBELUM antre.
+        long idBotAwal = idBotKiniHapus(ctx);
         catatHapusTertunda(ctx, idRuang, idPesan, true);
         // Audit 3518: pool penuh tak lagi jatuh sebaris di
         // utas poll - banjir pesan mirip PIN saat Telegram
@@ -3553,7 +3599,8 @@ public final class TgBot {
         // tercatat persisten di atas dan dicoba lagi async
         // di awal pollOnce berikut (cobaHapusTertunda),
         // jadi pesan ber-PIN tak dibiarkan diam-diam.
-        cobaJalankanBg(() -> jalankanHapusTertunda(ctx, idRuang, idPesan, true));
+        cobaJalankanBg(() -> jalankanHapusTertunda(
+                ctx, idRuang, idPesan, true, idBotAwal));
     }
 
     // Audit 2830: daftar penghapusan tertunda
@@ -3630,11 +3677,19 @@ public final class TgBot {
         return buang;
     }
 
+    // Audit 3674: identitas dedup ikut membedakan bot -
+    // entri bot lama dan bot baru untuk pesan yang sama
+    // bukan duplikat. Id 0 (warisan/tak terurai) tetap
+    // wildcard karena tak bisa diatribusikan (Audit 3597).
     static boolean samaIdentitasHapus(long[] u,
-            long idRuang, int idPesan, boolean asing) {
-        return u != null && u[0] == idRuang
-                && u[1] == idPesan
-                && (u[2] == 1) == asing;
+            long idRuang, int idPesan, boolean asing, long idBot) {
+        if (u == null || u[0] != idRuang || u[1] != idPesan
+                || (u[2] == 1) != asing) {
+            return false;
+        }
+        long idBotEntri = u.length > 5 ? u[5] : 0;
+        return idBotEntri == 0 || idBot == 0
+                || idBotEntri == idBot;
     }
 
     // Audit 2876: penanda 2837 hanya mencegah
@@ -3652,14 +3707,14 @@ public final class TgBot {
     static boolean entriHapusMasihAda(
             java.util.Set<String> himpunan,
             long idRuang, int idPesan,
-            boolean asing) {
+            boolean asing, long idBot) {
         if (himpunan == null) {
             return false;
         }
         for (String e : himpunan) {
             if (samaIdentitasHapus(
                     uraiEntriHapusTertunda(e),
-                    idRuang, idPesan, asing)) {
+                    idRuang, idPesan, asing, idBot)) {
                 return true;
             }
         }
@@ -3668,7 +3723,7 @@ public final class TgBot {
 
     static boolean hapusTertundaMasihTercatat(
             Context ctx, long idRuang,
-            int idPesan, boolean asing) {
+            int idPesan, boolean asing, long idBot) {
         synchronized (KUNCI_PERINGATAN) {
             try {
                 SharedPreferences sp =
@@ -3679,7 +3734,7 @@ public final class TgBot {
                         sp.getStringSet(
                                 KEY_TG_HAPUS_TERTUNDA,
                                 null),
-                        idRuang, idPesan, asing);
+                        idRuang, idPesan, asing, idBot);
             } catch (Exception e) {
                 return true;
             }
@@ -3744,21 +3799,26 @@ public final class TgBot {
     private static final java.util.Set<String>
             HAPUS_SEDANG_JALAN = new java.util.HashSet<>();
 
+    // Audit 3674: kunci sedang-jalan ikut id bot agar
+    // tugas bot baru tak tertahan tugas bot lama (yang
+    // akan membuang dirinya di cek bot).
     static boolean mulaiHapusTertunda(long idRuang,
-            int idPesan, boolean asing) {
+            int idPesan, boolean asing, long idBot) {
         synchronized (KUNCI_PERINGATAN) {
             return HAPUS_SEDANG_JALAN.add(
                     entriHapusTertunda(
-                            idRuang, idPesan, asing));
+                            idRuang, idPesan, asing)
+                            + ":" + idBot);
         }
     }
 
     static void selesaiHapusTertunda(long idRuang,
-            int idPesan, boolean asing) {
+            int idPesan, boolean asing, long idBot) {
         synchronized (KUNCI_PERINGATAN) {
             HAPUS_SEDANG_JALAN.remove(
                     entriHapusTertunda(
-                            idRuang, idPesan, asing));
+                            idRuang, idPesan, asing)
+                            + ":" + idBot);
         }
     }
 
@@ -3854,7 +3914,7 @@ public final class TgBot {
         for (String e : kini) {
             if (samaIdentitasHapus(
                     uraiEntriHapusTertunda(e),
-                    idRuang, idPesan, asing)) {
+                    idRuang, idPesan, asing, idBot)) {
                 return null;
             }
         }
@@ -4054,14 +4114,14 @@ public final class TgBot {
     // perlu ditulis).
     static java.util.Set<String> himpunanSesudahSelesai(
             java.util.Set<String> lama, long idRuang,
-            int idPesan, boolean asing) {
+            int idPesan, boolean asing, long idBot) {
         java.util.Set<String> kini =
                 new java.util.HashSet<>();
         boolean berubah = false;
         for (String e : lama) {
             if (samaIdentitasHapus(
                     uraiEntriHapusTertunda(e),
-                    idRuang, idPesan, asing)) {
+                    idRuang, idPesan, asing, idBot)) {
                 berubah = true;
                 continue;
             }
@@ -4071,7 +4131,7 @@ public final class TgBot {
     }
 
     static void selesaikanHapusTertundaUntuk(Context ctx,
-            long idRuang, int idPesan, boolean asing) {
+            long idRuang, int idPesan, boolean asing, long idBot) {
         if (ctx == null) {
             return;
         }
@@ -4086,7 +4146,7 @@ public final class TgBot {
                 }
                 java.util.Set<String> kini =
                         himpunanSesudahSelesai(lama,
-                                idRuang, idPesan, asing);
+                                idRuang, idPesan, asing, idBot);
                 if (kini != null) {
                     sp.edit().putStringSet(
                             KEY_TG_HAPUS_TERTUNDA, kini).apply();
@@ -4239,18 +4299,33 @@ public final class TgBot {
             // diproses dan sapuan berhenti - entri tetap
             // tercatat untuk poll berikut, bukan terbuang
             // di batas 10 tanpa pernah dicoba.
+            final long idBotEntri = u.length > 5 ? u[5] : 0;
             boolean diterima = cobaJalankanBg(() -> {
                 if (!mulaiHapusTertunda(
-                        idRuang, idPesan, asing)) {
+                        idRuang, idPesan, asing, idBotEntri)) {
                     return;
                 }
                 try {
-                    if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, asing)) { return; }
+                    // Audit 3674: cek bot diulang saat tugas
+                    // benar-benar jalan, bukan hanya saat
+                    // sapuan mengantrekannya.
+                    if (entriHapusMilikBotLain(idBotEntri,
+                            idBotKiniHapus(ctx))) {
+                        selesaikanHapusTertundaUntuk(ctx,
+                                idRuang, idPesan, asing, idBotEntri);
+                        ServerService.catatLog("[tg] Entri hapus"
+                                + " tertunda era bot lama dibuang"
+                                + " (bot sudah ganti) - pesan"
+                                + " ber-PIN itu mungkin perlu"
+                                + " dihapus manual.");
+                        return;
+                    }
+                    if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, asing, idBotEntri)) { return; }
                     boolean terhapus = hapusPesanPerintah(
-                            ctx, idRuang, idPesan);
+                            ctx, idRuang, idPesan, idBotEntri);
                     if (terhapus) {
                         selesaikanHapusTertundaUntuk(ctx,
-                                idRuang, idPesan, asing);
+                                idRuang, idPesan, asing, idBotEntri);
                         // Audit 2969: keberhasilan coba-ulang
                         // juga membersihkan bendera peringatan
                         // hapus, seperti jalur segar - dulu
@@ -4259,6 +4334,15 @@ public final class TgBot {
                             peringatkanBilaTakBisaHapus(
                                     ctx, true, idRuang);
                         }
+                    } else if (entriHapusMilikBotLain(idBotEntri,
+                            idBotKiniHapus(ctx))) {
+                        selesaikanHapusTertundaUntuk(ctx,
+                                idRuang, idPesan, asing, idBotEntri);
+                        ServerService.catatLog("[tg] Entri hapus"
+                                + " tertunda era bot lama dibuang"
+                                + " (bot sudah ganti) - pesan"
+                                + " ber-PIN itu mungkin perlu"
+                                + " dihapus manual.");
                     } else if (asing) {
                         peringatkanPinChatAsing(ctx, idRuang);
                     } else {
@@ -4267,7 +4351,7 @@ public final class TgBot {
                     }
                 } finally {
                     selesaiHapusTertunda(
-                            idRuang, idPesan, asing);
+                            idRuang, idPesan, asing, idBotEntri);
                 }
             });
             if (!diterima) {
@@ -4543,7 +4627,8 @@ public final class TgBot {
         return bos.toString("UTF-8");
     }
 
-    static boolean hapusPesanPerintah(Context ctx, long chatId, int messageId) {
+    static boolean hapusPesanPerintah(Context ctx, long chatId,
+            int messageId, long idBotAwal) {
 
         if (chatId == 0 || messageId == 0) {
             return false;
@@ -4558,6 +4643,17 @@ public final class TgBot {
                         Context.MODE_PRIVATE);
                 String token = Util.amanTrim(TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, ""));
                 if (token.isEmpty()) {
+                    return false;
+                }
+                // Audit 3674: token bot lain tak dipakai
+                // menghapus pesan era bot lama, termasuk di
+                // percobaan ulang sesudah jeda 429/5xx.
+                long idBotToken = 0;
+                try {
+                    idBotToken = Long.parseLong(idBotDariToken(token));
+                } catch (Exception ignored) {
+                }
+                if (entriHapusMilikBotLain(idBotAwal, idBotToken)) {
                     return false;
                 }
                 long sisaMs = BATAS_HAPUS_PESAN_MS

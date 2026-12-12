@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tugas hapus antre terikat bot pembuatnya (Audit 3674)
+
+- Perbaikan: Tugas hapus pesan ber-PIN yang mengantre di pool dulu membaca token segar saat eksekusi tanpa cek bot, sehingga bot baru bisa mencoba menghapus dan memperingatkan chat asing era bot lama, dan dedup identitas mengabaikan bot; kini tugas pool dan penyapu memeriksa ulang id bot saat benar-benar jalan (termasuk tiap percobaan ulang hapus), entri era bot lama dicoret + dicatat log tanpa peringatan, dan identitas dedup/penanda sedang-jalan membedakan bot (id 0 warisan tetap wildcard tak teratribusi).
+
 ## [Belum rilis] — Pencabutan chat/token/PIN berlaku untuk sisa batch dan tugas berat antre (Audit 3673)
 
 - Perbaikan: Sisa batch poll kini membaca ulang token dan Chat ID tiap update (token berganti membuang sisa batch bot lama, chat dicabut membuat update berikutnya tak lagi resmi), dan tugas berat (restore/backup/reset CA/update) yang sudah antre memeriksa ulang token/chat/hash PIN persis seperti saat diotorisasi sebelum mulai - pencabutan atau pergantian selagi antre membatalkan tugas tanpa balasan ke chat lama dari bot baru; tugas yang sudah terlanjur berjalan tak bisa ditarik mundur.

@@ -65,14 +65,14 @@ public class TgBotTest {
                                 111L, 23, false, 1L, 1L)));
         java.util.Set<String> hasil =
                 TgBot.himpunanSesudahSelesai(
-                        lama, 111L, 22, false);
+                        lama, 111L, 22, false, 0L);
         assertEquals(2, hasil.size());
         assertFalse(TgBot.entriHapusMasihAda(
-                hasil, 111L, 22, false));
+                hasil, 111L, 22, false, 0L));
         assertTrue(TgBot.entriHapusMasihAda(
-                hasil, 111L, 22, true));
+                hasil, 111L, 22, true, 0L));
         assertTrue(TgBot.entriHapusMasihAda(
-                hasil, 111L, 23, false));
+                hasil, 111L, 23, false, 0L));
     }
 
     @Test
@@ -82,10 +82,10 @@ public class TgBotTest {
                         TgBot.entriHapusTertundaPenuh(
                                 111L, 22, false, 1L, 1L)));
         assertNull(TgBot.himpunanSesudahSelesai(
-                lama, 999L, 22, false));
+                        lama, 999L, 22, false, 0L));
         java.util.Set<String> hasil =
                 TgBot.himpunanSesudahSelesai(
-                        lama, 111L, 22, false);
+                        lama, 111L, 22, false, 0L);
         assertNotNull(hasil);
         assertTrue(hasil.isEmpty());
     }
@@ -141,7 +141,7 @@ public class TgBotTest {
                 milik, asingS, jumlah);
         assertEquals(TgBot.BATAS_ENTRI_HAPUS_TERTUNDA,
                 hasil.size());
-        assertTrue(TgBot.entriHapusMasihAda(hasil, 999L, 1, false));
+        assertTrue(TgBot.entriHapusMasihAda(hasil, 999L, 1, false, 0L));
         assertTrue(asingS.contains(5000L));
         assertTrue(milik.isEmpty());
         assertEquals(0, jumlah[0]);
@@ -3427,11 +3427,40 @@ public class TgBotTest {
     public void samaIdentitasHapus_cocokDanBeda() {
         long[] u = TgBot.uraiEntriHapusTertunda(
                 "-100123:456:a:1700000000000");
-        assertTrue(TgBot.samaIdentitasHapus(u, -100123L, 456, true));
-        assertFalse(TgBot.samaIdentitasHapus(u, -100123L, 456, false));
-        assertFalse(TgBot.samaIdentitasHapus(u, -100123L, 457, true));
-        assertFalse(TgBot.samaIdentitasHapus(u, -100124L, 456, true));
-        assertFalse(TgBot.samaIdentitasHapus(null, -100123L, 456, true));
+        assertTrue(TgBot.samaIdentitasHapus(u, -100123L, 456, true, 0L));
+        assertFalse(TgBot.samaIdentitasHapus(u, -100123L, 456, false, 0L));
+        assertFalse(TgBot.samaIdentitasHapus(u, -100123L, 457, true, 0L));
+        assertFalse(TgBot.samaIdentitasHapus(u, -100124L, 456, true, 0L));
+        assertFalse(TgBot.samaIdentitasHapus(null, -100123L, 456, true, 0L));
+        // Audit 3674: bot berbeda bukan identitas sama;
+        // id 0 warisan tetap wildcard.
+        long[] berBot = TgBot.uraiEntriHapusTertunda(
+                "-100123:456:a:1700000000000:1000:111");
+        assertTrue(TgBot.samaIdentitasHapus(
+                berBot, -100123L, 456, true, 111L));
+        assertFalse(TgBot.samaIdentitasHapus(
+                berBot, -100123L, 456, true, 222L));
+        assertTrue(TgBot.samaIdentitasHapus(
+                berBot, -100123L, 456, true, 0L));
+        java.util.Set<String> lamaBot = new java.util.HashSet<>(
+                java.util.Collections.singleton(
+                        TgBot.entriHapusTertundaPenuh(
+                                111L, 22, false, 1L, 1L, 111L)));
+        assertNull(TgBot.tambahEntriHapus(
+                lamaBot, 111L, 22, false, 2000L, 900L,
+                new java.util.HashSet<>(),
+                new java.util.HashSet<>(), new int[1], 111L));
+        assertNotNull(TgBot.tambahEntriHapus(
+                lamaBot, 111L, 22, false, 2000L, 900L,
+                new java.util.HashSet<>(),
+                new java.util.HashSet<>(), new int[1], 222L));
+        assertTrue(TgBot.mulaiHapusTertunda(777002, 42, false, 111L));
+        try {
+            assertTrue(TgBot.mulaiHapusTertunda(777002, 42, false, 222L));
+            TgBot.selesaiHapusTertunda(777002, 42, false, 222L);
+        } finally {
+            TgBot.selesaiHapusTertunda(777002, 42, false, 111L);
+        }
     }
 
     @Test
@@ -3441,19 +3470,19 @@ public class TgBotTest {
         h.add("-100123:456:a:1700000000000");
         h.add("789:12:s");
         assertTrue(TgBot.entriHapusMasihAda(
-                h, -100123L, 456, true));
+                h, -100123L, 456, true, 0L));
         assertTrue(TgBot.entriHapusMasihAda(
-                h, 789L, 12, false));
+                h, 789L, 12, false, 0L));
         assertFalse(TgBot.entriHapusMasihAda(
-                h, -100123L, 456, false));
+                h, -100123L, 456, false, 0L));
         assertFalse(TgBot.entriHapusMasihAda(
-                h, -100123L, 457, true));
+                h, -100123L, 457, true, 0L));
         assertFalse(TgBot.entriHapusMasihAda(
-                h, 790L, 12, false));
+                h, 790L, 12, false, 0L));
         assertFalse(TgBot.entriHapusMasihAda(
-                new java.util.HashSet<>(), 789L, 12, false));
+                new java.util.HashSet<>(), 789L, 12, false, 0L));
         assertFalse(TgBot.entriHapusMasihAda(
-                null, 789L, 12, false));
+                null, 789L, 12, false, 0L));
     }
 
     @Test
@@ -3497,23 +3526,23 @@ public class TgBotTest {
 
     @Test
     public void mulaiSelesaiHapusTertunda_satuPemilik() {
-        assertTrue(TgBot.mulaiHapusTertunda(777001, 42, false));
+        assertTrue(TgBot.mulaiHapusTertunda(777001, 42, false, 0L));
         try {
-            assertFalse(TgBot.mulaiHapusTertunda(777001, 42, false));
-            assertTrue(TgBot.mulaiHapusTertunda(777001, 43, false));
-            assertTrue(TgBot.mulaiHapusTertunda(777001, 42, true));
-            TgBot.selesaiHapusTertunda(777001, 43, false);
-            TgBot.selesaiHapusTertunda(777001, 42, true);
+            assertFalse(TgBot.mulaiHapusTertunda(777001, 42, false, 0L));
+            assertTrue(TgBot.mulaiHapusTertunda(777001, 43, false, 0L));
+            assertTrue(TgBot.mulaiHapusTertunda(777001, 42, true, 0L));
+            TgBot.selesaiHapusTertunda(777001, 43, false, 0L);
+            TgBot.selesaiHapusTertunda(777001, 42, true, 0L);
         } finally {
-            TgBot.selesaiHapusTertunda(777001, 42, false);
+            TgBot.selesaiHapusTertunda(777001, 42, false, 0L);
         }
-        assertTrue(TgBot.mulaiHapusTertunda(777001, 42, false));
-        TgBot.selesaiHapusTertunda(777001, 42, false);
+        assertTrue(TgBot.mulaiHapusTertunda(777001, 42, false, 0L));
+        TgBot.selesaiHapusTertunda(777001, 42, false, 0L);
     }
 
     @Test
     public void selesaikanHapusTertundaUntuk_ctxNullAman() {
-        TgBot.selesaikanHapusTertundaUntuk(null, 1, 2, false);
+        TgBot.selesaikanHapusTertundaUntuk(null, 1, 2, false, 0L);
     }
 
     @Test
