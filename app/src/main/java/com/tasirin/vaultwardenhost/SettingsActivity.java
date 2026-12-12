@@ -301,15 +301,29 @@ public class SettingsActivity extends Activity {
                 // Audit 3618: peta penuh menggusur entri
                 // tertua, bukan menolak sidik baru diam-diam
                 // (tebakan password berkas baru tak terbatas).
+                // Audit 3734: entri terblokir tak digusur
+                // selama masih ada entri belum terblokir -
+                // 128 berkas dummy gagal sekali dulu mereset
+                // blokir tebakan berkas korban.
                 while (!GAGAL_IMPOR_DIGEST.containsKey(k)
                         && GAGAL_IMPOR_DIGEST.size() >= MAKS_SIDIK_IMPOR) {
-                    java.util.Iterator<String> it =
-                            GAGAL_IMPOR_DIGEST.keySet().iterator();
-                    if (!it.hasNext()) {
+                    String gusur = null;
+                    String tertua = null;
+                    for (java.util.Map.Entry<String, Integer> e
+                            : GAGAL_IMPOR_DIGEST.entrySet()) {
+                        if (tertua == null) {
+                            tertua = e.getKey();
+                        }
+                        if (!imporDiblokir(e.getValue())) {
+                            gusur = e.getKey();
+                            break;
+                        }
+                    }
+                    String target = gusur != null ? gusur : tertua;
+                    if (target == null) {
                         break;
                     }
-                    it.next();
-                    it.remove();
+                    GAGAL_IMPOR_DIGEST.remove(target);
                 }
                 GAGAL_IMPOR_DIGEST.put(k, gagal);
             }

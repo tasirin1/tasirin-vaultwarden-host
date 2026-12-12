@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Penggusuran peta gagal impor tak mereset blokir tebakan (Audit 3734)
+
+- Perbaikan: Peta gagal impor berkap 128 menggusur entri tertua tanpa pandang bulu, sehingga 128 berkas dummy yang gagal sekali menggusur sidik terblokir 5x dan membuka 5 tebakan password lagi; kini penggusuran memilih entri tertua yang belum terblokir dan entri terblokir hanya digusur bila semua entri terblokir, dikunci uji 200 dummy gagal sekali.
+
 ## [Belum rilis] — Verifikasi PIN lama tak auto-OK oleh grace (Audit 3733)
 
 - Perbaikan: PinActivity otomatis RESULT_OK bila grace terbuka lagi di tengah layar, dan untuk REQ_PIN_UBAH hasil itu dihitung verifikasi PIN lama penuh beserta otorisasi sekali pakai tanpa mengetik PIN; kini intent verifikasi lama ditandai extra dan auto-OK grace hanya berlaku layar buka biasa (PIN mati tetap auto-OK), dikunci uji predikat auto-OK.

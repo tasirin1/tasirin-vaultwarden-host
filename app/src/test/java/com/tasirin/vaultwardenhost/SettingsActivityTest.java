@@ -650,6 +650,23 @@ public class SettingsActivityTest {
     }
 
     @Test
+    @Test
+    public void gusuranTakMeresetBlokirImporAudit3734() {
+        // Audit 3734: berkas dummy gagal sekali tak
+        // menggusur sidik terblokir dari peta penuh.
+        String korban = "sidik-korban-3734";
+        SettingsActivity.simpanGagalImpor(korban, 5);
+        for (int i = 0; i < 200; i++) {
+            SettingsActivity.simpanGagalImpor(
+                    "sidik-dummy-3734-" + i, 1);
+        }
+        assertEquals(5, SettingsActivity.ambilGagalImpor(korban));
+        assertTrue(SettingsActivity.imporDiblokir(
+                SettingsActivity.ambilGagalImpor(korban)));
+        SettingsActivity.simpanGagalImpor(korban, 0);
+    }
+
+    @Test
     public void simpanGagalImporPetaPenuhAudit3618() {
         // Audit 3618: sidik baru tetap tercatat saat peta
         // penuh (entri tertua digusur).
