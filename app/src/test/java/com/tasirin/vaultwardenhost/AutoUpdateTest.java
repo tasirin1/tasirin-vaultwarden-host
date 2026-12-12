@@ -19,6 +19,32 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void pemicuCekBerkalaDstAudit3709() {
+        // Audit 3709: menyeberangi spring-forward DST,
+        // pemicu berikutnya tetap 01.00 lokal (selang 23
+        // jam), bukan fase 24 jam ms yang bergeser ke
+        // 02.00 lokal.
+        java.util.TimeZone ny =
+                java.util.TimeZone.getTimeZone("America/New_York");
+        java.util.Calendar c = java.util.Calendar.getInstance(ny);
+        c.set(2026, java.util.Calendar.MARCH, 7, 2, 0, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        long kini = c.getTimeInMillis();
+        long pemicu = AutoUpdate.pemicuCekBerkalaBerikut(kini, ny);
+        java.util.Calendar p = java.util.Calendar.getInstance(ny);
+        p.setTimeInMillis(pemicu);
+        org.junit.Assert.assertEquals(8,
+                p.get(java.util.Calendar.DAY_OF_MONTH));
+        org.junit.Assert.assertEquals(1,
+                p.get(java.util.Calendar.HOUR_OF_DAY));
+        org.junit.Assert.assertEquals(23L * 3600_000L, pemicu - kini);
+        // Audit 3709: jendela alarm berbatas dini hari.
+        assertTrue(AutoUpdate.JENDELA_ALARM_CEK_MS > 0);
+        assertTrue(AutoUpdate.JENDELA_ALARM_CEK_MS
+                <= 2L * 3600_000L);
+    }
+
+    @Test
     public void jaringanTanpaKuotaLayakAudit3708() {
         // Audit 3708: hanya internet tervalidasi non-VPN
         // non-metered yang layak unduh otomatis.

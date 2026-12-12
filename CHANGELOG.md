@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Alarm cek update sekali jalan, fase 01.00 dihitung ulang sesudah DST/ganti zona (Audit 3709)
+
+- Perbaikan: Alarm cek berkala dulu setInexactRepeating INTERVAL_DAY yang menjaga fase milidetik dinding, sehingga sesudah DST atau ganti zona waktu cek bergeser dari pukul 01.00 lokal sampai penjadwalan ulang kebetulan terjadi; kini alarm sekali jalan berjendela satu jam (setWindow) yang pemicunya dihitung ulang ke 01.00 lokal berikutnya tiap alarm bunyi dan tiap siaran ganti tanggal/jam/zona diterima, dikunci uji pemicu menyeberangi spring-forward DST.
+
 ## [Belum rilis] — tanpaKuota wajib internet tervalidasi, captive portal tak lagi memicu backoff (Audit 3708)
 
 - Perbaikan: tanpaKuota dulu hanya memeriksa transport/metered/jenis koneksi, sehingga Wi-Fi captive portal atau tanpa uplink dinilai tanpa kuota, unduhan otomatis gagal, dan stempel gagal memicu backoff 6 jam walau internet pulih sejam kemudian; kini jalur SDK >= 23 wajib NET_CAPABILITY_INTERNET + NET_CAPABILITY_VALIDATED (non-VPN, non-metered) dan jalur lama minimal wajib isConnected, dikunci uji predikat jaringanTanpaKuotaLayak.

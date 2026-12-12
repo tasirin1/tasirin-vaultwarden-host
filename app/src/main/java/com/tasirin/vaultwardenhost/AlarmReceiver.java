@@ -227,6 +227,11 @@ public class AlarmReceiver extends BroadcastReceiver {
                         + " tak cocok - alarm dijadwal ulang.");
                 return;
             }
+            // Audit 3709: alarm cek kini sekali jalan -
+            // pasang pemicu 01.00 lokal berikutnya SEBELUM
+            // kerja cek, agar rantai harian tak putus dan
+            // fase selalu dihitung dari zona kini.
+            AutoUpdate.jadwalkanCekBerkala(context);
             // Audit 3588: kerja bermenit-menit diserahkan ke
             // service foreground (wakelock berbatas di sana)
             // dan receiver selesai cepat - PendingResult
@@ -367,6 +372,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            // Audit 3709: jam/zona berubah = fase alarm cek
+            // update dihitung ulang ke 01.00 lokal baru,
+            // terlepas sakelar backup Telegram di bawah.
+            AutoUpdate.jadwalkanCekBerkala(context);
             SharedPreferences sp = context.getSharedPreferences(
                     ServerService.PREFS, Context.MODE_PRIVATE);
             if (!TgBackup.amanBoolean(sp, TgBackup.KEY_TG_AUTO, false)) {

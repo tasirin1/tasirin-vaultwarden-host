@@ -141,14 +141,26 @@ public final class AutoUpdate {
             // jatuh tempo, jadi intent tak terotentikasi
             // yang memicu sembuh-diri tak bisa menunda cek
             // harian tanpa batas.
+            // Audit 3709: alarm SEKALI jalan berjendela,
+            // bukan setInexactRepeating INTERVAL_DAY yang
+            // menjaga fase ms dinding - sesudah DST/ganti
+            // zona, pengulangan 24 jam tetap membuat cek
+            // bergeser dari 01.00 lokal. Tiap bunyi (dan
+            // tiap siaran ganti waktu) pemicu dihitung ulang
+            // ke 01.00 lokal berikutnya.
             long trigger = pemicuCekBerkalaBerikut(
                     System.currentTimeMillis(),
                     java.util.TimeZone.getDefault());
-            am.setInexactRepeating(AlarmManager.RTC_WAKEUP, trigger,
-                    AlarmManager.INTERVAL_DAY, pi);
+            am.setWindow(AlarmManager.RTC_WAKEUP, trigger,
+                    JENDELA_ALARM_CEK_MS, pi);
         } catch (Exception ignored) {
         }
     }
+
+    // Audit 3709: jendela inexact alarm cek sekali jalan
+    // (setWindow API 19+) - cukup longgar untuk hemat
+    // baterai, cukup sempit agar tetap dini hari.
+    static final long JENDELA_ALARM_CEK_MS = 60L * 60 * 1000;
 
     // Audit 3561: pukul 01.00 lokal berikutnya sesudah
     // kini (tepat 01.00 = besok, agar tak langsung bunyi
