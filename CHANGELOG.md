@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Enumerasi alias CA berbatas iterasi, tak menggantung di kunci kelas (Audit 3712)
+
+- Perbaikan: Enumerasi alias AndroidCAStore dulu berputar tanpa batas di dalam synchronized kelas dan nextElement yang melempar ditelan continue tanpa jaminan maju, sehingga store CA rusak bisa menggantung seluruh HTTPS selamanya; kini enumerasi dibatasi 5000 iterasi (kegagalan ikut memakan jatah, jauh di atas store utuh ratusan alias) lalu lantai CA sistem menilai hasilnya seperti biasa, dikunci uji batas iterasi.
+
 ## [Belum rilis] — Cache protokol/cipher kosong tak lagi meracuni koneksi berikutnya (Audit 3711)
 
 - Perbaikan: Hasil saringan protokol/cipher kosong dari soket pertama atypical (tanpa TLS 1.2+ atau cipher kuat) dulu ikut di-cache bersama daftar mentahnya, sehingga semua koneksi gagal gerbang TLS sampai factory dibangun ulang dan cabang pulihnya mati untuk array kosong; kini hasil kosong tak pernah di-cache (mentah maupun hasil) dan cache kosong warisan dihitung ulang dari soket kini, dikunci uji bolehCacheHasilTls.

@@ -117,6 +117,23 @@ public class HttpsCompatTest {
     }
 
     @Test
+    public void lanjutEnumerasiAliasCaAudit3712() {
+        // Audit 3712: enumerasi alias berbatas iterasi,
+        // termasuk iterasi yang melempar.
+        assertTrue(HttpsCompat.lanjutEnumerasiAliasCa(0));
+        assertTrue(HttpsCompat.lanjutEnumerasiAliasCa(
+                HttpsCompat.BATAS_ENUMERASI_ALIAS_CA - 1));
+        assertFalse(HttpsCompat.lanjutEnumerasiAliasCa(
+                HttpsCompat.BATAS_ENUMERASI_ALIAS_CA));
+        assertFalse(HttpsCompat.lanjutEnumerasiAliasCa(
+                HttpsCompat.BATAS_ENUMERASI_ALIAS_CA + 1000));
+        // Audit 3712: batas jauh di atas store utuh
+        // (lantai CA sistem) agar tak memotong enumerasi sah.
+        assertTrue(HttpsCompat.BATAS_ENUMERASI_ALIAS_CA
+                > HttpsCompat.LANTAI_CA_SISTEM * 10);
+    }
+
+    @Test
     public void bolehCacheHasilTlsAudit3711() {
         // Audit 3711: hasil kosong/null tak di-cache, hasil
         // berisi boleh.

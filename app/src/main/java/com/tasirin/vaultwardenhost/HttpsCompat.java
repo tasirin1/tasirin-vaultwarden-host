@@ -555,6 +555,18 @@ public final class HttpsCompat {
         return jumlahCaSistem >= LANTAI_CA_SISTEM;
     }
 
+    // Audit 3712: batas iterasi enumerasi alias CA -
+    // nextElement yang selalu melempar dulu ditelan
+    // continue tanpa jaminan maju di dalam synchronized
+    // kelas, sehingga store CA rusak bisa menggantung
+    // seluruh HTTPS selamanya. Store utuh berisi ratusan
+    // alias; batas ini jauh di atasnya.
+    static final int BATAS_ENUMERASI_ALIAS_CA = 5000;
+
+    static boolean lanjutEnumerasiAliasCa(int iterasi) {
+        return iterasi < BATAS_ENUMERASI_ALIAS_CA;
+    }
+
     private static SSLSocketFactory bangunFactory(Context ctx,
             boolean pakaiBundel) throws Exception {
         synchronized (HttpsCompat.class) {
@@ -577,11 +589,15 @@ public final class HttpsCompat {
                 KeyStore sys = KeyStore.getInstance("AndroidCAStore");
                 sys.load(null, null);
                 Enumeration<String> aliases = sys.aliases();
-                while (aliases.hasMoreElements()) {
+                int iterasiAlias = 0;
+                while (lanjutEnumerasiAliasCa(iterasiAlias++)
+                        && aliases.hasMoreElements()) {
                     String a;
                     try {
                         a = aliases.nextElement();
                     } catch (Exception ignored) {
+                        // Audit 3712: kegagalan enumerasi
+                        // tetap memakan jatah iterasi di atas.
                         continue;
                     }
 
