@@ -2921,6 +2921,13 @@ public class TgBackupTest {
     public void backupTakKehilanganIsiAudit3601() {
         assertTrue(TgBackup.entriKosongTetapMasuk("attachments/u/f"));
         assertTrue(TgBackup.entriKosongTetapMasuk("tls/cert.pem"));
+        // Audit 3743: rsa_key kosong tak ikut backup.
+        assertFalse(TgBackup.entriKosongTetapMasuk("rsa_key.pem"));
+        assertFalse(TgBackup.entriKosongTetapMasuk("rsa_key.der"));
+        assertTrue(TgBackup.kunciRsaKosong("rsa_key.pem", 0));
+        assertFalse(TgBackup.kunciRsaKosong("rsa_key.pem", 10));
+        assertFalse(TgBackup.kunciRsaKosong(
+                "attachments/u/f", 0));
         assertFalse(TgBackup.entriKosongTetapMasuk("db.sqlite3-wal"));
         assertFalse(TgBackup.entriKosongTetapMasuk("db.sqlite3-shm"));
         assertTrue(TgBackup.galatSnapshotDeterministik(

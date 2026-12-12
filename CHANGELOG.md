@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — rsa_key kosong tak ikut backup dan tak dipasang restore (Audit 3743)
+
+- Perbaikan: rsa_key.pem/der 0 byte ikut zip backup karena pengecualian berkas kosong hanya wal/shm, verifikasiZip hanya menolak db kosong, dan pasangLampiranRestore memasang staging tanpa cek ukuran sehingga kunci kosong menimpa kunci sehat tujuan; kini rsa_key kosong tak masuk zip, ditolak verifikasi, dan staging kosong masuk daftar gagal tanpa dipasang, dikunci uji entri kosong dan predikat kunci kosong.
+
 ## [Belum rilis] — Cek ganda restore melipat case dan direktori-vs-berkas (Audit 3742)
 
 - Perbaikan: Cek entri ganda membandingkan nama ternormalisasi persis dan pindai melewati entri direktori sebelum cek, sehingga dua lampiran beda huruf besar/kecil saling menimpa diam-diam di filesystem case-insensitive kartu SD dan tabrakan direktori-vs-berkas buta; kini kunci cek ganda dilipat huruf kecil dan garis miring akhir dibuang di verifikasi maupun ekstraksi, dan entri direktori ikut dicek, dikunci uji tabrakan case dan direktori.

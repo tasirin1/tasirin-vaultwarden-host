@@ -2432,6 +2432,16 @@ public final class TgBackup {
             if (db.getSize() == 0) {
                 return "db.sqlite3 kosong (0 byte)";
             }
+            // Audit 3743: rsa_key kosong di zip ditolak di
+            // verifikasi, bukan dipasang menimpa kunci sehat.
+            for (String namaRsa : new String[]{"rsa_key.pem",
+                    "rsa_key.der"}) {
+                java.util.zip.ZipEntry rsa =
+                        cariEntriZip(zf, namaRsa);
+                if (rsa != null && rsa.getSize() == 0) {
+                    return namaRsa + " kosong (0 byte)";
+                }
+            }
 
             if (db.getSize() >= 0 && db.getSize() < 512) {
                 return "db.sqlite3 terpotong (<512 byte)";
@@ -3139,9 +3149,20 @@ public final class TgBackup {
     // Audit 3601: berkas kosong yang ada tetap masuk zip
     // (lampiran 0 byte tak hilang diam-diam), kecuali
     // wal/shm kosong yang memang tak berarti.
+    // Audit 3743: rsa_key 0 byte (terpotong/korup di asal)
+    // tak ikut zip - restore memasangnya menimpa kunci
+    // sehat tujuan dan sesi gugur/server gagal muat kunci
+    // tanpa peringatan khusus.
     static boolean entriKosongTetapMasuk(String name) {
         return name != null && !name.endsWith("db.sqlite3-wal")
-                && !name.endsWith("db.sqlite3-shm");
+                && !name.endsWith("db.sqlite3-shm")
+                && !namaKunciLampiran(name);
+    }
+
+    // Audit 3743: staging kunci RSA kosong tak boleh
+    // dipasang menimpa kunci tujuan yang sehat.
+    static boolean kunciRsaKosong(String nama, long ukuran) {
+        return namaKunciLampiran(nama) && ukuran == 0;
     }
 
     private static void addFileEntry(ZipOutputStream zos, byte[] buf,
@@ -6154,6 +6175,15 @@ public final class TgBackup {
                 continue;
             }
             File dari = new File(dataFolder, staging);
+            // Audit 3743: lapis terakhir - staging rsa_key
+            // 0 byte tak dipasang menimpa kunci sehat;
+            // masuk daftar gagal agar pesan hasil menyebutnya
+            // dan staging dipertahankan untuk pemulihan manual.
+            if (dari.isFile()
+                    && kunciRsaKosong(nama, dari.length())) {
+                gagal.add(nama);
+                continue;
+            }
             if (dari.isFile()) {
                 File tujuan = new File(dataFolder, nama);
                 try {
