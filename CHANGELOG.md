@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Root bundel terlewati dipertimbangkan ulang saat jam dibetulkan (Audit 3654)
+
+- Perbaikan: cache factory TLS kini ber-jendela wall-clock dari semua root bundel, terpasang maupun terlewati — root yang dilewati karena belum valid/kedaluwarsa saat jam STB salah tak lagi menahan keystore tanpa root itu selama 24 jam sesudah jam dibetulkan; keluar jendela memaksa bangun ulang.
+
 ## [Belum rilis] — Jangkar soak tak gugur oleh reboot plus lompatan jam (Audit 3653)
 
 - Perbaikan: sesudah reboot kini-soak dibatasi jangkar lama plus uptime dan rebase menulis nilai terbatas itu, bukan jam dinding mentah — jam dimajukan 3 hari plus reboot tak lagi memasang otomatis rilis berumur di bawah 48 jam; jam benar sesudah lama mati diterima kembali lewat koreksi matang 48 jam nyata.

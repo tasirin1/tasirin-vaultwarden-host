@@ -28,6 +28,50 @@ public class HttpsCompatTest {
     }
 
     @Test
+    public void jendelaRootBundelAudit3654() {
+        long kini = 1_700_000_000_000L;
+        long hari = 24L * 3600 * 1000;
+        // Audit 3654: root belum valid saat bangun (jam
+        // STB tertinggal) membatasi cache sampai
+        // notBefore-1 - jam dibetulkan melewatinya memaksa
+        // bangun ulang dan root terpasang.
+        long[] j = HttpsCompat.jendelaRootBundel(
+                kini + hari, kini + 365 * hari, kini,
+                0, Long.MAX_VALUE);
+        assertEquals(0, j[0]);
+        assertEquals(kini + hari - 1, j[1]);
+        // Audit 3654: root kedaluwarsa saat bangun (jam
+        // STB maju) menaikkan awal cache ke notAfter+1.
+        j = HttpsCompat.jendelaRootBundel(
+                kini - 365 * hari, kini - hari, kini,
+                0, Long.MAX_VALUE);
+        assertEquals(kini - hari + 1, j[0]);
+        assertEquals(Long.MAX_VALUE, j[1]);
+        // Audit 3654: root terpasang menyempitkan jendela
+        // ke masa berlakunya; data tak sah tak mengubah.
+        j = HttpsCompat.jendelaRootBundel(
+                kini - hari, kini + hari, kini,
+                0, Long.MAX_VALUE);
+        assertEquals(kini - hari, j[0]);
+        assertEquals(kini + hari, j[1]);
+        j = HttpsCompat.jendelaRootBundel(-1, -1, kini, 5, 9);
+        assertEquals(5, j[0]);
+        assertEquals(9, j[1]);
+        // Audit 3654: factory di luar jendela wall-clock
+        // tak segar walau umur elapsed masih muda.
+        javax.net.ssl.SSLSocketFactory f =
+                (javax.net.ssl.SSLSocketFactory)
+                        javax.net.ssl.SSLSocketFactory.getDefault();
+        HttpsCompat.CacheFactory cache =
+                new HttpsCompat.CacheFactory(f, 1000L,
+                        kini + hari - 1, 0);
+        assertNotNull(HttpsCompat.factorySegarDari(
+                cache, 2000L, kini));
+        assertNull(HttpsCompat.factorySegarDari(
+                cache, 2000L, kini + hari));
+    }
+
+    @Test
     public void tutupSoketGagalAudit3535() throws Exception {
         // Audit 3535: soket gagal gerbang benar-benar ditutup.
         java.net.Socket s = new java.net.Socket();

@@ -33,15 +33,28 @@ public final class HttpsCompat {
         // kedaluwarsa di tengah umur 24 jamnya.
         final long batasRootMs;
 
+        // Audit 3654: awal jendela wall-clock cache -
+        // jam dinding yang bergerak keluar jendela
+        // [awalRootMs, batasRootMs] (mis. jam STB salah
+        // saat bangun lalu dibetulkan) memaksa bangun
+        // ulang agar root terlewati dipertimbangkan lagi.
+        final long awalRootMs;
+
         CacheFactory(SSLSocketFactory factory, long dibangunPada) {
             this(factory, dibangunPada, Long.MAX_VALUE);
         }
 
         CacheFactory(SSLSocketFactory factory, long dibangunPada,
                 long batasRootMs) {
+            this(factory, dibangunPada, batasRootMs, 0);
+        }
+
+        CacheFactory(SSLSocketFactory factory, long dibangunPada,
+                long batasRootMs, long awalRootMs) {
             this.factory = factory;
             this.dibangunPada = dibangunPada;
             this.batasRootMs = batasRootMs;
+            this.awalRootMs = awalRootMs;
         }
     }
 
@@ -53,6 +66,7 @@ public final class HttpsCompat {
             long kiniWallMs) {
         return (cache != null && cache.factory != null
                 && cacheFactorySegar(cache.dibangunPada, kini)
+                && kiniWallMs >= cache.awalRootMs
                 && kiniWallMs <= cache.batasRootMs)
                 ? cache.factory : null;
     }
@@ -83,6 +97,34 @@ public final class HttpsCompat {
             long kiniMs) {
         return notBeforeMs >= 0 && notAfterMs >= notBeforeMs
                 && kiniMs >= notBeforeMs && kiniMs <= notAfterMs;
+    }
+
+    // Audit 3654: jendela wall-clock cache dari satu root
+    // bundel - hasil {awal, batas} sesudah root ini
+    // dipertimbangkan pada kiniMs. Root terpasang
+    // menyempitkan jendela ke masa berlakunya; root
+    // terlewati karena belum valid membatasi batas ke
+    // notBefore-1 (jam dibetulkan melewatinya = bangun
+    // ulang, root kini terpasang); root terlewati karena
+    // kedaluwarsa menaikkan awal ke notAfter+1 (jam
+    // dibetulkan mundur ke masa berlakunya = bangun
+    // ulang). Dulu root terlewati tak menyentuh batas
+    // sama sekali, jadi factory yang dibangun saat jam
+    // STB salah menahan keystore tanpa root itu 24 jam.
+    static long[] jendelaRootBundel(long notBeforeMs,
+            long notAfterMs, long kiniMs, long awal, long batas) {
+        if (notBeforeMs < 0 || notAfterMs < notBeforeMs) {
+            return new long[] {awal, batas};
+        }
+        if (sertifikatBerlaku(notBeforeMs, notAfterMs, kiniMs)) {
+            return new long[] {Math.max(awal, notBeforeMs),
+                    Math.min(batas, notAfterMs)};
+        }
+        if (kiniMs < notBeforeMs) {
+            return new long[] {awal,
+                    Math.min(batas, notBeforeMs - 1)};
+        }
+        return new long[] {Math.max(awal, notAfterMs + 1), batas};
     }
 
     // Audit 2851: factory tak lagi abadi - sesudah 24 jam
@@ -534,6 +576,7 @@ public final class HttpsCompat {
             // untuk factory host GitHub; factory host lain
             // murni anchor sistem.
             long batasRootMs = Long.MAX_VALUE;
+            long awalRootMs = 0;
             if (pakaiBundel) {
                 CertificateFactory cf = CertificateFactory.getInstance("X.509");
                 try (InputStream in = ctx.getAssets().open("certs/github-chain.pem")) {
@@ -565,12 +608,14 @@ public final class HttpsCompat {
                         if (sertifikatBerlaku(nb, na, kiniMs)) {
                             ks.setCertificateEntry("extra-" + i, cert);
                             terpasang++;
-                            // Audit 3607: cache kedaluwarsa
-                            // bersama root terpasang terdekat.
-                            if (na < batasRootMs) {
-                                batasRootMs = na;
-                            }
                         }
+                        // Audit 3607/3654: jendela cache dari
+                        // semua root, terpasang maupun
+                        // terlewati (jendelaRootBundel).
+                        long[] jendela = jendelaRootBundel(nb, na,
+                                kiniMs, awalRootMs, batasRootMs);
+                        awalRootMs = jendela[0];
+                        batasRootMs = jendela[1];
                         i++;
                     }
                     // Audit 2849: peringatan dini rantai berkas
@@ -613,7 +658,8 @@ public final class HttpsCompat {
             sc.init(null, tmf.getTrustManagers(), acakBersama());
             SSLSocketFactory jadi = new PabrikTls12(sc.getSocketFactory());
             CacheFactory cacheBaru = new CacheFactory(jadi,
-                    android.os.SystemClock.elapsedRealtime(), batasRootMs);
+                    android.os.SystemClock.elapsedRealtime(),
+                    batasRootMs, awalRootMs);
             if (pakaiBundel) {
                 cacheBundel = cacheBaru;
             } else {
