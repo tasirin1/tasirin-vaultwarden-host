@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sesi rahasia Settings kedaluwarsa mengikuti TTL (Audit 3629)
+
+- Perbaikan: sekali verifikasi PIN lama tak lagi membuka mata/ganti/random/simpan rahasia tanpa batas selama instance Settings hidup — sesi rahasia kini dinilai efektif dengan TTL otorisasi yang sama seperti pemulihan Bundle, absolut sejak verifikasi dan tak digeser pemakaian otomatis. Sesudah TTL lewat, PIN lama diminta lagi.
+
 ## [Belum rilis] — Cabang KEY_WV_SHA tak lagi memvonis payload berubah sebagai terbaru (Audit 3628)
 
 - Perbaikan: instalasi lama dengan penanda versi kosong, payload berubah, dan vw-version.json hilang tak lagi dinyatakan 'sudah versi terbaru' hanya karena SHA zip target sama dengan catatan lama — SHA zip tak membuktikan isi folder kini. Alur kini jatuh ke unduhan ulang terverifikasi SHA rilis; jeda-cek gangguan jaringan tetap dipertahankan.

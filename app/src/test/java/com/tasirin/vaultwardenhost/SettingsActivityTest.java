@@ -20,6 +20,11 @@ public class SettingsActivityTest {
                 true, 1000, 1000 + PinGate.TTL_OTORISASI_PIN_LAMA_MS));
         assertFalse(PinGate.otorisasiPinLamaBerlaku(true, 0, 1000));
         assertFalse(PinGate.otorisasiPinLamaBerlaku(false, 1000, 1000));
+        // Audit 3629: pemakaian hidup pun kedaluwarsa -
+        // verifikasi berjam-jam lalu tak lagi membuka
+        // rahasia walau instance Settings masih hidup.
+        assertFalse(PinGate.otorisasiPinLamaBerlaku(
+                true, 1000, 1000 + 8L * 3600 * 1000));
     }
 
     @Test

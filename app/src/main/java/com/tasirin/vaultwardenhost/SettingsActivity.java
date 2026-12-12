@@ -90,9 +90,10 @@ public class SettingsActivity extends Activity {
     // Audit 3481: rahasia sesi ini sudah dibuka lewat
     // verifikasi PIN lama (tampil/ganti field rahasia);
     // beda pinLamaTerverifikasi yang sekali pakai untuk
-    // salin/ubah PIN, bendera ini hidup selama sesi
-    // Settings agar pemilik sah tak diminta PIN tiap
-    // ketikan sesudah sekali verifikasi.
+    // salin/ubah PIN, bendera ini berlaku selama TTL
+    // otorisasi PinGate sejak verifikasi (Audit 3629:
+    // bukan selama instance hidup) agar pemilik sah tak
+    // diminta PIN tiap ketikan sesudah sekali verifikasi.
     private boolean rahasiaSesiTerbuka = false;
     // Audit 3575: stempel elapsed pembukaan sesi rahasia;
     // pemulihan dari savedInstanceState hanya berlaku
@@ -6163,13 +6164,25 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    // Audit 3629: nilai efektif sesi rahasia (bendera +
+    // belum kedaluwarsa TTL sejak verifikasi) - cermin
+    // otorisasiPinLamaEfektif; stempel TIDAK digeser di
+    // sini karena seam ini dipanggil otomatis
+    // onPause/watcher dan refresh akan menghidupkan lagi
+    // sesi berjam-jam.
+    private boolean rahasiaSesiEfektif() {
+        return PinGate.otorisasiPinLamaBerlaku(rahasiaSesiTerbuka,
+                rahasiaSesiTerbukaPada,
+                android.os.SystemClock.elapsedRealtime());
+    }
+
     // Audit 3481: seam akses rahasia sesi ini - sama
     // seperti salin token, grace saja tak cukup.
     private boolean bolehAksesRahasia() {
         return PinGate.bolehAksesRahasiaTanpaPin(
                 TgBackup.amanBoolean(getSharedPreferences(ServerService.PREFS, MODE_PRIVATE),
                         PinGate.KEY_PIN_ON, false),
-                PinGate.dalamGraceBersama(), rahasiaSesiTerbuka);
+                PinGate.dalamGraceBersama(), rahasiaSesiEfektif());
     }
 
     private void mintaAksesRahasia(Runnable aksi) {
