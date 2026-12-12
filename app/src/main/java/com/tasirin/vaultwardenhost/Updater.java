@@ -1409,6 +1409,17 @@ public final class Updater {
         // ("http 403"/"code: 403"), bukan substring bebas -
         // angka dinamis (byte unduhan, ukuran shim, iterasi
         // KDF) tak lagi menabrak token kode.
+        // Audit 3716: 401 itu permanen (akses ditolak),
+        // bukan rate-limit - pesan checksum lama menanam
+        // frasa "rate-limit (HTTP 401)" sehingga cabang di
+        // bawah menyuruh tunggu 15 menit berulang tanpa
+        // hasil. Cabang ini berdiri sebelum cabang rate.
+        if (gabung.contains("http 401") || gabung.contains("code: 401")) {
+            return "GitHub menolak akses (HTTP 401, permanen - bukan"
+                    + " rate-limit). Menunggu tak membantu; periksa"
+                    + " apakah rilisnya masih bisa diakses publik,"
+                    + " lalu coba lagi.";
+        }
         if (gabung.contains("http 403") || gabung.contains("code: 403")
                 || gabung.contains("http 429")
                 || gabung.contains("code: 429")
@@ -1451,6 +1462,7 @@ public final class Updater {
                 || r.contains("telegram membatasi sementara")
                 || r.contains("telegram menolak permintaan")
                 || r.contains("github membatasi sementara")
+                || r.contains("github menolak akses")
                 || r.contains("file belum tersedia di rilis");
     }
 
@@ -2052,8 +2064,15 @@ public final class Updater {
                             connectMs, readMs);
                     if (hasil.hex == null) {
 
+                        // Audit 3716: 401 permanen dipisah dari
+                        // gangguan sesaat agar inti pesan tak
+                        // lagi menyebut rate-limit untuknya.
                         throw new IOException(pesanNull
-                                + (hasil.sementara
+                                + (hasil.kodeHttp == 401
+                                        ? " karena GitHub menolak akses"
+                                                + " (HTTP 401, permanen)"
+                                                + " - menunggu tak membantu."
+                                        : hasil.sementara
                                         ? " karena gangguan jaringan/rate-limit"
                                                 + (hasil.kodeHttp > 0
                                                         ? " (HTTP " + hasil.kodeHttp + ")"

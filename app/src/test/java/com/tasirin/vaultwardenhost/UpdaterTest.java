@@ -1341,6 +1341,25 @@ public class UpdaterTest {
     }
 
     @Test
+    public void saranKoneksi_checksum401PermanenBukanRateLimit() {
+        // Audit 3716: pesan produksi checksum 401 (frasa lama
+        // memuat rate-limit) tak boleh divonis tunggu 15 menit.
+        String s = Updater.saranKoneksi(new java.io.IOException(
+                "Verifikasi SHA-256 tidak bisa diambil dari release"
+                        + " karena gangguan jaringan/rate-limit (HTTP 401)"
+                        + " - coba lagi nanti. Update dibatalkan demi"
+                        + " keamanan."));
+        assertTrue(s.contains("permanen"));
+        assertFalse(s.contains("15 menit"));
+        assertFalse(s.contains("membatasi sementara"));
+        assertTrue(Updater.mengandungSaran(s));
+        // 403 tetap rate-limit sesaat.
+        String g = Updater.saranKoneksi(new java.io.IOException(
+                "karena gangguan jaringan/rate-limit (HTTP 403)"));
+        assertTrue(g.contains("GitHub membatasi"));
+    }
+
+    @Test
     public void mengandungSaran_mengenaliSemuaKeluargaSaran() {
         // Audit 1683: hasil render dikenali; pesan mentah tidak.
         String render = Updater.pesanGalatUnduh("Unduh binary",

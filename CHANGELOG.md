@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Saran galat checksum 401 permanen, bukan rate-limit (Audit 3716)
+
+- Perbaikan: Endpoint checksum yang membalas HTTP 401 dulu menghasilkan pesan berfrasa gangguan jaringan/rate-limit sehingga saran koneksinya menyuruh tunggu +-15 menit berulang, padahal 401 itu penolakan akses permanen dan menunggu tak pernah membantu; kini pesan checksum 401 dipisah sebagai penolakan permanen, saranKoneksi punya cabang 401 sebelum cabang rate-limit (403/429 tetap sesaat), dan mengandungSaran mengenali saran barunya, dikunci uji pesan produksi 401 vs 403.
+
 ## [Belum rilis] — Sudah terbaru wajib bukti berkas disk, bukan versi berjalan saja (Audit 3715)
 
 - Perbaikan: Cek update dulu menyatakan sudah versi terbaru hanya dari versi binary yang sedang berjalan di ingatan proses, tanpa memeriksa berkas disk, sehingga berkas yang terhapus atau terganti versi lama selagi server jalan tak ketahuan sampai restart; kini cabang itu dihapus dan unduhan hanya dilewati bila versi berkas disk sendiri mencapai target (berkas hilang/tak terbaca/lebih lama memicu unduh ulang terverifikasi), dikunci uji matriks berkas-vs-jalan.
