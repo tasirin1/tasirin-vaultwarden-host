@@ -3234,6 +3234,23 @@ public class UpdaterTest {
     }
 
     @Test
+    public void dataDirWvTervalidasiAudit3649() {
+        // Audit 3649: folder aman dipakai apa adanya
+        // (dirapikan), folder tak aman/kosong jatuh ke
+        // bawaan yang sama dengan pemasang.
+        assertEquals("/storage/emulated/0/vaultwarden",
+                Updater.dataDirWvTervalidasi(
+                        "  /storage/emulated/0/vaultwarden  "));
+        String bawaan = ServerService.dataDirBawaanSegar();
+        assertEquals(bawaan,
+                Updater.dataDirWvTervalidasi("/system/vaultwarden"));
+        assertEquals(bawaan, Updater.dataDirWvTervalidasi(""));
+        assertEquals(bawaan, Updater.dataDirWvTervalidasi(null));
+        assertEquals(bawaan,
+                Updater.dataDirWvTervalidasi("relatif/vaultwarden"));
+    }
+
+    @Test
     public void sidikMelebihiBatasAudit3641() {
         // Audit 3641: tepat di batas masih lolos.
         // Audit 3648: batas per berkas kini 300 MB selaras

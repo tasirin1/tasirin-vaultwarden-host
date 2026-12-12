@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Vonis sidik menilai folder data tervalidasi yang sama dengan pemasang (Audit 3649)
+
+- Perbaikan: vonis integritas payload jalur otomatis kini memvalidasi folder data lewat pintu yang sama dengan pemasang web-vault (dataDirWvTervalidasi) — pref data_dir tak aman hasil impor config lama tak lagi membuat vonis menilai folder lain dari yang dipasang/dilayani.
+
 ## [Belum rilis] — Batas sidik payload selaras batas unzip pemasang (Audit 3648)
 
 - Perbaikan: batas per-berkas sidik payload web-vault naik dari 64 MB ke 300 MB selaras batas unzip pemasang, jadi payload sah beraset tunggal di atas 64 MB kini tersidik dan tak lagi divonis berubah lalu diunduh ulang selamanya; sidik baru yang gagal dihitung kini mengosongkan garis dasar lama alih-alih meninggalkannya basi.

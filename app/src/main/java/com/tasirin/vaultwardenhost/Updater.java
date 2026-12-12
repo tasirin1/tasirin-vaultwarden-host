@@ -785,6 +785,23 @@ public final class Updater {
         }
     }
 
+    // Audit 3649: folder data yang dinilai vonis sidik
+    // wajib folder yang sama dengan yang dipakai
+    // pemasang - pref data_dir mentah yang tak aman
+    // (mis. hasil impor config lama) dulu dinilai apa
+    // adanya, sedangkan pemasang menolaknya dan jatuh
+    // ke bawaan, jadi vonis bisa menilai folder lain
+    // dari yang dipasang/dilayani. Satu pintu validasi
+    // untuk vonis dan pemasang.
+    static String dataDirWvTervalidasi(String dataDir) {
+        if (dataDir == null || dataDir.trim().isEmpty()
+                || !ServerService.dataDirAman(dataDir)
+                || !ServerService.dataDirKanonisAman(dataDir)) {
+            return ServerService.dataDirBawaanSegar();
+        }
+        return dataDir.trim();
+    }
+
     // Audit 3568: vonis integritas payload terpasang
     // untuk jalur otomatis - folder data dulu, lalu
     // salinan internal (prioritas webVaultReady). Tak ada
@@ -798,8 +815,8 @@ public final class Updater {
             String tercatat = TgBackup.amanString(
                     sp, KEY_WV_PAYLOAD_SHA, "");
             File[] calon = new File[] {
-                    dataDir == null ? null
-                            : new File(dataDir, "web-vault"),
+                    new File(dataDirWvTervalidasi(dataDir),
+                            "web-vault"),
                     new File(ctx.getFilesDir(), "web-vault")};
             for (File folder : calon) {
                 if (folder != null && wvPayloadBukanTautan(folder)) {
@@ -4274,13 +4291,9 @@ public final class Updater {
         SharedPreferences sp = ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE);
         String dataDir = TgBackup.amanString(sp, ServerService.KEY_DATA_DIR, ServerService.dataDirBawaanSegar());
 
-        if (dataDir == null || dataDir.trim().isEmpty()
-                || !ServerService.dataDirAman(dataDir)
-                || !ServerService.dataDirKanonisAman(dataDir)) {
-            dataDir = ServerService.dataDirBawaanSegar();
-        } else {
-            dataDir = dataDir.trim();
-        }
+        // Audit 3649: validasi satu pintu dengan vonis
+        // sidik (dataDirWvTervalidasi).
+        dataDir = dataDirWvTervalidasi(dataDir);
 
         File dataFolder = new File(dataDir);
         if (!dataFolder.exists() && !dataFolder.mkdirs()) {
