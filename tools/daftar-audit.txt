@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada bdc1023eee5e - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 28592b9936c3 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -44,7 +44,7 @@ Audit 612 | 2b0ded9019a5 | #368 | fix: killStale gagal-aman saat anak tak teride
 Audit 622 | b12e8c7bd9bb | #378 | fix: koreksi gerbang killStale, anak basi sesudah Stop dibersihkan (Closes #378) | 1
 Audit 623 | b2b8ff71aaed | #379 | fix: ekspansi kurawal gerbang selaras brace-expansion (Closes #379) | 1
 Audit 625 | bd04923e48d2 | #381 | fix: penanda label audit berjangkar dan bisa dicabut (Closes #381) | 1
-Audit 633 | 01d2b5a5645f | - | feat(gerbang): daftar Audit->commit + peringatan nomor baru | 1
+Audit 633 | 1f79f9e77cc1 | - | fix(updater): pin shim offline bersifat sementara | 1
 Audit 635 | e9036266f8c0 | #391 | fix: batas rentang kurawal gerbang 512 (Closes #391) | 1
 Audit 638 | 0208ed0b8933 | #394 | fix: workflow cek wajib untuk semua PR (Closes #394) | 1
 Audit 644 | 0821b2db1b46 | #400 | fix: bukti panic getrandom kalahkan klasifikasi kernel (Closes #400) | 1
@@ -2022,7 +2022,6 @@ Audit 2909 | b178f5beaf90 | - | fix: nilai waktu curl kini menerima heksadesimal
 Audit 2910 | a5a21d1c7b94 | - | fix: urutan samarkanLog dibalik, IPv6 terpetakan penuh tak lagi bocor | 3
 Audit 2911 | 9c4e1c7d17a8 | - | fix(cek-cepat): tangkap angka kedua tanpa nol depan di pathData | 2
 Audit 2912 | 5a4dce776282 | - | fix: postingan kanal berisi PIN kini ikut terhapus | 3
-Audit 2913 | 01d2b5a5645f | - | feat(gerbang): daftar Audit->commit + peringatan nomor baru | 1
 Audit 2914 | 70fa0d1be119 | - | fix: pesan media baru berisi PIN di caption kini ikut disaring hapus | 3
 Audit 2915 | fb265b426d2d | - | fix: gantiAtomik pulihkan .bak yatim dulu, jangan langsung dihapus | 4
 Audit 2916 | 9bb9040efbdb | - | fix: konflik metode HTTP curl membunuh vonis kuras gerbang | 3
@@ -2239,7 +2238,6 @@ Audit 3164 | 59ebfda793c5 | - | fix(gerbang): rclone pakai pelompati generik pra
 Audit 3165 | d188c2858ad4 | - | fix(gerbang): websocat tambah 20 opsi bernilai, potong --exec-args | 2
 Audit 3166 | 05f3666936d8 | - | fix(gerbang): restic tambah 4 bendera global bernilai | 2
 Audit 3170 | 750877dc6830 | - | fix(tes): kunci janji database lama dipertahankan di JVM | 2
-Audit 3174 | 33a01011f22a | - | fix(daftar-audit): daftar-audit.txt basi, 3170/3174/3176 tak tercatat | 1
 Audit 3176 | 12c587e74104 | - | fix(kripto): enkripsi rahasia prefs pakai IV dari cipher | 1
 Audit 3177 | f82531cd2f36 | - | fix(server): pulihkanBakPohon lapor gagal bila sub-pohon tak disapu | 1
 Audit 3178 | 0658905e4c77 | - | fix(server): start tertunda habis tak lagi masuk mesin crash-restart | 1
@@ -2619,7 +2617,6 @@ Audit 3588 | 5122e694a59e | - | fix(alarm): cek berkala di service, receiver sel
 Audit 3589 | e1fbe734108c | - | fix(bot): PIN teks sekali-pakai tak lagi membuat sesi login 7 hari (Audit 3589) | 2
 Audit 3590 | 674b0e086387 | - | fix(bot): coba-ulang hapus tertunda tak lagi hilang oleh pool penuh/config kosong (Audit 3590) | 2
 Audit 3591 | 054f8fb063e2 | - | fix(bot): wakelock poll rantai diambil saat poll jalan, bukan saat antre (Audit 3591) | 1
-Audit 3592 | 74a497922e13 | - | fix(bot): jawab callback pool penuh tak lagi sebaris di utas poll (Audit 3592) | 1
 Audit 3593 | 1aa4a04f5e19 | - | fix(bot): banjir PIN asing tak lagi commit prefs sinkron per pesan (Audit 3593) | 1
 Audit 3594 | 74ee5c5e5efa | - | fix(bot): update asing tak lagi merantai poll dan wakelock tanpa henti (Audit 3594) | 1
 Audit 3595 | 751e8c6d9316 | - | fix(bot): balasan sesi kedaluwarsa jujur soal penghapusan dan mencakup PIN terpecah (Audit 3595) | 1
@@ -2784,7 +2781,6 @@ Audit 3758 | fcf316dde4da | - | fix(chat): predikat awalan + konsisten antar-val
 Audit 3759 | 4240ce1eec80 | - | fix(chat): cocokChat menolak id 0 (Audit 3759) | 2
 Audit 3760 | 66330a5634cb | - | fix(tls): kunci EC cocok di pasangan cert-key dan tanda leaf (Audit 3760) | 2
 Audit 3761 | 4be8e2c51e4c | - | fix(tls): eksponen publik RSA wajib ganjil wajar (Audit 3761) | 2
-Audit 3762 | fde977c5c403 | - | fix(tls): berkas besar lewati memo, bukan sidik cuplikan (Audit 3762) | 2
 Audit 3763 | a439092a6c6d | - | fix(gerbang): jangkar format secret dipatok, pelemahan POLA_TOKEN gagal tertutup (Audit 3763) | 2
 Audit 3764 | 75396689d48d | - | fix(gerbang): ujung rentang berbentuk opsi git ditolak (Audit 3764) | 2
 Audit 3765 | fd9a7e3a2b2e | - | fix(cek-cepat): penjaga SendGrid longgar wajar, POLA via ENVIRON (Audit 3765) | 2
@@ -2797,6 +2793,7 @@ Audit 3771 | e871135f79f7 | - | fix(cek-cepat): pagar README tilde dan menjorok 
 Audit 3772 | 40ccdf15d8ef | - | fix(gerbang): interpreter telanjang dikenal model stdin (Audit 3772) | 2
 Audit 3773 | fe91f2846f85 | - | fix(gerbang): keluarga filter lain dikenal model stdin (Audit 3773) | 2
 Audit 3774 | c1d8ee7c20b7 | - | fix(gerbang): operand asing tak menekan stdin empat alat (Audit 3774) | 2
+Audit 3775 | 28592b9936c3 | - | fix(gerbang): bentuk - piconv/numfmt/c++filt bukan stdin (Audit 3775) | 2
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3775
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 2913, Audit 3174, Audit 3592, Audit 3762, Audit 3776

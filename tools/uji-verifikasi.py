@@ -11227,6 +11227,36 @@ def _bagian_akhir(tmp):
             perintah3775
             + ": gerbang gagal (Audit 3775)", False)
 
+    # Audit 3776: nomor spasi-ganda diatribusikan ke
+    # commit penambahnya, bukan commit regenerasi
+    # daftar sesudahnya.
+    klon3776 = klon(tmp, "daftar3776")
+    with open(os.path.join(klon3776, "tools",
+                           "penanda3776.txt"), "w") as fh:
+        fh.write("Audit  " + "9876" + " penanda\n")
+    git(klon3776, "add", "-A")
+    git(klon3776, "commit", "-qm", "penanda 3776")
+    sha3776 = git(klon3776, "rev-parse",
+                  "HEAD").strip()[:12]
+    for putaran3776 in (1, 2):
+        rc3776, out3776 = jalan(
+            klon3776,
+            [sys.executable, "tools/daftar-audit.py"])
+        with open(os.path.join(klon3776, "tools",
+                               "daftar-audit.txt")) as fh:
+            isi3776 = fh.read()
+        baris3776 = [b for b in isi3776.splitlines()
+                     if b.startswith("Audit " + "9876")]
+        periksa("atribusi spasi-ganda putaran %d "
+                "(Audit 3776)" % putaran3776,
+                rc3776 == 0 and len(baris3776) == 1
+                and sha3776 in baris3776[0],
+                out3776[-200:] + str(baris3776))
+        git(klon3776, "add", "-A")
+        git(klon3776, "commit", "-qm",
+            "regenerasi daftar 3776")
+    shutil.rmtree(klon3776, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

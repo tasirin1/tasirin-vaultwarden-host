@@ -51,10 +51,17 @@ def nomor_hari_ini():
 
 def peta_commit():
     peta = {}
+    # Audit 3776: daftar itu sendiri dikecualikan
+    # dari peta (commit regenerasi menulis "Audit
+    # NNNN" spasi-tunggal sehingga nomor netral-
+    # pickaxe/spasi-ganda/tab akhirnya diatribusikan
+    # ke commit regenerasi, bukan penambahnya), dan
+    # pola pickaxe disamakan dengan POLA (\s+).
     proc = subprocess.Popen(
         ["git", "-C", AKAR, "log", "-p", "--pickaxe-regex",
-         "-S", "Audit [0-9]+",
-         "--format=KOMIT%x09%H%x09%s", "--"] + LINGKUP,
+         "-S", "Audit[[:space:]]+[0-9]+",
+         "--format=KOMIT%x09%H%x09%s", "--"] + LINGKUP
+        + [":(exclude)tools/daftar-audit.txt"],
         stdout=subprocess.PIPE, text=True,
         encoding="utf-8", errors="replace")
     sha = ""

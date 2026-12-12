@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — atribusi daftar-audit tak lagi ke commit regenerasi sendiri (Audit 3776)
+
+- Perbaikan: peta_commit mengecualikan tools/daftar-audit.txt dari pathspec pickaxe dan pola pickaxe disamakan dengan POLA (spasi ganda/tab ikut); nomor netral-pickaxe tetap jujur tak terlacak, bukan diatribusikan ke commit regenerasi.
+
 ## [Belum rilis] — bentuk - piconv/numfmt/c++filt bukan stdin (Audit 3775)
 
 - Perbaikan: Model dulu menilai ketiganya menguras pada operand - padahal biner menolaknya (nama berkas harfiah/angka tak sah/simbol); kini False seperti strings/utmpdump, telanjang tetap penguras. Asimetri lzmore/xzmore dan pl2pm terbukti benar (vonis hakim).
