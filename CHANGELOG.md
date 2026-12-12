@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi gaya komentar dan baris stopSelf gerbang (Audit 3725)
+
+- Perbaikan: Komentar uji Audit 3721 diselaraskan ke gaya Audit dan baris stopSelf cek dikembalikan bentuknya agar gerbang tak menyalahvonis penghapusan metode.
+
 ## [Belum rilis] — Koreksi gaya komentar gerbang verifikasi (Audit 3725)
 
 - Perbaikan: Komentar uji baru diselaraskan ke gaya Audit dan komentar ServerService tak lagi memuat pola panggilan yang disalahvonis gerbang sebagai penghapusan metode.

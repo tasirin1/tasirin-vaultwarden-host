@@ -3843,7 +3843,7 @@ public class UpdaterTest {
                 + "\"name\":\"lain.sha256\"},"
                 + "{\"name\":\"a.sha256\"}]}";
         assertNull(Updater.urlApiAsetDariRilisJson(pinjam, "a.sha256"));
-        // Nama ganda = ambigu, ditolak.
+        // Audit 3721: nama ganda = ambigu, ditolak.
         String ganda = "{\"assets\":["
                 + "{\"url\":\"https://api.github.com/repos/tasirin1/"
                 + "tasirin-vaultwarden-host/releases/assets/111\","
@@ -3852,8 +3852,8 @@ public class UpdaterTest {
                 + "tasirin-vaultwarden-host/releases/assets/222\","
                 + "\"name\":\"a.sha256\"}]}";
         assertNull(Updater.urlApiAsetDariRilisJson(ganda, "a.sha256"));
-        // browser_download_url rilis lama ditolak saat tag
-        // diketahui; yang cocok tag diterima.
+        // Audit 3721: browser_download_url rilis lama
+        // Audit 3721: ditolak saat tag diketahui.
         String lama = "{\"assets\":[{\"url\":\"https://api.github.com/"
                 + "repos/tasirin1/tasirin-vaultwarden-host/releases/"
                 + "assets/111\",\"name\":\"a.sha256\","
@@ -3864,7 +3864,7 @@ public class UpdaterTest {
                 lama, "a.sha256", "v1.37.3"));
         assertTrue(Updater.urlApiAsetDariRilisJson(
                 lama, "a.sha256", "v1.0.0") != null);
-        // url bersarang di uploader tak dihitung field atas.
+        // Audit 3721: url bersarang uploader tak dihitung.
         String sarang = "{\"assets\":[{\"name\":\"a.sha256\","
                 + "\"uploader\":{\"url\":\"https://api.github.com/"
                 + "repos/tasirin1/tasirin-vaultwarden-host/releases/"

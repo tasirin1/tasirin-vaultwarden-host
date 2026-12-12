@@ -1851,7 +1851,8 @@ public class ServerService extends Service {
                     }
                 } else if (bolehStopSelfSesudahCek(running,
                         starting.get(), sisa)) {
-                    stopSelf(cekUpdateIdTerakhir.get());
+                    int cekId = cekUpdateIdTerakhir.get();
+                    stopSelf(cekId);
                 }
             });
             return START_NOT_STICKY;
