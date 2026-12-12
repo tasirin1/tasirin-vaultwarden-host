@@ -557,7 +557,7 @@ public class ServerService extends Service {
     // service ini + startId cek terakhir + Stop yang
     // menunda stopSelf sampai cek selesai. Callback cek
     // kedua yang dilewati KUNCI_CEK dulu memanggil
-    // stopSelf(startId terbaru) dan menurunkan
+    // stopSelf ber-startId terbaru dan menurunkan
     // foreground selagi cek pertama masih mengunduh;
     // Stop pun membunuh cek yang sedang jalan.
     private static final java.util.concurrent.atomic.AtomicInteger

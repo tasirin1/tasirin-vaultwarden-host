@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi gaya komentar gerbang verifikasi (Audit 3725)
+
+- Perbaikan: Komentar uji baru diselaraskan ke gaya Audit dan komentar ServerService tak lagi memuat pola panggilan yang disalahvonis gerbang sebagai penghapusan metode.
+
 ## [Belum rilis] — Cek update ganda dan Stop tak lagi membunuh cek berjalan (Audit 3725)
 
 - Perbaikan: Callback cek update kedua yang dilewati kunci cek dulu memanggil stopSelf dengan startId terbaru sehingga service/foreground turun selagi cek pertama masih mengunduh, dan Stop juga menghentikan service tanpa memeriksa cek yang sedang jalan; kini cek berjalan dihitung, hanya callback terakhir yang boleh stopSelf (dengan startId cek terakhir), Stop menunda stopSelf sampai cek selesai, dan penurunan foreground lain ikut menahan diri selama cek berjalan, dikunci uji predikat sisa cek.
