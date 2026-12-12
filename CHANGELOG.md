@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — keluarga filter lain dikenal model stdin (Audit 3773)
+
+- Perbaikan: tidy/figlet/cowsay/diffstat/perltidy/podselect/json_xs/msgcat/b3sum/xxhsum/unlzip/bzip3/bgzip/lolcat/gron/spell/hunspell/cmark/lowdown/rst2html/troff/nroff/mandoc/a2ps/enscript/ansifilter/aha/peco/dmenu/procmail/spamassassin telanjang kini penguras stdin; bentuk khas xmllint -/datamash/aspell list/msmtp penerima/ifne/gum filter dinilai cabangnya. highlight/hashdeep/md5deep tak dimasukkan (telanjang tak terbukti).
+
 ## [Belum rilis] — interpreter telanjang dikenal model stdin (Audit 3772)
 
 - Perbaikan: julia/clojure/scala/groovy/scheme/guile/clisp/ghci/octave/maxima/erl/iex/mongosh/jshell/runghc telanjang atau beroperand - kini dinilai menguras stdin; operand berkas/bantuan/opsi berkode menekan. nu sengaja tetap False (stdin pipa ditolak, vonis hakim); elvish belum terbukti dan tak dimasukkan.

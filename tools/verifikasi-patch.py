@@ -2630,7 +2630,22 @@ _PEMBACA_STDIN = {"cat", "tee", "head", "tail", "wc", "dd", "sort",
                   # Audit 1191/1192: funzip mengekstrak anggota
                   # pertama arsip zip dari stdin; json_pp
                   # memformat JSON dari stdin.
-                  "funzip", "json_pp"}
+                  "funzip", "json_pp",
+                  # Audit 3773: keluarga filter lain yang
+                  # telanjang/"-" membaca stdin (operand
+                  # berkas/teks menekan seperti filter
+                  # biasa). highlight/hashdeep/md5deep
+                  # tak dimasukkan: perilaku telanjangnya
+                  # tak terbukti.
+                  "tidy", "figlet", "cowsay", "diffstat",
+                  "perltidy", "podselect", "json_xs",
+                  "msgcat", "b3sum", "xxhsum", "unlzip",
+                  "bzip3", "bgzip", "lolcat", "gron",
+                  "spell", "hunspell", "cmark", "lowdown",
+                  "rst2html", "troff", "nroff", "mandoc",
+                  "a2ps", "enscript", "ansifilter", "aha",
+                  "peco", "dmenu", "procmail",
+                  "spamassassin"}
 
 
 # Audit 2455/2456: pendahulu bernilai PER
@@ -4432,6 +4447,53 @@ _OPSI_BERNILAI = {
     # Audit 3695: opsi bernilai col/m4 - nilainya bukan
     # operand berkas.
     "col": {"-l"},
+    # Audit 3773: opsi bernilai keluarga filter baru -
+    # nilainya bukan operand berkas.
+    "tidy": {"-config", "--config", "-o", "--output",
+             "-f", "--file"},
+    "figlet": {"-f", "--font", "-d",
+               "--font-directory", "-w", "--width",
+               "-C", "--controlfile"},
+    "cowsay": {"-f", "-e", "-T", "-W"},
+    "diffstat": {"-w", "-n", "-p"},
+    "perltidy": {"-o", "--outfile", "-pro",
+                 "--profile"},
+    "podselect": {"-section"},
+    "json_xs": {"-f", "--format", "-t", "--to",
+                "-e", "--exec"},
+    "msgcat": {"-o", "--output", "--lang", "-t",
+               "--to-code", "-f", "--from-code"},
+    "b3sum": {"--num-threads", "-l", "--length"},
+    "xxhsum": {"-H"},
+    "unlzip": {"-o", "--output"},
+    "bzip3": {"-b", "--block-size", "-j", "--jobs"},
+    "bgzip": {"-@", "--threads", "-l",
+              "--compress-level"},
+    "lolcat": {"-S", "--seed", "-f", "--freq",
+               "-p", "--spread"},
+    "spell": {"-i"},
+    "hunspell": {"-d", "-p", "-i"},
+    "cmark": {"-t", "--to", "--width"},
+    "lowdown": {"-o", "-T", "--out-format", "-M",
+                "--out-meta"},
+    "mandoc": {"-O", "-T", "-I", "-K", "-m", "-W"},
+    "troff": {"-m", "-o", "-n", "-r", "-T", "-w",
+              "-W"},
+    "nroff": {"-m", "-o", "-n", "-r", "-T", "-w",
+              "-W"},
+    "a2ps": {"-o", "--output", "-P", "--printer"},
+    "enscript": {"-o", "-p", "-P", "-f", "--font"},
+    "ansifilter": {"-o", "--output", "-i",
+                   "--input"},
+    "aha": {"-f", "--file", "-t", "--title"},
+    "peco": {"--query", "--layout"},
+    "dmenu": {"-p", "-l", "-fn", "-nb", "-nf",
+              "-sb", "-sf"},
+    "procmail": {"-m", "-a", "-p"},
+    "spamassassin": {"-C", "--configpath", "-p",
+                     "--prefs-file",
+                     "--siteconfigpath", "-u",
+                     "--username"},
     "m4": {"-D", "--define", "-I", "--include", "-o",
            "--error-output", "-t", "--trace", "-l",
            "--arglength", "-L", "--nesting-limit", "-U",
@@ -24976,6 +25038,35 @@ def _menguras_khusus_w19(perintah, toks, awal,
                                 "/dev/fd/0",
                                 "/proc/self/fd/0")
         return ada_timespec
+    if perintah == "xmllint":
+        # Audit 3773: hanya operand "-" yang stdin;
+        # telanjang/berkas tak membaca (vonis hakim).
+        return "-" in mentah
+    if perintah == "datamash":
+        # Audit 3773: operandnya operasi, masukan
+        # selalu stdin; tanpa operasi galat pakai.
+        return any(not t.startswith("-") or t == "-"
+                   for t in mentah)
+    if perintah == "aspell":
+        # Audit 3773: hanya subperintah list/-a/pipe
+        # yang membaca stdin; telanjang galat pakai.
+        return bool(mentah) and mentah[0] in (
+            "list", "-a", "pipe")
+    if perintah == "msmtp":
+        # Audit 3773: surat dibaca dari stdin;
+        # operandnya penerima (atau -t penerima dari
+        # surat itu sendiri); telanjang galat pakai.
+        return any(t == "-t" or not t.startswith("-")
+                   for t in mentah)
+    if perintah == "ifne":
+        # Audit 3773: ifne menguras stdin untuk
+        # memutuskan menjalankan perintah operandnya.
+        return True
+    if perintah == "gum":
+        # Audit 3773: gum filter/choose membaca
+        # daftar dari stdin; subperintah lain tidak.
+        return bool(mentah) and mentah[0] in (
+            "filter", "choose")
     if perintah == "age":
         # Masukan absent/"-"/jalur fd-0 = stdin; operand
         # berkas menekan. Enkripsi mewajibkan penerima
@@ -28214,6 +28305,9 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                         "ftp", "telnet", "fzf", "delta",
                         # Audit 3695: at/batch/age.
                         "at", "batch", "age",
+                        # Audit 3773: bentuk khas lain.
+                        "xmllint", "datamash", "aspell",
+                        "msmtp", "ifne", "gum",
                         "gm"):
             # Audit 1059-1072: penilai subcommand/bentuk khas.
             return xargs_sendiri or _menguras_khusus(
@@ -31279,6 +31373,8 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
         "sha224sum", "sha256sum", "sha384sum", "sha512sum",
         "b2sum", "cksum", "sum", "shasum",
         "gzip", "gunzip", "zcat", "gzcat", "compress",
+        # Audit 3773: checksum/kompresor baru multi.
+        "b3sum", "xxhsum", "unlzip", "bzip3", "bgzip",
         "uncompress", "xz", "unxz", "xzcat", "lzma",
         "unlzma", "lzcat", "bzip2", "bunzip2", "bzcat",
         "zstd", "unzstd", "zstdcat", "zstdmt", "pigz",

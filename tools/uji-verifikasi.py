@@ -11162,6 +11162,30 @@ def _bagian_akhir(tmp):
                         '> >(nu; cat >> "$GITHUB_OUTPUT")',
                         'nu: gerbang lolos (Audit 3772)', True)
 
+    # Audit 3773: keluarga filter lain + bentuk
+    # khas; kontrol operand penekan.
+    for idx3773, perintah3773 in enumerate((
+            "tidy", "figlet", "json_xs", "mandoc",
+            "b3sum", "cmark", "datamash sum 1",
+            "aspell list", "msmtp a@b.c", "ifne cat",
+            "gum filter", "xmllint -")):
+        skenario_substitusi(
+            tmp, "sub3773%02d" % idx3773,
+            "> >(" + perintah3773
+            + '; cat >> "$GITHUB_OUTPUT")',
+            perintah3773
+            + ": gerbang gagal (Audit 3773)", False)
+    for idx3773, perintah3773 in enumerate((
+            "xmllint berkas.xml", "aspell check berkas",
+            "figlet halo", "tidy berkas.html",
+            "aspell")):
+        skenario_substitusi(
+            tmp, "sub37732%02d" % idx3773,
+            "> >(" + perintah3773
+            + '; cat >> "$GITHUB_OUTPUT")',
+            perintah3773
+            + ": gerbang lolos (Audit 3773)", True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

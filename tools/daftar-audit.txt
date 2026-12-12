@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada e871135f79f7 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 40ccdf15d8ef - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2794,6 +2794,7 @@ Audit 3768 | cd4231d74f69 | - | fix(cek-cepat): rg --no-ignore --hidden untuk XM
 Audit 3769 | aeaf812425de | - | fix(cek-cepat): format ASIA/age/JWT ikut tertangkap (Audit 3769) | 3
 Audit 3770 | a3e82b58aa3b | - | fix(cek-cepat): akar kosong dan berkas tak terbaca gagal tertutup (Audit 3770) | 2
 Audit 3771 | e871135f79f7 | - | fix(cek-cepat): pagar README tilde dan menjorok dikenali (Audit 3771) | 2
+Audit 3772 | 40ccdf15d8ef | - | fix(gerbang): interpreter telanjang dikenal model stdin (Audit 3772) | 2
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3772
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3773
