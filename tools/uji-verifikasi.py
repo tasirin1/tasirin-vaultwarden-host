@@ -10940,6 +10940,105 @@ def _bagian_akhir(tmp):
             "" if rc3690 == 0 else out3690[-400:])
     shutil.rmtree(klon3690, ignore_errors=True)
 
+    # Audit 3694: operand "-" sesudah/sebelum berkas
+    # tetap stdin bagi multi-operand + keluarga
+    # skrip; kontrol operand tunggal/keluaran.
+    skenario_substitusi(tmp, 'sub369401',
+                        '> >(cat berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'cat berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369402',
+                        '> >(cat - berkas.txt; cat >> "$GITHUB_OUTPUT")',
+                        'cat - berkas.txt: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369403',
+                        '> >(grep pola berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'grep pola berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369404',
+                        '> >(grep pola - berkas.txt; cat >> "$GITHUB_OUTPUT")',
+                        'grep pola - berkas.txt: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369405',
+                        '> >(sed -n p berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'sed -n p berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369406',
+                        '> >(awk '{print}' berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'awk '{print}' berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369407',
+                        '> >(jq . berkas.json -; cat >> "$GITHUB_OUTPUT")',
+                        'jq . berkas.json -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369408',
+                        '> >(head berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'head berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369409',
+                        '> >(wc berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'wc berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369410',
+                        '> >(sort berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'sort berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369411',
+                        '> >(md5sum berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'md5sum berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369412',
+                        '> >(less berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'less berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369413',
+                        '> >(pager berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'pager berkas.txt -: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369414',
+                        '> >(cat /dev/stdin berkas.txt; cat >> "$GITHUB_OUTPUT")',
+                        'cat /dev/stdin berkas.txt: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369415',
+                        '> >(grep pola /dev/stdin berkas.txt; cat >> "$GITHUB_OUTPUT")',
+                        'grep pola /dev/stdin berkas.txt: gerbang gagal (Audit 3694)', False)
+
+    skenario_substitusi(tmp, 'sub369416',
+                        '> >(cat berkas.txt; cat >> "$GITHUB_OUTPUT")',
+                        'cat berkas.txt: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369417',
+                        '> >(grep pola berkas.txt; cat >> "$GITHUB_OUTPUT")',
+                        'grep pola berkas.txt: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369418',
+                        '> >(uniq berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'uniq berkas.txt -: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369419',
+                        '> >(shuf berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'shuf berkas.txt -: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369420',
+                        '> >(base64 berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'base64 berkas.txt -: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369421',
+                        '> >(strings berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'strings berkas.txt -: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369422',
+                        '> >(split berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'split berkas.txt -: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369423',
+                        '> >(logger pesan -; cat >> "$GITHUB_OUTPUT")',
+                        'logger pesan -: gerbang lolos (Audit 3694)', True)
+
+    skenario_substitusi(tmp, 'sub369424',
+                        '> >(sed -i s/a/b/ berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'sed -i s/a/b/ berkas.txt -: gerbang lolos (Audit 3694)', True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

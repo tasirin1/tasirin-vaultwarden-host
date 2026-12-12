@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada b7a9afcabb37 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada e39d632dbe09 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2719,5 +2719,6 @@ Audit 3689 | 57f01d2148e7 | - | fix(gerbang): pindai secret metadata commit pera
 Audit 3690 | c3a1d3c48292 | - | fix(gerbang): pindai wadah secret UTF-32/titik/gzip/base64/dua berkas (Audit 3690) | 2
 Audit 3691 | 49457c836a26 | - | fix(cek-cepat): wujudkan isi HEAD berkas ter-stage di fase bungkus (Audit 3691) | 2
 Audit 3692 | b7a9afcabb37 | - | fix(cek-cepat): fase bungkus linear, tak kuadratik di pola padat (Audit 3692) | 2
+Audit 3693 | e39d632dbe09 | - | fix(cek-cepat): ekor token lebih panjang tertangkap pola (Audit 3693) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3693
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3694

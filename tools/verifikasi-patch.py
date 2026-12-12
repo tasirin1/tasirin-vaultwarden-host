@@ -5696,6 +5696,11 @@ def _menguras_keluarga_skrip(perintah, toks, awal):
     skrip_dari_opsi = False
     skrip_terisi = False
     lewat_dd = False
+    # Audit 3694: operand berkas pertama tak lagi langsung
+    # memvonis tak-menguras - tanda "-" (stdin) bisa duduk
+    # sebelum/sesudah berkas dan biner tetap membacanya.
+    ada_berkas3694 = False
+    ada_stdin3694 = False
     # Audit 1138: sed -i (edit di tempat) tanpa operand berkas
     # adalah galat ("no input files"), bukan pembaca stdin.
     sed_i = False
@@ -5754,7 +5759,9 @@ def _menguras_keluarga_skrip(perintah, toks, awal):
                     skrip_terisi = True
                     i += 1
                     continue
-                return False
+                ada_berkas3694 = True
+                i += 1
+                continue
             if perintah == "awk":
                 if (nama_asli in ("awk", "mawk", "nawk",
                                   "original-awk")
@@ -5811,7 +5818,9 @@ def _menguras_keluarga_skrip(perintah, toks, awal):
                 # berkas sesudah skrip terisi),
                 # bukan bendera polos.
                 if skrip_terisi or skrip_dari_opsi:
-                    return False
+                    ada_berkas3694 = True
+                    i += 1
+                    continue
                 skrip_terisi = True
                 i += 1
                 continue
@@ -6029,6 +6038,10 @@ def _menguras_keluarga_skrip(perintah, toks, awal):
             i += 1  # bendera polos
             continue
         if bersih == "-":
+            if skrip_terisi or skrip_dari_opsi:
+                # Audit 3694: "-" di posisi berkas adalah
+                # stdin itu sendiri, di urutan mana pun.
+                ada_stdin3694 = True
             if (perintah == "grep"
                     and not skrip_terisi
                     and not skrip_dari_opsi):
@@ -6043,6 +6056,7 @@ def _menguras_keluarga_skrip(perintah, toks, awal):
         if (bersih in ("/dev/stdin", "/dev/fd/0", "/proc/self/fd/0")
                 and (skrip_terisi or skrip_dari_opsi)):
             # Audit 1099: jalur fd-0 di posisi berkas adalah stdin.
+            ada_stdin3694 = True
             i += 1
             continue
         if (perintah == "awk" and (skrip_terisi or skrip_dari_opsi)
@@ -6064,12 +6078,18 @@ def _menguras_keluarga_skrip(perintah, toks, awal):
             skrip_terisi = True
             i += 1
             continue
-        return False
+        ada_berkas3694 = True
+        i += 1
+        continue
     # Audit 1138: lingkar habis tanpa operand berkas — sed -i
-    # galat dan tak membaca (operand berkas akan return False
-    # di dalam lingkar).
+    # galat dan tak membaca. Audit 3694: sed -i juga tak
+    # membaca stdin lewat operand "-" (biner: can't read -).
     if perintah == "sed" and sed_i:
         return False
+    # Audit 3694: ada operand berkas - menguras hanya bila
+    # "-" / jalur fd-0 ikut di antara operand berkasnya.
+    if ada_berkas3694:
+        return ada_stdin3694
     # Audit 2640: sed mewajibkan skrip (operand
     # pertama atau -e/-f) - lingkar habis tanpa
     # skrip terisi berarti alat mati usage rc=1
@@ -13646,7 +13666,9 @@ def _menguras_khusus_w6(perintah, toks, awal, _ada_informatif):
             # berkas sesudahnya berarti berkas itu yang
             # dibuka, bukan stdin (terprobe biner nyata).
             return len(ops) == 1 or "-" in ops[1:]
-        return ops[0] == "-"
+        # Audit 3694: less membaca operand "-" sebagai
+        # stdin di urutan mana pun, bukan hanya pertama.
+        return "-" in ops
     if perintah in ("vi", "vim", "nvim", "view", "ex",
                     # Audit 1316: alias vim/editor sistem.
                     "vim.tiny", "rview", "editor",
@@ -31068,6 +31090,34 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 continue
             k_op += 1
     lewati = False
+    # Audit 3694: perintah multi-operand yang membaca
+    # setiap operand berkas berurutan dan "-" sebagai
+    # stdin di urutan mana pun (terprobe biner untuk
+    # keluarga coreutils/checksum/kompresor/pager ini).
+    # Perintah beroperand tunggal/keluaran/nilai (uniq,
+    # shuf, base64, strings, split, dd, logger, numfmt,
+    # wall, nslookup, c++filt, tsort, base32) SENGAJA tak
+    # masuk: "-" sesudah berkas di sana bukan stdin
+    # (operand ekstra/keluaran/nilai, terprobe biner).
+    multi3694 = perintah in (
+        "cat", "head", "tail", "wc", "sort", "cut",
+        "paste", "fold", "nl", "tac", "expand", "unexpand",
+        "fmt", "column", "iconv", "od", "hck", "ptx",
+        "uconv", "splain", "debconf-set-selections",
+        "json_pp", "pager", "sensible-pager", "zless",
+        "zmore", "bzless", "bzmore", "xzless", "lzless",
+        "md5sum", "md5sum.textutils", "sha1sum",
+        "sha224sum", "sha256sum", "sha384sum", "sha512sum",
+        "b2sum", "cksum", "sum", "shasum",
+        "gzip", "gunzip", "zcat", "gzcat", "compress",
+        "uncompress", "xz", "unxz", "xzcat", "lzma",
+        "unlzma", "lzcat", "bzip2", "bunzip2", "bzcat",
+        "zstd", "unzstd", "zstdcat", "zstdmt", "pigz",
+        "unpigz", "brotli", "unbrotli", "brcat", "lzop",
+        "plzip", "lbzip2", "lbunzip2", "lbzcat", "pixz",
+        "dos2unix", "unix2dos", "mac2unix", "unix2mac")
+    ada_berkas3694 = False
+    ada_stdin3694 = False
     # Audit 3428: penanda "--" untuk cabang --files xz di bawah -
     # Audit 3428: sesudah "--", "--files" adalah nama berkas
     # Audit 3428: harfiah, bukan opsi.
@@ -31183,6 +31233,14 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 if operand_tr > batas_tr:
                     return False
                 continue
+            if multi3694:
+                if t.strip("\"'") in (
+                        "-", "/dev/stdin", "/dev/fd/0",
+                        "/proc/self/fd/0"):
+                    ada_stdin3694 = True
+                else:
+                    ada_berkas3694 = True
+                continue
             return False
         if ">" in t and _gt_di_luar_kutip(t) and not argv_saja:
             # Audit 1016: "N>&0-" merekat di posisi operand —
@@ -31218,6 +31276,14 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                     if not _dd_operand_sah(awalan):
                         return False
                     continue
+            if multi3694:
+                if awalan.strip("\"'") in (
+                        "-", "/dev/stdin", "/dev/fd/0",
+                        "/proc/self/fd/0"):
+                    ada_stdin3694 = True
+                else:
+                    ada_berkas3694 = True
+                continue
             return False
         if t == "-":
             # Audit 1037: operand "-" adalah stdin itu sendiri
@@ -31248,6 +31314,7 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # operand justru membaca stdin).
             if perintah in ("lzmore", "xzmore", "utmpdump"):
                 return False
+            ada_stdin3694 = True
             continue
         if t.startswith("-"):
             # Audit 3428: "--" mengakhiri opsi - token sesudahnya
@@ -31323,6 +31390,7 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # SUNGGUHAN (berbeda dari '-' yang ditolaknya).
             if perintah == "strings":
                 strings_ada_stdin = True
+            ada_stdin3694 = True
             continue
         if perintah == "tr":
             # Audit 1037: operand tr adalah himpunan karakter,
@@ -31371,6 +31439,9 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                 split_sudah_operand = True
                 return False
             continue
+        if multi3694:
+            ada_berkas3694 = True
+            continue
         return False
     # Audit 1096: opsi bernilai (atau operator redirect) di token
     # terakhir menggantung — program/shell galat tanpa membaca.
@@ -31384,6 +31455,10 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     # pun dari pipa — kecuali ada operand stdin sungguhan.
     if perintah == "strings" and strings_tolak_dash:
         return strings_ada_stdin
+    # Audit 3694: multi-operand berberkas hanya menguras
+    # bila "-" / jalur fd-0 ikut di antara operandnya.
+    if ada_berkas3694:
+        return ada_stdin3694
     return True
 
 
