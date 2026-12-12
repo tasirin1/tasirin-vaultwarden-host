@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — hook terpotong gagal, noexec rc bukan nol (Audit 3781)
+
+- Perbaikan: Badan hook memuat penanda akhir yang diperiksa di awal jalan (hook terpotong tak lagi lolos self-test/push); installer memverifikasi penanda sebelum mv dan keluar rc 1 bila self-test gagal (noexec), bukan peringatan ber-rc 0.
+
 ## [Belum rilis] — pasang-hook tak menimpa target symlink hook lama (Audit 3780)
 
 - Perbaikan: Pemasangan via mv atomik dari mktemp: symlink hook lama diganti dirinya sendiri (target bersama di luar repo utuh, symlink menggantung tak menciptakan berkas luar); nama cadangan symlink menggantung dilewati; direktori ditolak eksplisit.

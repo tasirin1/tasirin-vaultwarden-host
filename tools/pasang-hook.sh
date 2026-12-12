@@ -17,7 +17,24 @@ sementara=$(mktemp "$HOOK_DIR/.pre-push.baru.XXXXXX") || {
 trap 'rm -f "$sementara"' EXIT
 cat > "$sementara" <<'HOOK'
 #!/bin/sh
-
+# Audit 3781: integritas badan hook (baris pertama,
+# sebelum apa pun) - penanda akhir wajib ada; hook
+# terpotong dulu lolos self-test/push. Pola dirakit
+# terpisah agar pemeriksa ini sendiri tak cocok.
+if [ -f "$0" ]; then
+    pola3781='penanda-akhir-hook-378'
+    pola3781="${pola3781}1"
+    ada3781=0
+    while IFS= read -r baris3781 || [ -n "$baris3781" ]; do
+        case "$baris3781" in
+            *"$pola3781"*) ada3781=1 ;;
+        esac
+    done < "$0"
+    if [ "$ada3781" != 1 ]; then
+        echo "GAGAL: hook pre-push terpotong (penanda akhir hilang) - pasang ulang: sh tools/pasang-hook.sh" >&2
+        exit 1
+    fi
+fi
 if [ "$1" = "--self-test" ]; then
     exit 0
 fi
@@ -89,6 +106,7 @@ for sha in $sha_cek; do
     rm -rf "$tmp_w"
 done
 exec bash scripts/cek-cepat.sh
+# penanda-akhir-hook-3781
 HOOK
 if [ -f "$HOOK" ] && ! cmp -s "$sementara" "$HOOK"; then
     cadang="$HOOK.bak"
@@ -119,13 +137,23 @@ fi
 if [ -L "$HOOK" ]; then
     echo "Hook pre-push lama berupa symlink; symlink diganti berkas biasa (target tak diubah)."
 fi
+# Audit 3781: badan sementara wajib utuh sebelum
+# dipasang (penanda akhir yang sama).
+if ! grep -q 'penanda-akhir-hook-3781' "$sementara"; then
+    echo "GAGAL: badan hook sementara terpotong; hook tidak diubah." >&2
+    exit 1
+fi
 chmod +x "$sementara"
 mv -f "$sementara" "$HOOK"
 if "$HOOK" --self-test 2>/dev/null; then
     echo "Kait pre-push terpasang dan terbukti bisa dieksekusi: $HOOK"
 else
-    echo "PERINGATAN: perintah $HOOK ditolak kernel (penyimpanan noexec?) — kait"
-    echo "  git diabaikan di sini walau bit +x ada. Cadangan: job Verifikasi Patch"
-    echo "  di kedua workflow CI tetap memeriksa tiap push; atau jalankan manual"
-    echo "  sebelum commit: python3 tools/verifikasi-patch.py"
+    # Audit 3781: noexec terdeteksi wajib rc bukan
+    # nol - otomasi yang memeriksa rc dulu mengira
+    # hook terpasang padahal git mengabaikannya.
+    echo "PERINGATAN: perintah $HOOK ditolak kernel (penyimpanan noexec?) — kait" >&2
+    echo "  git diabaikan di sini walau bit +x ada. Cadangan: job Verifikasi Patch" >&2
+    echo "  di kedua workflow CI tetap memeriksa tiap push; atau jalankan manual" >&2
+    echo "  sebelum commit: python3 tools/verifikasi-patch.py" >&2
+    exit 1
 fi

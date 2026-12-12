@@ -11359,6 +11359,31 @@ def _bagian_akhir(tmp):
                 out3780[-300:])
         shutil.rmtree(klon3780, ignore_errors=True)
 
+    # Audit 3781: hook terpotong gagal self-test;
+    # hook utuh lolos. Klon scratch, hooksPath lokal.
+    klon3781 = klon(tmp, "hook3781")
+    hooks3781 = os.path.join(klon3781, ".git", "hooks")
+    os.makedirs(hooks3781, exist_ok=True)
+    git(klon3781, "config", "core.hooksPath", hooks3781)
+    rc3781, out3781 = jalan(
+        klon3781, ["sh", "tools/pasang-hook.sh"])
+    hook3781 = os.path.join(hooks3781, "pre-push")
+    rc_utuh3781, _o = jalan(klon3781,
+                            [hook3781, "--self-test"])
+    with open(hook3781) as fh:
+        kepala3781 = fh.readlines()[:25]
+    with open(hook3781, "w") as fh:
+        fh.writelines(kepala3781)
+    os.chmod(hook3781, 0o755)
+    rc_potong3781, out_potong3781 = jalan(
+        klon3781, [hook3781, "--self-test"])
+    periksa("hook terpotong gagal self-test "
+            "(Audit 3781)",
+            rc3781 == 0 and rc_utuh3781 == 0
+            and rc_potong3781 != 0,
+            out3781[-200:] + out_potong3781[-200:])
+    shutil.rmtree(klon3781, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
