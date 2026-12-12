@@ -184,14 +184,31 @@ public class FileShareProviderTest {
     }
 
     @Test
-    public void adaSymlinkDariMode_modeTakDiketahuiDiabaikan() {
+    public void adaSymlinkDariMode_modeTakDiketahuiFailClosedAudit3754() {
+        // Audit 3754: lstat induk gagal = tak terbukti
+        // Audit 3754: bukan symlink, wajib ditolak.
         FileShareProvider.ModeInduk gelap = new FileShareProvider.ModeInduk() {
             @Override
             public Integer modeDari(String path) {
                 return null;
             }
         };
-        assertFalse(FileShareProvider.adaSymlinkDariMode("/a/b/c/cert.pem", gelap));
+        assertTrue(FileShareProvider.adaSymlinkDariMode(
+                "/a/b/c/cert.pem", gelap));
+        assertTrue(FileShareProvider.adaSymlinkDariMode(
+                "/a/b/c/cert.pem", null));
+        assertTrue(FileShareProvider.adaSymlinkDariMode(null, gelap));
+        // Audit 3754: semua induk terbaca direktori biasa
+        // Audit 3754: tetap lolos.
+        FileShareProvider.ModeInduk biasa =
+                new FileShareProvider.ModeInduk() {
+                    @Override
+                    public Integer modeDari(String path) {
+                        return Integer.valueOf(0040755);
+                    }
+                };
+        assertFalse(FileShareProvider.adaSymlinkDariMode(
+                "/a/b/c/cert.pem", biasa));
     }
 
     @Test

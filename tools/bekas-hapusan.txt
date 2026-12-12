@@ -166,3 +166,4 @@ field:cachedSistem
 field:cachedSistemPada
 adaKonfig
 field:galatBangunTerakhir
+adaSymlinkDariMode_modeTakDiketahuiDiabaikan

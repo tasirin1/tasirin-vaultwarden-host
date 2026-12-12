@@ -293,15 +293,25 @@ public class FileShareProvider extends ContentProvider {
     }
 
     static boolean adaSymlinkDariMode(String canon, ModeInduk penyedia) {
+        // Audit 3754: mode induk tak terbaca (lstat gagal
+        // Audit 3754: izin/hilang sesaat) dulu dilewati
+        // Audit 3754: begitu saja sehingga induk symlink
+        // Audit 3754: tak terdeteksi di query/getType;
+        // Audit 3754: kini fail-closed, sama seperti
+        // Audit 3754: refleksi tak tersedia.
+        if (canon == null || penyedia == null) {
+            return true;
+        }
         File induk = new File(canon).getParentFile();
         for (int i = 0; i < 256 && induk != null; i++) {
             Integer mode = penyedia.modeDari(induk.getAbsolutePath());
-            if (mode != null && modeAdalahLink(mode.intValue())) {
+            if (mode == null
+                    || modeAdalahLink(mode.intValue())) {
                 return true;
             }
             induk = induk.getParentFile();
         }
-        return false;
+        return induk != null;
     }
 
     static boolean adaSymlinkInduk(String canon) {

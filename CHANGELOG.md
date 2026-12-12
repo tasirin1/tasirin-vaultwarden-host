@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — adaSymlinkInduk fail-closed bila lstat induk gagal (Audit 3754)
+
+- Perbaikan: modeDari mengembalikan null bila lstat melempar dan adaSymlinkDariMode melewati induk bermode null begitu saja, sehingga induk symlink tak terdeteksi di jalur query/getType saat lstat gagal sesaat (openFile termitigasi kanonik+stat); kini mode tak terbaca, penyedia/jalur null, dan rantai induk melebihi batas semuanya fail-closed sama seperti refleksi tak tersedia, uji lama yang mengunci fail-open diselaraskan dan ditambah kontrol induk direktori biasa tetap lolos.
+
 ## [Belum rilis] — Denylist provider: db.sqlite3 tak peka huruf, full-backup ditolak (Audit 3753)
 
 - Perbaikan: isShareable menilai awalan db.sqlite3 peka huruf sehingga DB.sqlite3.zip lolos di cabang data/backups, dan berkasBackupPenuh hanya mengenal backup-/db-backup- sehingga full-backup.zip lolos namaBolehDibagikan sebagai anak langsung backups/ (mitigasi grant URI tetap ada); kini kedua cabang memakai mulaiAbaikanHuruf dan awalan full-backup ikut ditolak, dikunci uji full-backup berbagai huruf dan awalan DB.sqlite3.
