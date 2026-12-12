@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — chatid tanpa garis bawah ikut tersamar (Audit 3748)
+
+- Perbaikan: Gerbang topengKunci mengenali chatid dan menyalakan BIT_CHAT, tetapi POLA_CHAT_ID hanya mencocokkan literal chat_id sehingga chatid=123456789, chatid: ..., dan JSON "chatid": ... lolos kecuali backstop nilai tg_chat tersimpan; kini pola menerima chat_?id untuk kedua ejaan, dikunci uji ketiga bentuk plus chatId dan kontrol chat_id.
+
 ## [Belum rilis] — Nilai berkutip tak tertutup ikut tersamar (Audit 3747)
 
 - Perbaikan: Baris log yang terpotong di tengah nilai berkutip (token: "abc... atau {"tg_token": "abc... tanpa kutip penutup) lolos utuh karena semua pola berkutip menuntut penutup dan backstop nilai hanya mencocokkan nilai tersimpan utuh; kini pola khusus menyamar fragmen berkutip tak tertutup sampai akhir barisnya saja untuk semua kunci kredensial, tanpa menelan baris berikutnya dan tanpa menyentuh nilai tertutup, dikunci uji fragmen token/JSON/password/tg_pass/Authorization.

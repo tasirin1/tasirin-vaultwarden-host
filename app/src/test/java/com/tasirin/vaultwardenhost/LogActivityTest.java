@@ -34,6 +34,21 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_chatidTanpaGarisBawahAudit3748() {
+        assertEquals("chatid=***",
+                LogActivity.samarkanLog("chatid=123456789"));
+        assertEquals("chatid: ***",
+                LogActivity.samarkanLog("chatid: 123456789"));
+        assertEquals("\"chatid\": ***",
+                LogActivity.samarkanLog("\"chatid\": 123456789"));
+        assertEquals("chatId=***",
+                LogActivity.samarkanLog("chatId=123456789"));
+        assertEquals("chat_id=***",
+                LogActivity.samarkanLog("chat_id=123456789"));
+        assertTrue(LogActivity.butuhSamaran("chatid=123456789"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(

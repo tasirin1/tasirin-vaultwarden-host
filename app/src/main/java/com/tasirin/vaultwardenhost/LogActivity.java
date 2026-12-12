@@ -641,8 +641,12 @@ public class LogActivity extends Activity {
     // Audit 3747: baris berikutnya tak ikut tertelan.
     private static final java.util.regex.Pattern POLA_KUTIP_TAK_TERTUTUP =
             java.util.regex.Pattern.compile("(?i)([\"']?\\b(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN|authorization|chat_id|chatid)[\"']?\\s*[:=]\\s*(?:[A-Za-z][A-Za-z0-9_-]*\\s+)?)(?:\"(?:\\\\.|[^\"\\\\\\n])*(?=\\n|$)|'(?:\\\\.|[^'\\\\\\n])*(?=\\n|$))");
+    // Audit 3748: gerbang topengKunci mengenali chatid
+    // Audit 3748: tanpa garis bawah, tetapi pola ini dulu
+    // Audit 3748: hanya mencocokkan chat_id sehingga
+    // Audit 3748: chatid=... lolos; kini kedua ejaan.
     private static final java.util.regex.Pattern POLA_CHAT_ID =
-            java.util.regex.Pattern.compile("(?i)(chat_id\\s*[\"']?\\s*[:=]\\s*[\"']?)[^&\\s,\"'}\\]]+");
+            java.util.regex.Pattern.compile("(?i)(chat_?id\\s*[\"']?\\s*[:=]\\s*[\"']?)[^&\\s,\"'}\\]]+");
     private static final java.util.regex.Pattern POLA_BOT_TOKEN =
             java.util.regex.Pattern.compile("bot\\d+:[A-Za-z0-9_-]{6,}");
 
