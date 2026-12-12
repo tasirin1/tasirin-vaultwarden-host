@@ -3845,6 +3845,23 @@ public class UpdaterTest {
                 + "repos/penyerang/repo/releases/assets/123\","
                 + "\"name\":\"a.sha256\"}]}";
         assertNull(Updater.urlApiAsetDariRilisJson(asing, "a.sha256"));
+        // Audit 3704: kapitalisasi owner/repo beda tetap
+        // sah; owner/repo lain terdeteksi pola tak cocok
+        // (rename), bukan tak terjangkau diam-diam.
+        String kapital = "{\"assets\":[{\"url\":\"https://api.github.com/"
+                + "repos/Tasirin1/Tasirin-Vaultwarden-Host/releases/"
+                + "assets/111\",\"name\":\"a.sha256\"}]}";
+        assertTrue(Updater.urlApiAsetDariRilisJson(
+                kapital, "a.sha256") != null);
+        assertFalse(Updater.urlApiAsetPolaTakCocok(
+                kapital, "a.sha256"));
+        assertTrue(Updater.urlApiAsetPolaTakCocok(
+                asing, "a.sha256"));
+        assertFalse(Updater.urlApiAsetPolaTakCocok(
+                sah, "a.sha256"));
+        assertFalse(Updater.urlApiAsetPolaTakCocok(
+                sah, "tak-ada.sha256"));
+        assertFalse(Updater.urlApiAsetPolaTakCocok(null, "a.sha256"));
         StringBuilder jahat = new StringBuilder("{\"assets\":[{\"url\":\""
                 + "https://api.github.com/");
         for (int i = 0; i < 2000; i++) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rename repo tak lagi mematikan kanal kedua diam-diam (Audit 3704)
+
+- Perbaikan: Pola URL API aset kanal kedua dulu memin owner/repo harfiah peka huruf, sehingga rename repo atau kapitalisasi berbeda membuat kanal kedua dilewati hanya dengan log tak terjangkau; kini kapitalisasi owner/repo tak peka huruf dan URL aset berbentuk sah ber-owner/repo lain terdeteksi sebagai pola tak cocok lalu dicatat sebagai peringatan rename (pin keamanan Audit 3606 tetap: repo lain tak pernah diterima), dikunci uji kapitalisasi dan pola asing.
+
 ## [Belum rilis] — deleteRecursive iteratif tanpa batas kedalaman rekursi (Audit 3703)
 
 - Perbaikan: deleteRecursive dulu rekursif tanpa batas kedalaman atas pohon hasil ekstrak zip, sehingga path bersarang ribuan tingkat bisa melempar StackOverflowError yang tak tertangkap catch Exception di tengah swap/pembersihan staging; kini penghapusan iteratif dengan tumpukan eksplisit dan urutan anak-sebelum-induk, tautan simbol tetap tak ditelusuri, dikunci uji pohon 1200 tingkat.

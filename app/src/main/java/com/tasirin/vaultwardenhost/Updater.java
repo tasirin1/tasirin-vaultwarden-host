@@ -85,6 +85,13 @@ public final class Updater {
     // expectedHexEquals secara tak sengaja.
     static final String SHA_MISMATCH_KANAL = "\0mismatch-kanal";
 
+    // Audit 3704: sentinel kanal kedua dilewati karena
+    // URL API aset di JSON tak cocok pola owner/repo yang
+    // dipin (repo mungkin di-rename) - dibedakan dari tak
+    // terjangkau supaya matinya kanal kedua tak diam-diam.
+    static final String SHA_KANAL_POLA_TAK_COCOK =
+            "\0kanal-pola-tak-cocok";
+
     static boolean pesanMismatchKanal(String pesan) {
         return pesan != null && pesan.contains(HASH_API_TAK_COCOK);
     }
@@ -2089,7 +2096,17 @@ public final class Updater {
                 // mismatch terbukti menolak, bukan pin
                 // sementara seperti offline.
                 String hashApi = shaRilisViaApi(ctx, urlAkhir);
-                if (hashApi == null) {
+                if (SHA_KANAL_POLA_TAK_COCOK.equals(hashApi)) {
+                    // Audit 3704: pola owner/repo tak cocok
+                    // (repo mungkin di-rename) dicatat keras,
+                    // bukan disamakan tak terjangkau.
+                    ServerService.catatLog("[app] PERINGATAN: URL API aset"
+                            + " .sha256 tak cocok pola owner/repo"
+                            + " tasirin1/tasirin-vaultwarden-host"
+                            + " (repo mungkin di-rename) - verifikasi"
+                            + " kanal kedua dilewati, hash aset rilis"
+                            + " tetap dicek.");
+                } else if (hashApi == null) {
                     ServerService.catatLog("[app] Hash .sha256 via GitHub API"
                             + " tak terjangkau/URL latest tanpa versi"
                             + " - verifikasi kanal kedua dilewati"
@@ -2170,10 +2187,14 @@ public final class Updater {
         // Audit 3606: owner/repo dipin persis repo rilis
         // sendiri - JSON termanipulasi tak bisa menunjuk
         // aset .sha256 repo lain untuk kanal kedua.
+        // Audit 3704: kapitalisasi owner/repo tak peka
+        // huruf (GitHub tak membedakannya) - beda kapital
+        // saja tak lagi mematikan kanal kedua.
         java.util.regex.Pattern polaUrl = java.util.regex.Pattern.compile(
                 "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/repos/"
                         + "tasirin1/tasirin-vaultwarden-host"
-                        + "/releases/assets/[0-9]+)\"");
+                        + "/releases/assets/[0-9]+)\"",
+                java.util.regex.Pattern.CASE_INSENSITIVE);
         java.util.regex.Matcher cariUrl = polaUrl.matcher(badan);
         String dapat = null;
         while (cariUrl.find()) {
@@ -2181,6 +2202,47 @@ public final class Updater {
                 break;
             }
             dapat = cariUrl.group(1);
+        }
+        return dapat;
+    }
+
+    // Audit 3704: ada URL API aset berbentuk sah untuk
+    // nama ini tetapi owner/repo-nya bukan yang dipin -
+    // tanda repo di-rename (atau JSON menunjuk repo
+    // lain); pemanggil mencatatnya keras alih-alih
+    // menyamakannya dengan API tak terjangkau.
+    static boolean urlApiAsetPolaTakCocok(
+            String json, String namaAset) {
+        if (urlApiAsetDariRilisJson(json, namaAset) != null
+                || json == null || namaAset == null
+                || namaAset.isEmpty()) {
+            return false;
+        }
+        int awalAset = json.indexOf("\"assets\"");
+        if (awalAset < 0) {
+            return false;
+        }
+        String badan = json.substring(awalAset);
+        java.util.regex.Matcher cariNama =
+                java.util.regex.Pattern.compile(
+                        "\"name\"\\s*:\\s*\""
+                                + java.util.regex.Pattern.quote(namaAset)
+                                + "\"").matcher(badan);
+        if (!cariNama.find()) {
+            return false;
+        }
+        java.util.regex.Matcher cariUrl =
+                java.util.regex.Pattern.compile(
+                        "\"url\"\\s*:\\s*\"https://api\\.github\\.com"
+                                + "/repos/[^/\"]+/[^/\"]+"
+                                + "/releases/assets/[0-9]+\"")
+                        .matcher(badan);
+        boolean dapat = false;
+        while (cariUrl.find()) {
+            if (cariUrl.start() >= cariNama.start()) {
+                break;
+            }
+            dapat = true;
         }
         return dapat;
     }
@@ -2239,7 +2301,10 @@ public final class Updater {
             }
             String urlApiAset = urlApiAsetDariRilisJson(json, namaSha);
             if (urlApiAset == null) {
-                return null;
+                // Audit 3704: bedakan pola tak cocok
+                // (rename) dari tak terjangkau.
+                return urlApiAsetPolaTakCocok(json, namaSha)
+                        ? SHA_KANAL_POLA_TAK_COCOK : null;
             }
             HttpURLConnection a = null;
             try {
