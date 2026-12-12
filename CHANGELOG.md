@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Denylist provider: db.sqlite3 tak peka huruf, full-backup ditolak (Audit 3753)
+
+- Perbaikan: isShareable menilai awalan db.sqlite3 peka huruf sehingga DB.sqlite3.zip lolos di cabang data/backups, dan berkasBackupPenuh hanya mengenal backup-/db-backup- sehingga full-backup.zip lolos namaBolehDibagikan sebagai anak langsung backups/ (mitigasi grant URI tetap ada); kini kedua cabang memakai mulaiAbaikanHuruf dan awalan full-backup ikut ditolak, dikunci uji full-backup berbagai huruf dan awalan DB.sqlite3.
+
 ## [Belum rilis] — Tombol Clear log mengecek ulang grace PIN (Audit 3752)
 
 - Perbaikan: clearBtn memanggil ServerService.clearLog() langsung tanpa cek, satu-satunya aksi log tanpa cek ulang grace (salin/bagikan/ekspor/crash semua memeriksa aksiLogMasihBoleh saat ditekan), sehingga ketukan dalam jendela <=1,5 detik sesudah grace kedaluwarsa tetap menghapus buffer dan berkas log; kini Clear memeriksa aksiLogMasihBoleh yang sama, dengan predikat murninya aksiLogBoleh dikunci uji tabel kebenaran.

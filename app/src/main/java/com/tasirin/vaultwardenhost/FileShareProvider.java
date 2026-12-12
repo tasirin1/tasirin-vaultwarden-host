@@ -442,8 +442,12 @@ public class FileShareProvider extends ContentProvider {
         if (name == null) {
             return false;
         }
+        // Audit 3753: awalan full-backup ikut ditolak -
+        // Audit 3753: salinan/rename manual backup penuh
+        // Audit 3753: bernama full-backup.zip dulu lolos.
         return mulaiAbaikanHuruf(name, "backup-")
-                || mulaiAbaikanHuruf(name, "db-backup-");
+                || mulaiAbaikanHuruf(name, "db-backup-")
+                || mulaiAbaikanHuruf(name, "full-backup");
     }
 
     static boolean namaBolehDibagikan(String name) {
@@ -598,7 +602,7 @@ public class FileShareProvider extends ContentProvider {
                     || canon.startsWith(akar.cache + File.separator)) {
 
                 String nama = new File(canon).getName();
-                if (nama.startsWith("db.sqlite3")) {
+                if (mulaiAbaikanHuruf(nama, "db.sqlite3")) {
                     return false;
                 }
 
@@ -612,7 +616,7 @@ public class FileShareProvider extends ContentProvider {
             }
             String data = dataBagi(akar);
             String name = new File(canon).getName();
-            if (name.startsWith("db.sqlite3")) {
+            if (mulaiAbaikanHuruf(name, "db.sqlite3")) {
                 return false;
             }
             if (berkasSementara(name)) {

@@ -9,6 +9,26 @@ import org.junit.Test;
 public class FileShareProviderTest {
 
     @Test
+    public void denylistProviderCaseDanFullBackupAudit3753() {
+        assertTrue(FileShareProvider.berkasBackupPenuh(
+                "full-backup.zip"));
+        assertTrue(FileShareProvider.berkasBackupPenuh(
+                "FULL-BACKUP-20260101.zip"));
+        assertTrue(FileShareProvider.berkasBackupPenuh(
+                "full-backup-20260101.zip"));
+        assertFalse(FileShareProvider.berkasBackupPenuh(
+                "app-config-20260101.json"));
+        // Audit 3753: awalan db.sqlite3 dinilai tanpa
+        // Audit 3753: peka huruf di isShareable.
+        assertTrue(FileShareProvider.mulaiAbaikanHuruf(
+                "DB.sqlite3.zip", "db.sqlite3"));
+        assertTrue(FileShareProvider.mulaiAbaikanHuruf(
+                "Db.Sqlite3-wal", "db.sqlite3"));
+        assertFalse(FileShareProvider.mulaiAbaikanHuruf(
+                "catatan-db.sqlite3.zip", "db.sqlite3"));
+    }
+
+    @Test
     public void identitasJalurTerbuktiAudit3617() {
         // Audit 3617: stat gagal tak dianggap cocok.
         assertFalse(FileShareProvider.identitasJalurTerbukti(false));
