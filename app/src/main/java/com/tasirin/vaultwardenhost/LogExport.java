@@ -9,7 +9,6 @@ import android.os.Environment;
 import android.provider.MediaStore;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -176,13 +175,15 @@ public final class LogExport {
                         try { tujuan.delete(); } catch (Exception ignored2) { }
                         return null;
                     }
-                    try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
-                            new FileOutputStream(tujuan, false),
-                            StandardCharsets.UTF_8)) {
-                        w.write(kepalaTeks);
-                        w.write(badan);
-                        w.write('\n');
-                    }
+                    // Audit 3755: tulis lewat bukaan
+                    // Audit 3755: tervalidasi fd (pola
+                    // Audit 3755: Audit 3342), bukan
+                    // Audit 3755: FileOutputStream berbasis
+                    // Audit 3755: path - penukaran symlink
+                    // Audit 3755: antara cek kanonik dan
+                    // Audit 3755: buka dulu menimpa target.
+                    tulisLogKeBerkasAman(tujuan,
+                            kepalaTeks + badan + "\n");
                     // Audit 2614: ok hanya sesudah writer benar-benar
                     // tertutup (flush akhir di close) - kegagalan close
                     // jatuh ke catch luar dengan ok=false sehingga berkas
@@ -196,6 +197,20 @@ public final class LogExport {
             }
         }
         return ok ? name : null;
+    }
+
+    // Audit 3755: tulis ekspor log API <29 lewat
+    // Audit 3755: ServerService.bukaTulisAman -
+    // Audit 3755: RandomAccessFile tanpa potong,
+    // Audit 3755: identitas fd + kanonik divalidasi,
+    // Audit 3755: baru setLength(0); tautan tanaman
+    // Audit 3755: ditolak sebelum target tersentuh.
+    static void tulisLogKeBerkasAman(File tujuan, String isi)
+            throws java.io.IOException {
+        try (java.io.RandomAccessFile raf =
+                ServerService.bukaTulisAman(tujuan)) {
+            raf.write(isi.getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     static String namaLog(String stamp, java.security.SecureRandom rnd) {

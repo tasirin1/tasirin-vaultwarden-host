@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ekspor log API <29 menulis lewat bukaan tervalidasi fd (Audit 3755)
+
+- Perbaikan: Jalur API <29 membuat berkas eksklusif dan memeriksa kanonik, lalu membuka FileOutputStream berbasis path sehingga penukaran symlink di jendela TOCTOU antara cek dan buka membuat ekspor menimpa target symlink (nama acak 48-bit, jendela sempit); kini penulisan lewat tulisLogKeBerkasAman yang memakai ServerService.bukaTulisAman pola Audit 3342 - RandomAccessFile tanpa potong, identitas fd dan kanonik divalidasi, baru setLength(0) - dikunci uji berkas biasa tertimpa bersih dan tautan tanaman ditolak dengan target utuh.
+
 ## [Belum rilis] — adaSymlinkInduk fail-closed bila lstat induk gagal (Audit 3754)
 
 - Perbaikan: modeDari mengembalikan null bila lstat melempar dan adaSymlinkDariMode melewati induk bermode null begitu saja, sehingga induk symlink tak terdeteksi di jalur query/getType saat lstat gagal sesaat (openFile termitigasi kanonik+stat); kini mode tak terbaca, penyedia/jalur null, dan rantai induk melebihi batas semuanya fail-closed sama seperti refleksi tak tersedia, uji lama yang mengunci fail-open diselaraskan dan ditambah kontrol induk direktori biasa tetap lolos.
