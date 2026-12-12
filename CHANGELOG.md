@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Shim memasang ulang mutex di anak hasil fork (Audit 3726)
+
+- Perbaikan: Mutex fd dan CRNG shim dipegang selama read yang bisa memblokir dan tak ada pthread_atfork, sehingga fork di thread lain pada jendela itu mewariskan mutex terkunci dan getrandom pertama di anak deadlock; kini handler anak atfork memasang ulang kelima mutex shim (fd warisan tetap dipakai), dikunci uji interposisi fork+getrandom GRND_RANDOM di anak.
+
 ## [Belum rilis] — Uji symlink folder data memakai target yang ada di host CI (Audit 3723)
 
 - Perbaikan: Uji symlink induk Audit 3723 menunjuk /system yang tak ada di host CI, sehingga symlink menggantung tak terkanonisasi Java dan path leksikalnya lolos aman membuat CI merah walau kode validasi benar; target uji diganti /proc yang ada di host maupun Android dan sama-sama folder terlarang, perilaku kode tak berubah.

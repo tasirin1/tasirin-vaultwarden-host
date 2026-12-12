@@ -7,6 +7,7 @@
 #include <sys/random.h>
 #include <sys/syscall.h>
 #include <sys/mman.h>
+#include <sys/wait.h>
 
 extern ssize_t getrandom(void *buf, size_t buflen, unsigned int flags);
 
@@ -208,6 +209,24 @@ int main(void) {
         return 1;
     }
 
+    /* Audit 3726: anak hasil fork wajib bisa getrandom
+     * (handler atfork memasang ulang mutex shim). */
+    {
+        pid_t anak = fork();
+        if (anak == 0) {
+            unsigned char ab[32];
+            ssize_t an = getrandom(ab, sizeof ab, 0x0002u);
+            _exit(an == 32 ? 0 : 2);
+        }
+        int status_anak = 0;
+        if (anak < 0 || waitpid(anak, &status_anak, 0) != anak
+                || !WIFEXITED(status_anak)
+                || WEXITSTATUS(status_anak) != 0) {
+            printf("GAGAL getrandom di anak fork (status=%d)\n",
+                   status_anak);
+            return 1;
+        }
+    }
     long pid = syscall(SYS_getpid, 0, 0, 0, 0, 0, 0);
     if (pid <= 0 || pid != (long) getpid()) {
         printf("GAGAL pass-through SYS_getpid (%ld vs %ld)\n",

@@ -37,8 +37,15 @@ static void init_syscall_nyata(void) {
     *(void **) (&nyata_syscall) = dlsym(RTLD_NEXT, "syscall");
 }
 
+static void reset_kunci_anak_fork(void);
+
 __attribute__((constructor)) static void init_syscall_dini(void) {
     init_syscall_nyata();
+    /* Audit 3726: fork di thread lain selagi mutex fd/CRNG
+     * dipegang selama read memblokir mewariskan mutex
+     * terkunci ke anak - getrandom pertama di anak
+     * deadlock. Handler anak memasang ulang semua mutex. */
+    pthread_atfork(0, 0, reset_kunci_anak_fork);
 }
 
 #define GRND_NONBLOCK_SHIM 0x0001u
@@ -155,6 +162,20 @@ static ssize_t isi_dari_nonblok(void *buf, size_t len, int pakai_random) {
 
 static pthread_mutex_t kunci_crng = PTHREAD_MUTEX_INITIALIZER;
 static int crng_siap = 0;
+
+/* Audit 3726: di anak hasil fork hanya thread pemanggil
+ * fork yang hidup, jadi mutex yang terwarisi terkunci tak
+ * akan pernah dilepas pemiliknya. Pasang ulang semuanya;
+ * fd warisan tetap sah dipakai (read /dev/random dan
+ * /dev/urandom tak bergantung offset) dan crng_siap
+ * dipertahankan apa adanya. */
+static void reset_kunci_anak_fork(void) {
+    pthread_mutex_init(&kunci_urandom, 0);
+    pthread_mutex_init(&kunci_random, 0);
+    pthread_mutex_init(&kunci_urandom_nb, 0);
+    pthread_mutex_init(&kunci_random_nb, 0);
+    pthread_mutex_init(&kunci_crng, 0);
+}
 
 /* Audit 3663: bukti cadangan tanpa proc - 1 byte dari
  * /dev/random, sumber itu sendiri memblokir sampai
