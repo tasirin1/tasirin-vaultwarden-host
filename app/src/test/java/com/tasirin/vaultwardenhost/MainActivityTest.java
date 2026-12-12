@@ -141,6 +141,36 @@ public class MainActivityTest {
     }
 
     @Test
+    public void samarkanDeltaBerandaAudit3668() {
+        // Audit 3668: kelanjutan berisiko berisi fragmen
+        // rahasia plus pemicu lain tetap tertopeng utuh.
+        assertEquals("***", MainActivity.samarkanDeltaBeranda(
+                "x7Qk9m2fR4vL8wN1p 192.168.1.1", true, false));
+        assertEquals("***", MainActivity.samarkanDeltaBeranda(
+                "x7Qk9m2fR4vL8wN1p password=<redacted>", true, false));
+        // Audit 3668: Baris baru sesudah newline tampil/disamarkan normal.
+        assertEquals("***\nbaris bersih",
+                MainActivity.samarkanDeltaBeranda(
+                        "ekorRahasia\nbaris bersih", true, false));
+        assertEquals("***\ntoken: ***",
+                MainActivity.samarkanDeltaBeranda(
+                        "ekorRahasia\ntoken: abc123", true, false));
+        // Audit 3668: Tanpa bendera berisiko: perilaku lama.
+        assertEquals("baris bersih",
+                MainActivity.samarkanDeltaBeranda(
+                        "baris bersih", false, false));
+        assertEquals("token: ***",
+                MainActivity.samarkanDeltaBeranda(
+                        "token: abc123", false, false));
+        // Audit 3668: Ekor yang sudah disiram tersamar tak ditopeng ulang.
+        assertEquals("token: ***",
+                MainActivity.samarkanDeltaBeranda(
+                        "token: abc123", true, true));
+        assertEquals("", MainActivity.samarkanDeltaBeranda(
+                "", true, false));
+    }
+
+    @Test
     public void retryRotasiPerluJalanAudit3388() {
         // Audit 3388: retry rotasi di onResume memakai gerbang
         // yang sama dengan onCreate - server yang sudah jalan

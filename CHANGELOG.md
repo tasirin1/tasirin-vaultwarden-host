@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kelanjutan ekor log berisiko tertopeng utuh (Audit 3668)
+
+- Perbaikan: Kelanjutan baris log raksasa yang berisiko kini ditopeng utuh sampai newline pertama apa pun isinya — fragmen rahasia telanjang yang disertai pemicu lain (IP, password=<redacted>) tak lagi lolos mentah lewat samarkanLog biasa di log beranda, baris baru sesudahnya disamarkan normal, dan bendera ekor berisiko ikut direset pada reset generasi serta putar-balik.
+
 ## [Belum rilis] — Aksi destruktif Settings wajib sesi PIN lama (Audit 3667)
 
 - Perbaikan: Restore DB/Telegram, backup DB/Telegram, reset sertifikat/binary, update dan pasang/downgrade versi binary/web-vault, impor/ekspor config, pasang sertifikat, stop server, serta ubah port/folder data kini wajib sesi PIN lama ber-TTL yang sama dengan field rahasia — grace PIN masuk 30 detik saja tak lagi cukup; konfirmasi destruktif digerbang sebelum tampil dan diperiksa ulang saat Ya ditekan, edit port/folder/rahasia yang menunggu verifikasi tak dikembalikan onPause dan tak tersimpan tanpa sesi.

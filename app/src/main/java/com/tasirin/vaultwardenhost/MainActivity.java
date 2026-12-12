@@ -1216,6 +1216,10 @@ public class MainActivity extends Activity {
                 ekorParsialBeranda = 0;
                 deltaTertahanBeranda = "";
                 ekorPutarBalik = false;
+                // Audit 3668: bendera ekor berisiko ikut
+                // gugur pada reset generasi - baris polos
+                // generasi baru tak ikut tertopeng.
+                ekorLogBerisiko = false;
             } else if (ekorPutarBalik && n > lastLogLen && lastLogLen > 0
                     && ServerService.logBuffer.charAt(lastLogLen - 1) != '\n') {
                 // Audit 1476: putar balik — tick lalu berhenti di
@@ -1238,6 +1242,10 @@ public class MainActivity extends Activity {
                 ekorParsialBeranda = 0;
                 deltaTertahanBeranda = "";
                 ekorPutarBalik = false;
+                // Audit 3668: putar-balik menempel ulang
+                // baris utuh dari awal - bendera kelanjutan
+                // baris raksasa lama tak berlaku lagi.
+                ekorLogBerisiko = false;
             }
             if (n > lastLogLen) {
 
@@ -1303,15 +1311,8 @@ public class MainActivity extends Activity {
                 ekorSudahDisiram = true;
             }
         }
-        if (!delta.isEmpty() && ekorLogBerisiko && !ekorSudahDisiram
-                && !LogActivity.butuhSamaran(delta)) {
-            // Audit 3616: kelanjutan baris berisiko tanpa
-            // kata kunci (ekor rahasia) tak tampil mentah.
-            int nl = delta.indexOf('\n');
-            delta = "***" + (nl >= 0 ? delta.substring(nl) : "");
-        } else if (!delta.isEmpty() && LogActivity.butuhSamaran(delta)) {
-            delta = LogActivity.samarkanLog(delta);
-        }
+        delta = samarkanDeltaBeranda(delta, ekorLogBerisiko,
+                ekorSudahDisiram);
         if (delta.endsWith("\n")) {
             ekorLogBerisiko = false;
         }
@@ -1381,6 +1382,33 @@ public class MainActivity extends Activity {
         if (ikutiLog) {
             homeLogScroll.post(() -> homeLogScroll.fullScroll(View.FOCUS_DOWN));
         }
+    }
+
+    // Audit 3668: kelanjutan baris raksasa berisiko
+    // ditopeng utuh sampai newline pertama, apa pun
+    // isinya - dulu kelanjutan yang memuat pemicu lain
+    // (IP, password=<redacted>) masuk samarkanLog biasa
+    // dan fragmen rahasia telanjang di depannya lolos
+    // mentah karena pola samaran terikat kata kunci.
+    // Sisa sesudah newline adalah baris baru dan
+    // disamarkan normal.
+    static String samarkanDeltaBeranda(String delta,
+            boolean ekorBerisiko, boolean ekorSudahDisiram) {
+        if (delta == null || delta.isEmpty()) {
+            return delta == null ? "" : delta;
+        }
+        if (ekorBerisiko && !ekorSudahDisiram) {
+            int nl = delta.indexOf('\n');
+            String sisa = nl >= 0 ? delta.substring(nl) : "";
+            if (!sisa.isEmpty() && LogActivity.butuhSamaran(sisa)) {
+                sisa = LogActivity.samarkanLog(sisa);
+            }
+            return "***" + sisa;
+        }
+        if (LogActivity.butuhSamaran(delta)) {
+            return LogActivity.samarkanLog(delta);
+        }
+        return delta;
     }
 
     private boolean sedangDiBawah() {
