@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — penanda self-test hook bukan lagi nama remote (Audit 3783)
+
+- Perbaikan: Hook hanya keluar-dini pada PASANG_HOOK_SELF_TEST=1 tanpa argumen; remote bernama --self-test kini menjalankan verifikasi penuh seperti remote lain.
+
 ## [Belum rilis] — hook lama FIFO/direktori ditolak di muka (Audit 3782)
 
 - Perbaikan: Jenis hook lama diperiksa sebelum menulis: bukan berkas reguler/symlink (FIFO/direktori/device) = rc 1 tanpa menggantung; trap membersihkan berkas sementara pada semua jalur keluar sehingga tak ada sisa .baru.

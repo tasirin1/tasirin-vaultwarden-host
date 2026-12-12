@@ -44,7 +44,12 @@ if [ -f "$0" ]; then
         exit 1
     fi
 fi
-if [ "$1" = "--self-test" ]; then
+# Audit 3783: penanda self-test bukan lagi $1 -
+# nama remote "--self-test" sah bagi git dan dulu
+# melewati seluruh hook. Kini variabel lingkungan
+# khusus + tanpa argumen (git selalu memberi dua
+# argumen ke pre-push).
+if [ "${PASANG_HOOK_SELF_TEST:-}" = "1" ] && [ $# -eq 0 ]; then
     exit 0
 fi
 rentang_semua=""
@@ -154,7 +159,7 @@ if ! grep -q 'penanda-akhir-hook-3781' "$sementara"; then
 fi
 chmod +x "$sementara"
 mv -f "$sementara" "$HOOK"
-if "$HOOK" --self-test 2>/dev/null; then
+if PASANG_HOOK_SELF_TEST=1 "$HOOK" 2>/dev/null; then
     echo "Kait pre-push terpasang dan terbukti bisa dieksekusi: $HOOK"
 else
     # Audit 3781: noexec terdeteksi wajib rc bukan

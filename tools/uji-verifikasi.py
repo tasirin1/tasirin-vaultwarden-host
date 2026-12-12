@@ -11368,15 +11368,17 @@ def _bagian_akhir(tmp):
     rc3781, out3781 = jalan(
         klon3781, ["sh", "tools/pasang-hook.sh"])
     hook3781 = os.path.join(hooks3781, "pre-push")
-    rc_utuh3781, _o = jalan(klon3781,
-                            [hook3781, "--self-test"])
+    rc_utuh3781, _o = jalan(
+        klon3781, [hook3781],
+        env={"PASANG_HOOK_SELF_TEST": "1"})
     with open(hook3781) as fh:
         kepala3781 = fh.readlines()[:25]
     with open(hook3781, "w") as fh:
         fh.writelines(kepala3781)
     os.chmod(hook3781, 0o755)
     rc_potong3781, out_potong3781 = jalan(
-        klon3781, [hook3781, "--self-test"])
+        klon3781, [hook3781],
+        env={"PASANG_HOOK_SELF_TEST": "1"})
     periksa("hook terpotong gagal self-test "
             "(Audit 3781)",
             rc3781 == 0 and rc_utuh3781 == 0
@@ -11409,6 +11411,33 @@ def _bagian_akhir(tmp):
                 and not sisa3782,
                 out3782[-300:] + str(sisa3782))
         shutil.rmtree(klon3782, ignore_errors=True)
+
+    # Audit 3783: $1=--self-test (nama remote) tak
+    # lagi melewati hook; penanda env tanpa argumen
+    # tetap lolos. PATH kosong membuktikan hook
+    # benar-benar jalan (python3 tak ketemu = rc
+    # bukan nol, bukan keluar diam rc 0).
+    klon3783 = klon(tmp, "hook3783")
+    hooks3783 = os.path.join(klon3783, ".git", "hooks")
+    os.makedirs(hooks3783, exist_ok=True)
+    git(klon3783, "config", "core.hooksPath", hooks3783)
+    rc3783, out3783 = jalan(
+        klon3783, ["sh", "tools/pasang-hook.sh"])
+    hook3783 = os.path.join(hooks3783, "pre-push")
+    rc_remote3783, _o = jalan(
+        klon3783,
+        ["/bin/sh", hook3783, "--self-test",
+         "https://contoh.invalid/repo.git"],
+        env={"PATH": "/nonexistent3783"})
+    rc_env3783, _o = jalan(
+        klon3783, [hook3783],
+        env={"PASANG_HOOK_SELF_TEST": "1"})
+    periksa("remote --self-test tak melewati hook "
+            "(Audit 3783)",
+            rc3783 == 0 and rc_remote3783 != 0
+            and rc_env3783 == 0,
+            out3783[-200:])
+    shutil.rmtree(klon3783, ignore_errors=True)
 
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
