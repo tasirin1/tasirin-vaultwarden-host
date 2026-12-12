@@ -1663,6 +1663,27 @@ def _bagian_akhir(tmp):
                 "" if "pola rahasia" in out else out[-400:])
         shutil.rmtree(klon3692, ignore_errors=True)
 
+    # Audit 3768: XML res ter-gitignore di subdirektori
+    # wajib tetap kena cek vektor (cabang rg = grep).
+    klon3768 = klon(tmp, "rg3768")
+    with open(klon3768 + "/app/src/main/res/.gitignore", "w") as fh:
+        fh.write("drawable/\n")
+    with open(klon3768 + "/app/src/main/res/drawable/uji3768.xml",
+              "w") as fh:
+        fh.write('<vector xmlns:android="http://schemas.'
+                 'android.com/apk/res/android">'
+                 '<path android:pathData="M.9,.9"/>'
+                 '</vector>\n')
+    git(klon3768, "add", "-A")
+    git(klon3768, "commit", "-qm", "tanam 3768")
+    rc3768, out3768 = jalan(klon3768, ["bash", SKRIP])
+    periksa("XML res ter-gitignore kena cek vektor "
+            "(Audit 3768)",
+            rc3768 != 0 and rc3768 != 124
+            and "path vektor" in out3768,
+            "" if "path vektor" in out3768 else out3768[-400:])
+    shutil.rmtree(klon3768, ignore_errors=True)
+
     # Audit 3693: ekor lebih panjang dari hitungan persis
     # lama wajib tertangkap; ekor di bawah minimum wajib
     # lolos (kontrol).

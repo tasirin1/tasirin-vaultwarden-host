@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — cabang rg cek vektor tak lagi buta XML ter-gitignore (Audit 3768)
+
+- Perbaikan: rg kini --no-ignore --hidden sehingga XML di bawah res/.gitignore tetap diperiksa, setara cabang grep cadangan.
+
 ## [Belum rilis] — ujung rentang berbentuk opsi git ditolak (Audit 3764)
 
 - Perbaikan: rentang_normal kini memvalidasi kedua ujung sebagai nama revisi wajar; --rentang=--output=... tak lagi diteruskan ke git diff/log sebagai injeksi opsi dan gagal tertutup.
