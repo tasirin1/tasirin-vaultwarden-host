@@ -2661,6 +2661,38 @@ public class UpdaterTest {
     }
 
     @Test
+    public void namaLabelChecksum_bsdLinearAntiRedosAudit3785() {
+        String hex = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        assertEquals("web-vault.zip", Updater.namaLabelChecksum(
+                "SHA256 (web-vault.zip) = " + hex));
+        assertEquals("web-vault.zip", Updater.namaLabelChecksum(
+                "sha256  (  web-vault.zip  )  = " + hex));
+        assertEquals("web-vault.zip", Updater.namaLabelChecksum(
+                "SHA256(web-vault.zip)=" + hex));
+        StringBuilder jahat = new StringBuilder("SHA256 (");
+        for (int i = 0; i < 100000; i++) {
+            jahat.append(' ');
+        }
+        assertEquals("", Updater.namaLabelChecksum(jahat.toString()));
+        StringBuilder jahat2 = new StringBuilder("SHA256((");
+        for (int i = 0; i < 100000; i++) {
+            jahat2.append(' ');
+        }
+        assertEquals("", Updater.namaLabelChecksum(jahat2.toString()));
+        assertNull(Updater.pindaiHexDariBaris(
+                java.util.Arrays.asList(jahat.toString(), hex + "  lain.zip"),
+                "web-vault.zip"));
+        StringBuilder panjang = new StringBuilder("SHA256 (");
+        for (int i = 0; i < 600; i++) {
+            panjang.append('a');
+        }
+        panjang.append(") = ").append(hex);
+        assertEquals("", Updater.namaLabelChecksum(panjang.toString()));
+        assertEquals("", Updater.namaLabelChecksum("SHA256 (   ) = " + hex));
+        assertEquals("", Updater.namaLabelChecksum("SHA256 (web-vault.zip) " + hex));
+    }
+
+    @Test
     public void bolehCobaLagiUnduh_checksumCampuranDiulangDariNol() {
         assertTrue(Updater.bolehCobaLagiUnduh(
                 new java.io.IOException("Checksum SHA-256 tidak cocok; update dibatalkan.")));

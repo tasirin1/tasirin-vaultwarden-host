@@ -6688,15 +6688,38 @@ public final class Updater {
             return "";
         }
         String b = baris.replace("\uFEFF", "").trim();
-        if (b.isEmpty()) {
+        if (b.isEmpty() || b.length() > 4096) {
             return "";
         }
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-                "(?i)^SHA256\\s*\\(\\s*([^)]+?)\\s*\\)\\s*=")
-                .matcher(b);
-        if (m.find()) {
-            return m.group(1).trim();
+        // Audit 3785: label BSD diparsing manual linear,
+        // Audit 3785: bukan regex - pola lama tumpang
+        // Audit 3785: tindih spasi (\\s* vs grup malas)
+        // Audit 3785: sehingga baris jahat ber-spasi
+        // Audit 3785: panjang memicu ReDoS polinomial
+        // Audit 3785: (CodeQL #7). Batas baris 4096 sama
+        // Audit 3785: dengan pecahBarisChecksum; label
+        // Audit 3785: dibatasi 512 agar nama aset wajar.
+        if (b.regionMatches(true, 0, "SHA256", 0, 6)) {
+            int i = 6;
+            while (i < b.length() && b.charAt(i) <= ' ') {
+                i++;
+            }
+            if (i < b.length() && b.charAt(i) == '(') {
+                int tutup = b.indexOf(')', i + 1);
+                if (tutup > i + 1) {
+                    String label = b.substring(i + 1, tutup).trim();
+                    int k = tutup + 1;
+                    while (k < b.length() && b.charAt(k) <= ' ') {
+                        k++;
+                    }
+                    if (!label.isEmpty() && label.length() <= 512
+                            && k < b.length() && b.charAt(k) == '=') {
+                        return label;
+                    }
+                }
+            }
         }
+        java.util.regex.Matcher m;
         m = java.util.regex.Pattern.compile(
                 "^[0-9a-fA-F]{64}\\s+\\*?(\\S.*)$").matcher(b);
         if (m.find()) {

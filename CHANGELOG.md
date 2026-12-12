@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Label checksum BSD diparsing linear anti-ReDoS (Audit 3785)
+
+- Perbaikan: Pola regex label BSD di namaLabelChecksum tumpang tindih spasi antara \\s* dan grup malas [^)]+? sehingga baris checksum jahat ber-spasi sangat panjang memicu pencocokan polinomial (CodeQL #7 java/polynomial-redos); kini label BSD diparsing manual satu lintasan linear dengan batas baris 4096 dan label 512, format sah CI/BSD tetap diterima, dikunci uji masukan jahat 100 ribu spasi dan label kepanjangan.
+
 ## [Belum rilis] — Uji pengunci allowlist diselaraskan entri folder kosong (Audit 3746)
 
 - Perbaikan: Dua uji pengunci lama masih menuntut attachments//sends/ ditolak padahal Audit 3746 sengaja menerimanya sebagai entri direktori akar folder kosong, sehingga CI merah dua asersi; uji diselaraskan ke perilaku baru, bentuk berkas attachments tanpa garis miring tetap ditolak.
