@@ -10913,11 +10913,17 @@ def _bagian_akhir(tmp):
     shutil.rmtree(klon3690, ignore_errors=True)
     klon3690 = klon(tmp, "secret3690jinak")
     jinak3690 = b"halo dunia ini teks jinak biasa saja"
+    # Bentuk biner jinak (utf32/gzip mentah) memang
+    # ditolak aturan berkas biner tak dikenal, jadi
+    # kontrolnya bentuk teks: base64 dari utf32/gzip
+    # jinak + base64/titik jinak.
     with open(os.path.join(klon3690, "wadah3690.txt"),
               "wb") as f:
-        f.write(jinak3690.decode().encode("utf-32-le"))
+        f.write(_b64_3690.b64encode(
+            jinak3690.decode().encode("utf-32-le")))
         f.write(b"\n")
-        f.write(_gz_3690.compress(jinak3690))
+        f.write(_b64_3690.b64encode(
+            _gz_3690.compress(jinak3690)))
         f.write(b"\n")
         f.write(_b64_3690.b64encode(jinak3690))
         f.write(b"\n")
@@ -10934,7 +10940,7 @@ def _bagian_akhir(tmp):
     rc3690, out3690 = jalan(
         klon3690, [sys.executable, GERBANG,
                    "--rentang", "HEAD~1..HEAD"])
-    periksa("wadah jinak utf32/gzip/base64/titik/belah: "
+    periksa("wadah jinak b64-utf32/b64-gzip/base64/titik/belah: "
             "gerbang lolos (Audit 3690)",
             rc3690 == 0,
             "" if rc3690 == 0 else out3690[-400:])
