@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aset mislabel di bawah target tak diunduh ulang selamanya (Audit 3644)
+
+- Perbaikan: aset binary/web-vault yang isinya versi lebih lama dari tag-nya (mislabel) kini dicatat dedup beserta SHA-nya — penolakan downgrade non-fallback tak lagi mengunduh penuh tiap siklus, isi yang sama persis dengan terpasang tak dipasang ulang, dan cap versi web-vault menulis versi nyata staging. Siklus berikut cukup mem-probe SHA aset; aset yang diperbaiki (SHA berubah) langsung dicoba lagi.
+
 ## [Belum rilis] — Payload berubah di atas target diperbaiki ke versi terpasang (Audit 3643)
 
 - Perbaikan: payload web-vault yang terbukti berubah kini tetap diperbaiki otomatis walau versi terpasang di atas target/latest yang mundur — unduhan digeser ke versi terpasang yang sama (bukan downgrade, bukan dibiarkan tersaji berubah), termasuk saat versi target tak terbaca; pin pemilik tetap menang.

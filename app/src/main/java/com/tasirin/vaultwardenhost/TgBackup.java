@@ -3231,6 +3231,7 @@ public final class TgBackup {
                     ServerService.KEY_WV_DL_GAGAL_AT,
                     TgBot.KEY_TG_MENU_FP, TgBot.KEY_TG_LOGIN_CHAT, SettingsActivity.KEY_GAGAL_IMPOR_PETA,
                     Updater.KEY_BIN_FALLBACK_FOR, Updater.KEY_BIN_FALLBACK_AT,
+                    Updater.KEY_BIN_MISLABEL_FOR, Updater.KEY_WV_MISLABEL_FOR,
                     Updater.KEY_CEK_GANGGUAN_AT,
                     ServerService.KEY_BIN_MANUAL_FP,
                     Updater.KEY_BIN_SHA_PIN,

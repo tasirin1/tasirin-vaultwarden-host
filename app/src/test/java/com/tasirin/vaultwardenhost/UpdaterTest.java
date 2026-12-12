@@ -3047,6 +3047,55 @@ public class UpdaterTest {
     }
 
     @Test
+    public void catatanMislabelAudit3644() {
+        String sha = "0123456789abcdef0123456789abcdef"
+                + "0123456789abcdef0123456789abcdef";
+        String catatan = Updater.catatanMislabel(
+                "1.37.6", "1.37.5", sha);
+        // Audit 3644: catatan cocok hanya untuk target +
+        // terpasang yang sama persis.
+        assertTrue(Updater.catatanMislabelCocok(
+                catatan, "1.37.6", "1.37.5"));
+        assertTrue(Updater.catatanMislabelCocok(
+                catatan, "v1.37.6", "1.37.5"));
+        assertFalse(Updater.catatanMislabelCocok(
+                catatan, "1.37.7", "1.37.5"));
+        assertFalse(Updater.catatanMislabelCocok(
+                catatan, "1.37.6", "1.37.4"));
+        assertFalse(Updater.catatanMislabelCocok(
+                null, "1.37.6", "1.37.5"));
+        assertFalse(Updater.catatanMislabelCocok(
+                "rusak", "1.37.6", "1.37.5"));
+        assertEquals(sha, Updater.shaCatatanMislabel(catatan));
+        assertEquals("", Updater.shaCatatanMislabel(null));
+        assertEquals("", Updater.catatanMislabel(
+                null, "1.37.5", sha));
+        // Audit 3644: nyata di bawah target = mislabel;
+        // sama/lebih baru bukan.
+        assertTrue(Updater.nyataTakMencapaiTarget(
+                "1.37.5", "1.37.6"));
+        assertFalse(Updater.nyataTakMencapaiTarget(
+                "1.37.6", "1.37.6"));
+        assertFalse(Updater.nyataTakMencapaiTarget(
+                "1.37.7", "1.37.6"));
+        assertFalse(Updater.nyataTakMencapaiTarget(
+                null, "1.37.6"));
+        // Audit 3644: sama dengan terpasang di bawah
+        // target ditolak jalur otomatis; eksplisit/pin
+        // dan mencapai target tetap jalan.
+        assertTrue(Updater.unduhNyataSamaTerpasang(
+                "1.37.5", "1.37.5", "1.37.6", false, false));
+        assertFalse(Updater.unduhNyataSamaTerpasang(
+                "1.37.5", "1.37.5", "1.37.6", true, false));
+        assertFalse(Updater.unduhNyataSamaTerpasang(
+                "1.37.5", "1.37.5", "1.37.6", false, true));
+        assertFalse(Updater.unduhNyataSamaTerpasang(
+                "1.37.6", "1.37.6", "1.37.6", false, false));
+        assertFalse(Updater.unduhNyataSamaTerpasang(
+                "1.37.5", "1.37.4", "1.37.6", false, false));
+    }
+
+    @Test
     public void versiStagingWvTerbacaAudit3569() {
         // Audit 3569: versi nyata terbaca lolos gerbang.
         assertTrue(Updater.versiStagingWvTerbaca("1.37.5"));

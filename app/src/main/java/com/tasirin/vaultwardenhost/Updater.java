@@ -812,6 +812,74 @@ public final class Updater {
 
     static final String KEY_BIN_FALLBACK_AT = "bin_fallback_at";
 
+    static final String KEY_BIN_MISLABEL_FOR = "bin_mislabel_for";
+
+    static final String KEY_WV_MISLABEL_FOR = "wv_mislabel_for";
+
+    // Audit 3644: catatan aset mislabel non-fallback
+    // "target|nyata|sha" - tag vX berisi versi nyata vY
+    // di bawah target. Tanpa catatan, penolakan
+    // downgrade mengunduh penuh lagi tiap siklus dan
+    // aset yang sama dengan terpasang dipasang ulang
+    // selamanya. Siklus berikut hanya mem-probe SHA
+    // aset: SHA sama = tertunda tanpa unduh, SHA
+    // berubah (aset diperbaiki) = coba lagi.
+    static String catatanMislabel(String target, String nyata,
+            String sha) {
+        if (target == null || target.isEmpty()
+                || nyata == null || nyata.isEmpty()) {
+            return "";
+        }
+        return target + "|" + nyata + "|"
+                + (sha == null ? "" : sha);
+    }
+
+    static boolean catatanMislabelCocok(String catatan,
+            String target, String terpasang) {
+        if (catatan == null) {
+            return false;
+        }
+        int p1 = catatan.indexOf('|');
+        if (p1 < 0) {
+            return false;
+        }
+        int p2 = catatan.indexOf('|', p1 + 1);
+        String nyata = p2 < 0 ? catatan.substring(p1 + 1)
+                : catatan.substring(p1 + 1, p2);
+        return versiSamaPersis(catatan.substring(0, p1), target)
+                && versiSamaPersis(nyata, terpasang);
+    }
+
+    static String shaCatatanMislabel(String catatan) {
+        if (catatan == null) {
+            return "";
+        }
+        int p1 = catatan.indexOf('|');
+        int p2 = p1 < 0 ? -1 : catatan.indexOf('|', p1 + 1);
+        return p2 < 0 ? "" : catatan.substring(p2 + 1);
+    }
+
+    // Audit 3644: versi nyata hasil unduhan tak mencapai
+    // target yang diminta (isi tag lebih lama).
+    static boolean nyataTakMencapaiTarget(String nyata,
+            String target) {
+        return nyata != null && !nyata.isEmpty()
+                && target != null && !target.isEmpty()
+                && bandingVersi(nyata, target) < 0;
+    }
+
+    // Audit 3644: isi unduhan sama persis dengan yang
+    // terpasang padahal di bawah target - memasangnya
+    // ulang tak mengubah apa pun dan berulang tiap
+    // siklus. Eksplisit/pin tetap pilihan pemilik.
+    static boolean unduhNyataSamaTerpasang(String nyata,
+            String terpasang, String target, boolean eksplisit,
+            boolean terkunci) {
+        return !eksplisit && !terkunci
+                && versiSamaPersis(nyata, terpasang)
+                && nyataTakMencapaiTarget(nyata, target);
+    }
+
     static final long WV_FALLBACK_TUNDA_MS = 6L * 3600 * 1000;
 
     static boolean fallbackTercatatUntuk(String latest, String untuk) {
@@ -2539,6 +2607,32 @@ public final class Updater {
 
         HasilChecksum checksumSiap = null;
         String urlChecksumSiap = null;
+        // Audit 3644: aset mislabel yang sudah tercatat
+        // tak diunduh penuh lagi - probe SHA saja; aset
+        // yang diperbaiki (SHA berubah) dicoba lagi.
+        String catatanMislabelBin = TgBackup.amanString(
+                sp, KEY_BIN_MISLABEL_FOR, "");
+        if (!paksa && !butuhRefresh && !adaKuncianBinary(ctx)
+                && catatanMislabelCocok(catatanMislabelBin,
+                        latest, realBerkas)) {
+            String urlProbeMislabel = binaryAssetUrl(latest,
+                    ServerService.ABI) + ".sha256";
+            HasilChecksum probeMislabel = fetchChecksumRinci(
+                    ctx, urlProbeMislabel, 20000, 20000);
+            if (probeMislabel.hex == null
+                    || expectedHexEquals(
+                            shaCatatanMislabel(catatanMislabelBin),
+                            probeMislabel.hex)) {
+                return "Build Android v" + latest
+                        + " belum tersedia; isi asetnya masih v"
+                        + realBerkas + " (mislabel) - binary"
+                        + " terpasang tetap dipakai (dicek ulang"
+                        + " saat aplikasi dibuka lagi).";
+            }
+            sp.edit().remove(KEY_BIN_MISLABEL_FOR).apply();
+            checksumSiap = probeMislabel;
+            urlChecksumSiap = urlProbeMislabel;
+        }
         if (!paksa && !butuhRefresh && !adaKuncianBinary(ctx)
                 && fallbackTercatatUntuk(latest,
                         TgBackup.amanString(sp, KEY_BIN_FALLBACK_FOR, ""))) {
@@ -3028,8 +3122,20 @@ public final class Updater {
                         terpasangBin = TgBackup.amanString(spBin,
                                 ServerService.KEY_UPDATE_VERSION, "");
                     }
-                    if (unduhNyataDowngrade(asap, terpasangBin,
-                            eksplisit, false)) {
+                    boolean nyataDowngrade = unduhNyataDowngrade(
+                            asap, terpasangBin, eksplisit, false);
+                    // Audit 3644: isi sama persis dengan
+                    // terpasang (SHA sama dengan pin) di
+                    // bawah target tak dipasang ulang;
+                    // SHA beda = build baru, tetap jalan
+                    // (refresh patch/perbaikan aset).
+                    boolean nyataSama = unduhNyataSamaTerpasang(
+                            asap, terpasangBin, latest,
+                            eksplisit, false)
+                            && expectedHexEquals(shaTerpasang[0],
+                                    TgBackup.amanString(spBin,
+                                            KEY_BIN_SHA_PIN, ""));
+                    if (nyataDowngrade || nyataSama) {
                         tmp.delete();
                         if (fallback && known) {
                             spBin.edit().putString(KEY_BIN_FALLBACK_FOR, latest)
@@ -3037,11 +3143,32 @@ public final class Updater {
                                             System.currentTimeMillis())
                                     .apply();
                         }
-                        throw new IOException("Binary v" + terpasangBin
-                                + " sudah terpasang; aset v" + latest
-                                + " belum tersedia dan isi unduhan"
-                                + " (v" + asap + ") lebih lama - downgrade"
-                                + " ditolak, coba lagi nanti.");
+                        // Audit 3644: penolakan non-fallback
+                        // ikut dicatat dedup, bukan hanya
+                        // fallback - siklus berikut cukup
+                        // probe SHA, bukan unduh penuh lagi.
+                        if (!fallback && known) {
+                            spBin.edit().putString(
+                                    KEY_BIN_MISLABEL_FOR,
+                                    catatanMislabel(latest, asap,
+                                            shaTerpasang[0]))
+                                    .apply();
+                        }
+                        throw new IOException(nyataSama
+                                ? "Binary v" + terpasangBin
+                                        + " sudah terpasang; aset v"
+                                        + latest + " belum tersedia"
+                                        + " dan isi unduhan masih v"
+                                        + asap + " (mislabel) -"
+                                        + " unduhan ulang ditolak,"
+                                        + " coba lagi nanti."
+                                : "Binary v" + terpasangBin
+                                        + " sudah terpasang; aset v"
+                                        + latest
+                                        + " belum tersedia dan isi"
+                                        + " unduhan (v" + asap
+                                        + ") lebih lama - downgrade"
+                                        + " ditolak, coba lagi nanti.");
                     }
                 }
                 try {
@@ -3069,6 +3196,19 @@ public final class Updater {
             } else {
                 spBin.edit().remove(KEY_BIN_FALLBACK_FOR)
                         .remove(KEY_BIN_FALLBACK_AT).apply();
+                // Audit 3644: terpasang maju tapi isi aset
+                // di bawah target (mislabel) dicatat agar
+                // siklus berikut tak mengunduh ulang aset
+                // yang sama; mencapai target = catatan
+                // dibersihkan.
+                if (nyataTakMencapaiTarget(asap, latest)) {
+                    spBin.edit().putString(KEY_BIN_MISLABEL_FOR,
+                            catatanMislabel(latest, asap,
+                                    shaTerpasang[0])).apply();
+                } else {
+                    spBin.edit().remove(KEY_BIN_MISLABEL_FOR)
+                            .apply();
+                }
             }
         }
         writeVersionTag(binDir, appVersionName(ctx));
@@ -4241,6 +4381,35 @@ public final class Updater {
         }
 
         HasilChecksum shaSiap = null;
+        // Audit 3644: cermin gerbang dedup mislabel
+        // binary - probe SHA saja, aset diperbaiki
+        // (SHA berubah) dicoba lagi. Payload berubah
+        // tetap diperbaiki lewat unduhan (Audit 3643).
+        String catatanMislabelWv = TgBackup.amanString(
+                sp, KEY_WV_MISLABEL_FOR, "");
+        if (wvExists && !eksplisit && !payloadBerubahWv
+                && !adaKuncianWebVault(ctx)
+                && catatanMislabelCocok(catatanMislabelWv,
+                        latest, installed)) {
+            HasilChecksum probeMislabel = fetchChecksumRinci(ctx,
+                    RELEASE_URL + "v" + latest
+                            + "/web-vault.zip.sha256",
+                    10000, 15000);
+            if (probeMislabel.hex == null
+                    || expectedHexEquals(
+                            shaCatatanMislabel(catatanMislabelWv),
+                            probeMislabel.hex)) {
+                return "Web vault v" + installed
+                        + " sudah terpasang; aset v" + latest
+                        + " belum tersedia dan isi unduhan"
+                        + " masih v" + installed
+                        + " (mislabel) - versi terpasang"
+                        + " tetap dipakai (dicek ulang saat"
+                        + " aplikasi dibuka lagi).";
+            }
+            sp.edit().remove(KEY_WV_MISLABEL_FOR).apply();
+            shaSiap = probeMislabel;
+        }
         if (wvExists && !adaKuncianWebVault(ctx)
                 && fallbackTercatatUntuk(latest,
                         TgBackup.amanString(sp, KEY_WV_FALLBACK_FOR, ""))) {
@@ -4418,6 +4587,7 @@ public final class Updater {
         java.util.List<File> berkasSiap = new java.util.ArrayList<>();
 
         boolean terpasang = false;
+        String versiStagingTerpasang = null;
         // Audit 2806: hitungan entri terlewat diangkat ke
         // luar try agar bisa ditempel ke pesan hasil akhir.
         int entriTerlewat = 0;
@@ -4612,21 +4782,48 @@ public final class Updater {
             // Audit 3570: cermin binary - aset non-fallback
             // yang payload nyatanya lebih lama dari terpasang
             // ikut ditolak jalur non-eksplisit tanpa pin.
+            boolean stagingDowngrade = unduhNyataDowngrade(
+                    versiStaging, installed, eksplisit, false);
+            // Audit 3644: cermin binary - isi sama persis
+            // dengan terpasang (SHA zip sama) di bawah
+            // target tak dipasang ulang; payload berubah
+            // tetap diperbaiki, SHA beda tetap jalan.
+            boolean stagingSama = wvExists && !payloadBerubahWv
+                    && unduhNyataSamaTerpasang(versiStaging,
+                            installed, latest, eksplisit, false)
+                    && expectedHexEquals(expectedSha,
+                            TgBackup.amanString(sp, KEY_WV_SHA, ""));
             if (!eksplisit && !adaKuncianWebVault(ctx)
-                    && unduhNyataDowngrade(versiStaging, installed,
-                            eksplisit, false)) {
+                    && (stagingDowngrade || stagingSama)) {
                 if (wvFallback && latest != null) {
                     sp.edit().putString(KEY_WV_FALLBACK_FOR, latest).commit();
+                }
+                // Audit 3644: penolakan non-fallback ikut
+                // dicatat dedup seperti binary.
+                if (!wvFallback && latest != null) {
+                    sp.edit().putString(KEY_WV_MISLABEL_FOR,
+                            catatanMislabel(latest, versiStaging,
+                                    expectedSha)).commit();
                 }
                 lepasStagingAktif(newDir);
                 deleteRecursive(newDir);
                 tmpZip.delete();
-                throw new IOException("Web vault v" + installed
-                        + " sudah terpasang; aset v" + latest
-                        + " belum tersedia dan isi unduhan (v"
-                        + versiStaging + ") lebih lama - downgrade"
-                        + " ditolak, coba lagi nanti.");
+                throw new IOException(stagingSama
+                        ? "Web vault v" + installed
+                                + " sudah terpasang; aset v"
+                                + latest + " belum tersedia dan"
+                                + " isi unduhan masih v"
+                                + versiStaging + " (mislabel) -"
+                                + " unduhan ulang ditolak, coba"
+                                + " lagi nanti."
+                        : "Web vault v" + installed
+                                + " sudah terpasang; aset v"
+                                + latest + " belum tersedia dan"
+                                + " isi unduhan (v" + versiStaging
+                                + ") lebih lama - downgrade"
+                                + " ditolak, coba lagi nanti.");
             }
+            versiStagingTerpasang = versiStaging;
             tmpZip.delete();
             penandaGagal.delete();
 
@@ -4715,6 +4912,14 @@ public final class Updater {
             }
         }
         String capWv = versiWvUntukCap(latest, wvFallback);
+        // Audit 3644: isi staging di bawah target
+        // (mislabel) dicap versi nyatanya, bukan target -
+        // cap target membuat penanda berbohong dan loop
+        // unduh ulang tak terlihat.
+        if (!wvFallback && nyataTakMencapaiTarget(
+                versiStagingTerpasang, latest)) {
+            capWv = normVersion(versiStagingTerpasang);
+        }
         if (capWv == null && wvFallback) {
             // Audit 3010: fallback memasang zip versi
             // lain dari yang diminta - cap versi diambil
@@ -4742,6 +4947,16 @@ public final class Updater {
         }
         if (latest != null && !wvFallback) {
             sp.edit().remove(KEY_WV_FALLBACK_FOR).commit();
+            // Audit 3644: cermin catatan mislabel binary.
+            if (nyataTakMencapaiTarget(versiStagingTerpasang,
+                    latest)) {
+                sp.edit().putString(KEY_WV_MISLABEL_FOR,
+                        catatanMislabel(latest,
+                                versiStagingTerpasang,
+                                expectedSha)).commit();
+            } else {
+                sp.edit().remove(KEY_WV_MISLABEL_FOR).commit();
+            }
         } else if (latest != null && wvFallback) {
             sp.edit().putString(KEY_WV_FALLBACK_FOR, latest).commit();
         }
