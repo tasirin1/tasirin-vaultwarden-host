@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aktivasi PIN desinkron menyinkronkan centang dan menghabiskan otorisasi (Audit 3729)
+
+- Perbaikan: Bila PIN sudah aktif lewat bot selagi Settings terbuka, verifikasi PIN lama alur aktivasi dulu hanya berujung toast PIN aktif: centang tetap mati dan otorisasi sekali pakai 120 detik tak dihabiskan sehingga salin token/matikan PIN berikutnya terbuka tanpa verifikasi lagi; kini callback sukses menyinkronkan centang ke prefs dan menghabiskan otorisasi PIN lama maupun sesi rahasia, dikunci uji predikat centang desinkron.
+
 ## [Belum rilis] — Sapuan ekspor statis menghormati berkas kerja dan mtime masa depan (Audit 3728)
 
 - Perbaikan: Sapuan statis start service menghapus temp plaintext ekspor terenkripsi tanpa cek umur sehingga start di tengah ekspor merusaknya, dan meng-clamp umur negatif ke 0 sehingga ekspor polos ber-mtime masa depan tak pernah tersapu jalur statis; kini enctmp hanya disapu sesudah TTL berkas kerja dan umur dihitung umurBerkasSapu yang sama dengan sapuan instans, dikunci uji enctmp muda/tua dan mtime masa depan.

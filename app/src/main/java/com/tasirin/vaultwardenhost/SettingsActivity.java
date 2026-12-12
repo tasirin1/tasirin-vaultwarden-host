@@ -1088,8 +1088,29 @@ public class SettingsActivity extends Activity {
                 pinCentangProgram = true;
                 b.setChecked(false);
                 pinCentangProgram = false;
-                mintaVerifikasiPinLama(
-                        () -> toast(getString(R.string.pin_aktif)),
+                mintaVerifikasiPinLama(() -> {
+                            // Audit 3729: sesudah verifikasi,
+                            // centang disinkronkan ke prefs dan
+                            // otorisasi sekali pakai dihabiskan
+                            // - toast saja dulu meninggalkan
+                            // centang mati padahal PIN aktif dan
+                            // sisa TTL otorisasi membuka salin
+                            // token/matikan PIN tanpa verifikasi
+                            // lagi.
+                            pinLamaTerverifikasi = false;
+                            rahasiaSesiTerbuka = false;
+                            pinCentangProgram = true;
+                            b.setChecked(
+                                    centangPinSesudahDesinkron(
+                                            TgBackup.amanBoolean(
+                                                    getSharedPreferences(
+                                                            ServerService.PREFS,
+                                                            MODE_PRIVATE),
+                                                    PinGate.KEY_PIN_ON,
+                                                    false)));
+                            pinCentangProgram = false;
+                            toast(getString(R.string.pin_aktif));
+                        },
                         () -> pinLamaTerverifikasi = false);
                 return;
             }
@@ -6320,6 +6341,12 @@ public class SettingsActivity extends Activity {
     static boolean aktivasiPinPerluVerifikasiLama(boolean pinOnPrefs,
             boolean bolehUbah) {
         return pinOnPrefs && !bolehUbah;
+    }
+
+    // Audit 3729: centang akhir alur desinkron mengikuti
+    // prefs, bukan tebakan aktivasi berhasil.
+    static boolean centangPinSesudahDesinkron(boolean pinOnPrefs) {
+        return pinOnPrefs;
     }
 
     static boolean aktivasiPinMasihBerlaku(int epPermintaan, int epTerbaru) {

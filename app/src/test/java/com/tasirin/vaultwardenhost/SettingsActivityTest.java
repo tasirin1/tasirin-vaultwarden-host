@@ -620,6 +620,17 @@ public class SettingsActivityTest {
     }
 
     @Test
+    @Test
+    public void centangPinSesudahDesinkronAudit3729() {
+        // Audit 3729: centang mengikuti prefs sesudah
+        // verifikasi alur desinkron.
+        assertTrue(SettingsActivity
+                .centangPinSesudahDesinkron(true));
+        assertFalse(SettingsActivity
+                .centangPinSesudahDesinkron(false));
+    }
+
+    @Test
     public void aktivasiPinPerluVerifikasiLamaAudit3619() {
         // Audit 3619: desinkron centang tak melewati PIN lama.
         assertTrue(SettingsActivity.aktivasiPinPerluVerifikasiLama(true, false));
