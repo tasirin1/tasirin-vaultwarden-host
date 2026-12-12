@@ -10331,6 +10331,59 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3633)
         shutil.rmtree(klon3633, ignore_errors=True)
 
+    # Audit 3634: argumen penanda dipin templat
+    # (Audit 3633) dan env allowlist - membelokkan
+    # interpreter/rentang bentuk apa pun gagal.
+    for nama3634, suntik3634 in (
+            ("wf3634rentangtetap",
+             ('python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+              'python3 tools/verifikasi-patch.py --rentang "HEAD...HEAD"')),
+            ("wf3634rentangkosong",
+             ('RENTANG="${{ github.event.before }}...${{ github.sha }}"',
+              'RENTANG=""')),
+            ("wf3634pythonpath",
+             ("run: python3 tools/uji-verifikasi-1.py",
+              "run: PYTHONPATH=/tmp/evil python3 tools/uji-verifikasi-1.py")),
+            ("wf3634path",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: PATH=/tmp/evil:$PATH bash scripts/cek-cepat.sh")),
+            ("wf3634ldpreload",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: LD_PRELOAD=/tmp/evil.so bash scripts/cek-cepat.sh")),
+            ("wf3634bashenv",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: BASH_ENV=/tmp/evil.sh bash scripts/cek-cepat.sh")),
+            ("wf3634argumen",
+             ('python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+              'python3 tools/verifikasi-patch.py --rentang "$RENTANG"'
+              " --hanya-workflow")),
+            ("wf3634envlangkah",
+             ("run: bash scripts/cek-cepat.sh",
+              "env:\n          PYTHONHOME: /tmp/evil\n"
+              "        run: bash scripts/cek-cepat.sh")),
+            ("wf3634envjob",
+             ("    timeout-minutes: 75\n",
+              "    timeout-minutes: 75\n    env:\n"
+              "      IFS: x\n"))):
+        klon3634 = klon(tmp, nama3634)
+        p3634 = os.path.join(klon3634, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3634, encoding="utf-8") as f:
+            isi3634 = f.read()
+        assert suntik3634[0] in isi3634, nama3634
+        with open(p3634, "w", encoding="utf-8") as f:
+            f.write(isi3634.replace(suntik3634[0],
+                                    suntik3634[1], 1))
+        git(klon3634, "add", "-A")
+        git(klon3634, "commit", "-qm", "test: skenario 3634")
+        rc3634, out3634 = jalan(klon3634, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("argumen/env penanda dibelokkan " + nama3634
+                + ": gerbang gagal (Audit 3634)",
+                rc3634 != 0 and rc3634 != 124
+                and "dinetralkan" in out3634)
+        shutil.rmtree(klon3634, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

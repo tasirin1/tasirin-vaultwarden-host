@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 68137d798442 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 6951cea7f69a - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2660,6 +2660,7 @@ Audit 3629 | 2e251fee8a3a | - | fix(settings): sesi rahasia kedaluwarsa TTL saat
 Audit 3630 | f68d7cfb7e90 | - | fix(settings): restore picker verifikasi central directory (Audit 3630) | 2
 Audit 3631 | d3a480434553 | - | fix(gerbang): if/coe wajib terbukti benar di konteks wajib (Audit 3631) | 2
 Audit 3632 | 68137d798442 | - | fix(gerbang): pemicu workflow gerbang dipin kanonis (Audit 3632) | 2
+Audit 3633 | 6951cea7f69a | - | fix(gerbang): run langkah wajib dipin templat kanonis (Audit 3633) | 2
 Audit 3638 | d3a480434553 | - | fix(gerbang): if/coe wajib terbukti benar di konteks wajib (Audit 3631) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3633
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3634

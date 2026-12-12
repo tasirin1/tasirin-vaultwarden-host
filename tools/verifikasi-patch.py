@@ -1026,19 +1026,24 @@ def _shell_aman(nilai):
         nilai.strip()) is not None
 
 
-def _env_berbahaya(node):
-    # Audit 3559: env yang membelokkan pencarian
-    # perintah/pustaka langkah wajib.
-    if not isinstance(node, dict):
+# Audit 3634: env workflow gerbang allowlist, bukan
+# denylist nama - IFS/PYTHONHOME/LD_*/GIT_DIR/CDPATH
+# dan kawan-kawannya semua gugur tanpa didaftar.
+# Job/langkah penanda wajib tanpa env sama sekali.
+ENV_WORKFLOW_IZIN = {
+    "build-binary.yml": {"NDK_VERSION"},
+}
+
+
+def _env_asing(node, izin):
+    if not isinstance(node, dict) or "env" not in node:
         return None
     env = node.get("env")
     if not isinstance(env, dict):
-        return None
-    for kunci in env:
-        if str(kunci).upper() in ("PATH", "PYTHONPATH",
-                                  "LD_PRELOAD", "BASH_ENV",
-                                  "ENV", "SHELLOPTS"):
-            return str(kunci)
+        return "env bukan peta"
+    asing = {str(k) for k in env} - izin
+    if asing:
+        return "env asing %r" % sorted(asing)
     return None
 
 
@@ -1085,8 +1090,11 @@ def _cek_netralisasi_workflow(nama, data, gagal):
         nama, data,
         lambda sebab: [laporkan(langkah, sebab)
                        for langkah in penanda])
-    wf_defaults = _defaults_run(data)
-    wf_env = _env_berbahaya(data)
+    # Audit 3634: defaults workflow/job dilarang utuh
+    # di workflow gerbang (shell/working-directory
+    # bawaan membelokkan semua langkah penanda).
+    wf_defaults_ada = "defaults" in data
+    wf_env = _env_asing(data, ENV_WORKFLOW_IZIN.get(nama, set()))
     for nama_job, job in jobs.items():
         if not isinstance(job, dict):
             continue
@@ -1123,20 +1131,13 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             sebab_job.append(
                 "job %s runs-on %r bukan Ubuntu GitHub"
                 % (nama_job, runs_on))
-        job_defaults = _defaults_run(job)
-        for sumber, defaults in (("workflow", wf_defaults),
-                                 ("job", job_defaults)):
-            if not _shell_aman(defaults.get("shell")):
-                sebab_job.append(
-                    "defaults.run.shell %s %r"
-                    % (sumber, defaults.get("shell")))
-            if not _wd_aman(defaults.get("working-directory")):
-                sebab_job.append(
-                    "defaults.run.working-directory %s %r"
-                    % (sumber, defaults.get("working-directory")))
+        if wf_defaults_ada:
+            sebab_job.append("defaults workflow")
+        if "defaults" in job:
+            sebab_job.append("defaults job %s" % nama_job)
         if wf_env:
             sebab_job.append("env workflow %s" % wf_env)
-        env_job = _env_berbahaya(job)
+        env_job = _env_asing(job, set())
         if env_job:
             sebab_job.append("env job %s" % env_job)
         # Audit 3631: needs tak dikenal tetap dilaporkan
@@ -1212,7 +1213,7 @@ def _cek_netralisasi_workflow(nama, data, gagal):
                         langkah,
                         "langkah working-directory %r"
                         % (langkah_node.get("working-directory"),))
-                env_langkah = _env_berbahaya(langkah_node)
+                env_langkah = _env_asing(langkah_node, set())
                 if env_langkah:
                     laporkan(langkah,
                              "env langkah %s" % env_langkah)

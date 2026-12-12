@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Argumen penanda dan env sebaris/YAML dinilai allowlist (Audit 3634)
+
+- Perbaikan: argumen penanda dan penugasan RENTANG dipin templat kanonis (rentang HEAD...HEAD/kosong, flag tambahan, awalan PYTHONPATH/PATH/LD_PRELOAD/BASH_ENV semua gugur), env workflow gerbang menjadi allowlist (hanya NDK_VERSION di build-binary), job/langkah penanda wajib tanpa env, dan defaults workflow/job dilarang utuh.
+
 ## [Belum rilis] — run: langkah wajib dipin templat kanonis (Audit 3633)
 
 - Perbaikan: isi blok run: langkah penanda gerbang kini wajib sama persis templat kanonis (komentar/baris kosong dan set -e awal ditoleransi) — exit 0/set +eu/heredoc/if false/fungsi python3 palsu/trap/cd/ekor sambungan/latar belakang yang membuat penanda hadir sebagai teks tapi tak dieksekusi atau gagalnya tak menggagalkan kini gugur oleh ketidaksamaan templat.
