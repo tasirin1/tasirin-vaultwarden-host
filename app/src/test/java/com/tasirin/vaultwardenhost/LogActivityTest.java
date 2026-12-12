@@ -89,9 +89,6 @@ public class LogActivityTest {
     }
 
     @Test
-    @Test
-    @Test
-    @Test
     public void samarkanLog_ekorTitikKomaKomaAudit3681() {
         assertEquals("tg_pass=***",
                 LogActivity.samarkanLog("tg_pass=hunter;2secretmore"));

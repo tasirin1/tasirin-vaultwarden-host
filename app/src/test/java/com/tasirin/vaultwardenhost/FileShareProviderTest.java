@@ -79,7 +79,6 @@ public class FileShareProviderTest {
     }
 
     @Test
-    @Test
     public void kunciPrivatNamaUmumAudit3682() {
         assertTrue(FileShareProvider.kunciPrivat("server_key.pem"));
         assertTrue(FileShareProvider.kunciPrivat("privkey.pem"));

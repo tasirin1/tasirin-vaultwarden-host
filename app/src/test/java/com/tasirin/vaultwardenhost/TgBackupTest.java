@@ -2814,7 +2814,6 @@ public class TgBackupTest {
     }
 
     @Test
-    @Test
     public void tulisBalikRestorePertahankanMentahAudit3676() {
         // Audit 3676: ciphertext mentah dipertahankan walau
         // dekripsi terbaca kosong / enkripsi gagal plaintext.
@@ -2842,7 +2841,6 @@ public class TgBackupTest {
         assertFalse(TgBackup.nilaiEncWarisanPolos(null));
     }
 
-    @Test
     @Test
     public void bungkusUlangEncTakTerbukaAudit3677() {
         // Audit 3677: enc1: + 40 aksara base64 kanonik.
@@ -2877,7 +2875,6 @@ public class TgBackupTest {
         assertFalse(TgBackup.isStagingRollback(null));
     }
 
-    @Test
     @Test
     public void entriStagingKunciPrivatAudit3678() {
         assertTrue(TgBackup.entriStagingKunciPrivat("tls/key.pem"));
