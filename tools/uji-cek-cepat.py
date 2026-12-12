@@ -1620,6 +1620,49 @@ def _bagian_akhir(tmp):
             "" if rc == 0 else out[-400:])
     shutil.rmtree(bersih3691, ignore_errors=True)
 
+    # Audit 3692: berkas near-miss padat (penanda header
+    # berulang ekor di bawah ambang, SG berulang, escape
+    # berulang, petik berulang) tak boleh menahan gerbang
+    # kuadratik; rahasia sungguhan sesudah pola padat itu
+    # wajib tetap tertangkap, dan pola padat jinak saja
+    # wajib lolos. Batas waktu longgar: vonisnya pesan
+    # pola rahasia + selesai jauh di bawah timeout jalan.
+    import time as _waktu3692
+    padat3692 = (
+        ("headerpadat3692",
+         ("-----BEGIN PRIVATE KEY -----"
+          + "A" * 10 + "\n") * 300),
+        ("sgpadat3692", "SG" * 30000 + "\n"),
+        ("escpadat3692", "\\x41" * 50000 + "\n"),
+        ("petikpadat3692", 'a"' * 20000 + "b\n"),
+    )
+    for nama3692, isi3692 in padat3692:
+        klon3692 = klon(tmp, nama3692)
+        with open(klon3692 + "/padat3692.txt", "w") as fh:
+            fh.write(isi3692)
+        git(klon3692, "add", "-A")
+        git(klon3692, "commit", "-qm", "padat 3692")
+        _t03692 = _waktu3692.time()
+        rc, out = jalan(klon3692, ["bash", SKRIP])
+        _lama3692 = _waktu3692.time() - _t03692
+        periksa(nama3692 + " jinak lolos cepat "
+                "(Audit 3692)",
+                rc == 0 and _lama3692 < 60,
+                "rc=%s lama=%.1f %s"
+                % (rc, _lama3692, out[-300:]))
+        with open(klon3692 + "/padat3692.txt", "a") as fh:
+            fh.write("gh" + "p_" + "A" * 36 + "\n")
+        git(klon3692, "add", "-A")
+        git(klon3692, "commit", "-qm", "padat racun 3692")
+        rc, out = jalan(klon3692, ["bash", SKRIP])
+        periksa(nama3692 + " + token tertangkap "
+                "(Audit 3692)",
+                rc != 0 and rc != 124
+                and "pola rahasia" in out
+                and "padat3692.txt" in out,
+                "" if "pola rahasia" in out else out[-400:])
+        shutil.rmtree(klon3692, ignore_errors=True)
+
 
 
 

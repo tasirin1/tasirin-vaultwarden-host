@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Fase bungkus cek-cepat tak lagi kuadratik (Audit 3692)
+
+- Perbaikan: kenaHeader dulu bersarang tiga gelung penanda dan memindai ulang celah sampai 600 aksara per pasangan, sehingga berkas near-miss 11,7 KB menahan gerbang puluhan detik dan berkas 64 KB sejenis bisa memacetkan job CI sampai timeout; dekode escape, pelucutan petik, perlindungan titik dua, dan pemindaian SendGrid juga membangun ulang/menyalin sisa baris/blob per kemunculan. Kini posisi penanda dikumpulkan dari jendela terbatas dan kebersihan celah dinilai O(1) dari hitungan prefix per blob, escape/petik/titik-dua diproses satu lintasan dengan gabungan potongan berpasangan, dan SendGrid dipindai berjendela, semuanya dengan semantik vonis yang sama, dikunci skenario suite pola padat jinak dan beracun.
+
 ## [Belum rilis] — Isi HEAD berkas ter-stage ikut fase bungkus cek-cepat (Audit 3691)
 
 - Perbaikan: Fase bungkus cek-cepat dulu hanya mewujudkan isi HEAD untuk berkas yang terhapus dari indeks, sehingga header/token terbelah-whitespace yang hanya hidup di HEAD lolos bila perbaikan bersihnya sudah ter-stage, padahal commit berisi rahasia itu ikut ter-push bersama commit perbaikannya; kini semua berkas yang isi indeksnya berbeda dari HEAD (modifikasi, hapus, tipe, rename/copy jalur lama) diwujudkan dari blob HEAD untuk fase bungkus, kosong di checkout bersih CI, dikunci skenario suite header/token plus kontrol jinak.

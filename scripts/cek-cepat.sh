@@ -492,32 +492,19 @@ if ! awk -v POLA="$POLA_TOKEN_AWK" 'BEGIN {
   gagal_msg "pola token tak terkompilasi/buta di awk setempat - fase bungkus tak bisa dipercaya (Audit 3640)"
 fi
 if BUNGKUS="$(awk -v POLA="$POLA_TOKEN_AWK" '
-function celahBersih(s, n,   i) {
-  # Audit 2892: isi celah wajib kelas aksara pola
-  # header lama [A-Za-z0-9_-] - tanpa ini urutan
-  # penanda yang kebetulan berdekatan di teks biasa
-  # (komentar/pola di skrip ini sendiri) ikut kena.
-  for (i = 1; i <= n; i++) {
-    if (substr(s, i, 1) !~ /[A-Za-z0-9_-]/) return 0
-  }
-  return 1
+function siapkanKelas3692(   i, abjad) {
+  # Audit 3692: tabel kelas aksara celah header dibangun
+  # sekali - uji regex per aksara di gelung prefix mahal.
+  if (kelas3692Siap) return
+  kelas3692Siap = 1
+  abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" \
+    "abcdefghijklmnopqrstuvwxyz0123456789_-"
+  for (i = 1; i <= length(abjad); i++)
+    kelas3692[substr(abjad, i, 1)] = 1
 }
-function celahUnit(s, n,   i, c) {
-  # Audit 2892: celah 1-2 pola lama berbentuk unit
-  # ([A-Za-z0-9_]|--+) - tanda minus WAJIB beruntun
-  # minimal dua; minus tunggal di tengah celah membuat
-  # pola lama tak cocok. Tanpa aturan ini dokumen contoh
-  # header teredaksi (Audit 1554: 'CONTOH-' ber-minus
-  # tunggal) ikut terflag - terbukti di suite.
-  for (i = 1; i <= n; i++) {
-    c = substr(s, i, 1)
-    if (c ~ /[A-Za-z0-9_]/) continue
-    if (c == "-" && (substr(s, i - 1, 1) == "-" || substr(s, i + 1, 1) == "-")) continue
-    return 0
-  }
-  return 1
-}
-function kenaHeader(b,   sisa, p, s2, q, s3, r, s4, t, ekor, i, c) {
+function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
+    s2, q, off, np, nk, posP, posK, pi, ki, awalC, akhirC, \
+    s4, t, i, c, burukU, burukB, prefixSiap, buruk) {
   # Audit 2892: header kunci dicari dengan hitungan
   # posisi antar penanda, TANPA regex bercelah besar
   # (regex bercelah lebar diuji per jendela terbukti
@@ -529,36 +516,89 @@ function kenaHeader(b,   sisa, p, s2, q, s3, r, s4, t, ekor, i, c) {
   # SENGAJA tak menulis urutan penandanya secara
   # harfiah: teksnya sendiri pernah memicu vonis
   # pola rahasia pada berkas ini (terbukti lokal).
-  sisa = b
+  # Audit 3692: bentuk lama bersarang tiga gelung
+  # penanda dan memindai ulang celah sampai 600 aksara
+  # per pasangan - berkas near-miss 11,7 KB menahan
+  # gerbang puluhan detik (kuadratik). Kini posisi
+  # penanda dikumpulkan dari jendela terbatas 1832
+  # aksara sesudah penanda awal, dan kebersihan celah
+  # dinilai O(1) dari hitungan prefix aksara buruk
+  # yang dibangun sekali per blob (hanya bila penanda
+  # tengah benar-benar ada). Semantik celah persis
+  # lama: celah unit menuntut minus beruntun minimal
+  # dua (minus di awal celah dihitung beruntun, sama
+  # seperti substr(s, 0, 1) pada bentuk lama), celah
+  # bersih hanya kelas [A-Za-z0-9_-].
+  siapkanKelas3692()
+  sisa = b; geser = 0; prefixSiap = 0
   while ((p = index(sisa, "-----BEGIN")) > 0) {
-    s2 = substr(sisa, p + 10)
-    while ((q = index(s2, "PRIVATE")) > 0 && q <= 601) {
-      if (celahUnit(s2, q - 1)) {
-        s3 = substr(s2, q + 7)
-        while ((r = index(s3, "KEY")) > 0 && r <= 601) {
-          if (celahUnit(s3, r - 1)) {
-            s4 = substr(s3, r + 3)
-            t = index(s4, "-----")
-            if (t > 0 && t <= 601 && celahBersih(s4, t - 1)) {
-              ekor = substr(s4, t + 5)
-              i = 0
-              while (i < length(ekor)) {
-                c = substr(ekor, i + 1, 1)
-                if (c ~ /[A-Za-z0-9+\/=]/) i++; else break
-              }
-              if (i >= 16) return 1
-            }
-          }
-          s3 = substr(s3, r + 3)
+    dasar = geser + p
+    jendela = substr(b, dasar + 10, 1832)
+    np = 0; s2 = jendela; off = 0
+    while ((q = index(s2, "PRIVATE")) > 0 \
+        && off + q <= 601) {
+      posP[++np] = off + q
+      s2 = substr(s2, q + 7); off += q + 6
+    }
+    nk = 0; s2 = jendela; off = 0
+    while ((q = index(s2, "KEY")) > 0 \
+        && off + q <= 1208) {
+      posK[++nk] = off + q
+      s2 = substr(s2, q + 3); off += q + 2
+    }
+    if (np > 0 && nk > 0) {
+      if (!prefixSiap) {
+        prefixSiap = 1
+        burukU[0] = 0; burukB[0] = 0
+        for (i = 1; i <= length(b); i++) {
+          c = substr(b, i, 1)
+          burukB[i] = burukB[i - 1] + !(c in kelas3692)
+          burukU[i] = burukU[i - 1] + (!(c in kelas3692) \
+            || (c == "-" \
+              && substr(b, i - 1, 1) != "-" \
+              && substr(b, i + 1, 1) != "-"))
         }
       }
-      s2 = substr(s2, q + 7)
+      for (pi = 1; pi <= np; pi++) {
+        awalC = dasar + 10
+        akhirC = dasar + 10 + posP[pi] - 2
+        buruk = (akhirC >= awalC) \
+          ? burukU[akhirC] - burukU[awalC - 1] : 0
+        if (substr(b, awalC, 1) == "-" \
+            && substr(b, awalC + 1, 1) != "-") buruk--
+        if (buruk > 0) continue
+        for (ki = 1; ki <= nk; ki++) {
+          if (posK[ki] < posP[pi] + 7) continue
+          if (posK[ki] - posP[pi] - 7 > 600) break
+          awalC = dasar + 10 + posP[pi] + 7
+          akhirC = dasar + 10 + posK[ki] - 2
+          buruk = (akhirC >= awalC) \
+            ? burukU[akhirC] - burukU[awalC - 1] : 0
+          if (substr(b, awalC, 1) == "-" \
+              && substr(b, awalC + 1, 1) != "-") buruk--
+          if (buruk > 0) continue
+          s4 = dasar + 10 + posK[ki] + 3
+          t = index(substr(b, s4, 605), "-----")
+          if (t == 0 || t > 601) continue
+          awalC = s4; akhirC = s4 + t - 2
+          buruk = (akhirC >= awalC) \
+            ? burukB[akhirC] - burukB[awalC - 1] : 0
+          if (buruk > 0) continue
+          i = 0
+          while (i < 16) {
+            c = substr(b, s4 + t + 4 + i, 1)
+            if (c ~ /[A-Za-z0-9+\/=]/) i++; else break
+          }
+          if (i >= 16) return 1
+        }
+      }
     }
-    sisa = substr(sisa, p + 10)
+    sisa = substr(sisa, p + 10); geser = dasar + 9
   }
   return 0
 }
-function kenaSendGrid(b,   sisa, p, ekor, i, c, d, u, l) {
+function kenaSendGrid(b,   awalB, potong, sisa, p, rel, \
+    ekor, i, c, d, u, l) {
   # Audit 3626: kunci SendGrid terbelah dua baris tak
   # pernah cocok pola SG\. di blob karena perataan
   # mengupas kedua titiknya - yang tersisa "SG" +
@@ -569,21 +609,194 @@ function kenaSendGrid(b,   sisa, p, ekor, i, c, d, u, l) {
   # 10-35 huruf kecil - prosa/kode yang menyambung di
   # blob huruf kecilnya mendominasi jauh di atas itu)
   # agar teks biasa berawalan SG tak ikut tervonis.
-  sisa = b
-  while ((p = index(sisa, "SG")) > 0) {
-    ekor = substr(sisa, p + 2)
-    d = 0; u = 0; l = 0
-    for (i = 1; i <= 63; i++) {
-      c = substr(ekor, i, 1)
-      if (c ~ /[0-9]/) d++
-      else if (c ~ /[A-Z]/) u++
-      else if (c ~ /[a-z]/) l++
-      else if (c != "_" && c != "-") break
+  # Audit 3692: pemindaian berjendela 8192 aksara
+  # (tumpang-tindih 64 untuk ekor) - bentuk lama
+  # menyalin sisa blob per kemunculan SG sehingga
+  # blob padat SG kuadratik.
+  for (awalB = 1; awalB <= length(b); awalB += 8192) {
+    potong = substr(b, awalB, 8256)
+    sisa = potong; rel = 0
+    while ((p = index(sisa, "SG")) > 0) {
+      if (rel + p > 8192) break
+      ekor = substr(potong, rel + p + 2, 63)
+      d = 0; u = 0; l = 0
+      for (i = 1; i <= 63; i++) {
+        c = substr(ekor, i, 1)
+        if (c ~ /[0-9]/) d++
+        else if (c ~ /[A-Z]/) u++
+        else if (c ~ /[a-z]/) l++
+        else if (c != "_" && c != "-") break
+      }
+      if (i > 63 && d >= 2 && u >= 10 && l >= 10 \
+          && l <= 35) return 1
+      sisa = substr(sisa, p + 2); rel += p + 1
     }
-    if (i > 63 && d >= 2 && u >= 10 && l >= 10 && l <= 35) return 1
-    sisa = substr(sisa, p + 2)
   }
   return 0
+}
+function gabung3692(pot, n,   m, i) {
+  # Audit 3692: gabung potongan berpasangan - konkatenasi
+  # berurutan atas ribuan potongan kuadratik di awk.
+  while (n > 1) {
+    m = 0
+    for (i = 1; i <= n; i += 2) pot[++m] = (i == n) ? pot[i] : pot[i] pot[i + 1]
+    n = m
+  }
+  return pot[1]
+}
+function dekode3692(s, jenis,   n, i, c, d, pot, np, \
+    mulai, nilai, digit, k, sah, tmp, jumlah, sisa, \
+    cocok) {
+  # Audit 3692: dekode escape satu lintasan per jenis -
+  # bentuk lama membangun ulang seluruh baris per escape
+  # (kuadratik per baris). Urutan jenis dan semantik
+  # sprintf("%c") persis bentuk lama (Audit 1885/1889/
+  # 1890/1924); kaskade antar-jenis tetap berlaku karena
+  # pemanggil menjalankan jenis berurutan seperti dulu.
+  # Hibrida Audit 3692: baris biasa hanya memuat
+  # sedikit escape - hitung dulu lewat gsub (mesin
+  # regex C), nol = tak diubah, sedikit = bangun dari
+  # potongan hasil match, padat = lintasan aksara di
+  # bawah. Tanpa ini scan aksara per baris ber-backslash
+  # melambatkan gerbang normal terukur dua kali lipat.
+  tmp = s
+  if (jenis == "x")
+    jumlah = gsub(/\\x[0-9a-fA-F][0-9a-fA-F]/, "", tmp)
+  else if (jenis == "u")
+    jumlah = gsub(/\\u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/, "", tmp)
+  else if (jenis == "U")
+    jumlah = gsub(/\\U[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/, "", tmp)
+  else if (jenis == "o3")
+    jumlah = gsub(/\\[0-7][0-7][0-7]/, "", tmp)
+  else
+    jumlah = gsub(/\\[0-7][0-7]/, "", tmp)
+  if (jumlah == 0) return s
+  if (jumlah <= 16) {
+    np = 0; sisa = s
+    while (1) {
+      if (jenis == "x")
+        cocok = match(sisa, /\\x[0-9a-fA-F][0-9a-fA-F]/)
+      else if (jenis == "u")
+        cocok = match(sisa, /\\u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)
+      else if (jenis == "U")
+        cocok = match(sisa, /\\U[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)
+      else if (jenis == "o3")
+        cocok = match(sisa, /\\[0-7][0-7][0-7]/)
+      else
+        cocok = match(sisa, /\\[0-7][0-7]/)
+      if (!cocok) break
+      if (RSTART > 1)
+        pot[++np] = substr(sisa, 1, RSTART - 1)
+      nilai = 0
+      if (jenis ~ /^o/) {
+        for (k = 2; k <= RLENGTH; k++)
+          nilai = nilai * 8 + substr(sisa, RSTART + k - 1, 1)
+      } else {
+        for (k = 3; k <= RLENGTH; k++)
+          nilai = nilai * 16 + index( \
+            "0123456789abcdef", \
+            tolower(substr(sisa, RSTART + k - 1, 1))) - 1
+      }
+      pot[++np] = sprintf("%c", nilai)
+      sisa = substr(sisa, RSTART + RLENGTH)
+    }
+    if (sisa != "") pot[++np] = sisa
+    return gabung3692(pot, np)
+  }
+  n = length(s); np = 0; mulai = 1; i = 1
+  while (i <= n) {
+    c = substr(s, i, 1)
+    if (c != "\\" || i >= n) { i++; continue }
+    d = substr(s, i + 1, 1)
+    nilai = -1; digit = 0
+    if (jenis == "x" && d == "x") digit = 2
+    else if (jenis == "u" && d == "u") digit = 4
+    else if (jenis == "U" && d == "U") digit = 8
+    else if (jenis == "o3" && d ~ /[0-7]/) digit = 3
+    else if (jenis == "o2" && d ~ /[0-7]/) digit = 2
+    if (digit == 0) { i++; continue }
+    if (jenis ~ /^o/) {
+      if (i + digit > n) { i++; continue }
+      sah = 1; nilai = 0
+      for (k = 1; k <= digit; k++) {
+        c = substr(s, i + k, 1)
+        if (c !~ /[0-7]/) { sah = 0; break }
+        nilai = nilai * 8 + c
+      }
+    } else {
+      if (i + 1 + digit > n) { i++; continue }
+      sah = 1; nilai = 0
+      for (k = 1; k <= digit; k++) {
+        c = tolower(substr(s, i + 1 + k, 1))
+        if (index("0123456789abcdef", c) == 0) {
+          sah = 0; break
+        }
+        nilai = nilai * 16 \
+          + index("0123456789abcdef", c) - 1
+      }
+    }
+    if (!sah) { i++; continue }
+    if (i > mulai) pot[++np] = substr(s, mulai, i - mulai)
+    pot[++np] = sprintf("%c", nilai)
+    i += (jenis ~ /^o/) ? digit + 1 : digit + 2
+    mulai = i
+  }
+  if (np == 0) return s
+  if (mulai <= n) pot[++np] = substr(s, mulai)
+  return gabung3692(pot, np)
+}
+function lucutiPetik3692(s,   n, i, c, pot, np, mulai, \
+    sebelum, tmp) {
+  # Audit 3692: pemisah petik/kurung/backtick yang diapit
+  # dua aksara token dilucuti satu lintasan (Audit 2891)
+  # - bentuk lama membangun ulang baris per pemisah.
+  tmp = s
+  if (gsub(/[A-Za-z0-9]["()`][A-Za-z0-9]/, "", tmp) <= 16) {
+    while (match(s, /[A-Za-z0-9]["()`][A-Za-z0-9]/))
+      s = substr(s, 1, RSTART) substr(s, RSTART + 2)
+    return s
+  }
+  n = length(s); np = 0; mulai = 1; sebelum = ""
+  for (i = 1; i <= n; i++) {
+    c = substr(s, i, 1)
+    if (c ~ /["()`]/ && sebelum ~ /[A-Za-z0-9]/ \
+        && substr(s, i + 1, 1) ~ /[A-Za-z0-9]/) {
+      if (i > mulai) pot[++np] = substr(s, mulai, i - mulai)
+      mulai = i + 1
+      continue
+    }
+    sebelum = c
+  }
+  if (np == 0) return s
+  if (mulai <= n) pot[++np] = substr(s, mulai)
+  return gabung3692(pot, np)
+}
+function lindungiKolon3692(s,   n, i, c, pot, np, mulai, \
+    digit, tmp) {
+  # Audit 3692: perlindungan titik dua token (Audit
+  # 1552-1566) satu lintasan - bentuk lama membangun
+  # ulang baris per titik dua yang dilindungi.
+  tmp = s
+  if (gsub(/[0-9][0-9][0-9][0-9][0-9]:[[:space:]]/, "", tmp) <= 16) {
+    while (match(s, /[0-9][0-9][0-9][0-9][0-9]:[[:space:]]/))
+      s = substr(s, 1, RSTART + 4) SUBSEP substr(s, RSTART + 7)
+    return s
+  }
+  n = length(s); np = 0; mulai = 1; digit = 0
+  for (i = 1; i <= n; i++) {
+    c = substr(s, i, 1)
+    if (c ~ /[0-9]/) { digit++; continue }
+    if (c == ":" && digit >= 5 \
+        && substr(s, i + 1, 1) ~ /[[:space:]]/) {
+      pot[++np] = substr(s, mulai, i - mulai) SUBSEP
+      i++; mulai = i + 1; digit = 0
+      continue
+    }
+    digit = 0
+  }
+  if (np == 0) return s
+  if (mulai <= n) pot[++np] = substr(s, mulai)
+  return gabung3692(pot, np)
 }
 function kenaPola(b) {
   if ((" " b " ") ~ POLA) return 1
@@ -598,43 +811,11 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   # kupasan lain - token ter-encode tersambung kembali.
   # Nilai byte dihitung dari indeks heksa (portabel
   # mawk/gawk, tanpa strtonum).
-  while (index($0, "\\x") && match($0, /\\x[0-9a-fA-F][0-9a-fA-F]/)) {
-    hx = substr($0, RSTART + 2, 2)
-    hv = (index("0123456789abcdef", tolower(substr(hx, 1, 1))) - 1) * 16 + (index("0123456789abcdef", tolower(substr(hx, 2, 1))) - 1)
-    $0 = substr($0, 1, RSTART - 1) sprintf("%c", hv) substr($0, RSTART + 4)
-  }
-  while (index($0, "\\") && match($0, /\\[0-7][0-7][0-7]/)) {
-    ox = substr($0, RSTART + 1, 3)
-    ov = (substr(ox, 1, 1) + 0) * 64 + (substr(ox, 2, 1) + 0) * 8 + (substr(ox, 3, 1) + 0)
-    $0 = substr($0, 1, RSTART - 1) sprintf("%c", ov) substr($0, RSTART + 4)
-  }
-  # Audit 1890: escape unicode \uXXXX - nilai di
-  # bawah 0x80 (semua aksara token) didekode persis;
-  # di atasnya %c memotong ke byte rendah, yang untuk
-  # keluarga spasi/tak-terlihat jatuh ke kelas yang
-  # ikut terlarut perataan (atau memutus rantai).
-  while (index($0, "\\u") && match($0, /\\u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)) {
-    ux = substr($0, RSTART + 2, 4)
-    uv = (index("0123456789abcdef", tolower(substr(ux, 1, 1))) - 1) * 4096 + (index("0123456789abcdef", tolower(substr(ux, 2, 1))) - 1) * 256 + (index("0123456789abcdef", tolower(substr(ux, 3, 1))) - 1) * 16 + (index("0123456789abcdef", tolower(substr(ux, 4, 1))) - 1)
-    $0 = substr($0, 1, RSTART - 1) sprintf("%c", uv) substr($0, RSTART + 6)
-  }
-  # Audit 1924: escape unicode modal \U + 8 digit -
-  # nilai aksara token di bawah 0x80 persis, di atasnya
-  # terpotong byte rendah seperti \u (1889).
-  while (index($0, "\\U") && match($0, /\\U[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/)) {
-    wx = substr($0, RSTART + 2, 8)
-    wv = 0
-    for (wi = 1; wi <= 8; wi++) wv = wv * 16 + (index("0123456789abcdef", tolower(substr(wx, wi, 1))) - 1)
-    $0 = substr($0, 1, RSTART - 1) sprintf("%c", wv) substr($0, RSTART + 10)
-  }
-  # Audit 1889: oktal dua digit ($'\72' = ':') juga
-  # didekode - gelung 3 digit di atas sudah menghabiskan
-  # bentuk panjangnya lebih dulu.
-  while (index($0, "\\") && match($0, /\\[0-7][0-7]/)) {
-    ox = substr($0, RSTART + 1, 2)
-    ov = (substr(ox, 1, 1) + 0) * 8 + (substr(ox, 2, 1) + 0)
-    $0 = substr($0, 1, RSTART - 1) sprintf("%c", ov) substr($0, RSTART + 3)
-  }
+  if (index($0, "\\x")) $0 = dekode3692($0, "x")
+  if (index($0, "\\")) $0 = dekode3692($0, "o3")
+  if (index($0, "\\u")) $0 = dekode3692($0, "u")
+  if (index($0, "\\U")) $0 = dekode3692($0, "U")
+  if (index($0, "\\")) $0 = dekode3692($0, "o2")
   # Audit 3625: penjaga index() + gsub gabungan -
   # dulu belasan gsub per baris (154 ribu baris).
   # Kelas gabungan setara himpunan gsub lama
@@ -659,9 +840,7 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
     }
   }
   if (index($0, ":") || index($0, SUBSEP)) {
-    while (match($0, /[0-9][0-9][0-9][0-9][0-9]:[[:space:]]/)) {
-      $0 = substr($0, 1, RSTART + 4) SUBSEP substr($0, RSTART + 7)
-    }
+    $0 = lindungiKolon3692($0)
     gsub(/:[[:space:]]/, " "); gsub(SUBSEP, ":")
   }
   if ($0 !~ /[A-Za-z0-9]/) { s = $0; gsub(/[[:space:]\r]/, "", s); if (s != "-----") { return "" } }
@@ -677,9 +856,7 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   # yang tak diapit (rakitan string berpetik di kode
   # uji) dibiarkan - fixture token yang memang dirakit
   # dari potongan tidak ikut tertangkap.
-  while ($0 ~ /["()`]/ && match($0, /[A-Za-z0-9]["()`][A-Za-z0-9]/)) {
-    $0 = substr($0, 1, RSTART) substr($0, RSTART + 2)
-  }
+  if ($0 ~ /["()`]/) $0 = lucutiPetik3692($0)
   return $0
 }
 BEGIN {
