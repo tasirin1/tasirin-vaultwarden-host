@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Entri zip dilewati terhitung batas dekompresi (Audit 3720)
+
+- Perbaikan: Entri web-vault yang dilewati filter nama/jalur dulu ditutup dengan closeEntry polos yang menginflasi isinya tanpa batas, sehingga entri terlarang raksasa menghabiskan CPU dan hanya batas jumlah entri yang bekerja; kini entri dilewati (termasuk entri direktori rekayasa berdata) diinflasi-dibuang terhitung ke batas dekompresi gabungan yang sama dengan entri ditulis, cermin jalur restore, dikunci uji inflasi terhitung dan penolakan batas.
+
 ## [Belum rilis] — Gerbang ruang ekstrak fail-closed dan tak percaya deklarasi zip (Audit 3719)
 
 - Perbaikan: Gerbang ruang ekstrak web-vault dulu fail-open (ruang bebas tak terbaca dilewati), percaya ukuran direktori pusat zip (deklarasi kecil bisa mengalirkan dekompresi besar), dan tak menghitung overhead inode ribuan berkas kecil; kini ruang tak terbaca membatalkan ekstrak dengan zip tmp dipertahankan, kebutuhan ruang ditambah overhead 4 KB per entri aman termasuk direktori, dan aliran yang ditulis melebihi deklarasi zip ditolak di tengah ekstrak sebagai batas unzip (dedup zip gagal), dikunci uji kebutuhan/predikat deklarasi/hitungan entri/saran.

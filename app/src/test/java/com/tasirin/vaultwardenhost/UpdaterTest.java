@@ -3866,6 +3866,43 @@ public class UpdaterTest {
     }
 
     @Test
+    public void lewatiEntriZipWv_terhitungBatasDekompresi()
+            throws Exception {
+        // Audit 3720: entri dilewati diinflasi terhitung.
+        java.io.ByteArrayOutputStream bos =
+                new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zos =
+                new java.util.zip.ZipOutputStream(bos)) {
+            zos.putNextEntry(new java.util.zip.ZipEntry("../jahat"));
+            zos.write(new byte[5000]);
+            zos.closeEntry();
+        }
+        byte[] buf = new byte[1024];
+        try (java.util.zip.ZipInputStream zis =
+                new java.util.zip.ZipInputStream(
+                        new java.io.ByteArrayInputStream(
+                                bos.toByteArray()))) {
+            zis.getNextEntry();
+            assertEquals(5100L, Updater.lewatiEntriZipWv(
+                    zis, buf, 100L, 1));
+        }
+        try (java.util.zip.ZipInputStream zis =
+                new java.util.zip.ZipInputStream(
+                        new java.io.ByteArrayInputStream(
+                                bos.toByteArray()))) {
+            zis.getNextEntry();
+            try {
+                Updater.lewatiEntriZipWv(zis, buf,
+                        Util.BATAS_UNZIP_WEBVAULT - 100L, 1);
+                org.junit.Assert.fail("batas dekompresi lolos");
+            } catch (java.io.IOException e) {
+                assertTrue(e.getMessage().contains(
+                        "Ukuran unzip melebihi batas"));
+            }
+        }
+    }
+
+    @Test
     public void totalUkuranEntriZip_jumlahkanEntriAman() throws Exception {
         // Audit 1645: total = jumlah ukuran terdeklarasi
         // entri berkas yang lolos saringan nama; entri

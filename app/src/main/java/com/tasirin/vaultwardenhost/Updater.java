@@ -4784,6 +4784,24 @@ public final class Updater {
         return (latest != null && !fallback) ? latest : null;
     }
 
+    // Audit 3720: entri zip yang dilewati filter wajib
+    // diinflasi-dibuang TERHITUNG ke batas dekompresi
+    // yang sama seperti entri ditulis (cermin Audit 3498
+    // restore) - closeEntry() polos menginflasi entri
+    // terlarang raksasa tanpa batas dan CPU habis di
+    // sana. Mengembalikan total inflasi baru.
+    static long lewatiEntriZipWv(java.io.InputStream in, byte[] buf,
+            long totalInflasi, int jumlahEntri)
+            throws java.io.IOException {
+        int len;
+        while ((len = in.read(buf)) != -1) {
+            totalInflasi = Util.tambahUkuranUnzip(totalInflasi, len,
+                    Util.BATAS_UNZIP_WEBVAULT, jumlahEntri,
+                    Util.BATAS_JUMLAH_ENTRI);
+        }
+        return totalInflasi;
+    }
+
     @android.annotation.SuppressLint("ApplySharedPref")
     // Audit 1645: total ukuran terdeklarasi semua entri zip
     // yang akan ditulis (dari direktori pusat zip), agar
@@ -5244,6 +5262,10 @@ public final class Updater {
         int entriTerlewat = 0;
         try {
             long totalUnzip = 0;
+            // Audit 3720: total inflasi gabungan (ditulis +
+            // dilewati) untuk batas dekompresi; totalUnzip
+            // tetap khusus yang ditulis untuk cek deklarasi.
+            long totalInflasi = 0;
             int jumlahEntri = 0;
             try {
                 try (ZipInputStream zis = new ZipInputStream(new java.io.FileInputStream(tmpZip))) {
@@ -5257,6 +5279,8 @@ public final class Updater {
 
                         if (!amanEntriZip(namaEntri)) {
                             entriTerlewat++;
+                            totalInflasi = lewatiEntriZipWv(zis, buf,
+                                    totalInflasi, jumlahEntri);
                             zis.closeEntry();
                             continue;
                         }
@@ -5272,6 +5296,8 @@ public final class Updater {
                         String abs = outFile.getAbsolutePath();
                         if (!abs.equals(absBasis) && !abs.startsWith(awalanAbs)) {
                             entriTerlewat++;
+                            totalInflasi = lewatiEntriZipWv(zis, buf,
+                                    totalInflasi, jumlahEntri);
                             zis.closeEntry();
                             continue;
                         }
@@ -5286,6 +5312,11 @@ public final class Updater {
                                     + " simbol - ekstrak dibatalkan.");
                         }
                         if (entry.isDirectory()) {
+                            // Audit 3720: entri direktori rekayasa
+                            // bisa memuat data; inflasinya ikut
+                            // terhitung, bukan closeEntry polos.
+                            totalInflasi = lewatiEntriZipWv(zis, buf,
+                                    totalInflasi, jumlahEntri);
                             outFile.mkdirs();
                             // Audit 1516: entri direktori + semua
                             // perantaranya ikut daftar fsync.
@@ -5328,9 +5359,11 @@ public final class Updater {
                             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                                 int n;
                                 while ((n = zis.read(buf)) != -1) {
-                                    totalUnzip = Util.tambahUkuranUnzip(totalUnzip, n,
+                                    totalInflasi = Util.tambahUkuranUnzip(
+                                            totalInflasi, n,
                                             Util.BATAS_UNZIP_WEBVAULT, jumlahEntri,
                                             Util.BATAS_JUMLAH_ENTRI);
+                                    totalUnzip += n;
                                     // Audit 3719: aliran melebihi
                                     // deklarasi direktori pusat =
                                     // zip berbohong soal ukuran;
