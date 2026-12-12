@@ -3472,6 +3472,21 @@ public final class Updater {
     // bisa diambil.
     static final String KEY_SHIM_PIN_SEMENTARA = "shim_pin_sementara";
 
+    // Audit 3700: stempel kegagalan verifikasi ulang pin
+    // sementara shim terakhir - cermin
+    // KEY_BIN_VERIF_GAGAL_AT binary: dalamJedaCek
+    // (15 menit) supaya Start offline tak mengulang fetch
+    // versi + checksum shim di tiap Start.
+    static final String KEY_SHIM_VERIF_GAGAL_AT =
+            "shim_verif_gagal_at";
+
+    // Audit 3700: sentinel hash rilis shim tak ada karena
+    // aset .sha256 belum terbit (latest terbaca) -
+    // dibedakan dari offline/rate-limit (null) supaya log
+    // jujur soal sebab pin sementara dipertahankan.
+    static final String SHA_SHIM_BELUM_TERBIT =
+            "\0shim-belum-terbit";
+
     static final String KEY_BIN_SHA_PIN = "bin_sha_pin";
 
     // Audit 3451: penanda pin binary SEMENTARA (cermin
@@ -3892,6 +3907,20 @@ public final class Updater {
     // Audit 2857: ambil SHA-256 shim dari rilis
     // resmi; null bila versi terbaru tak diketahui
     // atau hash tak terjangkau (offline).
+    // Audit 3700: klasifikasi kegagalan ambil hash rilis
+    // shim dari pesan galatnya - mismatch kanal dan aset
+    // belum terbit adalah vonis terbukti, sisanya
+    // offline/gangguan (null).
+    static String sentinelShaRilisShim(String pesan) {
+        if (pesanMismatchKanal(pesan)) {
+            return SHA_MISMATCH_KANAL;
+        }
+        if (pesan != null && pesan.contains("aset belum terbit")) {
+            return SHA_SHIM_BELUM_TERBIT;
+        }
+        return null;
+    }
+
     private static String shaRilisShim(Context ctx) {
         try {
             // Audit 3650: acuan hash mengikuti target soak
@@ -3912,9 +3941,45 @@ public final class Updater {
                     wadah).ambil(shimAssetUrl(latest));
             return wadah[0];
         } catch (Exception e) {
-            return pesanMismatchKanal(e.getMessage())
-                    ? SHA_MISMATCH_KANAL : null;
+            return sentinelShaRilisShim(e.getMessage());
         }
+    }
+
+    // Audit 3700: ambil hash rilis shim dengan jeda cek -
+    // selama dalamJedaCek sesudah kegagalan terakhir,
+    // fetch jaringan dilewati (null) dan pin sementara
+    // dipertahankan; kegagalan baru menstempel jeda,
+    // keberhasilan menghapusnya. Aset belum terbit dicatat
+    // beda dari offline.
+    private static String shaRilisShimBerjeda(
+            Context ctx, SharedPreferences sp) {
+        long kini = System.currentTimeMillis();
+        if (dalamJedaCek(TgBackup.amanLong(
+                sp, KEY_SHIM_VERIF_GAGAL_AT, 0), kini)) {
+            return null;
+        }
+        String shaRilis = shaRilisShim(ctx);
+        if (shaRilis == null
+                || SHA_SHIM_BELUM_TERBIT.equals(shaRilis)) {
+            try {
+                sp.edit().putLong(KEY_SHIM_VERIF_GAGAL_AT, kini)
+                        .apply();
+            } catch (Exception ignored) {
+            }
+            if (SHA_SHIM_BELUM_TERBIT.equals(shaRilis)) {
+                ServerService.catatLog("[app] Aset shim .sha256"
+                        + " belum terbit di rilis - pin sementara"
+                        + " shim dipertahankan, cek ulang sesudah"
+                        + " jeda 15 menit.");
+                return null;
+            }
+        } else {
+            try {
+                sp.edit().remove(KEY_SHIM_VERIF_GAGAL_AT).apply();
+            } catch (Exception ignored) {
+            }
+        }
+        return shaRilis;
     }
 
     public static File ensureShimFile(Context ctx) throws Exception {
@@ -3934,7 +3999,7 @@ public final class Updater {
                 // Start tak terkunci - TETAPI sebagai pin SEMENTARA:
                 // pin itu wajib diverifikasi ulang begitu hash
                 // rilis terjangkau.
-                String shaRilis = shaRilisShim(ctx);
+                String shaRilis = shaRilisShimBerjeda(ctx, sp);
                 if (shaRilis != null && !expectedHexEquals(shaRilis, sha256Hex(out))) {
                     downloadShim(ctx, out);
                     if (!shimValid(out)) {
@@ -3959,7 +4024,7 @@ public final class Updater {
                 // verifikasi ulang sekarang bila hash rilis
                 // bisa diambil; cocok -> penanda dicabut, tak
                 // cocok -> unduh ulang terverifikasi.
-                String shaRilis = shaRilisShim(ctx);
+                String shaRilis = shaRilisShimBerjeda(ctx, sp);
                 if (shaRilis != null) {
                     if (!expectedHexEquals(shaRilis, sha256Hex(out))) {
                         downloadShim(ctx, out);
@@ -4076,7 +4141,8 @@ public final class Updater {
         try {
             ctx.getSharedPreferences(ServerService.PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_SHIM_SHA, sha256Hex(out))
-                    .remove(KEY_SHIM_PIN_SEMENTARA).apply();
+                    .remove(KEY_SHIM_PIN_SEMENTARA)
+                    .remove(KEY_SHIM_VERIF_GAGAL_AT).apply();
         } catch (Exception ignored) {
         }
         return "Shim getrandom terpasang.";

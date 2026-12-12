@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pin sementara shim berjeda cek, aset belum terbit dibedakan offline (Audit 3700)
+
+- Perbaikan: Verifikasi ulang pin sementara shim dulu mengulang fetch versi dan checksum di tiap Start tanpa jeda dan tak membedakan offline dari aset .sha256 yang belum terbit; kini kegagalan menstempel jeda cek 15 menit cermin binary (fetch dilewati selama jeda, pin sementara dipertahankan, keberhasilan menghapus stempel) dan aset belum terbit dicatat sebagai sebabnya sendiri, dikunci uji klasifikasi sentinel dan jeda.
+
 ## [Belum rilis] — Sidik payload mencakup direktori kosong dan izin berkas (Audit 3699)
 
 - Perbaikan: Sidik payload web-vault dulu hanya meng-hash berkas, sehingga direktori kosong ditanam/dihapus dan perubahan izin berkas tak mengubah sidik walau disebut seluruh pohon; kini nama relatif tiap direktori (berpenanda jenis) dan izin baca/tulis/eksekusi tiap berkas ikut disidik - sidik lama sekali dinilai berubah dan payload diunduh ulang terverifikasi sekali, dikunci uji direktori kosong dan izin.

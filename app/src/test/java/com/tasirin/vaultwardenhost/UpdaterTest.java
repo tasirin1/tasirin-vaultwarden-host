@@ -3712,6 +3712,28 @@ public class UpdaterTest {
     }
 
     @Test
+    public void sentinelShaRilisShimAudit3700() {
+        // Audit 3700: aset belum terbit dibedakan dari
+        // offline (null) dan mismatch kanal.
+        assertEquals(Updater.SHA_SHIM_BELUM_TERBIT,
+                Updater.sentinelShaRilisShim(
+                        "Verifikasi SHA-256 tidak bisa diambil"
+                                + " (aset belum terbit di rilis)."));
+        assertEquals(Updater.SHA_MISMATCH_KANAL,
+                Updater.sentinelShaRilisShim(
+                        Updater.HASH_API_TAK_COCOK + " x"));
+        assertNull(Updater.sentinelShaRilisShim(
+                "gangguan jaringan/rate-limit"));
+        assertNull(Updater.sentinelShaRilisShim(null));
+        // Audit 3700: jeda cek yang dipakai shim sama
+        // dengan binary (15 menit).
+        long kini = 1_700_000_000_000L;
+        assertTrue(Updater.dalamJedaCek(kini - 60_000L, kini));
+        assertFalse(Updater.dalamJedaCek(
+                kini - Updater.JEDA_CEK_GANGGUAN_MS, kini));
+    }
+
+    @Test
     public void hashDuaKanalCocokAudit3452() {
         // Audit 3452: hash API vs hash aset - sama
         // (tak peduli huruf/spasi) -> cocok; beda /
