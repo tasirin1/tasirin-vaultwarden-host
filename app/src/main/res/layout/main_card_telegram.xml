@@ -35,6 +35,8 @@
                         android:layout_weight="1"
                         android:hint="@string/bot_token_hint"
                         android:inputType="textPassword"
+                        android:importantForAutofill="no"
+                        tools:targetApi="26"
                         android:saveEnabled="false"
                         tools:ignore="LabelFor" />
 
@@ -130,6 +132,8 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:inputType="textPassword"
+                        android:importantForAutofill="no"
+                        tools:targetApi="26"
                         android:saveEnabled="false"
                         tools:ignore="LabelFor" />
 

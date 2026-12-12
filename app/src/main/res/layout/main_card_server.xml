@@ -204,6 +204,8 @@
                     android:layout_weight="1"
                     android:hint="@string/database_url_hint"
                     android:inputType="textPassword"
+                    android:importantForAutofill="no"
+                    tools:targetApi="26"
                     android:maxLength="2048"
                     android:saveEnabled="false"
                     tools:ignore="LabelFor,TextFields" />

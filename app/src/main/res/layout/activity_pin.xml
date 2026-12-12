@@ -70,6 +70,8 @@
                 android:hint="@string/pin_hint_masuk"
                 android:imeOptions="actionDone"
                 android:inputType="textPassword"
+                android:importantForAutofill="no"
+                tools:targetApi="26"
                 android:maxLength="256"
                 android:maxLines="1"
                 android:saveEnabled="false"

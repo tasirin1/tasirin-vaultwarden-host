@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada bdbf2e6bbdc4 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 753f388e6bfe - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2757,5 +2757,6 @@ Audit 3729 | ac8b81a98745 | - | fix(settings): aktivasi desinkron sinkron centan
 Audit 3731 | 8eb1e8a4509f | - | fix(settings): izin tertunda disiram saat segel terbuka (Audit 3731) | 3
 Audit 3732 | 63d51e062431 | - | fix(pin): tampilkanBilaPerlu fail-closed galat cek (Audit 3732) | 2
 Audit 3733 | bdbf2e6bbdc4 | - | fix(pin): verifikasi lama tak auto-OK grace (Audit 3733) | 3
+Audit 3734 | 753f388e6bfe | - | fix(settings): gusuran peta impor tak reset blokir (Audit 3734) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3734
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): -

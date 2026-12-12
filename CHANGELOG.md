@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Field rahasia ditandai anti-autofill (Audit 3735)
+
+- Perbaikan: Field token admin, PIN, URL database, token bot, dan sandi backup tak punya penanda anti-autofill sehingga layanan autofill bisa menawarkan menyimpan rahasia itu; kini keenam field textPassword memakai importantForAutofill=no (tools:targetApi 26 menjaga minSdk 21).
+
 ## [Belum rilis] — Penggusuran peta gagal impor tak mereset blokir tebakan (Audit 3734)
 
 - Perbaikan: Peta gagal impor berkap 128 menggusur entri tertua tanpa pandang bulu, sehingga 128 berkas dummy yang gagal sekali menggusur sidik terblokir 5x dan membuka 5 tebakan password lagi; kini penggusuran memilih entri tertua yang belum terblokir dan entri terblokir hanya digusur bila semua entri terblokir, dikunci uji 200 dummy gagal sekali.
