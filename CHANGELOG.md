@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi kontrol nyaris-miss 3769 (Audit 3769)
+
+- Perbaikan: Baris kontrol dipisah kata huruf kecil: blob fase bungkus menyambung antar-baris sehingga ASIA+15 meminjam huruf A baris berikutnya dan tervonis di CI.
+
 ## [Belum rilis] — operand asing json_pp/instmodsh/pinentry/gpg-connect-agent tak menekan stdin (Audit 3774)
 
 - Perbaikan: Keempatnya sekelas chpasswd (Audit 1371): operand asing diabaikan/dijalankan sebagai perintah lalu stdin tetap dibaca, termasuk bentuk berkutip dan merekat redirect; model kini menilai menguras.

@@ -1771,8 +1771,13 @@ def _bagian_akhir(tmp):
                 and "pola rahasia" in out3769,
                 out3769[-400:])
     with open(klon3769 + "/format3769.txt", "w") as fh:
-        fh.write("AS" + "IA" + "A" * 15 + "\n")
-        fh.write("AGE-SECRET" + "-KEY-1" + "Q" * 57 + "\n")
+        # Pemisah huruf kecil: blob fase bungkus
+        # menyambung antar-baris, ekor nyaris-miss
+        # ASIA+15 dulu meminjam A dari baris AGE
+        # berikutnya dan tervonis (CI merah).
+        fh.write("AS" + "IA" + "A" * 15 + "\njinak\n")
+        fh.write("AGE-SECRET" + "-KEY-1" + "Q" * 57
+                 + "\njinak\n")
         fh.write("ey" + "J" + "A" * 9 + "." + "B" * 12
                  + "." + "C" * 12 + "\n")
     git(klon3769, "add", "-A")
