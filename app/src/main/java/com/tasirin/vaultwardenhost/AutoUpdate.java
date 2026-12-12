@@ -269,19 +269,40 @@ public final class AutoUpdate {
 
     // Audit 3041: taksiran jam dinding kini dari
     // jangkar monotonik. Jam dinding mentah hanya
-    // dipakai bila jangkar tak ada atau elapsed
-    // ter-reset (reboot); selain itu hasilnya nilai
-    // terkecil antara jam dinding dan taksiran -
+    // dipakai bila jangkar tak ada; selain itu hasilnya
+    // nilai terkecil antara jam dinding dan taksiran -
     // lompatan maju dikalahkan taksiran, lompatan
     // mundur fail-closed oleh jam dinding sendiri.
+    // Audit 3653: elapsed ter-reset (reboot) tak lagi
+    // mempercayai jam dinding mentah - jam dimajukan
+    // 3 hari + reboot dulu mengalahkan soak 48 jam.
+    // Kini sesudah reboot dibatasi wallJangkar + uptime
+    // (batas bawah waktu nyata sejak jangkar, jadi
+    // konservatif); jam yang benar sesudah lama mati
+    // diterima kembali lewat koreksiSoakMatang sesudah
+    // 48 jam nyata, update manual tetap bisa jalan.
     static long kiniSoak(long wallKini, long wallJangkar,
             long elapsedJangkar, long elapsedKini) {
-        if (wallJangkar <= 0 || elapsedJangkar <= 0
-                || elapsedKini < elapsedJangkar) {
+        if (wallJangkar <= 0) {
             return wallKini;
+        }
+        if (elapsedJangkar <= 0 || elapsedKini < elapsedJangkar) {
+            return Math.min(wallKini,
+                    wallJangkar + Math.max(0, elapsedKini));
         }
         long taksiran = wallJangkar + (elapsedKini - elapsedJangkar);
         return Math.min(wallKini, taksiran);
+    }
+
+    // Audit 3653: nilai yang ditulis saat rebase jangkar
+    // - hasil kiniSoak yang terbatas (sesudah reboot)
+    // yang jadi jangkar baru, bukan jam dinding mentah
+    // yang melompat; tanpa jangkar lama jam dinding
+    // apa adanya.
+    static long nilaiRebaseJangkarSoak(long wallKini,
+            long wallJangkar, long hasilKiniSoak) {
+        return wallJangkar > 0 && hasilKiniSoak < wallKini
+                ? hasilKiniSoak : wallKini;
     }
 
     // Audit 3492: toleransi konsistensi jangkar soak -
@@ -344,7 +365,13 @@ public final class AutoUpdate {
         long selisih = selisihJangkarSoak(wallKini, wallJangkar,
                 elapsedJangkar, elapsedKini);
         if (jangkarSoakBolehRebase(selisih)) {
-            sp.edit().putLong(KEY_SOAK_JANGKAR_WALL, wallKini)
+            // Audit 3653: rebase sesudah reboot menulis
+            // nilai terbatas kiniSoak, bukan jam mentah -
+            // selisih terhadap jam melompat lalu ditahan
+            // taksiran dan dipulihkan koreksiSoakMatang.
+            sp.edit().putLong(KEY_SOAK_JANGKAR_WALL,
+                            nilaiRebaseJangkarSoak(wallKini,
+                                    wallJangkar, hasil))
                     .putLong(KEY_SOAK_JANGKAR_ELAPSED, elapsedKini)
                     .remove(KEY_SOAK_KOREKSI_SELISIH)
                     .remove(KEY_SOAK_KOREKSI_ELAPSED).apply();

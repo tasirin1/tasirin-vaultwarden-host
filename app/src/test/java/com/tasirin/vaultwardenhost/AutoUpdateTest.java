@@ -110,8 +110,25 @@ public class AutoUpdateTest {
                 AutoUpdate.kiniSoak(wallJ - 3600000L,
                         wallJ, 10000, 10000 + 3600000));
         // Audit 3041: elapsed ter-reset (reboot) -> jam dinding.
+        // Audit 3653: jam mundur sesudah reboot tetap
+        // fail-closed memakai jam dinding yang lebih kecil.
         org.junit.Assert.assertEquals(777,
                 AutoUpdate.kiniSoak(777, wallJ, 99999, 5));
+        // Audit 3653: jam dimajukan 3 hari + reboot tak
+        // mengalahkan soak - kini dibatasi jangkar+uptime.
+        org.junit.Assert.assertEquals(wallJ + 5,
+                AutoUpdate.kiniSoak(wallJ + 3L * 24 * 3600000,
+                        wallJ, 99999, 5));
+        assertFalse(AutoUpdate.soakTerlewati(wallJ,
+                AutoUpdate.kiniSoak(wallJ + 3L * 24 * 3600000,
+                        wallJ, 99999, 5)));
+        // Audit 3653: rebase menulis nilai terbatas, bukan
+        // jam melompat; tanpa jangkar lama jam apa adanya.
+        org.junit.Assert.assertEquals(wallJ + 5,
+                AutoUpdate.nilaiRebaseJangkarSoak(
+                        wallJ + 3L * 24 * 3600000, wallJ, wallJ + 5));
+        org.junit.Assert.assertEquals(5000,
+                AutoUpdate.nilaiRebaseJangkarSoak(5000, 0, 5000));
     }
 
     @Test

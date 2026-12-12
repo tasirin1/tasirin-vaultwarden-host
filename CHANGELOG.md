@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Jangkar soak tak gugur oleh reboot plus lompatan jam (Audit 3653)
+
+- Perbaikan: sesudah reboot kini-soak dibatasi jangkar lama plus uptime dan rebase menulis nilai terbatas itu, bukan jam dinding mentah — jam dimajukan 3 hari plus reboot tak lagi memasang otomatis rilis berumur di bawah 48 jam; jam benar sesudah lama mati diterima kembali lewat koreksi matang 48 jam nyata.
+
 ## [Belum rilis] — Anggaran wakelock cek update menutup shim (Audit 3652)
 
 - Perbaikan: batas wakelock cek update naik dari 150 ke 210 menit — anggaran sah terburuk binary + shim + web-vault masing-masing 3x20 menit (180 menit) plus fetch checksum/probe/ekstrak kini tertutup, wakelock tak lagi kedaluwarsa di tengah unduhan sah lambat.
