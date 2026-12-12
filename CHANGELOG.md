@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — eksponen publik RSA diperiksa di caKuat/leafKuat (Audit 3761)
+
+- Perbaikan: kunciPublikCukup kini menolak eksponen publik e=1, genap, atau raksasa (>33 bit) yang dulu lolos hanya bermodal modulus >=2048.
+
 ## [Belum rilis] — kunci EC hidup di jalur pasangan cert-key (Audit 3760)
 
 - Perbaikan: bacaPrivateKey kini mencoba EC sesudah RSA, kunciCocokCert membuktikan pasangan lewat tanda tangan tantangan (RSA+EC), dan penandatanganan leaf mengikuti keluarga kunci CA (ECDSA untuk CA EC hasil restore) termasuk AlgorithmIdentifier di TBS.

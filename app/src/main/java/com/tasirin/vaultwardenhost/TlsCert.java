@@ -619,6 +619,16 @@ public final class TlsCert {
         return bitModulus >= 2048;
     }
 
+    // Audit 3761: eksponen publik wajib ganjil >= 3 dan
+    // tak raksasa - e=1 membuat verifikasi tanda tangan
+    // CA dapat dipalsukan walau modulus 2048 bit.
+    static boolean eksponenRsaCukup(BigInteger eksponen) {
+        return eksponen != null
+                && eksponen.compareTo(BigInteger.valueOf(3)) >= 0
+                && eksponen.testBit(0)
+                && eksponen.bitLength() <= 33;
+    }
+
     static boolean ekuLeafCukup(java.util.List<String> eku) {
         // Audit 3608: anyEKU (2.5.29.37.0) tak cukup -
         // serverAuth wajib disebut eksplisit bila EKU ada.
@@ -654,7 +664,10 @@ public final class TlsCert {
         try {
             java.security.PublicKey pub = cert.getPublicKey();
             if (pub instanceof java.security.interfaces.RSAPublicKey) {
-                return kunciRsaCukup(bitModulusRsa(cert));
+                return kunciRsaCukup(bitModulusRsa(cert))
+                        && eksponenRsaCukup(
+                                ((java.security.interfaces.RSAPublicKey) pub)
+                                        .getPublicExponent());
             }
             if (pub instanceof java.security.interfaces.ECPublicKey) {
                 java.security.spec.ECParameterSpec params =

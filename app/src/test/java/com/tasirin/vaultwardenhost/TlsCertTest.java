@@ -52,6 +52,14 @@ public class TlsCertTest {
         // Audit 3532: RSA-1024/SHA1/EKU salah ditolak.
         assertFalse(TlsCert.kunciRsaCukup(1024));
         assertTrue(TlsCert.kunciRsaCukup(2048));
+        // Audit 3761: e=1/genap/raksasa ditolak.
+        assertFalse(TlsCert.eksponenRsaCukup(java.math.BigInteger.ONE));
+        assertFalse(TlsCert.eksponenRsaCukup(java.math.BigInteger.valueOf(2)));
+        assertFalse(TlsCert.eksponenRsaCukup(null));
+        assertTrue(TlsCert.eksponenRsaCukup(java.math.BigInteger.valueOf(3)));
+        assertTrue(TlsCert.eksponenRsaCukup(java.math.BigInteger.valueOf(65537)));
+        assertFalse(TlsCert.eksponenRsaCukup(
+                java.math.BigInteger.ONE.shiftLeft(40).add(java.math.BigInteger.ONE)));
         assertFalse(TlsCert.algoritmaTandaTanganKuat("SHA1withRSA"));
         assertFalse(TlsCert.algoritmaTandaTanganKuat("MD5withRSA"));
         assertTrue(TlsCert.algoritmaTandaTanganKuat("SHA256withRSA"));
