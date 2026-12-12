@@ -148,6 +148,31 @@ public class TgBotTest {
     }
 
     @Test
+    public void updateDariChatResmi_anggotaGrupTakMerantaiAudit3672()
+            throws Exception {
+        String grup = "{\"message\":{\"chat\":{\"id\":-100123},"
+                + "\"from\":{\"id\":999,\"username\":\"anggota\"}}}";
+        assertFalse(TgBot.updateDariChatResmi(
+                new JSONObject(grup), "-100123,555"));
+        String pemilik = "{\"message\":{\"chat\":{\"id\":-100123},"
+                + "\"from\":{\"id\":555}}}";
+        assertTrue(TgBot.updateDariChatResmi(
+                new JSONObject(pemilik), "-100123,555"));
+        String pribadi = "{\"message\":{\"chat\":{\"id\":555},"
+                + "\"from\":{\"id\":555}}}";
+        assertTrue(TgBot.updateDariChatResmi(
+                new JSONObject(pribadi), "555"));
+        String callbackAnggota = "{\"callback_query\":{"
+                + "\"message\":{\"chat\":{\"id\":-100123}},"
+                + "\"from\":{\"id\":999}}}";
+        assertFalse(TgBot.updateDariChatResmi(
+                new JSONObject(callbackAnggota), "-100123,555"));
+        assertTrue(TgBot.pengirimRantaiDiizinkan("555", 555, 0, ""));
+        assertFalse(TgBot.pengirimRantaiDiizinkan(
+                "-100123", -100123, 555, ""));
+    }
+
+    @Test
     public void pollPerluLanjutan_hanyaBilaAdaUpdate() {
         // Audit 2588: rantai poll lanjutan hanya saat poll
         // sebelumnya memproses update; poll kosong berhenti.

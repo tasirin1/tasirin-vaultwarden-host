@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Anggota grup resmi non-pemilik tak lagi merantai poll (Audit 3672)
+
+- Perbaikan: Pesan/callback anggota mana pun di grup yang terkonfigurasi sebagai chat resmi dulu dihitung update resmi dan merantai long-poll + wakelock 90 detik tanpa henti tanpa PIN; kini di ruang grup hanya pengirim yang ID/username-nya terdaftar di Chat ID (pemilik, cermin gerbang penekan tombol grup) yang merantai poll, chat pribadi tetap cukup kecocokan ruang, dan perintah anggota tetap diproses poll alarm biasa.
+
 ## [Belum rilis] — PIN terpecah >8 digit sesudah sesi kedaluwarsa ikut terhapus (Audit 3671)
 
 - Perbaikan: Balasan PIN terpecah spasi 9+ digit (mis. 123 456 789) sesudah prompt PIN kedaluwarsa dulu dibalas klaim pesan dihapus dari riwayat padahal gerbang hapus menolaknya karena predikat sadar-konteks hanya berlaku saat prompt aktif dan cap generik 8 digit; kini konteks kedaluwarsa ikut memakai predikat sadar-konteks yang sama, selaras predikat balasan kedaluwarsa, sementara teks umum tanpa konteks tetap terlindungi cap 8.

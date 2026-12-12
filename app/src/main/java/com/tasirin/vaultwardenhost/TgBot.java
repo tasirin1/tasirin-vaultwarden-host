@@ -655,6 +655,22 @@ public final class TgBot {
                 || "callback_query".equals(jenis));
     }
 
+    // Audit 3672: di ruang grup, yang merantai poll hanya
+    // pengirim yang terdaftar di Chat ID (pemilik) - pesan
+    // anggota grup resmi mana pun dulu dihitung update
+    // resmi dan merantai long-poll + wakelock tanpa henti
+    // tanpa PIN. Chat pribadi: kecocokan ruang cukup
+    // (pengirimnya pemilik ruang itu). Cermin penekan
+    // tombol grup Audit 2790.
+    static boolean pengirimRantaiDiizinkan(String chatKonfig,
+            long idRuang, long idPengirim, String namaPengirim) {
+        if (idRuang >= 0) {
+            return true;
+        }
+        return idPengirim > 0 && Util.cocokChatBanyak(
+                chatKonfig, idPengirim, namaPengirim);
+    }
+
     static boolean updateDariChatResmi(JSONObject upd, String chatKonfig) {
         try {
             String[] jenis = {"message", "callback_query",
@@ -672,10 +688,19 @@ public final class TgBot {
                 if (c == null) {
                     return false;
                 }
+                long idRuang = c.optLong("id", -1);
+                JSONObject dari = isi.optJSONObject("from");
+                long idPengirim = dari == null ? 0
+                        : dari.optLong("id", 0);
+                String namaPengirim = dari == null ? ""
+                        : dari.optString("username", "");
                 return updateMemicuRantaiPoll(j,
                         Util.cocokChatBanyak(chatKonfig,
-                                c.optLong("id", -1),
-                                c.optString("username", "")));
+                                idRuang,
+                                c.optString("username", ""))
+                                && pengirimRantaiDiizinkan(chatKonfig,
+                                        idRuang, idPengirim,
+                                        namaPengirim));
             }
         } catch (Exception ignored) {
         }
