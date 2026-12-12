@@ -3781,6 +3781,45 @@ public class UpdaterTest {
     }
 
     @Test
+    public void urlApiAsetTerikatObjekDanTagAudit3721() {
+        // Audit 3721: url objek SEBELUMNYA tak boleh
+        // dipinjam objek target yang tak punya url.
+        String pinjam = "{\"assets\":["
+                + "{\"url\":\"https://api.github.com/repos/tasirin1/"
+                + "tasirin-vaultwarden-host/releases/assets/999\","
+                + "\"name\":\"lain.sha256\"},"
+                + "{\"name\":\"a.sha256\"}]}";
+        assertNull(Updater.urlApiAsetDariRilisJson(pinjam, "a.sha256"));
+        // Nama ganda = ambigu, ditolak.
+        String ganda = "{\"assets\":["
+                + "{\"url\":\"https://api.github.com/repos/tasirin1/"
+                + "tasirin-vaultwarden-host/releases/assets/111\","
+                + "\"name\":\"a.sha256\"},"
+                + "{\"url\":\"https://api.github.com/repos/tasirin1/"
+                + "tasirin-vaultwarden-host/releases/assets/222\","
+                + "\"name\":\"a.sha256\"}]}";
+        assertNull(Updater.urlApiAsetDariRilisJson(ganda, "a.sha256"));
+        // browser_download_url rilis lama ditolak saat tag
+        // diketahui; yang cocok tag diterima.
+        String lama = "{\"assets\":[{\"url\":\"https://api.github.com/"
+                + "repos/tasirin1/tasirin-vaultwarden-host/releases/"
+                + "assets/111\",\"name\":\"a.sha256\","
+                + "\"browser_download_url\":\"https://github.com/"
+                + "tasirin1/tasirin-vaultwarden-host/releases/download/"
+                + "v1.0.0/a.sha256\"}]}";
+        assertNull(Updater.urlApiAsetDariRilisJson(
+                lama, "a.sha256", "v1.37.3"));
+        assertTrue(Updater.urlApiAsetDariRilisJson(
+                lama, "a.sha256", "v1.0.0") != null);
+        // url bersarang di uploader tak dihitung field atas.
+        String sarang = "{\"assets\":[{\"name\":\"a.sha256\","
+                + "\"uploader\":{\"url\":\"https://api.github.com/"
+                + "repos/tasirin1/tasirin-vaultwarden-host/releases/"
+                + "assets/111\"}}]}";
+        assertNull(Updater.urlApiAsetDariRilisJson(sarang, "a.sha256"));
+    }
+
+    @Test
     public void sentinelShaRilisShimAudit3700() {
         // Audit 3700: aset belum terbit dibedakan dari
         // offline (null) dan mismatch kanal.

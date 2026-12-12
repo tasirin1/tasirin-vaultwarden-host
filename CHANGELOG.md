@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — URL API aset kanal kedua terikat objek dan tag rilisnya (Audit 3721)
+
+- Perbaikan: Pencarian URL API aset .sha256 dulu mengambil url terdekat sebelum nama target di seluruh JSON, sehingga JSON termanipulasi bisa menunjuk ID aset rilis lama repo yang sama dan kanal kedua membandingkan hash lama; kini URL hanya diambil dari field tingkat atas objek aset yang namanya persis cocok (nama ganda ambigu ditolak, url bersarang uploader tak dihitung) dan browser_download_url objek itu wajib cocok tag+nama rilis yang diminta, dikunci uji pinjam-url/ganda/tag-lama/sarang.
+
 ## [Belum rilis] — Entri zip dilewati terhitung batas dekompresi (Audit 3720)
 
 - Perbaikan: Entri web-vault yang dilewati filter nama/jalur dulu ditutup dengan closeEntry polos yang menginflasi isinya tanpa batas, sehingga entri terlarang raksasa menghabiskan CPU dan hanya batas jumlah entri yang bekerja; kini entri dilewati (termasuk entri direktori rekayasa berdata) diinflasi-dibuang terhitung ke batas dekompresi gabungan yang sama dengan entri ditulis, cermin jalur restore, dikunci uji inflasi terhitung dan penolakan batas.

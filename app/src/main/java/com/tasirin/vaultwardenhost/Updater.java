@@ -2207,7 +2207,16 @@ public final class Updater {
     // "name" target - bukan kecocokan pertama di
     // dokumen. Tak ketemu -> null (kanal kedua
     // dilewati, bukan gagal).
-    static String urlApiAsetDariRilisJson(String json, String namaAset) {
+    // Audit 3721: objek aset (satu elemen larik "assets")
+    // yang memuat "name" persis namaAset di tingkat atas
+    // objek itu; null bila tak ada atau ganda (ambigu).
+    // URL API wajib berasal dari objek INI - pencarian
+    // lama mengambil "url" terdekat sebelum "name" di
+    // seluruh badan, jadi JSON termanipulasi bisa
+    // menunjuk ID aset .sha256 rilis lama repo yang sama
+    // dan kanal kedua membandingkan hash lama.
+    static String objekAsetDariRilisJson(String json,
+            String namaAset) {
         if (json == null || namaAset == null || namaAset.isEmpty()) {
             return null;
         }
@@ -2215,81 +2224,180 @@ public final class Updater {
         if (awalAset < 0) {
             return null;
         }
-        String badan = json.substring(awalAset);
-        java.util.regex.Pattern polaNama = java.util.regex.Pattern.compile(
-                "\"name\"\\s*:\\s*\""
-                        + java.util.regex.Pattern.quote(namaAset) + "\"");
-        java.util.regex.Matcher cariNama = polaNama.matcher(badan);
-        if (!cariNama.find()) {
+        int buka = json.indexOf('[', awalAset);
+        if (buka < 0) {
             return null;
         }
-        int batasNama = cariNama.start();
-        // Audit 3557: bentuk URL dikunci persis format aset
-        // GitHub repos/<owner>/<repo>/releases/assets/<id
-        // numerik> - pola lama [^"]*?/releases/assets/[^"]+
-        // backtracking polynomial pada JSON rekayasa
-        // (CodeQL java/polynomial-redos alert #6).
-        // Audit 3606: owner/repo dipin persis repo rilis
-        // sendiri - JSON termanipulasi tak bisa menunjuk
-        // aset .sha256 repo lain untuk kanal kedua.
-        // Audit 3704: kapitalisasi owner/repo tak peka
-        // huruf (GitHub tak membedakannya) - beda kapital
-        // saja tak lagi mematikan kanal kedua.
-        java.util.regex.Pattern polaUrl = java.util.regex.Pattern.compile(
-                "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/repos/"
-                        + "tasirin1/tasirin-vaultwarden-host"
-                        + "/releases/assets/[0-9]+)\"",
-                java.util.regex.Pattern.CASE_INSENSITIVE);
-        java.util.regex.Matcher cariUrl = polaUrl.matcher(badan);
+        java.util.regex.Pattern polaNama =
+                java.util.regex.Pattern.compile(
+                        "\"name\"\\s*:\\s*\""
+                                + java.util.regex.Pattern.quote(namaAset)
+                                + "\"");
         String dapat = null;
-        while (cariUrl.find()) {
-            if (cariUrl.start() >= batasNama) {
+        int i = buka + 1;
+        while (i < json.length()) {
+            char c = json.charAt(i);
+            if (c == ']') {
                 break;
             }
-            dapat = cariUrl.group(1);
+            if (c != '{') {
+                i++;
+                continue;
+            }
+            int akhirObjek = akhirObjekJson(json, i);
+            if (akhirObjek < 0) {
+                return null;
+            }
+            String objek = json.substring(i, akhirObjek + 1);
+            java.util.regex.Matcher cariNama = polaNama.matcher(objek);
+            boolean cocok = false;
+            while (cariNama.find()) {
+                if (kedalamanKurungJson(objek, cariNama.start()) == 1) {
+                    cocok = true;
+                    break;
+                }
+            }
+            if (cocok) {
+                if (dapat != null) {
+                    return null;
+                }
+                dapat = objek;
+            }
+            i = akhirObjek + 1;
         }
         return dapat;
     }
 
-    // Audit 3704: ada URL API aset berbentuk sah untuk
-    // nama ini tetapi owner/repo-nya bukan yang dipin -
+    // Audit 3721: indeks kurung tutup pasangan kurung
+    // buka di posisi awal (sadar string/escape), -1 bila
+    // tak seimbang.
+    static int akhirObjekJson(String teks, int awal) {
+        int dalam = 0;
+        boolean dalamString = false;
+        for (int i = awal; i < teks.length(); i++) {
+            char c = teks.charAt(i);
+            if (dalamString) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    dalamString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                dalamString = true;
+            } else if (c == '{') {
+                dalam++;
+            } else if (c == '}') {
+                dalam--;
+                if (dalam == 0) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    // Audit 3721: kedalaman kurung kurawal pada posisi
+    // (sadar string/escape); field tingkat atas objek
+    // berada di kedalaman 1.
+    static int kedalamanKurungJson(String teks, int posisi) {
+        int dalam = 0;
+        boolean dalamString = false;
+        for (int i = 0; i < posisi && i < teks.length(); i++) {
+            char c = teks.charAt(i);
+            if (dalamString) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    dalamString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                dalamString = true;
+            } else if (c == '{') {
+                dalam++;
+            } else if (c == '}') {
+                dalam--;
+            }
+        }
+        return dalam;
+    }
+
+    // Audit 3721: grup 1 kecocokan pola pertama yang
+    // berada di tingkat atas objek, null bila tak ada.
+    static String fieldAtasObjekJson(String objek,
+            java.util.regex.Pattern pola) {
+        java.util.regex.Matcher m = pola.matcher(objek);
+        while (m.find()) {
+            if (kedalamanKurungJson(objek, m.start()) == 1) {
+                return m.group(1);
+            }
+        }
+        return null;
+    }
+
+    static String urlApiAsetDariRilisJson(String json, String namaAset) {
+        return urlApiAsetDariRilisJson(json, namaAset, null);
+    }
+
+    // Audit 3721: tag (bila diketahui) mengikat objek ke
+    // rilisnya - browser_download_url di objek yang sama
+    // wajib persis .../releases/download/<tag>/<nama>.
+    static String urlApiAsetDariRilisJson(String json, String namaAset,
+            String tag) {
+        String objek = objekAsetDariRilisJson(json, namaAset);
+        if (objek == null) {
+            return null;
+        }
+        if (tag != null && !tag.isEmpty()) {
+            String unduh = fieldAtasObjekJson(objek,
+                    java.util.regex.Pattern.compile(
+                            "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\""));
+            String harap = "https://github.com/"
+                    + "tasirin1/tasirin-vaultwarden-host"
+                    + "/releases/download/" + tag + "/" + namaAset;
+            if (unduh == null
+                    || !unduh.equalsIgnoreCase(harap)) {
+                return null;
+            }
+        }
+        // Audit 3557/3606/3704: bentuk URL dikunci persis
+        // repos/<owner>/<repo>/releases/assets/<id numerik>
+        // milik repo sendiri, kapitalisasi tak peka.
+        return fieldAtasObjekJson(objek,
+                java.util.regex.Pattern.compile(
+                        "\"url\"\\s*:\\s*\"(https://api\\.github\\.com/repos/"
+                                + "tasirin1/tasirin-vaultwarden-host"
+                                + "/releases/assets/[0-9]+)\"",
+                        java.util.regex.Pattern.CASE_INSENSITIVE));
+    }
+
+    // Audit 3704/3721: objek aset bernama ini ada tetapi
+    // URL API-nya berbentuk sah ber-owner/repo lain -
     // tanda repo di-rename (atau JSON menunjuk repo
     // lain); pemanggil mencatatnya keras alih-alih
     // menyamakannya dengan API tak terjangkau.
     static boolean urlApiAsetPolaTakCocok(
             String json, String namaAset) {
-        if (urlApiAsetDariRilisJson(json, namaAset) != null
-                || json == null || namaAset == null
-                || namaAset.isEmpty()) {
+        return urlApiAsetPolaTakCocok(json, namaAset, null);
+    }
+
+    static boolean urlApiAsetPolaTakCocok(
+            String json, String namaAset, String tag) {
+        if (urlApiAsetDariRilisJson(json, namaAset, tag) != null) {
             return false;
         }
-        int awalAset = json.indexOf("\"assets\"");
-        if (awalAset < 0) {
+        String objek = objekAsetDariRilisJson(json, namaAset);
+        if (objek == null) {
             return false;
         }
-        String badan = json.substring(awalAset);
-        java.util.regex.Matcher cariNama =
+        return fieldAtasObjekJson(objek,
                 java.util.regex.Pattern.compile(
-                        "\"name\"\\s*:\\s*\""
-                                + java.util.regex.Pattern.quote(namaAset)
-                                + "\"").matcher(badan);
-        if (!cariNama.find()) {
-            return false;
-        }
-        java.util.regex.Matcher cariUrl =
-                java.util.regex.Pattern.compile(
-                        "\"url\"\\s*:\\s*\"https://api\\.github\\.com"
+                        "\"url\"\\s*:\\s*\"(https://api\\.github\\.com"
                                 + "/repos/[^/\"]+/[^/\"]+"
-                                + "/releases/assets/[0-9]+\"")
-                        .matcher(badan);
-        boolean dapat = false;
-        while (cariUrl.find()) {
-            if (cariUrl.start() >= cariNama.start()) {
-                break;
-            }
-            dapat = true;
-        }
-        return dapat;
+                                + "/releases/assets/[0-9]+)\"")) != null;
     }
 
     // Audit 3452: keputusan cocok dua kanal - kedua
@@ -2344,11 +2452,13 @@ public final class Updater {
                     c.disconnect();
                 }
             }
-            String urlApiAset = urlApiAsetDariRilisJson(json, namaSha);
+            String tagRilis = tagDariUrlAset(urlAset);
+            String urlApiAset = urlApiAsetDariRilisJson(json, namaSha,
+                    tagRilis);
             if (urlApiAset == null) {
                 // Audit 3704: bedakan pola tak cocok
                 // (rename) dari tak terjangkau.
-                return urlApiAsetPolaTakCocok(json, namaSha)
+                return urlApiAsetPolaTakCocok(json, namaSha, tagRilis)
                         ? SHA_KANAL_POLA_TAK_COCOK : null;
             }
             HttpURLConnection a = null;
