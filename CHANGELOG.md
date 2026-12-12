@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi skenario 3637/3559 dari CI merah (Audit 3637)
+
+- Perbaikan: skenario penghapusan asersi aapt2 kini menyasar baris perintahnya persis (frasa dump badging juga ada di pesan galat), dan skenario needs mati 3559 mengikuti bunyi sebab baru penilai konteks Audit 3631.
+
 ## [Belum rilis] — Koreksi skenario 3635/3639 dari CI merah (Audit 3635)
 
 - Perbaikan: pemisah job verifikasi skenario Audit 3635 tertulis escape ganda sehingga jangkar tak ditemukan, dan pesan rentang Audit 3639 tak memuat frasa Audit 3639 yang dicari skenarionya; keduanya diluruskan.

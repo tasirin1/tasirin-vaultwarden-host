@@ -10527,7 +10527,7 @@ def _bagian_akhir(tmp):
               + "0" * 40 + "\n"
               "      - name: Lint & unit test\n")),
             ("wf3637tanpaassert",
-             ("dump badging", "dump xmltree"))):
+             ('"$AAPT2" dump badging', '"$AAPT2" dump xmltree'))):
         klon3637 = klon(tmp, nama3637)
         p3637 = os.path.join(klon3637, ".github", "workflows",
                              "build-apk.yml")
@@ -10608,7 +10608,7 @@ def _bagian_akhir(tmp):
     periksa("needs job mati tanpa always(): gerbang gagal "
             "(Audit 3559)",
             rc3559n != 0 and rc3559n != 124
-            and "needs job mati" in out3559n)
+            and "tak terbukti berjalan" in out3559n)
     shutil.rmtree(klon3559n, ignore_errors=True)
 
     for nama3559c, ganti3559c in (
