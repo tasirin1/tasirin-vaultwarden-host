@@ -761,7 +761,8 @@ public final class TlsCert {
         try {
             KeyPair kp = buatRsa2048();
             byte[] tbs = buildTbs(kp.getPublic(), CA_CN, CA_CN,
-                    caExtensionsBlock(skidDariKunci(kp.getPublic())), 365 * 10);
+                    caExtensionsBlock(skidDariKunci(kp.getPublic())), 365 * 10,
+                    kp.getPrivate());
             writePem(caCert, "CERTIFICATE", tandatangani(tbs, kp.getPrivate()));
             writePem(caKey, "PRIVATE KEY", kp.getPrivate().getEncoded());
             return true;
@@ -816,7 +817,8 @@ public final class TlsCert {
             }
             KeyPair kp = buatRsa2048();
             byte[] tbs = buildTbs(kp.getPublic(), CA_CN, LEAF_CN,
-                    extensionsBlock(ips, skidDariKunci(kp.getPublic()), skidCa), 397);
+                    extensionsBlock(ips, skidDariKunci(kp.getPublic()), skidCa), 397,
+                    caPriv);
             writePem(certFile, "CERTIFICATE", tandatangani(tbs, caPriv));
             writePem(keyFile, "PRIVATE KEY", kp.getPrivate().getEncoded());
             return true;
@@ -841,19 +843,51 @@ public final class TlsCert {
         return kpg.generateKeyPair();
     }
 
+    // Audit 3760: nama algoritma tanda tangan per keluarga
+    // kunci; null = keluarga tak didukung.
+    static String algoritmaTandaUntuk(PrivateKey key) {
+        if (key == null) {
+            return null;
+        }
+        String alg = key.getAlgorithm();
+        if ("RSA".equals(alg)) {
+            return "SHA256withRSA";
+        }
+        if ("EC".equals(alg)) {
+            return "SHA256withECDSA";
+        }
+        return null;
+    }
+
+    static byte[] algorithmIdUntuk(PrivateKey key) {
+        String alg = algoritmaTandaUntuk(key);
+        if ("SHA256withECDSA".equals(alg)) {
+            // Audit 3760: ecdsa-with-SHA256 tanpa parameter.
+            return new byte[]{0x30, 0x0A, 0x06, 0x08, 0x2A, (byte) 0x86,
+                    0x48, (byte) 0xCE, 0x3D, 0x04, 0x03, 0x02};
+        }
+        return sha256RsaAlgorithmId();
+    }
+
     private static byte[] tandatangani(byte[] tbs, PrivateKey key) throws Exception {
-        Signature sig = Signature.getInstance("SHA256withRSA");
+        String alg = algoritmaTandaUntuk(key);
+        if (alg == null) {
+            throw new java.security.NoSuchAlgorithmException(
+                    "kunci penanda tak didukung");
+        }
+        Signature sig = Signature.getInstance(alg);
         sig.initSign(key);
         sig.update(tbs);
         byte[] signature = sig.sign();
+        byte[] algId = algorithmIdUntuk(key);
         return der(b -> {
             b.raw(tbs);
-            b.oidSha256Rsa();
+            b.raw(algId);
             b.bitString(signature);
         }, 0x30);
     }
 
-    private static PrivateKey bacaPrivateKey(File pem) {
+    static PrivateKey bacaPrivateKey(File pem) {
         try {
 
             if (pem != null && pem.length() > 32768) {
@@ -880,8 +914,16 @@ public final class TlsCert {
                     .replace("-----END " + "PRIVATE KEY-----", "");
             s = POLA_SPASI_APA.matcher(s).replaceAll("");
             byte[] pkcs8 = base64Dekode(s);
-            return KeyFactory.getInstance("RSA")
-                    .generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+            // Audit 3760: kunci EC (restore CA P-256) dulu
+            // selalu gagal parse RSA sehingga pasangan sehat
+            // dinilai rusak dan CA dibuat ulang RSA.
+            try {
+                return KeyFactory.getInstance("RSA")
+                        .generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+            } catch (Exception bukanRsa) {
+                return KeyFactory.getInstance("EC")
+                        .generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+            }
         } catch (Exception e) {
             return null;
         }
@@ -897,15 +939,28 @@ public final class TlsCert {
     }
 
     static boolean kunciCocokCert(PublicKey publik, PrivateKey privat) {
-        if (!(publik instanceof java.security.interfaces.RSAPublicKey)
-                || !(privat instanceof java.security.interfaces.RSAPrivateKey)) {
+        // Audit 3760: pasangan dibuktikan tanda tangan
+        // tantangan, bukan modulus RSA saja - pasangan EC
+        // sehat dulu selalu dinilai tak cocok.
+        String alg = algoritmaTandaUntuk(privat);
+        if (publik == null || alg == null
+                || !privat.getAlgorithm().equals(publik.getAlgorithm())) {
             return false;
         }
-        BigInteger modulusPub =
-                ((java.security.interfaces.RSAPublicKey) publik).getModulus();
-        BigInteger modulusPriv =
-                ((java.security.interfaces.RSAPrivateKey) privat).getModulus();
-        return modulusPub != null && modulusPub.equals(modulusPriv);
+        try {
+            byte[] tantangan = "vaultwarden-pasangan-cert-key"
+                    .getBytes(StandardCharsets.US_ASCII);
+            Signature penanda = Signature.getInstance(alg);
+            penanda.initSign(privat);
+            penanda.update(tantangan);
+            byte[] tanda = penanda.sign();
+            Signature pemeriksa = Signature.getInstance(alg);
+            pemeriksa.initVerify(publik);
+            pemeriksa.update(tantangan);
+            return pemeriksa.verify(tanda);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     static boolean pasanganCertKeyCocok(File certFile, File keyFile) {
@@ -1050,7 +1105,7 @@ public final class TlsCert {
     }
 
     private static byte[] buildTbs(PublicKey subjectPub, String issuerCn, String subjectCn,
-            byte[] exts, long masaHari) throws Exception {
+            byte[] exts, long masaHari, PrivateKey penanda) throws Exception {
         SecureRandom rnd = ACAK_BERSAMA;
         byte[] serialBytes = new byte[16];
         rnd.nextBytes(serialBytes);
@@ -1073,7 +1128,10 @@ public final class TlsCert {
 
         byte[] version = der(b -> b.raw(integer(BigInteger.valueOf(2))), 0xA0);
         byte[] serial = integer(new BigInteger(serialBytes));
-        byte[] sigAlg = sha256RsaAlgorithmId();
+        // Audit 3760: AlgorithmIdentifier mengikuti kunci
+        // penanda - CA EC hasil restore menandatangani
+        // ECDSA, bukan RSA.
+        byte[] sigAlg = algorithmIdUntuk(penanda);
         byte[] issuer = nameCn(issuerCn);
         byte[] validity = der(b -> {
             b.waktu(notBefore);

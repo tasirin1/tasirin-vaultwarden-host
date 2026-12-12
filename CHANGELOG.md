@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — kunci EC hidup di jalur pasangan cert-key (Audit 3760)
+
+- Perbaikan: bacaPrivateKey kini mencoba EC sesudah RSA, kunciCocokCert membuktikan pasangan lewat tanda tangan tantangan (RSA+EC), dan penandatanganan leaf mengikuti keluarga kunci CA (ECDSA untuk CA EC hasil restore) termasuk AlgorithmIdentifier di TBS.
+
 ## [Belum rilis] — cocokChat menolak id chat 0 (Audit 3759)
 
 - Perbaikan: config impor tg_chat=0 tak lagi cocok dengan update cacat tanpa chat.id; id 0 memang tak pernah ada di Telegram dan chatTunggalValid sudah menolaknya.

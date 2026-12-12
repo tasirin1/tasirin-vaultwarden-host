@@ -289,6 +289,30 @@ public class TlsCertTest {
         assertFalse(TlsCert.kunciCocokCert(a.getPublic(), b.getPrivate()));
         assertFalse(TlsCert.kunciCocokCert(null, a.getPrivate()));
         assertFalse(TlsCert.kunciCocokCert(a.getPublic(), null));
+        // Audit 3760: pasangan EC sehat cocok, silang keluarga tidak,
+        // dan kunci privat EC terbaca dari PEM PKCS#8.
+        java.security.KeyPairGenerator ge =
+                java.security.KeyPairGenerator.getInstance("EC");
+        ge.initialize(new java.security.spec.ECGenParameterSpec("secp256r1"));
+        java.security.KeyPair ec = ge.generateKeyPair();
+        java.security.KeyPair ecLain = ge.generateKeyPair();
+        assertTrue(TlsCert.kunciCocokCert(ec.getPublic(), ec.getPrivate()));
+        assertFalse(TlsCert.kunciCocokCert(ec.getPublic(), ecLain.getPrivate()));
+        assertFalse(TlsCert.kunciCocokCert(a.getPublic(), ec.getPrivate()));
+        assertEquals("SHA256withECDSA",
+                TlsCert.algoritmaTandaUntuk(ec.getPrivate()));
+        assertEquals(12, TlsCert.algorithmIdUntuk(ec.getPrivate()).length);
+        assertEquals(15, TlsCert.algorithmIdUntuk(a.getPrivate()).length);
+        File pemEc = File.createTempFile("tlsec", ".pem");
+        String b64 = java.util.Base64.getMimeEncoder()
+                .encodeToString(ec.getPrivate().getEncoded());
+        Files.write(pemEc.toPath(), ("-----BEGIN " + "PRIVATE KEY-----\n"
+                + b64 + "\n-----END " + "PRIVATE KEY-----\n")
+                .getBytes(StandardCharsets.US_ASCII));
+        java.security.PrivateKey terbaca = TlsCert.bacaPrivateKey(pemEc);
+        assertTrue(terbaca != null
+                && TlsCert.kunciCocokCert(ec.getPublic(), terbaca));
+        pemEc.delete();
     }
 
     @Test
