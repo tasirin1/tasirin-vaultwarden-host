@@ -2910,7 +2910,9 @@ public class ServerService extends Service {
         }
 
         File localWv = new File(sesi.dataFolder, "web-vault");
-        if (Updater.wvPayloadSesuaiLantai(localWv)) {
+        String sidikWvTercatat = TgBackup.amanString(sp,
+                Updater.KEY_WV_PAYLOAD_SHA, "");
+        if (Updater.wvPayloadBolehSaji(localWv, sidikWvTercatat)) {
             pb.environment().put("WEB_VAULT_ENABLED", "true");
             String folderWv = localWv.getAbsolutePath();
             pb.environment().put("WEB_VAULT_FOLDER", folderWv);
@@ -2927,12 +2929,19 @@ public class ServerService extends Service {
                 appendLog("[app] Web vault berupa tautan simbol - tidak disajikan;"
                         + " tekan 'Update Web Vault' untuk menggantinya"
                         + " dengan folder nyata.");
+            } else if (Updater.wvPayloadAda(localWv)
+                    && Updater.payloadWvBerubah(sidikWvTercatat,
+                            Updater.sidikPayloadWv(localWv))) {
+                appendLog("[app] Sidik payload web vault berubah/belum"
+                        + " terverifikasi - tidak disajikan; tekan"
+                        + " 'Update Web Vault' untuk memasang ulang"
+                        + " terverifikasi.");
             } else if (Updater.wvPayloadAda(localWv)) {
                 appendLog("[app] Web vault terpasang di bawah lantai aman v"
                         + Updater.VERSI_MINIMUM_BINARY
                         + " - tidak disajikan; tekan 'Update Web Vault'.");
             }
-            File webVault = extractWebVault();
+            File webVault = extractWebVault(sidikWvTercatat);
             if (webVault != null) {
                 pb.environment().put("WEB_VAULT_ENABLED", "true");
                 pb.environment().put("WEB_VAULT_FOLDER", webVault.getAbsolutePath());
@@ -5948,10 +5957,10 @@ public class ServerService extends Service {
         }
     }
 
-    private File extractWebVault() {
+    private File extractWebVault(String sidikWvTercatat) {
 
         File dir = new File(getFilesDir(), "web-vault");
-        if (Updater.wvPayloadSesuaiLantai(dir)) {
+        if (Updater.wvPayloadBolehSaji(dir, sidikWvTercatat)) {
             return dir;
         }
         // Audit 3343: sama seperti situs bangunEnv - bedakan
@@ -5961,6 +5970,15 @@ public class ServerService extends Service {
             appendLog("[app] Web vault internal berupa tautan simbol - tidak disajikan;"
                     + " tekan 'Update Web Vault' untuk menggantinya"
                     + " dengan folder nyata.");
+            return null;
+        }
+        if (Updater.wvPayloadAda(dir)
+                && Updater.payloadWvBerubah(sidikWvTercatat,
+                        Updater.sidikPayloadWv(dir))) {
+            appendLog("[app] Sidik payload web vault internal berubah/belum"
+                    + " terverifikasi - tidak disajikan; tekan"
+                    + " 'Update Web Vault' untuk memasang ulang"
+                    + " terverifikasi.");
             return null;
         }
         if (Updater.wvPayloadAda(dir)) {

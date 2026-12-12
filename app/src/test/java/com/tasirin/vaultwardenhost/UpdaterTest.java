@@ -3045,6 +3045,38 @@ public class UpdaterTest {
     }
 
     @Test
+    public void wvPayloadBolehSajiAudit3627() throws Exception {
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("wv-saji").toFile();
+        try {
+            java.io.File aset = new java.io.File(dir, "assets");
+            assertTrue(aset.mkdirs());
+            java.nio.file.Files.write(new java.io.File(dir, "index.html")
+                    .toPath(), "<html/>".getBytes(StandardCharsets.UTF_8));
+            java.io.File ver = new java.io.File(dir, "vw-version.json");
+            java.nio.file.Files.write(ver.toPath(),
+                    "{\"version\": \"1.37.3\"}"
+                            .getBytes(StandardCharsets.UTF_8));
+            java.io.File js = new java.io.File(aset, "app.js");
+            java.nio.file.Files.write(js.toPath(),
+                    "asli".getBytes(StandardCharsets.UTF_8));
+            String sidik = Updater.sidikPayloadWv(dir);
+            assertTrue(Updater.wvPayloadBolehSaji(dir, sidik));
+            assertFalse(Updater.wvPayloadBolehSaji(dir, ""));
+            assertFalse(Updater.wvPayloadBolehSaji(dir, null));
+            java.nio.file.Files.write(js.toPath(),
+                    "diubah".getBytes(StandardCharsets.UTF_8));
+            assertFalse(Updater.wvPayloadBolehSaji(dir, sidik));
+            java.nio.file.Files.write(js.toPath(),
+                    "asli".getBytes(StandardCharsets.UTF_8));
+            assertTrue(ver.delete());
+            assertFalse(Updater.wvPayloadBolehSaji(dir, sidik));
+        } finally {
+            Updater.deleteRecursive(dir);
+        }
+    }
+
+    @Test
     public void sidikPayloadSeluruhPohonAudit3568() throws Exception {
         java.io.File dir = java.nio.file.Files
                 .createTempDirectory("wv-sidik").toFile();

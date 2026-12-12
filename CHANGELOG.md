@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sidik payload web-vault dinilai di gerbang penyajian server (Audit 3627)
+
+- Perbaikan: payload web-vault kini hanya disajikan server bila sidik seluruh pohonnya cocok dengan sidik tercatat saat pemasangan terverifikasi, bukan hanya lolos lantai versi — JS/CSS yang diubah aplikasi lain di folder data bersama tak lagi tersaji pada origin vault hanya karena Start mendahului cek update. Garis dasar kosong/belum terverifikasi (instalasi lama) tidak disajikan sampai 'Update Web Vault' memasang ulang terverifikasi sekali; server tetap start tanpa web UI.
+
 ## [Belum rilis] — Tes entri hapus tertunda mengikuti format id bot (Audit 3597)
 
 - Perbaikan: tes pengunci lama format entri hapus tertunda kini menerima bidang keenam id bot pembuat entri yang ditetapkan Audit 3597 (bentuk tanpa id bot eksplisit terbaca `0`/warisan); sebelumnya tes masih mengunci format lima bidang sehingga CI merah.

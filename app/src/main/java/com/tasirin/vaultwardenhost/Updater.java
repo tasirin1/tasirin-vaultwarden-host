@@ -3769,6 +3769,21 @@ public final class Updater {
         return !versiDiBawahLantai(v);
     }
 
+    // Audit 3627: gerbang penyajian server wajib menilai
+    // sidik payload tercatat juga, bukan hanya lantai
+    // versi - payload yang diubah aplikasi lain di folder
+    // data bersama tak boleh tersaji pada origin vault
+    // hanya karena Start mendahului cek update. Garis
+    // dasar kosong/tak terbaca = belum terverifikasi =
+    // tak disajikan (fail-closed, selaras Audit 3568);
+    // pemulihan lewat 'Update Web Vault' terverifikasi.
+    static boolean wvPayloadBolehSaji(File targetDir,
+            String sidikTercatat) {
+        return wvPayloadSesuaiLantai(targetDir)
+                && !payloadWvBerubah(sidikTercatat,
+                        sidikPayloadWv(targetDir));
+    }
+
     // Audit 3336: payload dihitung "ada" hanya bila
     // Audit 3336: foldernya BUKAN tautan simbol - isFile()
     // Audit 3336: mengikuti tautan, jadi wvPayloadAda saja
