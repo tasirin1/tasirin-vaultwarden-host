@@ -3049,6 +3049,22 @@ public class UpdaterTest {
     }
 
     @Test
+    public void sidikMelebihiBatasAudit3641() {
+        // Audit 3641: tepat di batas masih lolos.
+        assertFalse(Updater.sidikMelebihiBatas(20000, 20000,
+                64L * 1024 * 1024, 300L * 1024 * 1024));
+        // Audit 3641: direktori kosong berlebih ditolak
+        // walau berkas dan byte kecil.
+        assertTrue(Updater.sidikMelebihiBatas(2, 20001, 0, 0));
+        assertTrue(Updater.sidikMelebihiBatas(20001, 0, 0, 0));
+        assertTrue(Updater.sidikMelebihiBatas(1, 1,
+                64L * 1024 * 1024 + 1, 0));
+        assertTrue(Updater.sidikMelebihiBatas(1, 1, 0,
+                300L * 1024 * 1024 + 1));
+        assertFalse(Updater.sidikMelebihiBatas(3, 2, 10, 30));
+    }
+
+    @Test
     public void wvPayloadBolehSajiAudit3627() throws Exception {
         java.io.File dir = java.nio.file.Files
                 .createTempDirectory("wv-saji").toFile();

@@ -613,6 +613,23 @@ public final class Updater {
     // Tautan simbol di mana pun, berkas penentu hilang,
     // pohon membengkak tak wajar, atau galat baca = null
     // (diperlakukan berubah oleh payloadWvBerubah).
+    // Audit 3641: batas pohon sidik payload - berkas,
+    // direktori, ukuran per berkas, dan total byte.
+    // Direktori kosong dulu tak ber-batas, jadi ratusan
+    // ribu folder kosong membuat tiap cek payload
+    // berjalan lama mengalahkan anti-gantung 3609.
+    static final int BATAS_SIDIK_BERKAS = 20000;
+
+    static final int BATAS_SIDIK_DIR = 20000;
+
+    static boolean sidikMelebihiBatas(int jumlahBerkas,
+            int jumlahDir, long ukuranBerkas, long totalByte) {
+        return jumlahBerkas > BATAS_SIDIK_BERKAS
+                || jumlahDir > BATAS_SIDIK_DIR
+                || ukuranBerkas > 64L * 1024 * 1024
+                || totalByte > 300L * 1024 * 1024;
+    }
+
     static String sidikPayloadWv(File targetDir) {
         try {
             if (targetDir == null || !targetDir.isDirectory()
@@ -623,10 +640,13 @@ public final class Updater {
             java.util.List<File> antre = new java.util.ArrayList<>();
             antre.add(targetDir);
             long totalByte = 0;
+            int jumlahDir = 0;
             while (!antre.isEmpty()) {
                 File dir = antre.remove(antre.size() - 1);
                 File[] isi = dir.listFiles();
-                if (isi == null) {
+                if (isi == null
+                        || isi.length > BATAS_SIDIK_BERKAS
+                                + BATAS_SIDIK_DIR) {
                     return null;
                 }
                 for (File f : isi) {
@@ -634,6 +654,13 @@ public final class Updater {
                         return null;
                     }
                     if (f.isDirectory()) {
+                        jumlahDir++;
+                        // Audit 3641: direktori kosong ikut
+                        // dibatasi seperti berkas.
+                        if (sidikMelebihiBatas(berkas.size(),
+                                jumlahDir, 0, totalByte)) {
+                            return null;
+                        }
                         antre.add(f);
                     } else if (f.isFile()) {
                         berkas.add(f);
@@ -642,9 +669,8 @@ public final class Updater {
                         // unzip (300 MB total) + per berkas -
                         // payload tanaman raksasa tak membuat
                         // tiap cek menggantung meng-hash.
-                        if (berkas.size() > 20000
-                                || f.length() > 64L * 1024 * 1024
-                                || totalByte > 300L * 1024 * 1024) {
+                        if (sidikMelebihiBatas(berkas.size(),
+                                jumlahDir, f.length(), totalByte)) {
                             return null;
                         }
                     } else {

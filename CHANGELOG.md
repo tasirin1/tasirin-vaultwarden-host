@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sidik payload membatasi jumlah direktori (Audit 3641)
+
+- Perbaikan: jalan sidik payload web-vault kini menolak pohon dengan lebih dari 20.000 direktori (termasuk folder kosong) atau satu folder berisi entri melebihi gabungan batas berkas+direktori, selaras batas berkas/byte yang sudah ada — tanaman ratusan ribu folder kosong tak lagi membuat tiap cek payload berjalan lama.
+
 ## [Belum rilis] — Pin asersi aapt2 menyasar bentuk perintahnya (Audit 3637)
 
 - Perbaikan: pin keberadaan asersi SDK kini mencari bentuk perintah aapt2 dump badging persis, bukan frasa yang juga hidup di pesan galatnya.
