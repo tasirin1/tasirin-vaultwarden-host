@@ -1575,7 +1575,8 @@ def cek_workflow_yaml(gagal, peringatan):
                          "\"$APK_NAME.sha256\" di daftar kelengkapan rilis "
                          "— APK tanpa berkas .sha256 pendamping tak bisa "
                          "diverifikasi manual (Audit 3459)")
-        for tanda3637 in ("dump badging", "sdkVersion",
+        for tanda3637 in ('"$AAPT2" dump badging',
+                          "sdkVersion",
                           "targetSdkVersion"):
             if tanda3637 not in teks_apk:
                 gagal.append("Workflow build-apk.yml kehilangan "

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pin asersi aapt2 menyasar bentuk perintahnya (Audit 3637)
+
+- Perbaikan: pin keberadaan asersi SDK kini mencari bentuk perintah aapt2 dump badging persis, bukan frasa yang juga hidup di pesan galatnya.
+
 ## [Belum rilis] — Koreksi skenario 3637/3559 dari CI merah (Audit 3637)
 
 - Perbaikan: skenario penghapusan asersi aapt2 kini menyasar baris perintahnya persis (frasa dump badging juga ada di pesan galat), dan skenario needs mati 3559 mengikuti bunyi sebab baru penilai konteks Audit 3631.
