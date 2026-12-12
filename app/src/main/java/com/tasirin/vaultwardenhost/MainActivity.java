@@ -989,6 +989,10 @@ public class MainActivity extends Activity {
             findViewById(android.R.id.content)
                     .setVisibility(android.view.View.VISIBLE);
         }
+        // Audit 3731: cermin SettingsActivity - segel
+        // terbuka tanpa hasil REQ_PIN (PIN dimatikan bot)
+        // tetap menyiram izin/start tertunda.
+        jalankanAksiTertundaPinBilaBoleh();
 
         ui.removeCallbacks(refreshLoop);
 

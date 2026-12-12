@@ -42,6 +42,17 @@ public class SettingsActivityTest {
     }
 
     @Test
+    @Test
+    public void izinTertundaBolehDisiramAudit3731() {
+        // Audit 3731: PIN tak menahan = izin tertunda
+        // disiram walau segel terbuka tanpa hasil REQ_PIN.
+        assertFalse(SettingsActivity
+                .izinTertundaBolehDisiram(true));
+        assertTrue(SettingsActivity
+                .izinTertundaBolehDisiram(false));
+    }
+
+    @Test
     public void izinBolehDimintaAudit3573() {
         // Audit 3573: PIN menahan = izin ditunda.
         assertFalse(SettingsActivity.izinBolehDiminta(true));

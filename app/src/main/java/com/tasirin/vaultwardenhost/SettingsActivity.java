@@ -1237,6 +1237,12 @@ public class SettingsActivity extends Activity {
         return !pinMenahan;
     }
 
+    // Audit 3731: izin tertunda disiram begitu PIN tak
+    // lagi menahan, lewat jalur mana pun segel terbuka.
+    static boolean izinTertundaBolehDisiram(boolean pinMenahan) {
+        return !pinMenahan;
+    }
+
     private void mintaIzinStorage() {
         StoragePerm.mintaIzinBilaPerlu(this,
                 TgBackup.amanString(
@@ -2020,6 +2026,15 @@ public class SettingsActivity extends Activity {
             kontenTersegel = false;
             findViewById(android.R.id.content)
                     .setVisibility(android.view.View.VISIBLE);
+        }
+        // Audit 3731: segel bisa terbuka tanpa hasil
+        // REQ_PIN (PIN dimatikan lewat bot selagi konten
+        // tersegel) - izin tertunda wajib disiram di sini
+        // juga, bukan menunggu activity dibuat ulang.
+        if (izinTertundaPin
+                && izinTertundaBolehDisiram(pinMenahanKonten())) {
+            izinTertundaPin = false;
+            mintaIzinStorage();
         }
 
         if (tampilkanSibukUnduhan()) {

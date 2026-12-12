@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Izin tertunda disiram saat segel terbuka tanpa hasil PIN (Audit 3731)
+
+- Perbaikan: Satu-satunya penyiram izin storage tertunda dulu hasil REQ_PIN, sehingga PIN yang dimatikan lewat bot selagi konten tersegel membuka segel lewat refresh tanpa pernah meminta izin sampai activity dibuat ulang; kini refresh Settings dan MainActivity menyiram izin tertunda begitu PIN tak lagi menahan, dikunci uji predikat siram izin tertunda.
+
 ## [Belum rilis] — Aktivasi PIN desinkron menyinkronkan centang dan menghabiskan otorisasi (Audit 3729)
 
 - Perbaikan: Bila PIN sudah aktif lewat bot selagi Settings terbuka, verifikasi PIN lama alur aktivasi dulu hanya berujung toast PIN aktif: centang tetap mati dan otorisasi sekali pakai 120 detik tak dihabiskan sehingga salin token/matikan PIN berikutnya terbuka tanpa verifikasi lagi; kini callback sukses menyinkronkan centang ke prefs dan menghabiskan otorisasi PIN lama maupun sesi rahasia, dikunci uji predikat centang desinkron.
