@@ -35329,10 +35329,28 @@ def cek_secret_perantara(gagal, rentang):
         return
     blob_dilihat = set()
     for commit in daftar.split():
-        pesan = jalan("git", "log", "-1", "--format=%B", commit)
-        if pesan is not None and any(
-                kena(t) for t in _teks_pindai_secret(
-                    pesan.encode("utf-8", "ignore"))):
+        # Audit 3689: pindai objek commit mentah utuh,
+        # bukan hanya pesan %B - token sebagai nama/
+        # email author atau committer (dan header lain)
+        # menetap di histori remote walau berkas dan
+        # pesan bersih. Objek mentah memuat header +
+        # pesan sekaligus; tak terbaca = gagal tertutup.
+        try:
+            hasil_commit = subprocess.run(
+                ["git", "-c", "core.quotepath=false",
+                 "cat-file", "commit", commit],
+                cwd=AKAR, capture_output=True, timeout=60)
+        except Exception:
+            hasil_commit = None
+        if hasil_commit is None \
+                or hasil_commit.returncode != 0:
+            gagal.append(
+                "Pindai secret perantara gagal: objek "
+                "commit %s tak terbaca (Audit 3689)"
+                % commit[:8])
+            return
+        if any(kena(t) for t in _teks_pindai_secret(
+                hasil_commit.stdout)):
             vonis(commit)
             return
         induk = jalan("git", "rev-list", "--parents", "-n", "1",

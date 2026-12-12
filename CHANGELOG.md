@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Secret di metadata commit ikut dipindai (Audit 3689)
+
+- Perbaikan: Pindai secret commit perantara dulu hanya membaca pesan commit, nama berkas, dan isi blob, sehingga token sebagai nama atau email author/committer lolos dan menetap di histori remote walau berkas bersih; kini objek commit mentah utuh (header author/committer dan header lain plus pesan) dipindai pola secret yang sama dan objek tak terbaca gagal tertutup, dikunci skenario suite author dan committer.
+
 ## [Belum rilis] — Daftar kanonis path saring-push dikunci skenario (Audit 3688)
 
 - Perbaikan: Menghapus path dari daftar paths push dan lengan case saring-push cek-wajib sekaligus dulu lolos karena gerbang hanya memeriksa kedua salinan itu identik; daftar kanonis PATHS_WAJIB di gerbang (Audit 3632 untuk paths pemicu, Audit 3638 untuk lengan case) kini menjadi acuan sehingga penghapusan dua daftar sekaligus tetap gagal, dan bentuk persis itu dikunci skenario suite untuk README.md dan CHANGELOG.md.

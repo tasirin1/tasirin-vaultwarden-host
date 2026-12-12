@@ -10813,6 +10813,38 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3688)
         shutil.rmtree(klon3688, ignore_errors=True)
 
+    # Audit 3689: token sebagai nama author/committer
+    # commit perantara wajib tertangkap pindai secret,
+    # walau pesan dan berkas bersih.
+    token3689 = "gh" + "p_" + "A" * 36
+    for nama3689 in ("author", "committer"):
+        klon3689 = klon(tmp, "secret3689" + nama3689)
+        with open(os.path.join(klon3689, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3689 -->\n")
+        git(klon3689, "add", "-A")
+        if nama3689 == "author":
+            git(klon3689, "commit", "-qm",
+                "fix: skenario 3689",
+                "--author=" + token3689 + " <uji@lokal>")
+        else:
+            git(klon3689, "-c", "user.name=" + token3689,
+                "commit", "-qm", "fix: skenario 3689")
+        with open(os.path.join(klon3689, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3689 bersih -->\n")
+        git(klon3689, "add", "-A")
+        git(klon3689, "commit", "-qm",
+            "fix: skenario 3689 bersih")
+        rc3689, out3689 = jalan(klon3689, [sys.executable, GERBANG,
+                                           "--rentang",
+                                           "HEAD~2..HEAD"])
+        periksa("secret metadata commit " + nama3689
+                + ": gerbang gagal (Audit 3689)",
+                rc3689 != 0 and rc3689 != 124
+                and "Secret pada commit perantara" in out3689)
+        shutil.rmtree(klon3689, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
