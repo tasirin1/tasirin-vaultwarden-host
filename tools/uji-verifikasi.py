@@ -7680,6 +7680,8 @@ def _bagian_awal(tmp):
                 "    // lanjutan bloknya ikut sah.\n"
                 "    static int ujiKomentar2922() "
                 "{ return 29; }", 1))
+        jalan(klon_d, [sys.executable,
+                       "tools/daftar-audit.py"])
     racun_diff("diff2922sah", _diff2922_komentar_sah,
                "blok komentar // Audit NNNN: beserta "
                "lanjutannya: gerbang lolos (Audit 2922)",
@@ -8019,6 +8021,8 @@ def _bagian_awal(tmp):
 
     _tanpa_panggil_3389 = klon(tmp, "diff3389pangkasTanpaPanggil")
     _diff3389_pangkas(_tanpa_panggil_3389, True)
+    jalan(_tanpa_panggil_3389,
+          [sys.executable, "tools/daftar-audit.py"])
     git(_tanpa_panggil_3389, "add", "-A")
     git(_tanpa_panggil_3389, "commit", "-qm", "test: racun diff uji")
     rc, out = jalan(_tanpa_panggil_3389,

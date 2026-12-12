@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi skenario 2922/3389 terhadap gerbang daftar dua arah (Audit 3777)
+
+- Perbaikan: Dua skenario lama mengubah jumlah berkas per nomor Audit tanpa regenerasi daftar sehingga gerbang 3777 memvonisnya; skenario kini meregenerasi daftar seperti skenario 2836, perilaku yang diuji tak berubah.
+
 ## [Belum rilis] — hook asing lama dirantai, bukan berkas mati (Audit 3784)
 
 - Perbaikan: Hook pre-push lama yang dicadangkan kini dicatat di pre-push.rantai dan dijalankan hook baru lebih dulu dengan argumen + stdin ref yang sama (stdin ditampung sekali); gagalnya menggagalkan push. Pemasangan ulang identik mempertahankan rantai.
