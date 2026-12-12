@@ -3179,6 +3179,27 @@ public class UpdaterTest {
     }
 
     @Test
+    public void antiDowngradeTanpaTerpasangAudit3647() {
+        // Audit 3647: tanpa versi terpasang terbukti di
+        // disk, aset sah tak ditolak anti-downgrade -
+        // penanda pref saja bukan acuan.
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.37.5", null, false, false));
+        assertFalse(Updater.unduhNyataDowngrade(
+                "1.37.5", "", false, false));
+        assertFalse(Updater.unduhNyataSamaTerpasang(
+                "1.37.5", null, "1.37.6", false, false));
+        // Audit 3647: acuan web-vault hanya versi disk
+        // payload yang ada.
+        assertEquals("1.37.6",
+                Updater.acuanTerpasangWv(true, "1.37.6"));
+        assertEquals("", Updater.acuanTerpasangWv(
+                false, "1.37.6"));
+        assertEquals("", Updater.acuanTerpasangWv(true, null));
+        assertEquals("", Updater.acuanTerpasangWv(false, null));
+    }
+
+    @Test
     public void fallbackDowngradeAudit3487() {
         // Audit 3487: versi nyata fallback lebih lama dari
         // Audit 3487: terpasang = downgrade, wajib ditolak.

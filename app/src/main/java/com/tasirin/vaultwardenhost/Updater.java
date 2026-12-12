@@ -3131,11 +3131,14 @@ public final class Updater {
                 // lebih lama dari terpasang) pada jalur
                 // non-eksplisit tanpa pin.
                 if (!eksplisit && !adaKuncianBinary(ctx)) {
+                    // Audit 3647: acuan anti-downgrade hanya
+                    // versi berkas terverifikasi di disk.
+                    // Penanda pref KEY_UPDATE_VERSION tanpa
+                    // binary (impor config ke STB baru,
+                    // binary hilang/rusak) dulu menolak aset
+                    // sah yang lebih lama dari penanda dan
+                    // perangkat loop tanpa binary tiap Start.
                     String terpasangBin = versiFileBinary(ctx);
-                    if (terpasangBin == null || terpasangBin.isEmpty()) {
-                        terpasangBin = TgBackup.amanString(spBin,
-                                ServerService.KEY_UPDATE_VERSION, "");
-                    }
                     boolean nyataDowngrade = unduhNyataDowngrade(
                             asap, terpasangBin, eksplisit, false);
                     // Audit 3644: isi sama persis dengan
@@ -4308,8 +4311,10 @@ public final class Updater {
         // Audit 3376: terverifikasi SHA-256), bukan dibatalkan
         // Audit 3376: diam-diam oleh gerbang di bawah.
         boolean versiWvTakTerbaca = false;
+        String versiDiskWv = null;
         if (wvExists) {
             String diDisk = readWvVersion(new File(targetDir, "vw-version.json"));
+            versiDiskWv = diDisk;
             if (diDisk == null) {
                 versiWvTakTerbaca = true;
             }
@@ -4318,6 +4323,9 @@ public final class Updater {
                 sp.edit().putString(KEY_WV_FROM, diDisk).apply();
             }
         }
+        // Audit 3647: acuan anti-downgrade/dedup mislabel
+        // dari disk saja, bukan penanda pref.
+        String acuanWv = acuanTerpasangWv(wvExists, versiDiskWv);
 
         // Audit 3488: integritas payload diverifikasi sebelum
         // vonis "sudah terbaru" - payload yang diubah/dipalsukan
@@ -4404,7 +4412,7 @@ public final class Updater {
         if (wvExists && !eksplisit && !payloadBerubahWv
                 && !adaKuncianWebVault(ctx)
                 && catatanMislabelCocok(catatanMislabelWv,
-                        latest, installed)) {
+                        latest, acuanWv)) {
             HasilChecksum probeMislabel = fetchChecksumRinci(ctx,
                     RELEASE_URL + "v" + latest
                             + "/web-vault.zip.sha256",
@@ -4413,10 +4421,10 @@ public final class Updater {
                     || expectedHexEquals(
                             shaCatatanMislabel(catatanMislabelWv),
                             probeMislabel.hex)) {
-                return "Web vault v" + installed
+                return "Web vault v" + acuanWv
                         + " sudah terpasang; aset v" + latest
                         + " belum tersedia dan isi unduhan"
-                        + " masih v" + installed
+                        + " masih v" + acuanWv
                         + " (mislabel) - versi terpasang"
                         + " tetap dipakai (dicek ulang saat"
                         + " aplikasi dibuka lagi).";
@@ -4811,14 +4819,14 @@ public final class Updater {
                         + " - versi lama dipertahankan.");
             }
             boolean stagingDowngrade = unduhNyataDowngrade(
-                    versiStaging, installed, eksplisit, false);
+                    versiStaging, acuanWv, eksplisit, false);
             // Audit 3644: cermin binary - isi sama persis
             // dengan terpasang (SHA zip sama) di bawah
             // target tak dipasang ulang; payload berubah
             // tetap diperbaiki, SHA beda tetap jalan.
             boolean stagingSama = wvExists && !payloadBerubahWv
                     && unduhNyataSamaTerpasang(versiStaging,
-                            installed, latest, eksplisit, false)
+                            acuanWv, latest, eksplisit, false)
                     && expectedHexEquals(expectedSha,
                             TgBackup.amanString(sp, KEY_WV_SHA, ""));
             if (!eksplisit && !adaKuncianWebVault(ctx)
@@ -5306,6 +5314,17 @@ public final class Updater {
         return versiStaging != null && !versiStaging.isEmpty()
                 && target != null && !target.isEmpty()
                 && bandingVersi(versiStaging, target) > 0;
+    }
+
+    // Audit 3647: acuan anti-downgrade web-vault hanya
+    // versi yang terbukti di disk folder aktif. Penanda
+    // pref KEY_WV_FROM tanpa payload (impor config ke
+    // perangkat baru, payload hilang) tak boleh menolak
+    // aset sah yang lebih lama dari penanda - perangkat
+    // dibiarkan tanpa web-vault dan loop tiap Start.
+    static String acuanTerpasangWv(boolean wvExists,
+            String versiDisk) {
+        return wvExists && versiDisk != null ? versiDisk : "";
     }
 
     static boolean wvUnduhDiBawahLantai(String versiStaging,
