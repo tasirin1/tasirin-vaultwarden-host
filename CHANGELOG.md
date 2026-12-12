@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Dialog ganti PIN memeriksa ulang otorisasi saat OK (Audit 3665)
+
+- Perbaikan: Tombol OK dialog ganti PIN kini memeriksa ulang bolehUbahPin (otorisasi PIN lama beserta TTL 120 detik dan keadaan PIN terkini) sebelum menulis hash, cermin matikanPinTerkonfirmasi — dialog lama yang bertahan melewati TTL atau PIN yang dinyalakan jalur lain selagi dialog tampil tak lagi mengubah PIN dan menghapus lockout hanya berbekal grace; kandidat dibuang dan pemilik diminta PIN lama.
+
 ## [Belum rilis] — Masking rahasia dipulihkan saat pause dan segel (Audit 3664)
 
 - Perbaikan: Field rahasia yang maskingnya dibuka (token admin, database URL, token bot, sandi backup) kini dimasking ulang beserta label tombolnya pada onPause dan saat konten disegel PIN — token tak lagi tetap terbaca polos sesudah Home, dalam grace, atau sesudah PIN masuk berikutnya tanpa PIN lama.

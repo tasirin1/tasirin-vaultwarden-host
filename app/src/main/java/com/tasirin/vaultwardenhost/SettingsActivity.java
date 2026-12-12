@@ -6332,6 +6332,23 @@ public class SettingsActivity extends Activity {
                 .setMessage(getString(R.string.pin_ganti_pesan))
                 .setPositiveButton(android.R.string.ok,
                         (d, w) -> {
+                            // Audit 3665: periksa ulang
+                            // otorisasi/TTL/keadaan PIN saat
+                            // OK ditekan, cermin
+                            // matikanPinTerkonfirmasi - dialog
+                            // lama yang bertahan melewati TTL
+                            // 120 dtk (atau PIN yang dinyalakan
+                            // jalur lain selagi dialog tampil)
+                            // tak boleh mengubah PIN dan
+                            // menghapus lockout hanya berbekal
+                            // grace PIN masuk.
+                            if (!bolehUbahPin()) {
+                                pinLamaTerverifikasi = false;
+                                buangKandidatPin();
+                                bersihkanPin(pinInput);
+                                toast(getString(R.string.pin_lama_wajib));
+                                return;
+                            }
                             pinLamaTerverifikasi = false;
                             tulisHashPin(pin, seq, true, true);
                         })

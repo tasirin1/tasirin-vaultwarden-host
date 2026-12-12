@@ -99,6 +99,15 @@ public class PinGateTest {
         // lama untuk diverifikasi.
         assertTrue(PinGate.bolehUbahPinTanpaLama(false, true, false));
         assertTrue(PinGate.bolehUbahPinTanpaLama(false, false, false));
+        // Audit 3665: OK dialog ganti PIN sesudah TTL
+        // otorisasi habis - grace PIN masuk saja tak
+        // meloloskan, walau dialognya tampil sah dulu.
+        assertFalse(PinGate.bolehUbahPinTanpaLama(true, true,
+                PinGate.otorisasiPinLamaBerlaku(true, 1000L,
+                        1000L + PinGate.TTL_OTORISASI_PIN_LAMA_MS)));
+        assertTrue(PinGate.bolehUbahPinTanpaLama(true, true,
+                PinGate.otorisasiPinLamaBerlaku(true, 1000L,
+                        1000L + PinGate.TTL_OTORISASI_PIN_LAMA_MS - 1)));
     }
 
     @Test
