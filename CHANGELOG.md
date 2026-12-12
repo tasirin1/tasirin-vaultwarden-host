@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pagar kode README ~~~ dan menjorok dikenali (Audit 3771)
+
+- Perbaikan: struktur_judul dan ukuran_seksi kini memakai penilai pagar CommonMark bersama (```/~~~, maks 3 spasi menjorok, penutup sejenis tanpa info); komentar # di blok ~~~ tak lagi terhitung judul pemicu alarm drift palsu.
+
 ## [Belum rilis] — akar kosong dan berkas tak terbaca gagal tertutup (Audit 3770)
 
 - Perbaikan: AKAR2001 kosong kini vonis + keluar 1 (dulu lanjut di direktori semasa); getline gagal di fase bungkus ditandai dan divonis terpisah, tak lagi dilewati diam-diam. Sub-klaim nama-newline sudah tertangani Audit 1454 dan awk-rusak duplikat Audit 3640 (vonis hakim).

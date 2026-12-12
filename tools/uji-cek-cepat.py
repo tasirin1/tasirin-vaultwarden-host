@@ -1803,6 +1803,26 @@ def _bagian_akhir(tmp):
                 out3770[-400:])
     shutil.rmtree(klon3770, ignore_errors=True)
 
+    # Audit 3771: blok pagar ~~~ / menjorok berisi
+    # komentar # di README.md saja (3 baris, di
+    # bawah ambang drift ukuran) tak boleh terhitung
+    # judul; kontrol pagar ``` kolom 0 tetap sama.
+    for nama3771, pagar3771 in (
+            ("tilde3771", "~~~"),
+            ("jorok3771", "  ```"),
+            ("joroktilde3771", "   ~~~~")):
+        klon3771 = klon(tmp, nama3771)
+        with open(klon3771 + "/README.md", "a") as fh:
+            fh.write(pagar3771 + "\n# Palsu 3771\n"
+                     + pagar3771.strip() + "\n")
+        git(klon3771, "add", "-A")
+        git(klon3771, "commit", "-qm", "tanam 3771")
+        rc3771, out3771 = jalan(klon3771, ["bash", SKRIP])
+        periksa("pagar " + nama3771
+                + " tak terhitung judul (Audit 3771)",
+                rc3771 == 0, out3771[-400:])
+        shutil.rmtree(klon3771, ignore_errors=True)
+
     # Audit 3693: ekor lebih panjang dari hitungan persis
     # lama wajib tertangkap; ekor di bawah minimum wajib
     # lolos (kontrol).

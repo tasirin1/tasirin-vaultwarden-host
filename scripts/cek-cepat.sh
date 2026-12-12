@@ -83,7 +83,32 @@ struktur_judul() {
   # Audit 2931: baris di dalam pagar kode ``` bukan
   # judul - komentar # di blok kode dulu terhitung dan
   # membuat struktur antar-terjemahan "beda" palsu.
-  awk '/^```/ { f = !f; next } !f && /^#{1,6} / { n = 0; while (substr($0, n + 1, 1) == "#") n++; printf "%d,", n }' "$1" 2>/dev/null
+  # Audit 3771: pagar ~~~ dan pagar menjorok (maks
+  # 3 spasi, CommonMark) ikut dikenali - dulu hanya
+  # ``` kolom 0 sehingga komentar # di blok ~~~
+  # terhitung judul dan memicu alarm drift palsu.
+  awk 'function pagar3771(s,   t, c, n, sisa) {
+    t = s; sub(/^ {0,3}/, "", t)
+    c = substr(t, 1, 1)
+    if (c != "`" && c != "~") return ""
+    n = 0; while (substr(t, n + 1, 1) == c) n++
+    if (n < 3) return ""
+    sisa = substr(t, n + 1)
+    if (c == "`" && index(sisa, "`")) return ""
+    sisa3771 = sisa
+    return c n
+  }
+  function alih3771(s,   p) {
+    p = pagar3771(s)
+    if (p == "") return 0
+    if (f == "") { f = p; return 1 }
+    if (substr(p, 1, 1) == substr(f, 1, 1) \
+        && substr(p, 2) + 0 >= substr(f, 2) + 0 \
+        && sisa3771 ~ /^[ \t]*$/) { f = ""; return 1 }
+    return 0
+  }
+  alih3771($0) { next }
+  f == "" && /^#{1,6} / { n = 0; while (substr($0, n + 1, 1) == "#") n++; printf "%d,", n }' "$1" 2>/dev/null
 }
 for r in README.md README.id.md README.ru.md; do
   if [ ! -f "$r" ]; then gagal_msg "berkas wajib hilang: $r"; fi
@@ -100,7 +125,30 @@ if [ "$a" != "$c" ]; then gagal_msg "struktur judul README.md ($a) != README.ru.
 # dibandingkan: selisih > 3 baris antar-terjemahan
 # pada seksi yang sama = drift, gerbang gagal.
 ukuran_seksi() {
-  awk '/^```/ { f = !f; next } !f && /^#{1,6} / { if (n) printf "%d ", c; c = 0; n = 1; next } { c++ } END { if (n) printf "%d ", c }' "$1" 2>/dev/null
+  awk 'function pagar3771(s,   t, c, n, sisa) {
+    t = s; sub(/^ {0,3}/, "", t)
+    c = substr(t, 1, 1)
+    if (c != "`" && c != "~") return ""
+    n = 0; while (substr(t, n + 1, 1) == c) n++
+    if (n < 3) return ""
+    sisa = substr(t, n + 1)
+    if (c == "`" && index(sisa, "`")) return ""
+    sisa3771 = sisa
+    return c n
+  }
+  function alih3771(s,   p) {
+    p = pagar3771(s)
+    if (p == "") return 0
+    if (f == "") { f = p; return 1 }
+    if (substr(p, 1, 1) == substr(f, 1, 1) \
+        && substr(p, 2) + 0 >= substr(f, 2) + 0 \
+        && sisa3771 ~ /^[ \t]*$/) { f = ""; return 1 }
+    return 0
+  }
+  alih3771($0) { next }
+  f == "" && /^#{1,6} / { if (n) printf "%d ", c; c = 0; n = 1; next }
+  { c++ }
+  END { if (n) printf "%d ", c }' "$1" 2>/dev/null
 }
 ua="$(ukuran_seksi README.md || true)"; ub="$(ukuran_seksi README.id.md || true)"; uc="$(ukuran_seksi README.ru.md || true)"
 read -ra A_UK <<< "$ua"; read -ra B_UK <<< "$ub"; read -ra C_UK <<< "$uc"
