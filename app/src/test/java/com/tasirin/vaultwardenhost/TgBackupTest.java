@@ -659,6 +659,77 @@ public class TgBackupTest {
     }
 
     @Test
+    public void folderKosongDanAliasMasukZipAudit3746()
+            throws Exception {
+        // Audit 3746: folder lampiran kosong masuk zip
+        // sebagai entri direktori dan berkas lewat alias
+        // symlink internal bernama aliasnya, bukan lokasi
+        // nyatanya.
+        java.io.File akar = java.nio.file.Files.createTempDirectory(
+                "vwzip3746").toFile();
+        java.io.File alias = new java.io.File(akar,
+                "attachments/alias");
+        try {
+            java.io.File att = new java.io.File(akar, "attachments");
+            org.junit.Assert.assertTrue(new java.io.File(att,
+                    "kosong").mkdirs());
+            java.io.File nyata = new java.io.File(att, "nyata");
+            org.junit.Assert.assertTrue(nyata.mkdirs());
+            java.nio.file.Files.write(new java.io.File(nyata,
+                    "f.bin").toPath(),
+                    "x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            boolean adaAlias = true;
+            try {
+                java.nio.file.Files.createSymbolicLink(
+                        alias.toPath(), nyata.toPath());
+            } catch (Exception e) {
+                adaAlias = false;
+            }
+            java.io.ByteArrayOutputStream bos =
+                    new java.io.ByteArrayOutputStream();
+            java.util.zip.ZipOutputStream zos =
+                    new java.util.zip.ZipOutputStream(bos);
+            TgBackup.tambahFolderZip(zos, new byte[64], att,
+                    "attachments");
+            zos.close();
+            java.util.List<String> nama = new java.util.ArrayList<>();
+            java.util.zip.ZipInputStream zis =
+                    new java.util.zip.ZipInputStream(
+                            new java.io.ByteArrayInputStream(
+                                    bos.toByteArray()));
+            java.util.zip.ZipEntry e;
+            while ((e = zis.getNextEntry()) != null) {
+                nama.add(e.getName());
+            }
+            assertTrue(nama.contains("attachments/"));
+            assertTrue(nama.contains("attachments/kosong/"));
+            // Audit 3746: dedup kanonik, isi nyata/alias sekali,
+            // Audit 3746: bernama jalur penjelajahan yang menang.
+            int isi = 0;
+            for (String n : nama) {
+                if (n.endsWith("/f.bin")) {
+                    isi++;
+                    assertTrue(n.equals("attachments/nyata/f.bin")
+                            || n.equals("attachments/alias/f.bin"));
+                }
+            }
+            assertEquals(1, isi);
+            assertTrue(TgBackup.diterimaEntriZip("attachments/"));
+            assertTrue(TgBackup.bolehTulisRestore("sends/"));
+            assertEquals("sub/f.bin", TgBackup.relLeksikal(att,
+                    new java.io.File(att, "sub/f.bin")));
+            assertNull(TgBackup.relLeksikal(att,
+                    new java.io.File(akar, "lain/f.bin")));
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(alias.toPath());
+            } catch (Exception ignored) {
+            }
+            hapusPohonUji(akar);
+        }
+    }
+
+    @Test
     public void tambahFolderZip_rekursifTerurut() throws Exception {
         // Audit 1461: isi folder lampiran masuk zip rekursif
         // dengan nama relatif yang benar dan urutan tetap.
@@ -685,8 +756,12 @@ public class TgBackupTest {
             while ((e = zis.getNextEntry()) != null) {
                 nama.add(e.getName());
             }
+            // Audit 3746: entri direktori akar + subfolder
+            // ikut zip agar folder kosong tak hilang.
             org.junit.Assert.assertEquals(java.util.Arrays.asList(
-                    "attachments/b.txt", "attachments/sub/a.txt"), nama);
+                    "attachments/", "attachments/b.txt",
+                    "attachments/sub/", "attachments/sub/a.txt"),
+                    nama);
         } finally {
             hapusPohonUji(akar);
         }
@@ -735,6 +810,7 @@ public class TgBackupTest {
             zos2.close();
             java.util.zip.ZipInputStream zis2 = new java.util.zip.ZipInputStream(
                     new java.io.ByteArrayInputStream(bos2.toByteArray()));
+            assertEquals("sends/", zis2.getNextEntry().getName());
             assertEquals("sends/g.bin", zis2.getNextEntry().getName());
         } finally {
             try {

@@ -1920,7 +1920,35 @@ public final class TgBackup {
                 return "symlink";
             }
             java.util.List<File> berkas = new java.util.ArrayList<>();
-            kumpulkanBerkasZip(asal, berkas);
+            java.util.List<File> direktori =
+                    new java.util.ArrayList<>();
+            kumpulkanIsiZip(asal, berkas, direktori);
+            // Audit 3746: folder (termasuk kosong) ikut
+            // snapshot dan nama relatif leksikal - dulu hanya
+            // berkas yang disalin dengan nama kanonik, jadi
+            // folder lampiran kosong hilang dan berkas lewat
+            // alias symlink internal tercatat nama lokasi
+            // nyatanya, nama alias hilang diam-diam.
+            if (!tujuan.mkdirs() && !tujuan.isDirectory()) {
+                return "berubah";
+            }
+            for (File d : direktori) {
+                String kanonDir = d.getCanonicalPath();
+                if (!kanonDir.equals(basis)
+                        && !kanonDir.startsWith(
+                                basis + File.separator)) {
+                    return "symlink-berkas";
+                }
+                String relDir = relLeksikal(asal, d);
+                if (relDir == null) {
+                    return "berubah";
+                }
+                File tujuanDir = new File(tujuan, relDir);
+                if (!tujuanDir.mkdirs()
+                        && !tujuanDir.isDirectory()) {
+                    return "berubah";
+                }
+            }
             for (File f : berkas) {
                 String kanon = f.getCanonicalPath();
                 if (!kanon.startsWith(basis + File.separator)) {
@@ -1928,7 +1956,10 @@ public final class TgBackup {
                     // tak lagi dilewati diam-diam.
                     return "symlink-berkas";
                 }
-                String rel = kanon.substring(basis.length() + 1);
+                String rel = relLeksikal(asal, f);
+                if (rel == null) {
+                    return "berubah";
+                }
                 if (!salinBerkasStabil(f, new File(tujuan, rel))) {
                     return "berubah";
                 }
@@ -3209,8 +3240,36 @@ public final class TgBackup {
             return;
         }
         java.util.List<File> berkas = new java.util.ArrayList<>();
-        kumpulkanBerkasZip(folder, berkas);
-        java.util.Collections.sort(berkas);
+        java.util.List<File> direktori = new java.util.ArrayList<>();
+        kumpulkanIsiZip(folder, berkas, direktori);
+        // Audit 3746: entri direktori (akar + subfolder,
+        // termasuk kosong) masuk zip dan nama entri leksikal
+        // jalur penjelajahan - dulu hanya berkas bernama
+        // kanonik, jadi folder kosong hilang sesudah restore
+        // dan nama alias symlink internal hilang diam-diam.
+        // Kanonik tetap penjaga symlink keluar akar.
+        java.util.List<String> namaEntri =
+                new java.util.ArrayList<>();
+        java.util.Map<String, File> berkasEntri =
+                new java.util.HashMap<>();
+        namaEntri.add(awalan + "/");
+        for (File d : direktori) {
+            String kanonDir = d.getCanonicalPath();
+            if (!kanonDir.equals(basis)
+                    && !kanonDir.startsWith(basis + File.separator)) {
+                throw new java.io.IOException("berkas " + awalan
+                        + " symlink ke luar folder data: "
+                        + d.getName());
+            }
+            String relDir = relLeksikal(folder, d);
+            if (relDir == null) {
+                throw new java.io.IOException("folder " + awalan
+                        + " tak bisa dinamai relatif: "
+                        + d.getName());
+            }
+            namaEntri.add(awalan + "/"
+                    + relDir.replace(File.separatorChar, '/') + "/");
+        }
         for (File f : berkas) {
             String kanon = f.getCanonicalPath();
             if (!kanon.startsWith(basis + File.separator)) {
@@ -3219,16 +3278,57 @@ public final class TgBackup {
                         + " symlink ke luar folder data: "
                         + f.getName());
             }
-            String rel = kanon.substring(basis.length() + 1)
-                    .replace(File.separatorChar, '/');
-            addFileEntry(zos, buf, f, awalan + "/" + rel);
+            String rel = relLeksikal(folder, f);
+            if (rel == null) {
+                throw new java.io.IOException("berkas " + awalan
+                        + " tak bisa dinamai relatif: "
+                        + f.getName());
+            }
+            String nama = awalan + "/"
+                    + rel.replace(File.separatorChar, '/');
+            namaEntri.add(nama);
+            berkasEntri.put(nama, f);
         }
+        java.util.Collections.sort(namaEntri);
+        for (String nama : namaEntri) {
+            File f = berkasEntri.get(nama);
+            if (f == null) {
+                zos.putNextEntry(new ZipEntry(nama));
+                zos.closeEntry();
+            } else {
+                addFileEntry(zos, buf, f, nama);
+            }
+        }
+    }
+
+    // Audit 3746: nama relatif leksikal dari jalur
+    // penjelajahan (alias symlink internal dipertahankan),
+    // null bila berkas bukan keturunan leksikal folder.
+    static String relLeksikal(File folder, File f) {
+        if (folder == null || f == null) {
+            return null;
+        }
+        String basis = folder.getPath();
+        String jalur = f.getPath();
+        if (!jalur.startsWith(basis + File.separator)) {
+            return null;
+        }
+        return jalur.substring(basis.length() + 1);
     }
 
     static void kumpulkanBerkasZip(File dir,
                                    java.util.List<File> ke)
             throws Exception {
-        kumpulkanBerkasZip(dir, ke, new java.util.HashSet<String>());
+        kumpulkanBerkasZip(dir, ke, null,
+                new java.util.HashSet<String>());
+    }
+
+    // Audit 3746: varian yang juga mengumpulkan direktori
+    // (termasuk kosong) agar snapshot/zip tak menghilangkannya.
+    static void kumpulkanIsiZip(File dir, java.util.List<File> berkas,
+            java.util.List<File> direktori) throws Exception {
+        kumpulkanBerkasZip(dir, berkas, direktori,
+                new java.util.HashSet<String>());
     }
 
     // Audit 1513: rekursi mengingat direktori yang sudah
@@ -3239,7 +3339,8 @@ public final class TgBackup {
     // StackOverflowError (sebuah Error, tak tertangkap handler
     // Exception jalur backup) sehingga backup gagal permanen.
     private static void kumpulkanBerkasZip(File dir,
-            java.util.List<File> ke, java.util.Set<String> sudah)
+            java.util.List<File> ke, java.util.List<File> direktori,
+            java.util.Set<String> sudah)
             throws Exception {
         if (dir == null) {
             return;
@@ -3259,7 +3360,20 @@ public final class TgBackup {
         }
         for (File a : anak) {
             if (a.isDirectory()) {
-                kumpulkanBerkasZip(a, ke, sudah);
+                // Audit 3746: direktori dicatat sebelum
+                // rekursi (dedup kanonik tetap anti-siklus);
+                // cap entri menghitung direktori juga.
+                if (direktori != null) {
+                    if (ke.size() + direktori.size()
+                            >= Util.BATAS_JUMLAH_ENTRI) {
+                        throw new java.io.IOException(
+                                "Jumlah berkas melebihi batas "
+                                        + Util.BATAS_JUMLAH_ENTRI
+                                        + " - pengumpulan dihentikan.");
+                    }
+                    direktori.add(a);
+                }
+                kumpulkanBerkasZip(a, ke, direktori, sudah);
             } else if (a.isFile()
                     && !a.getName().endsWith(".restore-tmp")
                     && !a.getName().endsWith(".bak")) {
@@ -7717,6 +7831,11 @@ public final class TgBackup {
                 || (nama.startsWith("sends/") && nama.length() > 6)) {
             return true;
         }
+        // Audit 3746: entri direktori akar folder kosong
+        // hasil backup kini diterima restore.
+        if (nama.equals("attachments/") || nama.equals("sends/")) {
+            return true;
+        }
         return nama.equals("tls") || nama.equals("tls/ca.pem")
                 || nama.equals("tls/cert.pem") || nama.equals("tls/key.pem")
                 || nama.equals("tls/ca-key.pem");
@@ -7744,6 +7863,10 @@ public final class TgBackup {
         }
         if ((n.startsWith("attachments/") && n.length() > 12)
                 || (n.startsWith("sends/") && n.length() > 6)) {
+            return true;
+        }
+        // Audit 3746: entri direktori akar folder kosong.
+        if (n.equals("attachments/") || n.equals("sends/")) {
             return true;
         }
 

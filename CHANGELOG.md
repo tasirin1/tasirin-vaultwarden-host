@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Snapshot/zip mempertahankan folder kosong dan nama alias (Audit 3746)
+
+- Perbaikan: kumpulkanBerkasZip hanya mengumpulkan berkas dan nama entri dihitung dari jalur kanonik, sehingga folder lampiran kosong hilang sesudah restore dan berkas lewat alias symlink internal tercatat nama lokasi nyatanya; kini direktori termasuk kosong ikut snapshot dan zip sebagai entri direktori, nama relatif leksikal jalur penjelajahan mempertahankan alias (kanonik tetap penjaga symlink keluar), dan restore menerima entri akar attachments//sends/, dikunci uji folder kosong dan alias.
+
 ## [Belum rilis] — Pindai restore mencatat config gagal dan menghitung byte nyata (Audit 3745)
 
 - Perbaikan: app-config.json sah di atas 1 MB ditelan catch pindaiZipRestore sehingga pengaturan hilang diam-diam tanpa peringatan, dan gerbang ruang percaya ukuran deklarasi central directory sehingga zip berukuran bohong lolos lalu ekstraksi gagal di tengah sesudah server berhenti; kini kegagalan baca config dicatat dan disebut di pesan hasil restore, dan pindai menghitung byte nyata tiap entri berbatas cap restore, dikunci uji config >1 MB.
