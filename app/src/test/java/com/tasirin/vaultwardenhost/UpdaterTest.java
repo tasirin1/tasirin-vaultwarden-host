@@ -3463,7 +3463,7 @@ public class UpdaterTest {
     }
 
     @Test
-    public void dataDirWvTervalidasiAudit3649() {
+    public void dataDirWvTervalidasiAudit3649() throws Exception {
         // Audit 3649: folder aman dipakai apa adanya
         // (dirapikan), folder tak aman/kosong jatuh ke
         // bawaan yang sama dengan pemasang.
@@ -3477,6 +3477,23 @@ public class UpdaterTest {
         assertEquals(bawaan, Updater.dataDirWvTervalidasi(null));
         assertEquals(bawaan,
                 Updater.dataDirWvTervalidasi("relatif/vaultwarden"));
+        // Audit 3723: symlink induk ke folder terlarang
+        // jatuh ke bawaan (kanonis tak aman).
+        java.io.File induk = java.io.File.createTempFile(
+                "wvlink", "");
+        induk.delete();
+        induk.mkdirs();
+        try {
+            java.nio.file.Path tautan = new java.io.File(
+                    induk, "data").toPath();
+            java.nio.file.Files.createSymbolicLink(tautan,
+                    new java.io.File("/system").toPath());
+            assertEquals(bawaan, Updater.dataDirWvTervalidasi(
+                    tautan.toString() + "/vaultwarden"));
+        } finally {
+            new java.io.File(induk, "data").delete();
+            induk.delete();
+        }
     }
 
     @Test

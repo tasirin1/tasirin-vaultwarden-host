@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 5379df7b585d - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 24b6797d662f - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2747,5 +2747,6 @@ Audit 3718 | 4f345a62758c | - | fix(updater): shim pin permanen dicek berkala (A
 Audit 3719 | cd337ad76366 | - | fix(updater): gerbang ekstrak fail-closed anti deklarasi bohong (Audit 3719) | 2
 Audit 3720 | d3900ae86af8 | - | fix(updater): entri zip dilewati terhitung batas inflasi (Audit 3720) | 2
 Audit 3721 | 5379df7b585d | - | fix(updater): URL API aset terikat objek+tag (Audit 3721) | 2
+Audit 3722 | 24b6797d662f | - | fix(updater): label checksum wajib persis nama aset (Audit 3722) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3722
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3723

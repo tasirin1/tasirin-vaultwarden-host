@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — webVaultFromVersion memvalidasi folder data prefs (Audit 3723)
+
+- Perbaikan: webVaultFromVersion dulu membaca data_dir prefs apa adanya (hanya kosong yang diganti bawaan), sehingga folder lewat symlink induk yang ditolak jalur update tetap menyumbang versi payload di ujung symlink ke status/penawaran update; kini folder itu lewat dataDirWvTervalidasi yang sama dengan pemasang dan vonis sidik, dikunci uji symlink induk ke folder terlarang.
+
 ## [Belum rilis] — Label checksum wajib persis nama aset (Audit 3722)
 
 - Perbaikan: Pencocokan nama aset di berkas .sha256 dulu substring dan fallback-nya menerima satu-satunya hex di berkas walau berlabel aset lain, sehingga berkas checksum salah label diterima sebagai hash target dan mismatch/retry/diagnosisnya menyesatkan; kini label wajib persis nama dasar aset (format sha256sum/BSD/hex=nama), hex telanjang hanya diterima bila berkas tak memuat baris berlabel sama sekali, dan label bercabang tetap ditolak, dikunci uji substring/salah-label/telanjang/format sah.

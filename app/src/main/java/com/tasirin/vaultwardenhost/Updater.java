@@ -4578,9 +4578,13 @@ public final class Updater {
         try {
             String dataDir = TgBackup.amanString(
                     sp, ServerService.KEY_DATA_DIR, "");
-            if (dataDir == null || dataDir.trim().isEmpty()) {
-                dataDir = ServerService.dataDirBawaanSegar();
-            }
+            // Audit 3723: folder data prefs wajib lewat
+            // validasi yang sama dengan pemasang - dataDir
+            // lewat symlink induk dulu tak dicek
+            // dataDirAman/kanonis, jadi versi payload di
+            // ujung symlink dilaporkan tak selaras jalur
+            // update yang menolak folder itu.
+            dataDir = dataDirWvTervalidasi(dataDir);
             File[] calon = new File[] {
                     new File(dataDir, "web-vault"),
                     new File(ctx.getFilesDir(), "web-vault")};
