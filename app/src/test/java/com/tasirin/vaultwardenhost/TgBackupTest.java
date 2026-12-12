@@ -2878,6 +2878,20 @@ public class TgBackupTest {
     }
 
     @Test
+    @Test
+    public void entriStagingKunciPrivatAudit3678() {
+        assertTrue(TgBackup.entriStagingKunciPrivat("tls/key.pem"));
+        assertTrue(TgBackup.entriStagingKunciPrivat("tls/ca-key.pem"));
+        assertTrue(TgBackup.entriStagingKunciPrivat("rsa_key.pem"));
+        assertTrue(TgBackup.entriStagingKunciPrivat("rsa_key.der"));
+        assertFalse(TgBackup.entriStagingKunciPrivat("tls/cert.pem"));
+        assertFalse(TgBackup.entriStagingKunciPrivat("tls/ca.pem"));
+        assertFalse(TgBackup.entriStagingKunciPrivat(
+                "attachments/uuid/berkas"));
+        assertFalse(TgBackup.entriStagingKunciPrivat(null));
+    }
+
+    @Test
     public void backupTakKehilanganIsiAudit3601() {
         assertTrue(TgBackup.entriKosongTetapMasuk("attachments/u/f"));
         assertTrue(TgBackup.entriKosongTetapMasuk("tls/cert.pem"));

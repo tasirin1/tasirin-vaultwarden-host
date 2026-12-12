@@ -2691,7 +2691,7 @@ public final class TgBackup {
                     continue;
                 }
                 File tmp = buatStagingRollback(tlsDir, nama);
-                tulisStagingRollback(tmp, isi);
+                tulisStagingRollback(tmp, nama, isi);
                 staging.put(nama, tmp);
             }
         } catch (Exception e) {
@@ -2794,8 +2794,14 @@ public final class TgBackup {
                 "Staging rollback TLS tak bisa dibuat.");
     }
 
-    private static void tulisStagingRollback(File tmp, byte[] isi)
-            throws java.io.IOException {
+    private static void tulisStagingRollback(File tmp, String nama,
+            byte[] isi) throws java.io.IOException {
+        // Audit 3678: staging rollback kunci privat
+        // diketatkan sebelum isi ditulis, cermin
+        // staging ekstraksi restore.
+        if (TlsCert.namaBerkasKunci(nama)) {
+            TlsCert.ketatkanIzinKunci(tmp);
+        }
         try (java.io.FileOutputStream fos =
                 new java.io.FileOutputStream(tmp)) {
             fos.write(isi);
@@ -5518,6 +5524,11 @@ public final class TgBackup {
                                 + " keluar folder data sesudah mkdirs (" + nama + ").");
                         continue;
                     }
+                    // Audit 3678: kunci privat staging
+                    // diketatkan sebelum isi ditulis.
+                    if (entriStagingKunciPrivat(nama)) {
+                        ketatkanStagingKunciSebelumTulis(outFile);
+                    }
                     try (java.io.InputStream inEntri = zfEkstrak.getInputStream(entry);
                             FileOutputStream fos = new FileOutputStream(outFile)) {
                         int n;
@@ -5792,6 +5803,35 @@ public final class TgBackup {
             return nama + ".restore-tmp";
         }
         return null;
+    }
+
+    // Audit 3678: entri staging yang isinya kunci
+    // privat (TLS ca-key/key + rsa_key lampiran).
+    static boolean entriStagingKunciPrivat(String nama) {
+        return (namaStagingTls(nama) != null
+                && TlsCert.namaBerkasKunci(nama))
+                || namaKunciLampiran(nama);
+    }
+
+    // Audit 3678: staging kunci privat diketatkan
+    // SEBELUM isi ditulis - dulu FileOutputStream polos
+    // dan pengetatan baru saat pasang, jadi selama
+    // ekstraksi/verifikasi (dan bila proses mati di
+    // tengah) kunci staging terbaca aplikasi lain di
+    // data_dir storage bersama. Berkas dibuat kosong
+    // dulu agar bit izin berlaku sebelum byte pertama;
+    // hasil ketatkan tak menggagalkan ekstraksi di sini
+    // (storage bersama tetap ditolak saat pasang,
+    // Audit 3572), tetapi bit pemilik-saja dipasang
+    // sedini mungkin di storage yang menegakkannya.
+    static void ketatkanStagingKunciSebelumTulis(File outFile) {
+        try {
+            if (!outFile.exists()) {
+                outFile.createNewFile();
+            }
+        } catch (Exception ignored) {
+        }
+        TlsCert.ketatkanIzinKunci(outFile);
     }
 
     static void hapusStagingTls(File dataFolder) {

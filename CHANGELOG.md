@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Staging kunci privat restore diketatkan sebelum ditulis (Audit 3678)
+
+- Perbaikan: Kunci privat staging restore (tls/ca-key.pem, tls/key.pem, rsa_key) dan staging rollback TLS dulu ditulis dengan FileOutputStream polos dan baru diketatkan izinnya saat dipasang, sehingga selama ekstraksi/verifikasi — dan permanen bila proses mati di tengah restore — kunci terbaca aplikasi lain di data_dir storage bersama; kini berkas staging dibuat dan diketatkan pemilik-saja sebelum byte pertama ditulis (penolakan storage bersama saat pasang tetap berlaku).
+
 ## [Belum rilis] — Sandi backup polos berbentuk enc1: terbaca lagi (Audit 3677)
 
 - Perbaikan: Sandi backup warisan polos yang kebetulan berbentuk "enc1:" diikuti 40+ aksara base64 kanonik dulu disangka ciphertext, gagal dekripsi, terbaca kosong dan tak bisa dipakai (field tampil kosong); kini penyembuhan prefs membungkusnya dengan enkripsi sungguhan bila kunci enkripsi tersedia tetapi dekripsi tetap gagal, khusus tg_pass, sehingga sandi terbaca utuh lagi dan tak tertimpa kosong.

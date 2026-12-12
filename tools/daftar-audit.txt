@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 9beaf0d81780 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada b3c39a47ba21 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2703,5 +2703,6 @@ Audit 3673 | 50c49fbb9d3e | - | fix(tgbot): pencabutan konfig berlaku sisa batch
 Audit 3674 | 78913b45cfc7 | - | fix(tgbot): tugas hapus antre terikat bot pembuatnya (Audit 3674) | 2
 Audit 3675 | 9a0cf3a6fd17 | - | fix(tgbackup): token trampolin commit gagal simpan batal alarm (Audit 3675) | 1
 Audit 3676 | 9beaf0d81780 | - | fix(tgbackup): restore config pertahankan rahasia mentah tersimpan (Audit 3676) | 2
+Audit 3677 | b3c39a47ba21 | - | fix(tgbackup): sandi polos berbentuk enc1 dibungkus ulang saat heal (Audit 3677) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3677
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3678
