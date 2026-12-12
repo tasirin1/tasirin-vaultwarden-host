@@ -79,6 +79,33 @@ public class FileShareProviderTest {
     }
 
     @Test
+    @Test
+    public void kunciPrivatNamaUmumAudit3682() {
+        assertTrue(FileShareProvider.kunciPrivat("server_key.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("privkey.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("id_rsa.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("server-key.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("mykey.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("a_key.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("server_key.pem.bak"));
+        assertTrue(FileShareProvider.kunciPrivat("key.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("ca-key.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("rsa_key.pem"));
+        assertTrue(FileShareProvider.kunciPrivat("rsa_key.der"));
+        assertTrue(FileShareProvider.kunciPrivat("id_ed25519"));
+        assertTrue(FileShareProvider.kunciPrivat("server.key.zip"));
+        assertFalse(FileShareProvider.kunciPrivat("ca.pem"));
+        assertFalse(FileShareProvider.kunciPrivat("cert.pem"));
+        assertFalse(FileShareProvider.kunciPrivat("server.pem"));
+        assertFalse(FileShareProvider.kunciPrivat("keystore.pem"));
+        assertFalse(FileShareProvider.kunciPrivat("backup.zip"));
+        assertFalse(FileShareProvider.kunciPrivat(null));
+        assertFalse(FileShareProvider.namaBolehDibagikan(
+                "server_key.pem"));
+        assertTrue(FileShareProvider.namaBolehDibagikan("cert.pem"));
+    }
+
+    @Test
     public void namaBolehDibagikan_kunciDitolakSertifikatDiterima() {
         assertFalse(FileShareProvider.namaBolehDibagikan("key.pem"));
         assertFalse(FileShareProvider.namaBolehDibagikan("ca-key.pem"));

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Denylist kunci privat mengenali nama umum (Audit 3682)
+
+- Perbaikan: Cek akhiran _key.pem/-key.pem pada denylist berbagi berkas dulu mati karena loop pengupasan membuang .pem lebih dulu, sehingga nama kunci privat umum seperti server_key.pem, privkey.pem, id_rsa.pem, dan mykey.pem lolos pertahanan terakhir; kini tiap tahap pengupasan bungkus dinilai, batang nama yang berakhir "key" atau nama kunci SSH baku (id_rsa/id_dsa/id_ecdsa/id_ed25519) ditolak apa pun bungkus luarnya, sedangkan sertifikat ca.pem/cert.pem tetap boleh dibagikan.
+
 ## [Belum rilis] — Masking ekor rahasia sesudah titik koma/koma (Audit 3681)
 
 - Perbaikan: Nilai tak berkutip tg_pass/password/token dan kredensial generik lain yang mengandung ; atau , dulu hanya tersamar separuh dan ekor rahasianya bocor ke log/salin/bagikan/ekspor; kini ;/, tanpa spasi dianggap bagian nilai dan ikut tersamar utuh, sedangkan pemisah yang diikuti kunci= berikutnya atau ;/, + spasi tetap menghentikan pola agar parameter non-rahasia sesudahnya tetap terbaca.

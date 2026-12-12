@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 1e7e07674531 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 33dbf8539abb - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2577,7 +2577,7 @@ Audit 3546 | e5210ee4a8fb | - | fix(util): pinLemah periode pendek dan urutan hu
 Audit 3547 | 8da9be781c0c | - | fix(pin): cek PIN MainActivity fail-closed saat galat (Audit 3547) | 3
 Audit 3548 | ba6eb7633f31 | - | fix(pin): verifikasi PIN berbatas 256 aksara (Audit 3548) | 2
 Audit 3549 | 020abe0176af | - | fix(kripto): panjang IV divalidasi 12 saat enkripsi (Audit 3549) | 2
-Audit 3550 | 62e917fcd78b | - | fix(provider): rsa_key.pem masuk denylist kunci privat (Audit 3550) | 2
+Audit 3550 | 62e917fcd78b | - | fix(provider): rsa_key.pem masuk denylist kunci privat (Audit 3550) | 1
 Audit 3551 | 2be73853d713 | - | fix(izin): hasil terinterupsi bukan penolakan permanen palsu (Audit 3551) | 3
 Audit 3552 | 1e75b0f88b57 | - | fix(pin): kegagalan commit lockout/migrasi dicatat (Audit 3552) | 2
 Audit 3553 | b2d09d1c60b8 | - | fix(izin): folder privat symlink keluar butuh izin (Audit 3553) | 2
@@ -2707,5 +2707,6 @@ Audit 3677 | b3c39a47ba21 | - | fix(tgbackup): sandi polos berbentuk enc1 dibung
 Audit 3678 | 5074f04b4184 | - | fix(tgbackup): staging kunci privat diketatkan sebelum ditulis (Audit 3678) | 1
 Audit 3679 | 0ac1490951c2 | - | fix(log): masking kredensial generik dan bin_sha bentuk JSON (Audit 3679) | 1
 Audit 3680 | 1e7e07674531 | - | fix(log): masking Authorization semua skema mentah dan JSON (Audit 3680) | 1
+Audit 3681 | 33dbf8539abb | - | fix(log): masking ekor rahasia sesudah titik koma dan koma (Audit 3681) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3681
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3682

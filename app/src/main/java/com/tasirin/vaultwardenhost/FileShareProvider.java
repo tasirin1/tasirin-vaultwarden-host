@@ -358,48 +358,67 @@ public class FileShareProvider extends ContentProvider {
         return adaSymlinkDariMode(canon, penyedia);
     }
 
+    // Audit 3682: cek akhiran _key.pem/-key.pem lama
+    // mati - loop kupas membuang .pem lebih dulu
+    // sehingga akhiran itu tak pernah cocok, dan nama
+    // kunci privat umum (server_key.pem, privkey.pem,
+    // id_rsa.pem, mykey.pem) lolos denylist. Kini tiap
+    // tahap kupas dinilai: inti yang batangnya berakhir
+    // "key" (key/ca-key/server_key/privkey/rsa_key)
+    // atau nama kunci SSH baku adalah kunci privat,
+    // apa pun bungkus luarnya (.bak/.zip/.gz/...).
     static boolean kunciPrivat(String name) {
         if (name == null) {
             return false;
         }
+        String inti = name;
+        while (true) {
+            if (intiKunciPrivat(inti)) {
+                return true;
+            }
+            String kupas = kupasSatuEkstensi(inti);
+            if (kupas == null) {
+                return false;
+            }
+            inti = kupas;
+        }
+    }
 
-        // Audit 3550: rsa_key.pem (kunci privat sesi
-        // Vaultwarden) ikut denylist, termasuk varian
-        // terbungkusnya; dulu .pem selain key/ca-key lolos.
-        if (name.equalsIgnoreCase("key.pem") || name.equalsIgnoreCase("ca-key.pem")
-                || name.equalsIgnoreCase("rsa_key.pem")
-                || mulaiAbaikanHuruf(name, "key.pem.") || mulaiAbaikanHuruf(name, "ca-key.pem.")
-                || mulaiAbaikanHuruf(name, "rsa_key.pem.")) {
+    // Audit 3682: penilaian satu tahap nama berkas.
+    static boolean intiKunciPrivat(String inti) {
+        if (berakhirAbaikanHuruf(inti, ".key")) {
             return true;
         }
-        String rendah = name;
+        String batang = inti;
+        for (String ext : EKSTENSI_LUAR_LAIN) {
+            if (berakhirAbaikanHuruf(batang, ext)
+                    && batang.length() > ext.length()) {
+                batang = batang.substring(
+                        0, batang.length() - ext.length());
+                break;
+            }
+        }
+        return berakhirAbaikanHuruf(batang, "key")
+                || batang.equalsIgnoreCase("id_rsa")
+                || batang.equalsIgnoreCase("id_dsa")
+                || batang.equalsIgnoreCase("id_ecdsa")
+                || batang.equalsIgnoreCase("id_ed25519");
+    }
 
-        String inti = rendah;
-        boolean kupas = true;
-        while (kupas) {
-            kupas = false;
-            for (String[] daftar : new String[][]{EKSTENSI_BUNGKUS, EKSTENSI_LUAR_LAIN}) {
-                for (String ext : daftar) {
-                    if (berakhirAbaikanHuruf(inti, ext) && inti.length() > ext.length()) {
-                        inti = inti.substring(0, inti.length() - ext.length());
-                        kupas = true;
-                        break;
-                    }
-                }
-                if (kupas) {
-                    break;
+    // Audit 3682: kupas satu ekstensi bungkus/luar;
+    // null bila tak ada yang bisa dikupas.
+    static String kupasSatuEkstensi(String inti) {
+        for (String[] daftar : new String[][]{
+                EKSTENSI_BUNGKUS, EKSTENSI_LUAR_LAIN}) {
+            for (String ext : daftar) {
+                if (berakhirAbaikanHuruf(inti, ext)
+                        && inti.length() > ext.length()) {
+                    return inti.substring(
+                            0, inti.length() - ext.length());
                 }
             }
         }
-        if (inti.equalsIgnoreCase("ca-key.pem") || inti.equalsIgnoreCase("ca-key")
-                || inti.equalsIgnoreCase("key.pem") || inti.equalsIgnoreCase("key")
-                || inti.equalsIgnoreCase("rsa_key.pem")
-                || inti.equalsIgnoreCase("rsa_key")) {
-            return true;
-        }
-        return berakhirAbaikanHuruf(inti, ".key")
-                || berakhirAbaikanHuruf(inti, "_key.pem")
-                || berakhirAbaikanHuruf(inti, "-key.pem");
+        return null;
     }
 
     static boolean berkasBackupPenuh(String name) {
