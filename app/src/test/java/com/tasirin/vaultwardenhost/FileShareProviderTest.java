@@ -97,6 +97,10 @@ public class FileShareProviderTest {
         assertFalse(FileShareProvider.kunciPrivat("cert.pem"));
         assertFalse(FileShareProvider.kunciPrivat("server.pem"));
         assertFalse(FileShareProvider.kunciPrivat("keystore.pem"));
+        assertFalse(FileShareProvider.kunciPrivat("monkey.pem"));
+        assertFalse(FileShareProvider.kunciPrivat("monkey.zip"));
+        assertFalse(FileShareProvider.kunciPrivat(
+                "catatan-ca-key.txt"));
         assertFalse(FileShareProvider.kunciPrivat("backup.zip"));
         assertFalse(FileShareProvider.kunciPrivat(null));
         assertFalse(FileShareProvider.namaBolehDibagikan(

@@ -363,19 +363,24 @@ public class FileShareProvider extends ContentProvider {
     // sehingga akhiran itu tak pernah cocok, dan nama
     // kunci privat umum (server_key.pem, privkey.pem,
     // id_rsa.pem, mykey.pem) lolos denylist. Kini tiap
-    // tahap kupas dinilai: inti yang batangnya berakhir
-    // "key" (key/ca-key/server_key/privkey/rsa_key)
-    // atau nama kunci SSH baku adalah kunci privat,
-    // apa pun bungkus luarnya (.bak/.zip/.gz/...).
+    // tahap kupas dinilai, tetapi nama biasa yang
+    // kebetulan mengandung key tetap boleh dibagikan
+    // (monkey.pem, catatan-ca-key.txt): akhiran
+    // _key/-key hanya dinilai pada ekstensi kunci
+    // (.pem/.der/.crt/.cer/.json) atau nama polos
+    // tahap awal, batang persis key/privkey/mykey dan
+    // nama kunci SSH baku selalu ditolak.
     static boolean kunciPrivat(String name) {
         if (name == null) {
             return false;
         }
         String inti = name;
+        boolean tahapAwal = true;
         while (true) {
-            if (intiKunciPrivat(inti)) {
+            if (intiKunciPrivat(inti, tahapAwal)) {
                 return true;
             }
+            tahapAwal = false;
             String kupas = kupasSatuEkstensi(inti);
             if (kupas == null) {
                 return false;
@@ -385,24 +390,36 @@ public class FileShareProvider extends ContentProvider {
     }
 
     // Audit 3682: penilaian satu tahap nama berkas.
-    static boolean intiKunciPrivat(String inti) {
+    static boolean intiKunciPrivat(String inti, boolean tahapAwal) {
         if (berakhirAbaikanHuruf(inti, ".key")) {
             return true;
         }
         String batang = inti;
+        boolean ekstensiKunci = false;
         for (String ext : EKSTENSI_LUAR_LAIN) {
             if (berakhirAbaikanHuruf(batang, ext)
                     && batang.length() > ext.length()) {
                 batang = batang.substring(
                         0, batang.length() - ext.length());
+                ekstensiKunci = true;
                 break;
             }
         }
-        return berakhirAbaikanHuruf(batang, "key")
+        if (berakhirAbaikanHuruf(batang, ".key")
+                || batang.equalsIgnoreCase("key")
+                || batang.equalsIgnoreCase("privkey")
+                || batang.equalsIgnoreCase("mykey")
+                || batang.equalsIgnoreCase("privatekey")
                 || batang.equalsIgnoreCase("id_rsa")
                 || batang.equalsIgnoreCase("id_dsa")
                 || batang.equalsIgnoreCase("id_ecdsa")
-                || batang.equalsIgnoreCase("id_ed25519");
+                || batang.equalsIgnoreCase("id_ed25519")) {
+            return true;
+        }
+        return (ekstensiKunci
+                || (tahapAwal && batang.indexOf('.') < 0))
+                && (berakhirAbaikanHuruf(batang, "_key")
+                        || berakhirAbaikanHuruf(batang, "-key"));
     }
 
     // Audit 3682: kupas satu ekstensi bungkus/luar;

@@ -2,7 +2,7 @@
 
 ## [Belum rilis] — Denylist kunci privat mengenali nama umum (Audit 3682)
 
-- Perbaikan: Cek akhiran _key.pem/-key.pem pada denylist berbagi berkas dulu mati karena loop pengupasan membuang .pem lebih dulu, sehingga nama kunci privat umum seperti server_key.pem, privkey.pem, id_rsa.pem, dan mykey.pem lolos pertahanan terakhir; kini tiap tahap pengupasan bungkus dinilai, batang nama yang berakhir "key" atau nama kunci SSH baku (id_rsa/id_dsa/id_ecdsa/id_ed25519) ditolak apa pun bungkus luarnya, sedangkan sertifikat ca.pem/cert.pem tetap boleh dibagikan.
+- Perbaikan: Cek akhiran _key.pem/-key.pem pada denylist berbagi berkas dulu mati karena loop pengupasan membuang .pem lebih dulu, sehingga nama kunci privat umum seperti server_key.pem, privkey.pem, id_rsa.pem, dan mykey.pem lolos pertahanan terakhir; kini tiap tahap pengupasan bungkus dinilai, batang nama yang berakhir "key" atau nama kunci SSH baku (id_rsa/id_dsa/id_ecdsa/id_ed25519) ditolak apa pun bungkus luarnya, sedangkan sertifikat ca.pem/cert.pem dan nama biasa yang kebetulan mengandung key (monkey.pem, catatan-ca-key.txt) tetap boleh dibagikan.
 
 ## [Belum rilis] — Masking ekor rahasia sesudah titik koma/koma (Audit 3681)
 
