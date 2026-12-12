@@ -35488,7 +35488,45 @@ def _pola_secret_cek_cepat():
                                           "[A-Za-z0-9]")
                     nilai = nilai.replace("[[:blank:]]", "[ \t]")
                     nilai = nilai.replace("[[:space:]]", "\\s")
-                    return re.compile(nilai)
+                    # Audit 3763: jangkar tiap format dipatok di
+                    # sini - melemahkan POLA_TOKEN cek-cepat
+                    # (menghapus/menyempitkan alternatif) tak
+                    # lagi ikut melemahkan pindai perantara
+                    # diam-diam; jangkar hilang = pola tak
+                    # terbaca = gagal tertutup di pemanggil.
+                    jangkar3763 = (
+                        "gh[pousr]_[A-Za-z0-9_:-]{30,}",
+                        "github_pat_[A-Za-z0-9_]{40,}",
+                        "AKIA[0-9A-Z]{16}",
+                        "xox[abprs]-[0-9A-Za-z-]{10,}",
+                        "[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}",
+                        "AIza[A-Za-z0-9_-]{35}",
+                        "sk-[A-Za-z0-9]{48,}",
+                        "npm_[A-Za-z0-9]{36}",
+                        "glpat-[A-Za-z0-9_-]{20}",
+                        "sk-ant-",
+                        "(sk|rk)_(live|test)_[A-Za-z0-9]{24,}",
+                        "hf_[A-Za-z0-9]{30,}",
+                        "pypi-[A-Za-z0-9_-]{40,}",
+                        "sk-proj-[A-Za-z0-9_-]{48,}",
+                        "sk-or-v1-[0-9a-fA-F]{64}",
+                        "gsk_[A-Za-z0-9]{52}",
+                        "xai-[A-Za-z0-9]{48}",
+                        "SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{41,}",
+                        "dop_v1_[0-9a-fA-F]{64}",
+                        "sbp_[0-9a-fA-F]{40}",
+                        "whsec_[A-Za-z0-9]{32}",
+                    )
+                    # Kelas POSIX sudah diterjemahkan di atas;
+                    # jangkar ditulis dalam ejaan hasil terjemah
+                    # ([[:xdigit:]] menjadi rentang heksa di
+                    # cek-cepat? tidak - samakan di sini).
+                    nilai_jangkar = nilai.replace(
+                        "[[:xdigit:]]", "[0-9a-fA-F]")
+                    if any(j not in nilai_jangkar
+                           for j in jangkar3763):
+                        return None
+                    return re.compile(nilai_jangkar)
     except (OSError, re.error):
         return None
     return None

@@ -11490,6 +11490,27 @@ def _bagian_akhir(tmp):
             and "Secret pada commit perantara" in out3508)
     shutil.rmtree(klon3508, ignore_errors=True)
 
+    # Audit 3763: melemahkan POLA_TOKEN cek-cepat (alternatif
+    # npm_-dihapus) wajib menggagalkan gerbang tertutup -
+    # pindai perantara tak ikut melemah diam-diam.
+    klon3763 = klon(tmp, "pola3763")
+    p3763 = os.path.join(klon3763, "scripts", "cek-cepat.sh")
+    with open(p3763, encoding="utf-8") as f:
+        isi3763 = f.read()
+    assert "npm_" + "[A-Za-z0-9]{36}|" in isi3763
+    with open(p3763, "w", encoding="utf-8") as f:
+        f.write(isi3763.replace("npm_" + "[A-Za-z0-9]{36}|", "", 1))
+    git(klon3763, "add", "-A")
+    git(klon3763, "commit", "-qm", "test: skenario 3763")
+    rc3763, out3763 = jalan(klon3763, [sys.executable, GERBANG,
+                                       "--rentang", "HEAD~1..HEAD"])
+    periksa("POLA_TOKEN dilemahkan: gerbang gagal tertutup "
+            "(Audit 3763)",
+            rc3763 != 0 and rc3763 != 124
+            and "Pola secret cek-cepat tak terbaca" in out3763,
+            "" if "Pola secret" in out3763 else out3763[-400:])
+    shutil.rmtree(klon3763, ignore_errors=True)
+
     # Audit 3580: wadah lain secret perantara - pesan
     # commit, nama berkas, biner NUL, terbelah, UTF-16LE,
     # evil merge. Token dirakit potongan agar tak utuh di

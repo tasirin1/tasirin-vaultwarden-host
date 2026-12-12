@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — jangkar format secret dipatok di pindai perantara (Audit 3763)
+
+- Perbaikan: _pola_secret_cek_cepat kini menolak POLA_TOKEN yang kehilangan/menyempitkan alternatif format mana pun (21 jangkar), sehingga melemahkan cek-cepat menggagalkan gerbang tertutup alih-alih ikut melemahkan pindai secret perantara.
+
 ## [Belum rilis] — sidik berkas besar tak lagi cuplikan bertitik buta (Audit 3762)
 
 - Perbaikan: berkas di atas 256 KB kini menolak disidik sehingga kunci memo null dan vonis pasangan/masa selalu dibaca segar, bukan CRC tiga cuplikan yang buta di antar-cuplikan.
