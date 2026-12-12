@@ -2882,6 +2882,14 @@ public class TgBotTest {
         assertFalse(TgBot.tokenSumberSama(null, "123:abc"));
         assertFalse(TgBot.wajibHapusPesanPin(true, false, false, false, false, "halo"));
         assertTrue(TgBot.wajibHapusPesanPin(true, false, false, false, false, "123456"));
+        // Audit 3671: PIN terpecah >8 digit sesudah prompt
+        // kedaluwarsa ikut hapus (klaim balasan jadi benar);
+        // tanpa konteks basi cap 8 generik tetap melindungi
+        // nomor telepon berspasi.
+        assertTrue(TgBot.wajibHapusPesanPin(true, false, false, false, false,
+                "123 456 789"));
+        assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, false,
+                "123 456 789"));
         assertFalse(TgBot.wajibHapusPesanPin(false, false, false, false, false, "/status"));
         // Audit 2868: PIN telanjang tanpa pending pun dihapus.
         assertTrue(TgBot.wajibHapusPesanPin(false, false, false, false, false, "123456"));

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — PIN terpecah >8 digit sesudah sesi kedaluwarsa ikut terhapus (Audit 3671)
+
+- Perbaikan: Balasan PIN terpecah spasi 9+ digit (mis. 123 456 789) sesudah prompt PIN kedaluwarsa dulu dibalas klaim pesan dihapus dari riwayat padahal gerbang hapus menolaknya karena predikat sadar-konteks hanya berlaku saat prompt aktif dan cap generik 8 digit; kini konteks kedaluwarsa ikut memakai predikat sadar-konteks yang sama, selaras predikat balasan kedaluwarsa, sementara teks umum tanpa konteks tetap terlindungi cap 8.
+
 ## [Belum rilis] — Receiver bot tak memutus coba-ulang hapus saat chat kosong (Audit 3670)
 
 - Perbaikan: Alarm poll yang berbunyi sesudah Chat ID dikosongkan dulu pulang diam sebelum penjaga Audit 3590 tercapai, sehingga coba-ulang hapus pesan ber-PIN tertunda tak pernah jalan dan rantai alarm putus sampai app dibuka/boot; kini receiver tetap menjadwal ulang dan poll selama entri hapus tertunda masih ada (token ada untuk mencoba, token kosong sekali jalan agar peringatannya tercatat), dan jadwalUlangPoll/pollOnce yang memutuskan rantai berhenti.

@@ -2354,8 +2354,15 @@ public final class TgBot {
         // Audit 3423: predikat sadar-konteks - "123 456 789"
         // Audit 3423: sebagai balasan prompt kini ikut hapus;
         // Audit 3423: teks umum tanpa pending tetap cap 8.
+        // Audit 3671: konteks sesi kedaluwarsa (pinBasi)
+        // sama sadar-PIN-nya dengan prompt aktif - balasan
+        // "123 456 789" sesudah prompt kedaluwarsa dulu
+        // diklaim terhapus oleh teksSesiKedaluwarsa padahal
+        // gerbang ini menolaknya (cap 8 generik). Predikat
+        // hapus kini selaras predikat balasan kedaluwarsa.
         if (adaPinTerpecah(text)
-                || (pinPending && adaPinTerpecahKonteksPin(text))) {
+                || ((pinPending || pinBasi)
+                        && adaPinTerpecahKonteksPin(text))) {
             return true;
         }
         // Audit 3332: cabang akhir ini dulu menghapus
