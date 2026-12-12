@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Verifikasi PIN lama tak auto-OK oleh grace (Audit 3733)
+
+- Perbaikan: PinActivity otomatis RESULT_OK bila grace terbuka lagi di tengah layar, dan untuk REQ_PIN_UBAH hasil itu dihitung verifikasi PIN lama penuh beserta otorisasi sekali pakai tanpa mengetik PIN; kini intent verifikasi lama ditandai extra dan auto-OK grace hanya berlaku layar buka biasa (PIN mati tetap auto-OK), dikunci uji predikat auto-OK.
+
 ## [Belum rilis] — tampilkanBilaPerlu fail-closed terhadap galat cek PIN (Audit 3732)
 
 - Perbaikan: maybeShowPinLock memanggil PinGate.tampilkanBilaPerlu tanpa try/catch dan perlukanLayarPin di dalamnya dipanggil di luar blok try, sehingga galat cek PIN menjadi crash dan inkonsisten dengan segel konten fail-closed di situs seanggil; kini galat cek dianggap layar PIN perlu dan PinActivity tetap ditampilkan (gagal tampil tetap finish), dikunci uji predikat galat.

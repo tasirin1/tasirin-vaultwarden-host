@@ -6554,7 +6554,8 @@ public class SettingsActivity extends Activity {
         batalPinTertunda = batal;
         PinGate.kunciBersama();
         pinLamaVerifikasiJalan = true;
-        boolean jalan = PinGate.tampilkanBilaPerlu(this, REQ_PIN_UBAH, false);
+        boolean jalan = PinGate.tampilkanBilaPerlu(
+                this, REQ_PIN_UBAH, false, true);
         if (!jalan) {
             pinLamaVerifikasiJalan = false;
             aksiPinTertunda = null;

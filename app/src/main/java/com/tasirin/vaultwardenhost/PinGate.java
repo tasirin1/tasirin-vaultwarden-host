@@ -15,6 +15,12 @@ public final class PinGate {
     public static final String KEY_PIN_HASH = "pin_hash";
     public static final String KEY_PIN_ON = "pin_on";
 
+    // Audit 3733: penanda intent verifikasi PIN lama -
+    // PinActivity tak boleh auto-OK hanya karena grace
+    // terbuka lagi di tengah layar.
+    static final String EXTRA_VERIFIKASI_LAMA =
+            "verifikasi_pin_lama";
+
     private PinGate() {
     }
 
@@ -152,6 +158,11 @@ public final class PinGate {
 
     static boolean tampilkanBilaPerlu(android.app.Activity a, int reqPin,
             boolean sedangJalan) {
+        return tampilkanBilaPerlu(a, reqPin, sedangJalan, false);
+    }
+
+    static boolean tampilkanBilaPerlu(android.app.Activity a, int reqPin,
+            boolean sedangJalan, boolean verifikasiLama) {
         boolean perlu;
         try {
             perlu = perlukanLayarPin(a);
@@ -166,8 +177,12 @@ public final class PinGate {
             return sedangJalan;
         }
         try {
-            a.startActivityForResult(
-                    new android.content.Intent(a, PinActivity.class), reqPin);
+            android.content.Intent niat =
+                    new android.content.Intent(a, PinActivity.class);
+            if (verifikasiLama) {
+                niat.putExtra(EXTRA_VERIFIKASI_LAMA, true);
+            }
+            a.startActivityForResult(niat, reqPin);
             return true;
         } catch (Exception e) {
             a.finish();

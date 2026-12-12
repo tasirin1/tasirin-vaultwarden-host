@@ -81,10 +81,26 @@ public class PinActivity extends Activity {
         keluarBtn.setOnClickListener(v -> batalKeluar());
     }
 
+    // Audit 3733: auto-OK grace hanya untuk layar buka
+    // biasa; verifikasi PIN lama wajib ketik PIN walau
+    // grace terbuka lagi di tengah layar (PIN mati tetap
+    // auto-OK karena tak ada PIN lama untuk diverifikasi).
+    static boolean autoOkGrace(boolean pinOn, boolean dalamGrace,
+            boolean verifikasiLama) {
+        if (!pinOn) {
+            return true;
+        }
+        return dalamGrace && !verifikasiLama;
+    }
+
     private boolean lolosGrace() {
         SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
-        if (!TgBackup.amanBoolean(sp, PinGate.KEY_PIN_ON, false)
-                || PinGate.dalamGraceBersama()) {
+        boolean verifikasiLama = getIntent() != null
+                && getIntent().getBooleanExtra(
+                        PinGate.EXTRA_VERIFIKASI_LAMA, false);
+        if (autoOkGrace(
+                TgBackup.amanBoolean(sp, PinGate.KEY_PIN_ON, false),
+                PinGate.dalamGraceBersama(), verifikasiLama)) {
             setResult(RESULT_OK);
             finish();
             return true;
