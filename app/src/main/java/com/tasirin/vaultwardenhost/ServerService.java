@@ -5997,6 +5997,22 @@ public class ServerService extends Service {
     private File ensureShim() {
         try {
             File shim = Updater.ensureShimFile(this);
+            // Audit 3651: shim hanya boleh dieksekusi
+            // (LD_PRELOAD server) bila pin hash-nya ada dan
+            // cocok - ensureShimFile yang gagal meminang
+            // tak boleh meloloskan shim belum terverifikasi.
+            String shaShim = "";
+            try {
+                shaShim = getSharedPreferences(PREFS, MODE_PRIVATE)
+                        .getString(Updater.KEY_SHIM_SHA, "");
+            } catch (Exception ignored) {
+            }
+            if (!Updater.shimBolehEksekusi(shim, shaShim)) {
+                appendLog("[app] Shim getrandom belum terverifikasi"
+                        + " (pin hash kosong/tak cocok) - tidak dipakai.");
+                setStatus("Shim getrandom belum terverifikasi.");
+                return null;
+            }
             appendLog("[app] Shim getrandom dipakai: " + shim.getAbsolutePath());
             return shim;
         } catch (Exception e) {
@@ -6052,7 +6068,9 @@ public class ServerService extends Service {
                         .getString(Updater.KEY_SHIM_SHA, "");
             } catch (Exception ignored) {
             }
-            if (Updater.shimUtuh(shim, shaShim)) {
+            // Audit 3651: cap mencerminkan shim yang benar-
+            // benar dimuat probe (pin wajib ada).
+            if (Updater.shimBolehEksekusi(shim, shaShim)) {
                 String bagianShim = capProbeBagian(
                         shim.getAbsolutePath(), shim.length(),
                         shim.lastModified(), Updater.sidikBerkas(shim));
@@ -6126,7 +6144,9 @@ public class ServerService extends Service {
                             .getString(Updater.KEY_SHIM_SHA, "");
                 } catch (Exception ignored) {
                 }
-                if (Updater.shimUtuh(shim, shaShim)) {
+                // Audit 3651: pin kosong = belum terverifikasi,
+                // shim tak dimuat ke probe --version.
+                if (Updater.shimBolehEksekusi(shim, shaShim)) {
                     pb.environment().put("LD_PRELOAD", shim.getAbsolutePath());
                 }
             }

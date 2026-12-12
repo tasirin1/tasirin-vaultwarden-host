@@ -1613,6 +1613,14 @@ public class UpdaterTest {
             assertFalse(Updater.shimUtuh(shim, Updater.sha256Hex(lain)));
             assertFalse(Updater.shimUtuh(pendek, Updater.sha256Hex(pendek)));
             assertFalse(Updater.shimUtuh(null, sha));
+            // Audit 3651: gerbang eksekusi menolak pin
+            // kosong walau shimUtuh meloloskannya.
+            assertTrue(Updater.shimBolehEksekusi(shim, sha));
+            assertFalse(Updater.shimBolehEksekusi(shim, ""));
+            assertFalse(Updater.shimBolehEksekusi(shim, null));
+            assertFalse(Updater.shimBolehEksekusi(shim,
+                    Updater.sha256Hex(lain)));
+            assertFalse(Updater.shimBolehEksekusi(null, sha));
         } finally {
             shim.delete();
             lain.delete();

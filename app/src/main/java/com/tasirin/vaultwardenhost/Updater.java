@@ -3688,6 +3688,18 @@ public final class Updater {
         return expectedHexEquals(shaTersimpan, sha256Hex(f));
     }
 
+    // Audit 3651: gerbang EKSEKUSI shim (LD_PRELOAD) wajib
+    // pin non-kosong yang cocok - shimUtuh mengembalikan
+    // true untuk pin kosong (kebutuhan cabang peminangan
+    // ensureShimFile), jadi memakainya sebagai gerbang
+    // eksekusi memuat shim warisan apa pun yang belum
+    // terverifikasi, termasuk sesudah ensureShimFile gagal
+    // dan kegagalannya ditelan pemanggil.
+    static boolean shimBolehEksekusi(File f, String shaTersimpan) {
+        return shaTersimpan != null && !shaTersimpan.isEmpty()
+                && shimUtuh(f, shaTersimpan);
+    }
+
     // Audit 2857: ambil SHA-256 shim dari rilis
     // resmi; null bila versi terbaru tak diketahui
     // atau hash tak terjangkau (offline).
@@ -5619,7 +5631,9 @@ public final class Updater {
                             Context.MODE_PRIVATE).getString(KEY_SHIM_SHA, "");
                 } catch (Exception ignored) {
                 }
-                if (shimUtuh(shim, shaShim)) {
+                // Audit 3651: pin kosong = belum terverifikasi,
+                // shim tak dimuat ke smoke test.
+                if (shimBolehEksekusi(shim, shaShim)) {
                     pb.environment().put("LD_PRELOAD", shim.getAbsolutePath());
                 }
             }

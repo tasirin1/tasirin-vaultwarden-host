@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Shim berpin kosong tak lagi dimuat LD_PRELOAD (Audit 3651)
+
+- Perbaikan: gerbang eksekusi shim kini shimBolehEksekusi yang mewajibkan pin hash non-kosong dan cocok — detectVersion, probe --version, cap probe, dan ensureShim tak lagi memuat shim warisan belum terverifikasi lewat LD_PRELOAD saat pin kosong atau ensureShimFile gagal.
+
 ## [Belum rilis] — Verifikasi shim otomatis beracuan hash target soak (Audit 3650)
 
 - Perbaikan: shaRilisShim kini memakai versi target soak pada jalur otomatis (shimVersiVerifikasi) alih-alih selalu hash latest belum-soak — shim cocok-latest tak lagi diberkati permanen tanpa soak dan shim benar-untuk-target tak lagi memicu unduh ulang sia-sia; otomatis tanpa target soak menunda verifikasi (pin tetap sementara).
