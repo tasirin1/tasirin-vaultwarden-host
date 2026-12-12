@@ -553,6 +553,27 @@ public class ServerService extends Service {
 
     private volatile int startIdTerakhir = 0;
 
+    // Audit 3725: cek update yang sedang berjalan di
+    // service ini + startId cek terakhir + Stop yang
+    // menunda stopSelf sampai cek selesai. Callback cek
+    // kedua yang dilewati KUNCI_CEK dulu memanggil
+    // stopSelf(startId terbaru) dan menurunkan
+    // foreground selagi cek pertama masih mengunduh;
+    // Stop pun membunuh cek yang sedang jalan.
+    private static final java.util.concurrent.atomic.AtomicInteger
+            cekUpdateBerjalan =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger
+            cekUpdateIdTerakhir =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger
+            stopIdTertundaCek =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+
+    static boolean cekUpdateSedangBerjalan() {
+        return cekUpdateBerjalan.get() > 0;
+    }
+
     private volatile int idEpisodaProses = -1;
 
     private static final java.util.concurrent.locks.ReentrantLock KUNCI_DATA =
@@ -798,7 +819,14 @@ public class ServerService extends Service {
     // cek bila server tak jalan dan tak sedang mulai.
     static boolean bolehStopSelfSesudahCek(boolean serverJalan,
             boolean sedangMulai) {
-        return !serverJalan && !sedangMulai;
+        return bolehStopSelfSesudahCek(serverJalan, sedangMulai, 0);
+    }
+
+    // Audit 3725: sisa cek lain yang masih berjalan
+    // menahan stopSelf callback cek yang dilewati.
+    static boolean bolehStopSelfSesudahCek(boolean serverJalan,
+            boolean sedangMulai, int sisaCekBerjalan) {
+        return !serverJalan && !sedangMulai && sisaCekBerjalan <= 0;
     }
 
     public static boolean isProcessAlive() {
@@ -1570,10 +1598,20 @@ public class ServerService extends Service {
                 } finally {
 
                     if (!niatJalanTersimpan()) {
-                        turunkanForeground(true);
-                        try {
-                            stopSelf(stopId);
-                        } catch (Exception ignored) {
+                        if (cekUpdateSedangBerjalan()) {
+                            // Audit 3725: Stop tak membunuh
+                            // cek yang sedang jalan; stopSelf
+                            // ditunda ke callback cek selesai.
+                            stopIdTertundaCek.set(stopId);
+                            appendLog("[app] Stop: service"
+                                    + " berhenti sesudah cek"
+                                    + " update selesai.");
+                        } else {
+                            turunkanForeground(true);
+                            try {
+                                stopSelf(stopId);
+                            } catch (Exception ignored) {
+                            }
                         }
                     }
                 }
@@ -1582,6 +1620,10 @@ public class ServerService extends Service {
 
                 Util.postTunda(() -> {
                     if (niatJalanTersimpan()) {
+                        return;
+                    }
+                    if (cekUpdateSedangBerjalan()) {
+                        stopIdTertundaCek.set(stopId);
                         return;
                     }
                     turunkanForeground(true);
@@ -1785,14 +1827,31 @@ public class ServerService extends Service {
             } catch (Exception ignored) {
             }
             wl = ambil;
-            final int cekId = startId;
+            cekUpdateBerjalan.incrementAndGet();
+            cekUpdateIdTerakhir.set(startId);
             AutoUpdate.cekBerkala(this, () -> {
                 if (wl != null && wl.isHeld()) {
                     wl.release();
                 }
-                if (bolehStopSelfSesudahCek(running,
-                        starting.get())) {
-                    stopSelf(cekId);
+                int sisa = cekUpdateBerjalan.decrementAndGet();
+                if (sisa > 0) {
+                    // Audit 3725: cek lain masih berjalan
+                    // (callback ini cek yang dilewati
+                    // KUNCI_CEK) - foreground/service tak
+                    // disentuh.
+                    return;
+                }
+                cekUpdateBerjalan.set(0);
+                int stopTertunda = stopIdTertundaCek.getAndSet(0);
+                if (stopTertunda > 0 && !niatJalanTersimpan()) {
+                    turunkanForeground(true);
+                    try {
+                        stopSelf(stopTertunda);
+                    } catch (Exception ignored) {
+                    }
+                } else if (bolehStopSelfSesudahCek(running,
+                        starting.get(), sisa)) {
+                    stopSelf(cekUpdateIdTerakhir.get());
                 }
             });
             return START_NOT_STICKY;
@@ -1803,6 +1862,7 @@ public class ServerService extends Service {
         }
         autoRestart = true;
         batalStart = false;
+        stopIdTertundaCek.set(0);
         startTertundaData.set(0);
         startTertundaJam.set(0);
         startTertundaAntre.set(0);
@@ -1873,7 +1933,8 @@ public class ServerService extends Service {
     }
 
     private void turunkanForegroundBilaTakDiminta(int startId) {
-        if (niatJalanTersimpan()) {
+        if (niatJalanTersimpan() || cekUpdateSedangBerjalan()) {
+            // Audit 3725: cek berjalan menahan foreground.
             return;
         }
         turunkanForeground(true);

@@ -21,6 +21,12 @@ public class ServerServiceTest {
                 true, false));
         assertFalse(ServerService.bolehStopSelfSesudahCek(
                 false, true));
+        // Audit 3725: sisa cek lain menahan stopSelf.
+        assertFalse(ServerService.bolehStopSelfSesudahCek(
+                false, false, 1));
+        assertTrue(ServerService.bolehStopSelfSesudahCek(
+                false, false, 0));
+        assertFalse(ServerService.cekUpdateSedangBerjalan());
     }
 
     @Test

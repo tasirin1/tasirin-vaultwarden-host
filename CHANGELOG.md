@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cek update ganda dan Stop tak lagi membunuh cek berjalan (Audit 3725)
+
+- Perbaikan: Callback cek update kedua yang dilewati kunci cek dulu memanggil stopSelf dengan startId terbaru sehingga service/foreground turun selagi cek pertama masih mengunduh, dan Stop juga menghentikan service tanpa memeriksa cek yang sedang jalan; kini cek berjalan dihitung, hanya callback terakhir yang boleh stopSelf (dengan startId cek terakhir), Stop menunda stopSelf sampai cek selesai, dan penurunan foreground lain ikut menahan diri selama cek berjalan, dikunci uji predikat sisa cek.
+
 ## [Belum rilis] — Fallback cek berkala menahan broadcast dengan goAsync (Audit 3724)
 
 - Perbaikan: Bila start service foreground untuk cek update berkala ditolak, fallback thread+wakelock dulu berjalan tanpa goAsync sehingga proses menjadi cached sesudah onReceive kembali dan bisa dibunuh di tengah unduhan, cek mati diam-diam; kini fallback menahan PendingResult goAsync dan menyelesaikannya sekali di callback selesai cek bersama pelepasan wakelock, dikunci uji klaim selesai sekali.
