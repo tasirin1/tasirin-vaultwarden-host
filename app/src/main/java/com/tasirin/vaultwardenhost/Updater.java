@@ -2880,6 +2880,15 @@ public final class Updater {
         if (rapi == null) {
             return target;
         }
+        // Audit 3658: versi terpasang dari disk yang
+        // melompat jauh di atas target (tanaman 9.9.9
+        // melawan latest 1.37.x) bukan versi sah yang
+        // diperbaiki - menjadikannya target membuat
+        // unduhan 404 lalu zip sah latest ditolak
+        // downgrade dari angka karangan itu.
+        if (!versiWvMasukAkalTerhadap(rapi, target)) {
+            return target;
+        }
         // Audit 3645: target prerelease senilai terpasang
         // final juga di bawah terpasang.
         if (target == null || versiPerluNaik(target, rapi)) {
@@ -4413,6 +4422,9 @@ public final class Updater {
         // Audit 3336: mengganti tautan dengan berkas nyata.
         boolean wvExists = wvPayloadBukanTautan(targetDir);
         String installed = TgBackup.amanString(sp, KEY_WV_FROM, "");
+        // Audit 3658: penanda pref sebelum ditimpa versi
+        // disk - acuan tepercaya bila payload berubah.
+        String penandaPrefWv = installed;
         // Audit 978: penanda bersifat global dan bisa tak selaras
         // dengan folder data aktif (folder diganti pengguna, atau
         // proses mati antara swap dan commit penanda) — isi disk
@@ -4433,7 +4445,10 @@ public final class Updater {
             }
             if (diDisk != null && !versiSamaPersis(diDisk, installed)) {
                 installed = diDisk;
-                sp.edit().putString(KEY_WV_FROM, diDisk).apply();
+                // Audit 3658: sinkron penanda pref ditunda
+                // sampai sidik payload dinilai di bawah -
+                // versi disk tanaman tak boleh meracuni
+                // penanda tepercaya sebelum terbukti utuh.
             }
         }
         // Audit 3647: acuan anti-downgrade/dedup mislabel
@@ -4463,6 +4478,23 @@ public final class Updater {
                 versiWvTakTerbaca = true;
                 payloadBerubahWv = true;
             }
+        }
+        if (payloadBerubahWv) {
+            // Audit 3658: gerbang titik-pasang dan target
+            // perbaikan menilai penanda tepercaya, bukan
+            // versi disk tanaman; penanda yang ikut tak
+            // masuk akal terhadap target dibuang acuannya.
+            acuanWv = acuanTerpasangWvTepercaya(wvExists,
+                    penandaPrefWv, versiDiskWv, true);
+            if (!versiWvMasukAkalTerhadap(acuanWv, latest)) {
+                acuanWv = "";
+            }
+            installed = acuanWv;
+        } else if (wvExists && versiDiskWv != null
+                && !versiSamaPersis(versiDiskWv, penandaPrefWv)) {
+            // Audit 978/3658: payload terbukti utuh - versi
+            // disk menang dan penanda diselaraskan ke sana.
+            sp.edit().putString(KEY_WV_FROM, versiDiskWv).apply();
         }
         // Audit 3643: payload berubah di atas target
         // diperbaiki dengan mengunduh ulang versi
@@ -5454,6 +5486,55 @@ public final class Updater {
     static String acuanTerpasangWv(boolean wvExists,
             String versiDisk) {
         return wvExists && versiDisk != null ? versiDisk : "";
+    }
+
+    // Audit 3658: versi yang mayornya melompat lebih dari
+    // satu di atas target tak masuk akal sebagai versi
+    // terpasang sah (9.9.9 melawan 1.37.x) - itu angka
+    // tanaman di vw-version.json, bukan rilis nyata.
+    // Target tak terbaca = tak ada pembanding, lolos.
+    static boolean versiWvMasukAkalTerhadap(String versi,
+            String target) {
+        if (versi == null || versi.isEmpty()
+                || target == null || target.isEmpty()) {
+            return true;
+        }
+        int[] a = uraiVersi(versi);
+        int[] b = uraiVersi(target);
+        if (a.length == 0 || b.length == 0) {
+            return true;
+        }
+        return a[0] - b[0] <= 1;
+    }
+
+    // Audit 3658: acuan anti-downgrade saat payload
+    // berubah wajib penanda pref tepercaya, bukan
+    // vw-version.json di disk yang dikuasai payload itu
+    // sendiri - versi tanaman 9.9.9 dulu menolak zip sah
+    // latest sebagai downgrade dan payload ubahan
+    // disajikan selamanya. Penanda tak berformat sah =
+    // tak ada acuan (unduhan terverifikasi tetap jalan).
+    // Payload utuh: versi disk seperti dulu.
+    static String acuanTerpasangWvTepercaya(boolean wvExists,
+            String penandaPref, String versiDisk,
+            boolean payloadBerubah) {
+        if (!wvExists) {
+            return "";
+        }
+        if (!payloadBerubah) {
+            return versiDisk == null ? "" : versiDisk;
+        }
+        return versiStagingWvTerbaca(penandaPref)
+                ? normVersion(penandaPref) : "";
+    }
+
+    // Audit 3658: penanda pref web-vault apa adanya -
+    // acuan tepercaya AutoUpdate saat payload berubah
+    // (webVaultFromVersion mendahulukan versi disk).
+    public static String webVaultPenandaPref(Context ctx) {
+        SharedPreferences sp = ctx.getSharedPreferences(
+                ServerService.PREFS, Context.MODE_PRIVATE);
+        return TgBackup.amanString(sp, KEY_WV_FROM, "");
     }
 
     static boolean wvUnduhDiBawahLantai(String versiStaging,

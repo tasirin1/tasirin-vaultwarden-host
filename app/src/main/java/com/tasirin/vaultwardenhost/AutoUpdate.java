@@ -618,6 +618,14 @@ public final class AutoUpdate {
                             // dinilai walau versi sama.
                             boolean payloadBerubah = Updater
                                     .payloadWvTerpasangBerubah(ctx, dataDir);
+                            if (payloadBerubah) {
+                                // Audit 3658: versi disk
+                                // dikuasai payload berubah -
+                                // acuan target/soak penanda
+                                // pref tepercaya.
+                                marker = Updater
+                                        .webVaultPenandaPref(ctx);
+                            }
                             // Audit 3643: payload berubah di
                             // atas target diperbaiki ke versi
                             // terpasang, bukan ditunda

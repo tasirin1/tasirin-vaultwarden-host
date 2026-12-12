@@ -3432,6 +3432,45 @@ public class UpdaterTest {
                 "rusak", "1.37.5", false, true));
         assertNull(Updater.targetPerbaikanWv(
                 null, null, false, true));
+        // Audit 3658: versi tanaman jauh di atas target
+        // tak dijadikan target perbaikan; lompatan satu
+        // mayor yang sah tetap diperbaiki ke versinya.
+        assertEquals("1.37.6", Updater.targetPerbaikanWv(
+                "9.9.9", "1.37.6", false, true));
+        assertEquals("2.0.0", Updater.targetPerbaikanWv(
+                "2.0.0", "1.37.6", false, true));
+    }
+
+    @Test
+    public void acuanWvTepercayaAudit3658() {
+        // Audit 3658: payload berubah - acuan penanda
+        // pref, bukan versi disk tanaman.
+        assertEquals("1.37.5",
+                Updater.acuanTerpasangWvTepercaya(
+                        true, "1.37.5", "9.9.9", true));
+        assertEquals("",
+                Updater.acuanTerpasangWvTepercaya(
+                        true, "", "9.9.9", true));
+        assertEquals("",
+                Updater.acuanTerpasangWvTepercaya(
+                        true, "rusak", "9.9.9", true));
+        // Audit 3658: payload utuh - versi disk seperti
+        // dulu; tanpa payload tak ada acuan.
+        assertEquals("1.37.6",
+                Updater.acuanTerpasangWvTepercaya(
+                        true, "1.37.5", "1.37.6", false));
+        assertEquals("",
+                Updater.acuanTerpasangWvTepercaya(
+                        false, "1.37.5", "1.37.6", true));
+        // Audit 3658: masuk akal terhadap target.
+        assertFalse(Updater.versiWvMasukAkalTerhadap(
+                "9.9.9", "1.37.6"));
+        assertTrue(Updater.versiWvMasukAkalTerhadap(
+                "2.0.0", "1.37.6"));
+        assertTrue(Updater.versiWvMasukAkalTerhadap(
+                "1.38.0", "1.37.6"));
+        assertTrue(Updater.versiWvMasukAkalTerhadap(
+                "9.9.9", null));
     }
 
     @Test

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Versi payload tanaman tak lagi menghalangi perbaikan sidik (Audit 3658)
+
+- Perbaikan: saat sidik payload web-vault berubah, acuan anti-downgrade dan target perbaikan kini penanda pref tepercaya — bukan vw-version.json di disk — dan versi tanaman yang melompat jauh di atas target (9.9.9) tak dijadikan target maupun acuan, jadi zip sah latest tak lagi ditolak downgrade dari angka karangan; sinkron penanda dari disk pun ditunda sampai payload terbukti utuh.
+
 ## [Belum rilis] — Pin sementara binary tak lagi lolos verifikasi dengan versi karangan (Audit 3657)
 
 - Perbaikan: verifikasi ulang pin sementara kini menilai hash rilis semua kandidat (versi terdeteksi, penanda terpasang, pin pilihan, latest) seperti jalur tanpa pin — binary tanaman yang mencetak 1.99.0 ditolak begitu hash kandidat mana pun terjangkau dan tak cocok, dan hanya offline murni yang tetap menunda verifikasi.
