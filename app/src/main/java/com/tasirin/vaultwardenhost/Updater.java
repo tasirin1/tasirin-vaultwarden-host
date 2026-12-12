@@ -681,12 +681,19 @@ public final class Updater {
 
     static final int BATAS_SIDIK_DIR = 20000;
 
+    // Audit 3648: batas per berkas sidik wajib selaras
+    // batas unzip pemasang (total 300 MB, entri 20.000) -
+    // cap 64 MB lama membuat payload sah beraset tunggal
+    // >64 MB tak pernah tersidik, garis dasar lama
+    // tertinggal, dan tiap cek memvonis berubah lalu
+    // mengunduh ulang selamanya. Total pohon tetap
+    // dibatasi 300 MB yang sama, jadi hash tak membengkak.
     static boolean sidikMelebihiBatas(int jumlahBerkas,
             int jumlahDir, long ukuranBerkas, long totalByte) {
         return jumlahBerkas > BATAS_SIDIK_BERKAS
                 || jumlahDir > BATAS_SIDIK_DIR
-                || ukuranBerkas > 64L * 1024 * 1024
-                || totalByte > 300L * 1024 * 1024;
+                || ukuranBerkas > Util.BATAS_UNZIP_WEBVAULT
+                || totalByte > Util.BATAS_UNZIP_WEBVAULT;
     }
 
     static String sidikPayloadWv(File targetDir) {
@@ -4982,9 +4989,17 @@ public final class Updater {
         }
         // Audit 3488: sidik payload yang baru terpasang jadi
         // garis dasar verifikasi cek berikutnya.
+        // Audit 3648: sidik baru gagal dihitung tak boleh
+        // meninggalkan garis dasar payload LAMA - vonis
+        // berikutnya membandingkan payload baru ke sidik
+        // lama dan memvonis berubah selamanya. Kosong =
+        // belum terverifikasi (unduh ulang sekali), bukan
+        // sidik basi yang tak akan pernah cocok.
         String sidikBaru = sidikPayloadWv(targetDir);
         if (sidikBaru != null && !sidikBaru.isEmpty()) {
             sp.edit().putString(KEY_WV_PAYLOAD_SHA, sidikBaru).commit();
+        } else {
+            sp.edit().remove(KEY_WV_PAYLOAD_SHA).commit();
         }
         if (latest != null && !wvFallback) {
             sp.edit().remove(KEY_WV_FALLBACK_FOR).commit();

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Batas sidik payload selaras batas unzip pemasang (Audit 3648)
+
+- Perbaikan: batas per-berkas sidik payload web-vault naik dari 64 MB ke 300 MB selaras batas unzip pemasang, jadi payload sah beraset tunggal di atas 64 MB kini tersidik dan tak lagi divonis berubah lalu diunduh ulang selamanya; sidik baru yang gagal dihitung kini mengosongkan garis dasar lama alih-alih meninggalkannya basi.
+
 ## [Belum rilis] — Koreksi tangkapan inner class target perbaikan payload (Audit 3643)
 
 - Perbaikan: CI merah CodeQL/compile karena latest yang digeser target perbaikan payload tak lagi effectively final untuk inner class UrlCadangan; kini salinan final latestUnduh yang ditangkap.

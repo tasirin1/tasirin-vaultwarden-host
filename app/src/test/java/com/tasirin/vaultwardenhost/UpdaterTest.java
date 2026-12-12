@@ -3236,14 +3236,18 @@ public class UpdaterTest {
     @Test
     public void sidikMelebihiBatasAudit3641() {
         // Audit 3641: tepat di batas masih lolos.
+        // Audit 3648: batas per berkas kini 300 MB selaras
+        // unzip - aset tunggal 70 MB sah tersidik.
         assertFalse(Updater.sidikMelebihiBatas(20000, 20000,
-                64L * 1024 * 1024, 300L * 1024 * 1024));
+                300L * 1024 * 1024, 300L * 1024 * 1024));
+        assertFalse(Updater.sidikMelebihiBatas(1, 1,
+                70L * 1024 * 1024, 70L * 1024 * 1024));
         // Audit 3641: direktori kosong berlebih ditolak
         // walau berkas dan byte kecil.
         assertTrue(Updater.sidikMelebihiBatas(2, 20001, 0, 0));
         assertTrue(Updater.sidikMelebihiBatas(20001, 0, 0, 0));
         assertTrue(Updater.sidikMelebihiBatas(1, 1,
-                64L * 1024 * 1024 + 1, 0));
+                300L * 1024 * 1024 + 1, 0));
         assertTrue(Updater.sidikMelebihiBatas(1, 1, 0,
                 300L * 1024 * 1024 + 1));
         assertFalse(Updater.sidikMelebihiBatas(3, 2, 10, 30));
