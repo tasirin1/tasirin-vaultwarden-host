@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sapuan ekspor statis menghormati berkas kerja dan mtime masa depan (Audit 3728)
+
+- Perbaikan: Sapuan statis start service menghapus temp plaintext ekspor terenkripsi tanpa cek umur sehingga start di tengah ekspor merusaknya, dan meng-clamp umur negatif ke 0 sehingga ekspor polos ber-mtime masa depan tak pernah tersapu jalur statis; kini enctmp hanya disapu sesudah TTL berkas kerja dan umur dihitung umurBerkasSapu yang sama dengan sapuan instans, dikunci uji enctmp muda/tua dan mtime masa depan.
+
 ## [Belum rilis] — Probe --version membaca baris berbatas byte (Audit 3727)
 
 - Perbaikan: Probe smoke test --version memakai readLine tanpa cap sehingga satu baris raksasa tanpa newline dari binary korup tertampung utuh di memori (watchdog 30 detik hanya membatasi waktu, bukan byte) dan bisa OOM di STB RAM kecil; kini probe memakai bacaBarisBerbatas 8192 yang sama dengan pump log, dikunci uji baris 200 ribu karakter terpotong dan baris versi berikutnya tetap terbaca.

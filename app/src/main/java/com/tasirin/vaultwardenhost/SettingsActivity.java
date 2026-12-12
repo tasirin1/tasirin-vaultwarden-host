@@ -4089,13 +4089,26 @@ public class SettingsActivity extends Activity {
                         continue;
                     }
                     if (sisaEnkripTmp(n)) {
-                        f.delete();
+                        // Audit 3728: enctmp ekspor terenkripsi
+                        // yang sedang berjalan tak dihapus
+                        // sapuan statis start service - pagar
+                        // umur berkas kerja yang sama dengan
+                        // sapuan instans (Audit 3622).
+                        if (berkasKerjaBolehDisapu(
+                                TgBackup.umurBerkasSapu(
+                                        f.lastModified(), kini,
+                                        TTL_BERKAS_KERJA_MS))) {
+                            f.delete();
+                        }
                         continue;
                     }
-                    long umur = kini - f.lastModified();
-                    if (umur < 0) {
-                        umur = 0;
-                    }
+                    // Audit 3728: umur lewat umurBerkasSapu -
+                    // mtime masa depan dihitung basi, bukan
+                    // di-clamp 0 yang membuatnya tak pernah
+                    // tersapu jalur statis.
+                    long umur = TgBackup.umurBerkasSapu(
+                            f.lastModified(), kini,
+                            EXPORT_PLAIN_TTL_MS);
                     if (umur > EXPORT_PLAIN_TTL_MS) {
                         f.delete();
                     }

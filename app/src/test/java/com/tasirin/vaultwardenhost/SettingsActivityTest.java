@@ -570,6 +570,48 @@ public class SettingsActivityTest {
     }
 
     @Test
+    @Test
+    public void sapuStatisEnctmpMudaDanMtimeDepanAudit3728()
+            throws Exception {
+        // Audit 3728: enctmp muda (ekspor berjalan) selamat
+        // dari sapuan statis, enctmp tua tersapu, dan
+        // ekspor polos ber-mtime masa depan ikut tersapu.
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("vwsapu3728").toFile();
+        try {
+            long kini = System.currentTimeMillis();
+            java.io.File muda = new java.io.File(dir,
+                    "app-config-enctmp-1.json");
+            java.io.File tua = new java.io.File(dir,
+                    "app-config-enctmp-2.json");
+            java.io.File depan = new java.io.File(dir,
+                    "app-config-3.json");
+            java.io.File segar = new java.io.File(dir,
+                    "app-config-4.json");
+            for (java.io.File f : new java.io.File[] {
+                    muda, tua, depan, segar}) {
+                assertTrue(f.createNewFile());
+            }
+            assertTrue(tua.setLastModified(kini
+                    - SettingsActivity.TTL_BERKAS_KERJA_MS - 60000));
+            assertTrue(depan.setLastModified(kini + 3600000));
+            SettingsActivity.sapuExportPlainCacheStatis(dir);
+            assertTrue(muda.exists());
+            assertFalse(tua.exists());
+            assertFalse(depan.exists());
+            assertTrue(segar.exists());
+        } finally {
+            java.io.File[] sisa = dir.listFiles();
+            if (sisa != null) {
+                for (java.io.File f : sisa) {
+                    f.delete();
+                }
+            }
+            dir.delete();
+        }
+    }
+
+    @Test
     public void berkasKerjaBolehDisapuAudit3622() {
         // Audit 3622: berkas kerja muda tak disapu.
         assertFalse(SettingsActivity.berkasKerjaBolehDisapu(60_000L));
