@@ -980,6 +980,40 @@ def _run_kanonis(nama, langkah, teks_run):
     return baris == (langkah,)
 
 
+def _checkout_kanonis(s):
+    # Audit 3635: checkout job gerbang kanonis - kunci
+    # subset menutup repository/ref/path/sparse/
+    # submodules/lfs/token tanpa menilai nilainya;
+    # tanpa ref = head pemicu/merge-commit PR secara
+    # konstruksi. Bump SHA checkout tetap boleh.
+    if not isinstance(s, dict):
+        return "checkout bukan peta"
+    asing = set(s) - {"name", "uses", "with"}
+    if asing:
+        return "checkout kunci asing %r" % sorted(asing)
+    uses = s.get("uses")
+    if not (isinstance(uses, str) and re.fullmatch(
+            r"actions/checkout@[0-9a-f]{40}", uses)):
+        return "checkout uses %r tak kanonis" % (uses,)
+    with_ = s.get("with")
+    if not isinstance(with_, dict):
+        return "checkout tanpa with kanonis"
+    asing = set(with_) - {"fetch-depth",
+                          "persist-credentials"}
+    if asing:
+        return "checkout with asing %r" % sorted(asing)
+    if with_.get("persist-credentials") is not False:
+        return "checkout persist-credentials bukan false"
+    kedalaman = with_.get("fetch-depth")
+    if kedalaman is not None and kedalaman not in (
+            0, 1,
+            "${{ github.event_name == 'pull_request'"
+            " && 1 || 0 }}"):
+        return "checkout fetch-depth %r tak kanonis" % (
+            kedalaman,)
+    return None
+
+
 def _run_menelan_gagal(teks_run, langkah):
     # Audit 3477+3559: kegagalan perintah penanda tak
     # boleh ditelan bentuk apa pun - ekor || apa pun,
@@ -1093,6 +1127,43 @@ def _cek_netralisasi_workflow(nama, data, gagal):
     # Audit 3634: defaults workflow/job dilarang utuh
     # di workflow gerbang (shell/working-directory
     # bawaan membelokkan semua langkah penanda).
+    # Audit 3635: nama check wajib hanya dilaporkan job
+    # verifikasi cek-wajib; job lain memakai nama itu
+    # (atau mengganti nama job verifikasi) = gagal.
+    for nama_job_lain, job_lain in jobs.items():
+        if isinstance(job_lain, dict) and \
+                job_lain.get("name") == \
+                "Cek patch yang berubah" and not (
+                    nama == "cek-wajib.yml"
+                    and nama_job_lain == "verifikasi"):
+            for langkah in penanda:
+                laporkan(langkah,
+                         "nama check wajib dipakai job %s"
+                         % nama_job_lain)
+    if nama == "cek-wajib.yml":
+        job_verifikasi = jobs.get("verifikasi")
+        if not isinstance(job_verifikasi, dict) or \
+                job_verifikasi.get("name") != \
+                "Cek patch yang berubah":
+            for langkah in penanda:
+                laporkan(langkah,
+                         "nama job verifikasi cek-wajib "
+                         "bukan check wajib")
+    # Audit 3635: tiap penanda tepat sekali per workflow.
+    for langkah in penanda:
+        jumlah = 0
+        for job_hitung in jobs.values():
+            if not isinstance(job_hitung, dict):
+                continue
+            for s_hitung in job_hitung.get("steps") or []:
+                if isinstance(s_hitung, dict) and \
+                        isinstance(s_hitung.get("run"), str) \
+                        and langkah in s_hitung["run"]:
+                    jumlah += 1
+        if jumlah != 1:
+            laporkan(langkah,
+                     "penanda muncul %d kali, wajib tepat "
+                     "sekali" % jumlah)
     wf_defaults_ada = "defaults" in data
     wf_env = _env_asing(data, ENV_WORKFLOW_IZIN.get(nama, set()))
     for nama_job, job in jobs.items():
@@ -1131,6 +1202,55 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             sebab_job.append(
                 "job %s runs-on %r bukan Ubuntu GitHub"
                 % (nama_job, runs_on))
+        # Audit 3635: struktur job gerbang dipin utuh -
+        # kunci job subset, runs-on label nyata, timeout
+        # wajar, langkah = checkout kanonis + penanda
+        # saja (tanpa sisipan sebelum/di antara/sesudah).
+        asing_job = set(job) - {"name", "needs", "if",
+                                "runs-on",
+                                "timeout-minutes", "steps"}
+        if asing_job:
+            sebab_job.append(
+                "job %s kunci asing %r"
+                % (nama_job, sorted(asing_job)))
+        if runs_on not in ("ubuntu-24.04", "ubuntu-22.04",
+                           "ubuntu-latest"):
+            sebab_job.append(
+                "job %s runs-on %r bukan label kanonis"
+                % (nama_job, runs_on))
+        timeout = job.get("timeout-minutes")
+        if timeout is not None and not (
+                isinstance(timeout, int)
+                and not isinstance(timeout, bool)
+                and timeout >= 15):
+            sebab_job.append(
+                "job %s timeout-minutes %r tak kanonis"
+                % (nama_job, timeout))
+        if not langkah_langkah:
+            sebab_job.append("job %s tanpa langkah" % nama_job)
+        else:
+            sebab_checkout = _checkout_kanonis(
+                langkah_langkah[0])
+            if sebab_checkout:
+                sebab_job.append(
+                    "job %s %s" % (nama_job, sebab_checkout))
+            for s_struktur in langkah_langkah[1:]:
+                if not isinstance(s_struktur, dict) or not (
+                        isinstance(s_struktur.get("run"), str)
+                        and any(p in s_struktur["run"]
+                                for p in penanda)):
+                    sebab_job.append(
+                        "job %s langkah sisipan bukan "
+                        "penanda" % nama_job)
+                    break
+                asing_langkah = set(s_struktur) - {
+                    "name", "if", "run"}
+                if asing_langkah:
+                    sebab_job.append(
+                        "job %s langkah penanda kunci "
+                        "asing %r"
+                        % (nama_job, sorted(asing_langkah)))
+                    break
         if wf_defaults_ada:
             sebab_job.append("defaults workflow")
         if "defaults" in job:

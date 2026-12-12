@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Struktur job gerbang dan checkout dipin kanonis (Audit 3635)
+
+- Perbaikan: job pemilik penanda kini dipin utuh — kunci job/langkah subset, runs-on label nyata, timeout wajar, langkah persis checkout kanonis (uses terpin SHA, with hanya fetch-depth/persist-credentials false) diikuti langkah penanda saja, tiap penanda tepat sekali per workflow, dan nama check wajib hanya milik job verifikasi cek-wajib. Langkah sisipan penimpa gerbang/GITHUB_ENV, action lokal, dan checkout repository/ref/sparse/path/if failure semua gugur.
+
 ## [Belum rilis] — Argumen penanda dan env sebaris/YAML dinilai allowlist (Audit 3634)
 
 - Perbaikan: argumen penanda dan penugasan RENTANG dipin templat kanonis (rentang HEAD...HEAD/kosong, flag tambahan, awalan PYTHONPATH/PATH/LD_PRELOAD/BASH_ENV semua gugur), env workflow gerbang menjadi allowlist (hanya NDK_VERSION di build-binary), job/langkah penanda wajib tanpa env, dan defaults workflow/job dilarang utuh.

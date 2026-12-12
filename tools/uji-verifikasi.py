@@ -10384,6 +10384,68 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3634)
         shutil.rmtree(klon3634, ignore_errors=True)
 
+    # Audit 3635: struktur job gerbang dipin - langkah
+    # sisipan dan checkout tak kanonis gagal.
+    for nama3635, suntik3635 in (
+            ("wf3635timpa",
+             ("      - name: Verifikasi patch (tanpa SDK Android)\n",
+              "      - run: echo x > tools/verifikasi-patch.py\n"
+              "      - name: Verifikasi patch (tanpa SDK Android)\n")),
+            ("wf3635actionlokal",
+             ("      - name: Verifikasi patch (tanpa SDK Android)\n",
+              "      - uses: ./.github/actions/evil\n"
+              "      - name: Verifikasi patch (tanpa SDK Android)\n")),
+            ("wf3635repo",
+             ("          persist-credentials: false\n",
+              "          persist-credentials: false\n"
+              "          repository: orang/repo-lain\n")),
+            ("wf3635refmundur",
+             ("          persist-credentials: false\n",
+              "          persist-credentials: false\n"
+              "          ref: ${{ github.sha }}~1\n")),
+            ("wf3635sparse",
+             ("          persist-credentials: false\n",
+              "          persist-credentials: false\n"
+              "          sparse-checkout: README.md\n")),
+            ("wf3635path",
+             ("          persist-credentials: false\n",
+              "          persist-credentials: false\n"
+              "          path: subdir\n")),
+            ("wf3635checkoutif",
+             ("      - uses: actions/checkout@",
+              "      - if: failure()\n"
+              "        uses: actions/checkout@")),
+            ("wf3635sisispan",
+             ("      - name: Cek cepat (vektor 0.x, README, secret)\n",
+              "      - run: echo sisipan\n"
+              "      - name: Cek cepat (vektor 0.x, README, secret)\n")),
+            ("wf3635tanpapersist",
+             ("          persist-credentials: false\n", "")),
+            ("wf3635gantinama",
+             ("    name: Cek patch yang berubah\n",
+              "    name: Cek ringan saja\n"))):
+        klon3635 = klon(tmp, nama3635)
+        p3635 = os.path.join(klon3635, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3635, encoding="utf-8") as f:
+            isi3635 = f.read()
+        kepala3635, sep3635, ekor3635 = isi3635.partition(
+            "  verifikasi:
+")
+        assert sep3635 and suntik3635[0] in ekor3635, nama3635
+        with open(p3635, "w", encoding="utf-8") as f:
+            f.write(kepala3635 + sep3635 + ekor3635.replace(
+                suntik3635[0], suntik3635[1], 1))
+        git(klon3635, "add", "-A")
+        git(klon3635, "commit", "-qm", "test: skenario 3635")
+        rc3635, out3635 = jalan(klon3635, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("struktur job gerbang dilanggar " + nama3635
+                + ": gerbang gagal (Audit 3635)",
+                rc3635 != 0 and rc3635 != 124
+                and "dinetralkan" in out3635)
+        shutil.rmtree(klon3635, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
