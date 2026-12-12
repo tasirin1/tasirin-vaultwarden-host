@@ -1316,8 +1316,23 @@ public final class TgBot {
         return wakelockMs > timeoutBacaMs;
     }
 
+    // Audit 3741: tugas rantai yang antre lebih lama dari
+    // satu interval poll sudah basi - alarm poll berkala
+    // menanggung siklus berikutnya, jadi long-poll +
+    // wakelock 90 dtk-nya mubazir. Jam mundur bukan basi.
+    static boolean rantaiPollBasi(long antreMs, long kiniMs) {
+        return kiniMs - antreMs > POLL_INTERVAL_MS;
+    }
+
     private static void pollRantaiDenganWakelock(Context ctx) {
-        cobaJalankanBg(() -> {
+        final long antreMs = SystemClock.elapsedRealtime();
+        boolean diterima = cobaJalankanBg(() -> {
+            // Audit 3741: antre lama di pool penuh tak lagi
+            // tetap jalan basi sesudah gilirannya tiba.
+            if (rantaiPollBasi(antreMs,
+                    SystemClock.elapsedRealtime())) {
+                return;
+            }
             android.os.PowerManager.WakeLock wl = null;
             try {
                 android.os.PowerManager pm = (android.os.PowerManager)
@@ -1343,6 +1358,19 @@ public final class TgBot {
                 }
             }
         });
+        // Audit 3741: penolakan pool dulu diabaikan - rantai
+        // mati diam-diam dan respons perintah tertunda
+        // sampai alarm +-60 dtk yang tak eksak. Catat dan
+        // pasang ulang alarm poll (trigger +10 dtk) agar
+        // pemulihannya cepat dan terlihat di log.
+        if (!diterima) {
+            ServerService.catatLog("[tg] Poll rantai ditolak"
+                    + " pool penuh - alarm poll dipasang ulang.");
+            try {
+                schedule(ctx);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     static String rakitKeyboard(String[][] tombol) {

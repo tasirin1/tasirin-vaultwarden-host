@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Rantai poll ditolak pool dicatat dan alarm dipasang ulang (Audit 3741)
+
+- Perbaikan: pollRantaiDenganWakelock mengabaikan nilai balik cobaJalankanBg sehingga penolakan pool mematikan rantai diam-diam sampai alarm +-60 detik, dan tugas yang antre lama tetap menjalankan long-poll+wakelock basi; kini penolakan dicatat dan alarm poll dipasang ulang (+10 detik) dan tugas antre lewat satu interval poll dilewati, dikunci uji predikat basi.
+
 ## [Belum rilis] — Thread cadangan callback gagal start melepas klaim (Audit 3740)
 
 - Perbaikan: Thread.start() utas cadangan jawaban callback tak dibungkus try/catch sesudah klaim compareAndSet, sehingga satu kegagalan start di bawah tekanan memori menahan bendera cadangan seumur proses dan semua jawaban callback saat pool penuh dibuang; kini mulaiUtasJawabCadangan melepas klaim bila start melempar, dikunci uji start ganda gagal dan start segar sukses.

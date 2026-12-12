@@ -3683,6 +3683,16 @@ public class TgBotTest {
     }
 
     @Test
+    public void rantaiPollBasiAudit3741() {
+        // Audit 3741: antre lewat satu interval poll = basi;
+        // tepat di batas dan jam mundur bukan basi.
+        assertFalse(TgBot.rantaiPollBasi(1000, 1000));
+        assertFalse(TgBot.rantaiPollBasi(1000, 1000 + 60_000L));
+        assertTrue(TgBot.rantaiPollBasi(1000, 1000 + 60_001L));
+        assertFalse(TgBot.rantaiPollBasi(5000, 1000));
+    }
+
+    @Test
     public void wakelockPollCukupAudit3591() {
         assertTrue(TgBot.wakelockPollCukup(
                 TgBot.WAKELOCK_POLL_RANTAI_MS, 65_000L));
