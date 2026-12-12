@@ -122,6 +122,12 @@ public class SettingsActivityTest {
         // VARIATION_WEB_PASSWORD(0xe0) juga tersembunyi
         assertTrue(SettingsActivity.variasiSandiTersembunyi(0xe1));
         assertFalse(SettingsActivity.variasiSandiTersembunyi(0x01));
+        // Audit 3664: hanya visible password yang wajib
+        // dimasking ulang saat pause/segel.
+        assertTrue(SettingsActivity.maskingPerluDipulihkan(0x91));
+        assertFalse(SettingsActivity.maskingPerluDipulihkan(0x81));
+        assertFalse(SettingsActivity.maskingPerluDipulihkan(0xe1));
+        assertFalse(SettingsActivity.maskingPerluDipulihkan(0x01));
     }
 
     @Test

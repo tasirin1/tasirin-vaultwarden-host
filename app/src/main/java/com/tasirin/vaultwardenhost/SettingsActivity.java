@@ -1376,6 +1376,12 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        // Audit 3664: masking rahasia yang dibuka wajib
+        // pulih tiap activity jeda (Home, layar PIN,
+        // rotasi) - dulu token tetap polos berjam-jam
+        // dan terbaca dalam grace/PIN masuk berikutnya
+        // tanpa PIN lama.
+        pulihkanMaskingRahasia();
         siramTulisTertunda();
 
         simpanPengaturanValid();
@@ -1858,6 +1864,10 @@ public class SettingsActivity extends Activity {
         }
         if (perlu) {
             kontenTersegel = true;
+            // Audit 3664: segel juga memulihkan masking -
+            // token yang dibuka tak boleh tetap polos di
+            // balik segel lalu terbaca sesudah PIN masuk.
+            pulihkanMaskingRahasia();
             try {
                 findViewById(android.R.id.content)
                         .setVisibility(android.view.View.INVISIBLE);
@@ -5316,6 +5326,35 @@ public class SettingsActivity extends Activity {
         int variasi = inputType & InputType.TYPE_MASK_VARIATION;
         return variasi == InputType.TYPE_TEXT_VARIATION_PASSWORD
                 || variasi == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+    }
+
+    // Audit 3664: field rahasia yang sedang terlihat
+    // (visible password) wajib dimasking ulang;
+    // field yang sudah tersembunyi tak disentuh.
+    static boolean maskingPerluDipulihkan(int inputType) {
+        int variasi = inputType & InputType.TYPE_MASK_VARIATION;
+        return variasi == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+    }
+
+    private void pulihkanMaskingSatu(EditText et, Button btn) {
+        if (et == null || !maskingPerluDipulihkan(et.getInputType())) {
+            return;
+        }
+        int kursor = et.getSelectionStart();
+        et.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        int panjang = et.getText() == null ? 0 : et.getText().length();
+        et.setSelection(Math.max(0, Math.min(kursor, panjang)));
+        if (btn != null) {
+            btn.setText(getString(R.string.show));
+        }
+    }
+
+    private void pulihkanMaskingRahasia() {
+        pulihkanMaskingSatu(adminTokenInput, showAdminBtn);
+        pulihkanMaskingSatu(databaseUrlInput, showDatabaseUrlBtn);
+        pulihkanMaskingSatu(tgTokenInput, showTgBtn);
+        pulihkanMaskingSatu(backupPassInput, showPassBtn);
     }
 
     private void togglePassword(EditText et, Button btn) {

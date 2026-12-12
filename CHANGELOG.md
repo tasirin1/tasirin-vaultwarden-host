@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Masking rahasia dipulihkan saat pause dan segel (Audit 3664)
+
+- Perbaikan: Field rahasia yang maskingnya dibuka (token admin, database URL, token bot, sandi backup) kini dimasking ulang beserta label tombolnya pada onPause dan saat konten disegel PIN — token tak lagi tetap terbaca polos sesudah Home, dalam grace, atau sesudah PIN masuk berikutnya tanpa PIN lama.
+
 ## [Belum rilis] — Kegagalan cek CRNG shim tak lagi permanen (Audit 3663)
 
 - Perbaikan: Penantian CRNG shim kini flag plus mutex, bukan pthread_once: kegagalan bukti pertama (proc belum ter-mount, baca kosong, EINTR pada /dev/random yang kini diulang) membuat cek diulang pada getrandom blokir berikutnya sampai terbukti siap, bukan membaca urandom tanpa penantian selamanya; uji interposisi host gcc lolos.
