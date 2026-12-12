@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — MemoVersiCocok aman utas (Audit 3713)
+
+- Perbaikan: Memo kecocokan versi dua tahap dulu memakai field polos tanpa volatile/synchronized dengan check-then-act tak atomik, sehingga pemanggil latar bersamaan kelak bisa menukar pasangan kunci/hasil antar utas (pemanggil kini hanya UI); kini kedua tahap synchronized, dikunci uji empat utas bergantian pasangan kunci berbeda.
+
 ## [Belum rilis] — Enumerasi alias CA berbatas iterasi, tak menggantung di kunci kelas (Audit 3712)
 
 - Perbaikan: Enumerasi alias AndroidCAStore dulu berputar tanpa batas di dalam synchronized kelas dan nextElement yang melempar ditelan continue tanpa jaminan maju, sehingga store CA rusak bisa menggantung seluruh HTTPS selamanya; kini enumerasi dibatasi 5000 iterasi (kegagalan ikut memakan jatah, jauh di atas store utuh ratusan alias) lalu lantai CA sistem menilai hasilnya seperti biasa, dikunci uji batas iterasi.

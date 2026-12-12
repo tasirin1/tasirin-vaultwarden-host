@@ -21,6 +21,51 @@ public class MemoVersiCocokTest {
     }
 
     @Test
+    public void amanUtasBersamaanAudit3713() throws Exception {
+        // Audit 3713: dua utas bergantian pasangan kunci
+        // berbeda - hasil tiap pemanggil wajib milik
+        // pasangannya sendiri, tak tertukar memo utas lain.
+        final MemoVersiCocok m = new MemoVersiCocok();
+        final java.util.concurrent.atomic.AtomicReference<Throwable> galat =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        Thread[] utas = new Thread[4];
+        for (int t = 0; t < utas.length; t++) {
+            final boolean cocok = t % 2 == 0;
+            utas[t] = new Thread(() -> {
+                try {
+                    for (int i = 0; i < 2000; i++) {
+                        boolean hasil = cocok
+                                ? m.cocokTahap1("1.37.5", "v1.37.5")
+                                : m.cocokTahap1("1.37.5", "1.37.6");
+                        if (hasil != cocok) {
+                            throw new AssertionError(
+                                    "hasil tertukar: " + hasil);
+                        }
+                        boolean hasil2 = cocok
+                                ? m.cocokTahap2("1.37.5", "1.37.6")
+                                : m.cocokTahap2("1.37.5", "v1.37.5");
+                        if (hasil2 == cocok) {
+                            throw new AssertionError(
+                                    "hasil2 tertukar: " + hasil2);
+                        }
+                    }
+                } catch (Throwable e) {
+                    galat.compareAndSet(null, e);
+                }
+            });
+        }
+        for (Thread u : utas) {
+            u.start();
+        }
+        for (Thread u : utas) {
+            u.join();
+        }
+        if (galat.get() != null) {
+            throw new AssertionError(galat.get());
+        }
+    }
+
+    @Test
     public void pendNullTidakNpe() {
         // Audit 2805: pend null dinormalkan "", tak meledak.
         MemoVersiCocok m = new MemoVersiCocok();

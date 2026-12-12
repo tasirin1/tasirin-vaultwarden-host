@@ -15,7 +15,11 @@ final class MemoVersiCocok {
     private String b2 = "\0";
     private boolean hasil2 = false;
 
-    boolean cocokTahap1(String versi, String pend) {
+    // Audit 3713: kedua tahap synchronized - field memo
+    // polos + check-then-act dulu tak aman utas, pasangan
+    // kunci/hasil bisa tertukar bila kelak dipanggil dari
+    // latar bersamaan (pemanggil kini hanya UI).
+    synchronized boolean cocokTahap1(String versi, String pend) {
         String a = versi == null ? "" : versi;
         // Audit 2805: pend dinormalkan seperti versi - dulu
         // pend.equals() meledak NPE bila pemanggil mengoper
@@ -31,7 +35,7 @@ final class MemoVersiCocok {
         return cocok;
     }
 
-    boolean cocokTahap2(String versi, String pend) {
+    synchronized boolean cocokTahap2(String versi, String pend) {
         String a = versi == null ? "" : versi;
         String b = pend == null ? "" : pend;
         if (a.equals(a2) && b.equals(b2)) {
