@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ekor token lebih panjang dari hitungan persis tertangkap (Audit 3693)
+
+- Perbaikan: Alternatif pola sk- klasik, sk-proj-, dan SendGrid dulu memakai hitungan persis plus penjaga batas sehingga ekor yang lebih panjang lolos utuh, padahal kunci sk-proj- nyata kini lebih panjang dari 48 aksara sesudah awalan dan alternatif pola lain menangkap ekor panjang lewat awalan minimumnya; kini hitungannya minimum terbuka ({48,} dan {41,}) dengan penjaga batas tetap dipertahankan, dikunci skenario suite ekor panjang per format plus kontrol ekor pendek.
+
 ## [Belum rilis] — Fase bungkus cek-cepat tak lagi kuadratik (Audit 3692)
 
 - Perbaikan: kenaHeader dulu bersarang tiga gelung penanda dan memindai ulang celah sampai 600 aksara per pasangan, sehingga berkas near-miss 11,7 KB menahan gerbang puluhan detik dan berkas 64 KB sejenis bisa memacetkan job CI sampai timeout; dekode escape, pelucutan petik, perlindungan titik dua, dan pemindaian SendGrid juga membangun ulang/menyalin sisa baris/blob per kemunculan. Kini posisi penanda dikumpulkan dari jendela terbatas dan kebersihan celah dinilai O(1) dari hitungan prefix per blob, escape/petik/titik-dua diproses satu lintasan dengan gabungan potongan berpasangan, dan SendGrid dipindai berjendela, semuanya dengan semantik vonis yang sama, dikunci skenario suite pola padat jinak dan beracun.

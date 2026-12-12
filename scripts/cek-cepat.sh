@@ -146,11 +146,19 @@ fi
 # Audit 3624: format kunci modern lain (OpenAI proj,
 # OpenRouter, Groq, xAI, SendGrid, DigitalOcean,
 # Supabase, Stripe webhook) ikut tertangkap.
+# Audit 3693: tiga alternatif berpenjaga batas
+# (sk- klasik, sk-proj-, SendGrid) dulu memakai
+# hitungan persis sehingga ekor yang lebih panjang
+# lolos utuh, padahal kunci sk-proj- nyata kini lebih
+# panjang dari 48 aksara sesudah awalan dan alternatif
+# lain menangkap ekor panjang lewat awalan minimumnya.
+# Hitungannya kini minimum terbuka ({48,}/{41,});
+# penjaga batas di kedua sisi tetap dipertahankan.
 # Audit 3626: ekor SendGrid ditoleransi 41-43 aksara
 # dan fase bungkus menangkap bentuk terbelahnya lewat
 # kenaSendGrid di bawah - titiknya dikupas perataan
 # sehingga pola SG\. tak pernah cocok di blob.
-POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}|(^|[^[:alnum:]_-])sk-proj-[[:alnum:]_-]{48}([^[:alnum:]_-]|$)|sk-or-v1-[[:xdigit:]]{64}|gsk_[[:alnum:]]{52}|xai-[[:alnum:]]{48}|(^|[^[:alnum:]_-])SG\.[[:alnum:]_-]{22}\.[[:alnum:]_-]{41,43}([^[:alnum:]_-]|$)|dop_v1_[[:xdigit:]]{64}|sbp_[[:xdigit:]]{40}|whsec_[[:alnum:]]{32}'
+POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48,}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}|(^|[^[:alnum:]_-])sk-proj-[[:alnum:]_-]{48,}([^[:alnum:]_-]|$)|sk-or-v1-[[:xdigit:]]{64}|gsk_[[:alnum:]]{52}|xai-[[:alnum:]]{48}|(^|[^[:alnum:]_-])SG\.[[:alnum:]_-]{22}\.[[:alnum:]_-]{41,}([^[:alnum:]_-]|$)|dop_v1_[[:xdigit:]]{64}|sbp_[[:xdigit:]]{40}|whsec_[[:alnum:]]{32}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
 # Audit 3640: mawk 1.3.4 panic mengompilasi grup
 # penangkap sesudah interval {n} - alternatif

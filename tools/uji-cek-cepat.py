@@ -1663,6 +1663,40 @@ def _bagian_akhir(tmp):
                 "" if "pola rahasia" in out else out[-400:])
         shutil.rmtree(klon3692, ignore_errors=True)
 
+    # Audit 3693: ekor lebih panjang dari hitungan persis
+    # lama wajib tertangkap; ekor di bawah minimum wajib
+    # lolos (kontrol).
+    for nama3693, isi3693 in (
+            ("skproj3693", "sk-proj-" + "A" * 60),
+            ("sk3693", "sk-" + "A" * 51),
+            ("sg3693", "SG." + "A" * 22 + "." + "B" * 44)):
+        klon3693 = klon(tmp, nama3693)
+        with open(klon3693 + "/catatan3693.txt", "w") as fh:
+            fh.write("kunci uji: " + isi3693 + "\n")
+        git(klon3693, "add", "-A")
+        git(klon3693, "commit", "-qm", "tanam 3693")
+        rc, out = jalan(klon3693, ["bash", SKRIP])
+        periksa(nama3693 + " ekor panjang tertangkap "
+                "(Audit 3693)",
+                rc != 0 and rc != 124
+                and "pola rahasia" in out
+                and "catatan3693.txt" in out,
+                "" if "pola rahasia" in out else out[-400:])
+        shutil.rmtree(klon3693, ignore_errors=True)
+
+    pendek3693 = klon(tmp, "pendek3693")
+    with open(pendek3693 + "/catatan3693.txt", "w") as fh:
+        fh.write("sk-proj-" + "A" * 47 + "\n")
+        fh.write("sk-" + "A" * 47 + "\n")
+        fh.write("SG." + "A" * 22 + "." + "B" * 40 + "\n")
+    git(pendek3693, "add", "-A")
+    git(pendek3693, "commit", "-qm", "pendek 3693")
+    rc, out = jalan(pendek3693, ["bash", SKRIP])
+    periksa("kontrol ekor di bawah minimum lolos "
+            "(Audit 3693)", rc == 0,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(pendek3693, ignore_errors=True)
+
 
 
 
