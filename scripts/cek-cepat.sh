@@ -512,7 +512,8 @@ function siapkanKelas3692(   i, abjad) {
 }
 function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
     s2, q, off, np, nk, posP, posK, pi, ki, awalC, akhirC, \
-    s4, t, i, c, burukU, burukB, prefixSiap, buruk) {
+    s4, t, i, c, burukU, burukB, prefixSampai, perlu, \
+    buruk) {
   # Audit 2892: header kunci dicari dengan hitungan
   # posisi antar penanda, TANPA regex bercelah besar
   # (regex bercelah lebar diuji per jendela terbukti
@@ -538,7 +539,8 @@ function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
   # seperti substr(s, 0, 1) pada bentuk lama), celah
   # bersih hanya kelas [A-Za-z0-9_-].
   siapkanKelas3692()
-  sisa = b; geser = 0; prefixSiap = 0
+  sisa = b; geser = 0; prefixSampai = 0
+  burukU[0] = 0; burukB[0] = 0
   while ((p = index(sisa, "-----BEGIN")) > 0) {
     dasar = geser + p
     jendela = substr(b, dasar + 10, 1832)
@@ -555,10 +557,13 @@ function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
       s2 = substr(s2, q + 3); off += q + 2
     }
     if (np > 0 && nk > 0) {
-      if (!prefixSiap) {
-        prefixSiap = 1
-        burukU[0] = 0; burukB[0] = 0
-        for (i = 1; i <= length(b); i++) {
+      # Prefix hanya dibangun sampai ujung jendela yang
+      # benar-benar dinilai - blob raksasa berheader di
+      # awal tak dipindai utuh (Audit 2051).
+      perlu = dasar + 1820
+      if (perlu > length(b)) perlu = length(b)
+      if (perlu > prefixSampai) {
+        for (i = prefixSampai + 1; i <= perlu; i++) {
           c = substr(b, i, 1)
           burukB[i] = burukB[i - 1] + !(c in kelas3692)
           burukU[i] = burukU[i - 1] + (!(c in kelas3692) \
@@ -566,6 +571,7 @@ function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
               && substr(b, i - 1, 1) != "-" \
               && substr(b, i + 1, 1) != "-"))
         }
+        prefixSampai = perlu
       }
       for (pi = 1; pi <= np; pi++) {
         awalC = dasar + 10
@@ -578,14 +584,14 @@ function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
         for (ki = 1; ki <= nk; ki++) {
           if (posK[ki] < posP[pi] + 7) continue
           if (posK[ki] - posP[pi] - 7 > 600) break
-          awalC = dasar + 10 + posP[pi] + 7
+          awalC = dasar + posP[pi] + 16
           akhirC = dasar + 10 + posK[ki] - 2
           buruk = (akhirC >= awalC) \
             ? burukU[akhirC] - burukU[awalC - 1] : 0
           if (substr(b, awalC, 1) == "-" \
               && substr(b, awalC + 1, 1) != "-") buruk--
           if (buruk > 0) continue
-          s4 = dasar + 10 + posK[ki] + 3
+          s4 = dasar + posK[ki] + 12
           t = index(substr(b, s4, 605), "-----")
           if (t == 0 || t > 601) continue
           awalC = s4; akhirC = s4 + t - 2

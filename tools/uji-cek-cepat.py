@@ -1632,7 +1632,7 @@ def _bagian_akhir(tmp):
         ("headerpadat3692",
          ("-----BEGIN PRIVATE KEY -----"
           + "A" * 10 + "\n") * 300),
-        ("sgpadat3692", "SG" * 30000 + "\n"),
+        ("sgpadat3692", "SG:" * 30000 + "\n"),
         ("escpadat3692", "\\x41" * 50000 + "\n"),
         ("petikpadat3692", 'a"' * 20000 + "b\n"),
     )
@@ -1685,9 +1685,14 @@ def _bagian_akhir(tmp):
         shutil.rmtree(klon3693, ignore_errors=True)
 
     pendek3693 = klon(tmp, "pendek3693")
-    with open(pendek3693 + "/catatan3693.txt", "w") as fh:
+    # Berkas terpisah per token: blob bungkus menyambung
+    # baris seberkas, jadi ekor pendek yang bertumpuk
+    # seberkas memang menyambung jadi ekor panjang.
+    with open(pendek3693 + "/catatan3693a.txt", "w") as fh:
         fh.write("sk-proj-" + "A" * 47 + "\n")
+    with open(pendek3693 + "/catatan3693b.txt", "w") as fh:
         fh.write("sk-" + "A" * 47 + "\n")
+    with open(pendek3693 + "/catatan3693c.txt", "w") as fh:
         fh.write("SG." + "A" * 22 + "." + "B" * 40 + "\n")
     git(pendek3693, "add", "-A")
     git(pendek3693, "commit", "-qm", "pendek 3693")
