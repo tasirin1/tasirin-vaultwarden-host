@@ -125,6 +125,14 @@ public class LogActivityTest {
     }
 
     @Test
+    public void aksiLogBoleh_cekGraceAudit3752() {
+        assertTrue(LogActivity.aksiLogBoleh(false, true));
+        assertFalse(LogActivity.aksiLogBoleh(false, false));
+        assertFalse(LogActivity.aksiLogBoleh(true, true));
+        assertFalse(LogActivity.aksiLogBoleh(true, false));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(

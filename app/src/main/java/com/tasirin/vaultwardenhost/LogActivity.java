@@ -132,6 +132,15 @@ public class LogActivity extends Activity {
         copyBtn.setOnClickListener(v -> copyLog());
         crashBtn.setOnClickListener(v -> showCrashDialog());
         clearBtn.setOnClickListener(v -> {
+            // Audit 3752: Clear dicek ulang terhadap
+            // Audit 3752: grace PIN saat ditekan, sama
+            // Audit 3752: seperti salin/bagikan/ekspor -
+            // Audit 3752: dulu satu-satunya aksi log
+            // Audit 3752: tanpa cek sehingga tetap
+            // Audit 3752: menghapus dalam jendela tick.
+            if (!aksiLogMasihBoleh()) {
+                return;
+            }
             ServerService.clearLog();
             lastLogKey = null;
             lastLogVer = -1;
@@ -1517,8 +1526,14 @@ public class LogActivity extends Activity {
     // Audit 3543: aksi log asinkron (bagikan/salin/ekspor) yang
     // selesai sesudah activity ditutup atau PIN kedaluwarsa tak
     // boleh menulis clipboard/berkas/chooser di luar jendela PIN.
+    // Audit 3752: predikat murni izin aksi log.
+    static boolean aksiLogBoleh(boolean finishing,
+            boolean bolehTampil) {
+        return !finishing && bolehTampil;
+    }
+
     private boolean aksiLogMasihBoleh() {
-        return !isFinishing() && logMasihBolehTampil();
+        return aksiLogBoleh(isFinishing(), logMasihBolehTampil());
     }
 
     private void shareLog() {

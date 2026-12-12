@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tombol Clear log mengecek ulang grace PIN (Audit 3752)
+
+- Perbaikan: clearBtn memanggil ServerService.clearLog() langsung tanpa cek, satu-satunya aksi log tanpa cek ulang grace (salin/bagikan/ekspor/crash semua memeriksa aksiLogMasihBoleh saat ditekan), sehingga ketukan dalam jendela <=1,5 detik sesudah grace kedaluwarsa tetap menghapus buffer dan berkas log; kini Clear memeriksa aksiLogMasihBoleh yang sama, dengan predikat murninya aksiLogBoleh dikunci uji tabel kebenaran.
+
 ## [Belum rilis] — Delta log disamar dengan konteks baris sebelumnya (Audit 3751)
 
 - Perbaikan: Refresh delta menyamar potongan baru sendirian tanpa konteks, sehingga rahasia yang kuncinya tercetak di tick sebelumnya dan nilainya tiba di delta (JSON pretty antar-tick) tampil mentah di layar walau ekspor buffer penuh aman; kini samarkanDeltaLog menyamar gabungan ekor konteks 8192 aksara + delta lalu membuang bagian konteks yang sudah tampil (awalan bersama terpanjang bila penyamaran menyeberangi batas), dikunci uji kunci-di-baris-sebelumnya untuk JSON dan token polos plus kontrol delta biasa.
