@@ -15,6 +15,15 @@ sementara=$(mktemp "$HOOK_DIR/.pre-push.baru.XXXXXX") || {
     exit 1
 }
 trap 'rm -f "$sementara"' EXIT
+# Audit 3782: hook lama bukan berkas reguler/symlink
+# (FIFO/direktori/device) ditolak di muka - FIFO dulu
+# menggantung cat > selamanya dan direktori
+# meninggalkan sisa .baru; trap di atas membersihkan
+# sementara pada semua jalur keluar.
+if [ -e "$HOOK" ] && [ ! -f "$HOOK" ] && [ ! -L "$HOOK" ]; then
+    echo "GAGAL: $HOOK bukan berkas reguler (FIFO/direktori/device); hook tidak diubah." >&2
+    exit 1
+fi
 cat > "$sementara" <<'HOOK'
 #!/bin/sh
 # Audit 3781: integritas badan hook (baris pertama,

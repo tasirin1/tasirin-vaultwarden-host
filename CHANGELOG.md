@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — hook lama FIFO/direktori ditolak di muka (Audit 3782)
+
+- Perbaikan: Jenis hook lama diperiksa sebelum menulis: bukan berkas reguler/symlink (FIFO/direktori/device) = rc 1 tanpa menggantung; trap membersihkan berkas sementara pada semua jalur keluar sehingga tak ada sisa .baru.
+
 ## [Belum rilis] — hook terpotong gagal, noexec rc bukan nol (Audit 3781)
 
 - Perbaikan: Badan hook memuat penanda akhir yang diperiksa di awal jalan (hook terpotong tak lagi lolos self-test/push); installer memverifikasi penanda sebelum mv dan keluar rc 1 bila self-test gagal (noexec), bukan peringatan ber-rc 0.

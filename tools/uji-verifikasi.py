@@ -11384,6 +11384,32 @@ def _bagian_akhir(tmp):
             out3781[-200:] + out_potong3781[-200:])
     shutil.rmtree(klon3781, ignore_errors=True)
 
+    # Audit 3782: hook lama FIFO/direktori ditolak
+    # cepat tanpa sisa sementara. Klon scratch.
+    for nama3782 in ("fifo3782", "dir3782"):
+        klon3782 = klon(tmp, nama3782)
+        hooks3782 = os.path.join(klon3782, ".git",
+                                 "hooks")
+        os.makedirs(hooks3782, exist_ok=True)
+        git(klon3782, "config", "core.hooksPath",
+            hooks3782)
+        if nama3782 == "fifo3782":
+            os.mkfifo(os.path.join(hooks3782,
+                                   "pre-push"))
+        else:
+            os.makedirs(os.path.join(hooks3782,
+                                     "pre-push"))
+        rc3782, out3782 = jalan(
+            klon3782, ["sh", "tools/pasang-hook.sh"])
+        sisa3782 = [n for n in os.listdir(hooks3782)
+                    if "baru" in n]
+        periksa(nama3782 + ": ditolak tanpa sisa "
+                "(Audit 3782)",
+                rc3782 != 0 and rc3782 != 124
+                and not sisa3782,
+                out3782[-300:] + str(sisa3782))
+        shutil.rmtree(klon3782, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
