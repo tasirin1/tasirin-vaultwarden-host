@@ -33318,16 +33318,23 @@ def cek_aturan_repo(gagal, berubah):
     # settings (subprojects/allprojects) membelokkan nilai
     # app/build.gradle.kts tanpa terlihat penilai di atas -
     # keberadaannya saja gagal terang.
-    for berkas_lain in ("build.gradle.kts", "settings.gradle.kts"):
-        isi_lain = baca(berkas_lain)
-        if isi_lain and (_penugasan_sdk(kupas_java(isi_lain),
-                                        "targetSdk")
-                         or _penugasan_sdk(kupas_java(isi_lain),
-                                           "minSdk")):
+    # Audit 3636: penugasan SDK di berkas skrip
+    # Gradle/Kotlin MANA PUN di luar app/build.gradle.kts
+    # (buildSrc convention plugin, target apply(from),
+    # includeBuild, modul lain) membelokkan nilai yang
+    # dibaca gerbang - keberadaannya saja gagal terang.
+    for berkas_lain in jalan_repo(
+            ".", ext=(".gradle.kts", ".gradle", ".kts", ".kt")):
+        if berkas_lain == os.path.join("app", "build.gradle.kts"):
+            continue
+        isi_lain = kupas_java(baca(berkas_lain))
+        if isi_lain and (_penugasan_sdk(isi_lain, "targetSdk")
+                         or _penugasan_sdk(isi_lain, "minSdk")):
             gagal.append(
                 "Penugasan targetSdk/minSdk di %s - nilai SDK "
                 "wajib hanya di app/build.gradle.kts agar "
-                "terbaca gerbang (Audit 3560)" % berkas_lain)
+                "terbaca gerbang (Audit 3560/3636)"
+                % berkas_lain)
     abi = himpun_abi(tetap)
     if "abiFilters" not in kupas_komentar_saja(tetap) or not abi:
         gagal.append("abiFilters tak ditemukan/tak terbaca di app/build.gradle.kts "
@@ -33935,6 +33942,74 @@ def _sambung_properties(baris):
     return (len(baris) - len(baris.rstrip("\\"))) % 2 == 1
 
 
+
+def _cek_struktur_gradle(gagal):
+    # Audit 3636: struktur Gradle dipin - convention
+    # plugin/includeBuild/apply(from)/modul tambahan/
+    # alias katalog bisa menetapkan SDK (dan signing/
+    # lint) di luar tiga berkas yang dibaca gerbang.
+    # Kebutuhan sah masa depan = ubah gerbang ini sadar
+    # di commit yang sama.
+    for folder in ("buildSrc", "build-logic"):
+        akar = os.path.join(AKAR, folder)
+        if os.path.isdir(akar) and any(
+                berkas for _a, _d, berkas in os.walk(akar)):
+            gagal.append(
+                "Folder %s/ ada - convention plugin bisa "
+                "menetapkan SDK di luar gerbang "
+                "(Audit 3636)" % folder)
+    for berkas in ("app/build.gradle.kts",
+                   "build.gradle.kts",
+                   "settings.gradle.kts"):
+        isi = kupas_komentar_kotlin(
+            baca(berkas), kosongkan_string=True)
+        for pola, sebab in (
+                (r"\bincludeBuild\s*\(", "includeBuild"),
+                (r"\bincludeFlat\s*\(", "includeFlat"),
+                (r"\bapply\s*\(", "apply(...)"),
+                (r"\bapply\s+plugin\s*:", "apply plugin:"),
+                (r"\bresolutionStrategy\b",
+                 "resolutionStrategy")):
+            if re.search(pola, isi):
+                gagal.append(
+                    "%s memuat %s - struktur Gradle di luar "
+                    "pin gerbang (Audit 3636)"
+                    % (berkas, sebab))
+    isi_settings = kupas_komentar_kotlin(
+        baca("settings.gradle.kts"))
+    modul = set()
+    for m in re.finditer(r"\binclude\s*\(([^)]*)\)",
+                         isi_settings):
+        modul |= set(re.findall(r'"([^"]+)"', m.group(1)))
+    if modul != {":app"}:
+        gagal.append(
+            "settings.gradle.kts include %r != {':app'} - "
+            "modul tambahan di luar pin gerbang "
+            "(Audit 3636)" % sorted(modul))
+    for berkas in ("app/build.gradle.kts",
+                   "build.gradle.kts"):
+        isi = kupas_komentar_kotlin(baca(berkas))
+        pos = isi.find("plugins")
+        blok, _akhir = (_blok_kurung(isi, pos)
+                        if pos != -1 else (None, -1))
+        if blok is None:
+            gagal.append(
+                "%s tanpa blok plugins terbaca "
+                "(Audit 3636)" % berkas)
+            continue
+        for id_plugin in re.findall(
+                r'\bid\s*\(\s*"([^"]+)"', blok):
+            if id_plugin != "com.android.application":
+                gagal.append(
+                    "%s plugin %r bukan "
+                    "com.android.application (Audit 3636)"
+                    % (berkas, id_plugin))
+        if re.search(r"\b(alias|kotlin)\s*\(", blok):
+            gagal.append(
+                "%s blok plugins memuat alias()/kotlin() "
+                "- katalog bisa menunjuk convention "
+                "plugin (Audit 3636)" % berkas)
+
 def cek_gradle_akar(gagal):
     isi = kupas_komentar_kotlin(baca("build.gradle.kts"))
     if not os.path.isfile(os.path.join(AKAR, "build.gradle.kts")):
@@ -34004,6 +34079,7 @@ def cek_gradle_akar(gagal):
             gagal.append("gradle.properties: nilai efektif "
                          "android.useAndroidX bukan false (terbaca %r) — "
                          "app ini Java murni tanpa AndroidX" % nilai_ax)
+    _cek_struktur_gradle(gagal)
 
 
 def cek_metode_hilang(gagal, peringatan, diff, hapus=()):

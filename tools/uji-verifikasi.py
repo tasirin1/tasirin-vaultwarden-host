@@ -10571,6 +10571,69 @@ def _bagian_akhir(tmp):
                 and "targetSdk 34 >= 29" in out3560)
         shutil.rmtree(klon3560, ignore_errors=True)
 
+    # Audit 3636: SDK dari berkas/plugin di luar tiga
+    # berkas yang dibaca gerbang wajib gagal.
+    for nama3636, aksi3636 in (
+            ("sdk3636buildsrc", "buildsrc"),
+            ("sdk3636applyfrom", "applyfrom"),
+            ("sdk3636includebuild", "includebuild"),
+            ("sdk3636modul", "modul")):
+        klon3636 = klon(tmp, nama3636)
+        if aksi3636 == "buildsrc":
+            folder3636 = os.path.join(
+                klon3636, "buildSrc", "src", "main", "kotlin")
+            os.makedirs(folder3636)
+            with open(os.path.join(folder3636, "evil.gradle.kts"),
+                      "w", encoding="utf-8") as f:
+                f.write("afterEvaluate { android.defaultConfig"
+                        ".targetSdk = 34 }\n")
+        elif aksi3636 == "applyfrom":
+            with open(os.path.join(klon3636, "evil.gradle.kts"),
+                      "w", encoding="utf-8") as f:
+                f.write("android.defaultConfig.targetSdk = 34\n")
+            p3636 = os.path.join(klon3636, "app",
+                                 "build.gradle.kts")
+            with open(p3636, "a", encoding="utf-8") as f:
+                f.write('\napply(from = "../evil.gradle.kts")\n')
+        elif aksi3636 == "includebuild":
+            folder3636 = os.path.join(klon3636, "evil-build")
+            os.makedirs(folder3636)
+            with open(os.path.join(folder3636,
+                                   "build.gradle.kts"),
+                      "w", encoding="utf-8") as f:
+                f.write("android.defaultConfig.minSdk = 19\n")
+            p3636 = os.path.join(klon3636, "settings.gradle.kts")
+            with open(p3636, "a", encoding="utf-8") as f:
+                f.write('\nincludeBuild("evil-build")\n')
+        else:
+            folder3636 = os.path.join(klon3636, "lib")
+            os.makedirs(folder3636)
+            with open(os.path.join(folder3636,
+                                   "build.gradle.kts"),
+                      "w", encoding="utf-8") as f:
+                f.write("android.defaultConfig.minSdk = 19\n")
+            p3636 = os.path.join(klon3636, "settings.gradle.kts")
+            with open(p3636, encoding="utf-8") as f:
+                isi3636 = f.read()
+            assert 'include(":app")' in isi3636
+            with open(p3636, "w", encoding="utf-8") as f:
+                f.write(isi3636.replace(
+                    'include(":app")',
+                    'include(":app", ":lib")', 1))
+        with open(os.path.join(klon3636, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3636 -->\n")
+        git(klon3636, "add", "-A")
+        git(klon3636, "commit", "-qm", "test: skenario 3636")
+        rc3636, out3636 = jalan(klon3636, [sys.executable, GERBANG,
+                                           "--rentang",
+                                           "HEAD~1..HEAD"])
+        periksa("SDK di luar berkas terbaca " + nama3636
+                + ": gerbang gagal (Audit 3636)",
+                rc3636 != 0 and rc3636 != 124
+                and "Audit 3636" in out3636)
+        shutil.rmtree(klon3636, ignore_errors=True)
+
     for nama3506, suntik3506 in (
             ("izin3506alias",
              '    <uses-permission foo:name='

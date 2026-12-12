@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — SDK dari plugin/berkas di luar pin Gradle ditolak (Audit 3636)
+
+- Perbaikan: penugasan targetSdk/minSdk di berkas skrip Gradle/Kotlin mana pun di luar app/build.gradle.kts kini gagal, dan struktur Gradle dipin (tanpa buildSrc/build-logic, includeBuild/includeFlat/apply/resolutionStrategy, modul persis :app, plugin persis com.android.application tanpa alias katalog) — convention plugin tak lagi bisa menetapkan targetSdk 34 sementara gerbang membaca 28.
+
 ## [Belum rilis] — Struktur job gerbang dan checkout dipin kanonis (Audit 3635)
 
 - Perbaikan: job pemilik penanda kini dipin utuh — kunci job/langkah subset, runs-on label nyata, timeout wajar, langkah persis checkout kanonis (uses terpin SHA, with hanya fetch-depth/persist-credentials false) diikuti langkah penanda saja, tiap penanda tepat sekali per workflow, dan nama check wajib hanya milik job verifikasi cek-wajib. Langkah sisipan penimpa gerbang/GITHUB_ENV, action lokal, dan checkout repository/ref/sparse/path/if failure semua gugur.
