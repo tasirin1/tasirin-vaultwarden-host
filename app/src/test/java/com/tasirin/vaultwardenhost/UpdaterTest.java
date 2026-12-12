@@ -3022,6 +3022,27 @@ public class UpdaterTest {
     }
 
     @Test
+    public void putusVerifikasiPinSementaraAudit3657() {
+        // Audit 3657: cocok satu kandidat = permanen.
+        org.junit.Assert.assertEquals(
+                Updater.VERIF_TANPA_PIN_COCOK,
+                Updater.putusVerifikasiPinSementara(true, true));
+        org.junit.Assert.assertEquals(
+                Updater.VERIF_TANPA_PIN_COCOK,
+                Updater.putusVerifikasiPinSementara(true, false));
+        // Audit 3657: versi karangan tak punya rilis, tapi
+        // hash kandidat lain (latest) terjangkau dan tak
+        // cocok = tolak, bukan tunda selamanya.
+        org.junit.Assert.assertEquals(
+                Updater.VERIF_TANPA_PIN_TAK_COCOK,
+                Updater.putusVerifikasiPinSementara(false, true));
+        // Audit 3657: offline murni tetap tunda.
+        org.junit.Assert.assertEquals(
+                Updater.VERIF_TANPA_PIN_TAK_TERJANGKAU,
+                Updater.putusVerifikasiPinSementara(false, false));
+    }
+
+    @Test
     public void bolehPinSementaraTanpaPinAudit3558() {
         // Audit 3558: offline murni boleh pin sementara.
         assertTrue(Updater.bolehPinSementaraTanpaPin(false));

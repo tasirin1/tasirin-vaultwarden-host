@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pin sementara binary tak lagi lolos verifikasi dengan versi karangan (Audit 3657)
+
+- Perbaikan: verifikasi ulang pin sementara kini menilai hash rilis semua kandidat (versi terdeteksi, penanda terpasang, pin pilihan, latest) seperti jalur tanpa pin — binary tanaman yang mencetak 1.99.0 ditolak begitu hash kandidat mana pun terjangkau dan tak cocok, dan hanya offline murni yang tetap menunda verifikasi.
+
 ## [Belum rilis] — Perbaikan payload berubah versi sama tak lagi tertunda soak (Audit 3656)
 
 - Perbaikan: auto-update web-vault kini melewati masa soak 48 jam khusus untuk unduh-ulang terverifikasi payload yang berubah ke versi yang sama dengan terpasang — payload termanipulasi tak lagi disajikan menunggu rilis berumur 48 jam, sedangkan target rilis segar versi lain tetap menunggu soak.

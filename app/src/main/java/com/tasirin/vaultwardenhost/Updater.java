@@ -3436,6 +3436,21 @@ public final class Updater {
         return !adaHashRilisTerjangkau;
     }
 
+    // Audit 3657: putusan verifikasi ulang pin sementara
+    // sesudah semua kandidat dinilai - cocok satu kandidat
+    // = permanen; tak cocok tapi minimal satu hash rilis
+    // terjangkau = tolak; tak satu pun terjangkau (offline
+    // murni) = tunda seperti dulu. Murni agar teruji JVM.
+    static int putusVerifikasiPinSementara(boolean adaCocok,
+            boolean adaHashRilisTerjangkau) {
+        if (adaCocok) {
+            return VERIF_TANPA_PIN_COCOK;
+        }
+        return adaHashRilisTerjangkau
+                ? VERIF_TANPA_PIN_TAK_COCOK
+                : VERIF_TANPA_PIN_TAK_TERJANGKAU;
+    }
+
     // Audit 3451: ambil SHA-256 binary dari rilis resmi
     // untuk versi TERPASANG (bukan latest) - cermin
     // shaRilisShim; null bila versi tak diketahui atau
@@ -3646,30 +3661,67 @@ public final class Updater {
                     + " - diunduh ulang.");
             return false;
         }
-        String shaRilis = shaRilisBinaryVersi(ctx, versi);
-        if (SHA_MISMATCH_KANAL.equals(shaRilis)) {
-            ServerService.catatLog("[app] Binary pin sementara DITOLAK:"
-                    + " hash aset rilis beda dengan hash via GitHub API"
-                    + " v" + versi + " - diunduh ulang.");
-            return false;
+        // Audit 3657: dulu hanya hash rilis versi hasil
+        // detectVersion yang dikonsultasikan - binary
+        // tanaman yang mencetak versi karangan (1.99.0)
+        // tak punya rilis, hashnya dinilai tak terjangkau,
+        // dan pin sementara diterima berulang selamanya
+        // walau hash latest terjangkau dan tak cocok. Kini
+        // kandidat yang sama dengan jalur tanpa pin dinilai
+        // semua: versi terdeteksi, penanda terpasang, pin
+        // pilihan, lalu latest. Cocok satu = permanen; tak
+        // cocok tapi ada yang terjangkau = tolak; offline
+        // murni = tunda seperti dulu.
+        String shaBerkas = sha256Hex(f);
+        String latest = null;
+        try {
+            latest = latestVersion(ctx);
+        } catch (Exception ignored) {
         }
-        int putus = putusVerifikasiTanpaPin(shaRilis, sha256Hex(f));
-        if (putus == VERIF_TANPA_PIN_COCOK) {
-            try {
-                sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
-                        .remove(KEY_BIN_PIN_SEMENTARA)
-                        .remove(KEY_BIN_VERIF_GAGAL_AT).apply();
-            } catch (Exception ignored) {
+        java.util.List<String> kandidat = versiKandidatTanpaPin(
+                versi,
+                TgBackup.amanString(sp,
+                        ServerService.KEY_UPDATE_VERSION, ""),
+                latest);
+        String pinPilihan = kuncianBinary(ctx);
+        if (pinPilihan != null && !pinPilihan.isEmpty()
+                && !kandidat.contains(pinPilihan)) {
+            kandidat.add(pinPilihan);
+        }
+        boolean adaHashRilisTerjangkau = false;
+        for (String kandidatVersi : kandidat) {
+            String shaRilis = shaRilisBinaryVersi(ctx, kandidatVersi);
+            if (SHA_MISMATCH_KANAL.equals(shaRilis)) {
+                ServerService.catatLog("[app] Binary pin sementara DITOLAK:"
+                        + " hash aset rilis beda dengan hash via GitHub API"
+                        + " v" + kandidatVersi + " - diunduh ulang.");
+                return false;
             }
-            ServerService.catatLog("[app] Pin SHA sementara binary"
-                    + " terverifikasi terhadap hash rilis v" + versi
-                    + " - pin kini permanen.");
-            return true;
+            int putusKandidat = putusVerifikasiTanpaPin(
+                    shaRilis, shaBerkas);
+            if (putusKandidat == VERIF_TANPA_PIN_COCOK) {
+                try {
+                    sp.edit().putString(KEY_BIN_SHA_PIN, shaRilis)
+                            .remove(KEY_BIN_PIN_SEMENTARA)
+                            .remove(KEY_BIN_VERIF_GAGAL_AT).apply();
+                } catch (Exception ignored) {
+                }
+                ServerService.catatLog("[app] Pin SHA sementara binary"
+                        + " terverifikasi terhadap hash rilis v"
+                        + kandidatVersi + " - pin kini permanen.");
+                return true;
+            }
+            if (putusKandidat == VERIF_TANPA_PIN_TAK_COCOK) {
+                adaHashRilisTerjangkau = true;
+            }
         }
+        int putus = putusVerifikasiPinSementara(false,
+                adaHashRilisTerjangkau);
         if (putus == VERIF_TANPA_PIN_TAK_COCOK) {
             ServerService.catatLog("[app] Binary pin sementara DITOLAK:"
-                    + " hash tak cocok dengan hash rilis v" + versi
-                    + " - diunduh ulang.");
+                    + " hash tak cocok dengan hash rilis kandidat"
+                    + " mana pun (versi terdeteksi v" + versi
+                    + ") - diunduh ulang.");
             return false;
         }
         try {
