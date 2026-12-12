@@ -4667,7 +4667,19 @@ public final class Updater {
         }
     }
 
-    static String versiWvUntukCap(String latest, boolean fallback) {
+    // Audit 3717: cap mengikuti versi NYATA staging yang
+    // baru terpasang, bukan tag yang diminta - latest null
+    // (fetch gagal tapi unduhan URL-terbaru sukses) dulu
+    // menghasilkan cap null sehingga KEY_WV_FROM lama tak
+    // pernah diperbarui. Tag hanya cadangan bila versi
+    // nyata tak terbaca, dan fallback tanpa versi nyata
+    // tetap null (pemanggil membaca disk).
+    static String versiWvUntukCap(String latest, boolean fallback,
+            String versiNyata) {
+        String nyata = normVersion(versiNyata);
+        if (nyata != null && !nyata.isEmpty()) {
+            return nyata;
+        }
         return (latest != null && !fallback) ? latest : null;
     }
 
@@ -5460,16 +5472,13 @@ public final class Updater {
                 }
             }
         }
-        String capWv = versiWvUntukCap(latest, wvFallback);
-        // Audit 3644: isi staging di bawah target
-        // (mislabel) dicap versi nyatanya, bukan target -
-        // cap target membuat penanda berbohong dan loop
-        // unduh ulang tak terlihat.
-        if (!wvFallback && nyataTakMencapaiTarget(
-                versiStagingTerpasang, latest)) {
-            capWv = normVersion(versiStagingTerpasang);
-        }
-        if (capWv == null && wvFallback) {
+        // Audit 3644/3717: cap = versi nyata staging
+        // (mislabel di bawah target maupun latest null),
+        // bukan target/tag - cap target membuat penanda
+        // berbohong dan loop unduh ulang tak terlihat.
+        String capWv = versiWvUntukCap(latest, wvFallback,
+                versiStagingTerpasang);
+        if (capWv == null) {
             // Audit 3010: fallback memasang zip versi
             // lain dari yang diminta - cap versi diambil
             // dari berkas versi yang baru terpasang di

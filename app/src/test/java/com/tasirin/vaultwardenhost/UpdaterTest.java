@@ -2775,9 +2775,18 @@ public class UpdaterTest {
 
     @Test
     public void capWvHanyaTagVaultwarden() {
-        assertEquals("1.37.4", Updater.versiWvUntukCap("1.37.4", false));
-        assertNull(Updater.versiWvUntukCap(null, false));
-        assertNull(Updater.versiWvUntukCap("1.37.4", true));
+        // Audit 3717: cap mengikuti versi nyata staging;
+        // latest null tak lagi menghasilkan cap null.
+        assertEquals("1.37.5",
+                Updater.versiWvUntukCap(null, false, "1.37.5"));
+        assertEquals("1.37.3",
+                Updater.versiWvUntukCap("1.37.4", false, "1.37.3"));
+        assertEquals("1.37.3",
+                Updater.versiWvUntukCap("1.37.4", true, "v1.37.3"));
+        assertEquals("1.37.4",
+                Updater.versiWvUntukCap("1.37.4", false, null));
+        assertNull(Updater.versiWvUntukCap(null, false, null));
+        assertNull(Updater.versiWvUntukCap("1.37.4", true, null));
     }
 
     @Test

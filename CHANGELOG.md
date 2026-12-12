@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cap versi web-vault mengikuti versi nyata staging (Audit 3717)
+
+- Perbaikan: Cap KEY_WV_FROM dulu mengikuti tag yang diminta: fetch latest yang gagal (latest null) tapi unduhan URL-terbaru sukses menghasilkan cap null sehingga penanda lama tak pernah diperbarui walau payload baru terpasang; kini cap selalu versi nyata staging yang baru terpasang (termasuk mislabel di bawah target dan jalur fallback), tag hanya cadangan bila versi nyata tak terbaca dan pembacaan disk jadi jaring terakhir, dikunci uji matriks cap.
+
 ## [Belum rilis] — Saran galat checksum 401 permanen, bukan rate-limit (Audit 3716)
 
 - Perbaikan: Endpoint checksum yang membalas HTTP 401 dulu menghasilkan pesan berfrasa gangguan jaringan/rate-limit sehingga saran koneksinya menyuruh tunggu +-15 menit berulang, padahal 401 itu penolakan akses permanen dan menunggu tak pernah membantu; kini pesan checksum 401 dipisah sebagai penolakan permanen, saranKoneksi punya cabang 401 sebelum cabang rate-limit (403/429 tetap sesaat), dan mengandungSaran mengenali saran barunya, dikunci uji pesan produksi 401 vs 403.
