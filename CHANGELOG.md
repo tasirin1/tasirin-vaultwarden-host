@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi anotasi @Test ganda sisipan uji (Audit 3727)
+
+- Perbaikan: Sisipan uji baru Audit 3727-3734 meninggalkan @Test metode lama bertumpuk di atas metode baru sehingga kompilasi uji CI gagal tujuh anotasi ganda; anotasi ganda dibuang, isi uji tak berubah.
+
 ## [Belum rilis] — Field rahasia ditandai anti-autofill (Audit 3735)
 
 - Perbaikan: Field token admin, PIN, URL database, token bot, dan sandi backup tak punya penanda anti-autofill sehingga layanan autofill bisa menawarkan menyimpan rahasia itu; kini keenam field textPassword memakai importantForAutofill=no (tools:targetApi 26 menjaga minSdk 21).

@@ -9,7 +9,6 @@ import org.junit.Test;
 public class PinActivityTest {
 
     @Test
-    @Test
     public void autoOkGraceAudit3733() {
         // Audit 3733: grace tak mengauto-OK verifikasi
         // PIN lama; layar buka biasa dan PIN mati tetap.

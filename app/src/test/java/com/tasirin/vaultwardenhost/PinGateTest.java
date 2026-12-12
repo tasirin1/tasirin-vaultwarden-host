@@ -163,7 +163,6 @@ public class PinGateTest {
     }
 
     @Test
-    @Test
     public void perluLayarPinSaatGalatAudit3732() {
         // Audit 3732: galat cek = layar PIN dianggap perlu.
         assertTrue(PinGate.perluLayarPinSaatGalat());

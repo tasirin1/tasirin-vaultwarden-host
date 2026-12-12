@@ -3309,7 +3309,6 @@ public class ServerServiceTest {
     }
 
     @Test
-    @Test
     public void probeVersiBarisRaksasaBerbatasAudit3727()
             throws Exception {
         // Audit 3727: satu baris tanpa newline jauh di atas

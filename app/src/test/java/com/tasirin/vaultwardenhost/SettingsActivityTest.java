@@ -42,7 +42,6 @@ public class SettingsActivityTest {
     }
 
     @Test
-    @Test
     public void izinTertundaBolehDisiramAudit3731() {
         // Audit 3731: PIN tak menahan = izin tertunda
         // disiram walau segel terbuka tanpa hasil REQ_PIN.
@@ -581,7 +580,6 @@ public class SettingsActivityTest {
     }
 
     @Test
-    @Test
     public void sapuStatisEnctmpMudaDanMtimeDepanAudit3728()
             throws Exception {
         // Audit 3728: enctmp muda (ekspor berjalan) selamat
@@ -631,7 +629,6 @@ public class SettingsActivityTest {
     }
 
     @Test
-    @Test
     public void centangPinSesudahDesinkronAudit3729() {
         // Audit 3729: centang mengikuti prefs sesudah
         // verifikasi alur desinkron.
@@ -649,7 +646,6 @@ public class SettingsActivityTest {
         assertFalse(SettingsActivity.aktivasiPinPerluVerifikasiLama(false, false));
     }
 
-    @Test
     @Test
     public void gusuranTakMeresetBlokirImporAudit3734() {
         // Audit 3734: berkas dummy gagal sekali tak
