@@ -31490,6 +31490,13 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # tetap menguras stdin walau operand-nya berkutip.
             if perintah == "tee":
                 continue
+            # Audit 3774: operand asing berkutip pun
+            # diabaikan alatnya (cabang operand biasa).
+            if perintah in ("chpasswd", "chgpasswd",
+                            "json_pp", "instmodsh",
+                            "pinentry",
+                            "gpg-connect-agent"):
+                continue
             # Audit 1047: set tr yang berkutip adalah idiom lazim
             # (tr '\n' ' ') — pengecualian tr harus menjangkaunya
             # sebelum vonis operand-data.
@@ -31526,6 +31533,13 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # Audit 959: awalan adalah operand berkas yang merekat
             # ke redirect — nilainya seperti operand biasa.
             if perintah == "tee":
+                continue
+            # Audit 3774: awalan operand asing yang
+            # merekat redirect pun diabaikan alatnya.
+            if perintah in ("chpasswd", "chgpasswd",
+                            "json_pp", "instmodsh",
+                            "pinentry",
+                            "gpg-connect-agent"):
                 continue
             if perintah == "dd":
                 if awalan.startswith("if="):
@@ -31686,7 +31700,14 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
         # token asing diabaikan dan stdin tetap dibaca
         # (berbeda dari newusers yang sah beroperand berkas).
         # Audit 1397: chgpasswd sama persis — tak beroperand.
-        if perintah in ("chpasswd", "chgpasswd"):
+        # Audit 3774: json_pp/instmodsh/pinentry/
+        # gpg-connect-agent sekelas (terprobe biner:
+        # operand asing diabaikan/dijalankan sebagai
+        # perintah lalu stdin tetap dibaca).
+        if perintah in ("chpasswd", "chgpasswd",
+                        "json_pp", "instmodsh",
+                        "pinentry",
+                        "gpg-connect-agent"):
             continue
         # Audit 1349: pr membaca SETIAP operand berurutan —
         # operand berkas pertama tak boleh memutuskan; catat

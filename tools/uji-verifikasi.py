@@ -11186,6 +11186,28 @@ def _bagian_akhir(tmp):
             perintah3773
             + ": gerbang lolos (Audit 3773)", True)
 
+    # Audit 3774: operand asing diabaikan alatnya;
+    # kontrol dirmngr/streamzip beroperand berkas.
+    for idx3774, perintah3774 in enumerate((
+            "json_pp berkas.json", "instmodsh berkas",
+            "pinentry berkas",
+            "gpg-connect-agent berkas",
+            'json_pp "berkas.json"')):
+        skenario_substitusi(
+            tmp, "sub3774%02d" % idx3774,
+            "> >(" + perintah3774
+            + '; cat >> "$GITHUB_OUTPUT")',
+            perintah3774
+            + ": gerbang gagal (Audit 3774)", False)
+    for idx3774, perintah3774 in enumerate((
+            "dirmngr berkas", "streamzip berkas")):
+        skenario_substitusi(
+            tmp, "sub37742%02d" % idx3774,
+            "> >(" + perintah3774
+            + '; cat >> "$GITHUB_OUTPUT")',
+            perintah3774
+            + ": gerbang lolos (Audit 3774)", True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

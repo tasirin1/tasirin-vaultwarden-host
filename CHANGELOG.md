@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — operand asing json_pp/instmodsh/pinentry/gpg-connect-agent tak menekan stdin (Audit 3774)
+
+- Perbaikan: Keempatnya sekelas chpasswd (Audit 1371): operand asing diabaikan/dijalankan sebagai perintah lalu stdin tetap dibaca, termasuk bentuk berkutip dan merekat redirect; model kini menilai menguras.
+
 ## [Belum rilis] — keluarga filter lain dikenal model stdin (Audit 3773)
 
 - Perbaikan: tidy/figlet/cowsay/diffstat/perltidy/podselect/json_xs/msgcat/b3sum/xxhsum/unlzip/bzip3/bgzip/lolcat/gron/spell/hunspell/cmark/lowdown/rst2html/troff/nroff/mandoc/a2ps/enscript/ansifilter/aha/peco/dmenu/procmail/spamassassin telanjang kini penguras stdin; bentuk khas xmllint -/datamash/aspell list/msmtp penerima/ifne/gum filter dinilai cabangnya. highlight/hashdeep/md5deep tak dimasukkan (telanjang tak terbukti).
