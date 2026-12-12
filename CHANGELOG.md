@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang workflow menutup matrix/concurrency/needs transitif (Audit 3684)
+
+- Perbaikan: Matrix kosong, runs-on tak nyata, timeout mungil, concurrency, dan environment pada job penanda sudah tertangkap pin struktur Audit 3635, tetapi tiga sisa masih lolos: concurrency level workflow dengan cancel-in-progress tanpa syarat, job saring-push dengan timeout 1 atau runs-on ubuntu-0.0 (outputs.lanjut kosong sehingga verifikasi push ter-skip diam-diam), dan job needs transitif ber-matrix kosong/environment yang tak pernah berjalan; kini concurrency workflow dipin (false atau khusus pull_request, grup per-ref), runs-on/timeout saring-push dipin kanonis, dan penilaian rantai needs menolak strategy/environment/concurrency/container, runs-on tak kanonis, dan timeout di bawah 5 menit, dikunci skenario suite.
+
 ## [Belum rilis] — Sub-jalur media volume adoptable dinilai storage bersama (Audit 3683)
 
 - Perbaikan: data_dir di /mnt/expand/<uuid>/media/0/... (storage bersama emulated pada SD adoptable) dulu dinilai internal karena semua sub-jalur volume adoptable dianggap internal, sehingga penolakan fail-closed kunci privat TLS di storage bersama tak pernah menyala dan perlindungan tinggal bit POSIX FUSE/sdcardfs; kini sub-jalur media/ dinilai storage bersama dan kunci ditolak fail-closed, sedangkan sub-jalur internal adoptable lain (mis. user/0) tetap boleh.

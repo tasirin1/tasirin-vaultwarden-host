@@ -760,6 +760,28 @@ def _job_berjalan(nama, jobs, nama_job, konteks, dilihat):
     job = jobs.get(nama_job)
     if not isinstance(job, dict):
         return False
+    # Audit 3684: job di rantai needs penanda dengan
+    # strategy/matrix (kosong/exclude-habis = job tak
+    # pernah dibuat, check ter-skip diam-diam),
+    # environment (menunggu approval), concurrency
+    # (bisa dibatalkan), container, runs-on label tak
+    # nyata (pending selamanya), atau timeout mungil
+    # tak terbukti berjalan - dulu hanya if:/needs
+    # yang dinilai sehingga needs transitif bentuk
+    # itu lolos.
+    if any(k in job for k in ("strategy", "environment",
+                              "concurrency", "container")):
+        return False
+    if job.get("runs-on") not in ("ubuntu-24.04",
+                                  "ubuntu-22.04",
+                                  "ubuntu-latest"):
+        return False
+    timeout_job = job.get("timeout-minutes")
+    if timeout_job is not None and not (
+            isinstance(timeout_job, int)
+            and not isinstance(timeout_job, bool)
+            and timeout_job >= 5):
+        return False
     needs = job.get("needs")
     needs = needs if isinstance(needs, list) else (
         [needs] if needs else [])
@@ -1109,6 +1131,21 @@ def _cek_saring_push(data, laporkan):
     if job.get("outputs") != {
             "lanjut": "${{ steps.saring.outputs.lanjut }}"}:
         laporkan("job saring-push outputs tak kanonis")
+    # Audit 3684: runs-on label tak nyata membuat
+    # saring-push pending dan timeout mungil
+    # membunuhnya di tengah checkout/diff - keduanya
+    # membuat outputs.lanjut kosong sehingga job
+    # verifikasi push ter-skip tanpa gerbang.
+    if job.get("runs-on") not in ("ubuntu-24.04",
+                                  "ubuntu-22.04",
+                                  "ubuntu-latest"):
+        laporkan("job saring-push runs-on tak kanonis")
+    timeout_saring = job.get("timeout-minutes")
+    if not (isinstance(timeout_saring, int)
+            and not isinstance(timeout_saring, bool)
+            and timeout_saring >= 5):
+        laporkan("job saring-push timeout-minutes "
+                 "tak kanonis")
     needs = verifikasi.get("needs") \
         if isinstance(verifikasi, dict) else None
     if needs != "saring-push" and needs != ["saring-push"]:
@@ -1293,6 +1330,27 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             "boleh dimatikan lewat workflow "
             "(Audit 3559)" % (nama, langkah, sebab))
 
+    # Audit 3684: concurrency level workflow dipin -
+    # cancel-in-progress tanpa syarat membatalkan run
+    # push yang sedang menilai gerbang; bentuk sah
+    # hanya false atau khusus pull_request (run PR
+    # lama memang boleh dibatalkan dorongan baru),
+    # grup wajib per-ref agar run ref lain tak
+    # membatalkan run ini.
+    conc_wf = data.get("concurrency")
+    if conc_wf is not None and not (
+            isinstance(conc_wf, dict)
+            and set(conc_wf) <= {"group",
+                                 "cancel-in-progress"}
+            and isinstance(conc_wf.get("group"), str)
+            and "github.ref" in conc_wf["group"]
+            and conc_wf.get("cancel-in-progress") in (
+                False,
+                "${{ github.event_name == "
+                "'pull_request' }}")):
+        for langkah in penanda:
+            laporkan(langkah,
+                     "concurrency workflow tak kanonis")
     # Audit 3632: pin pemicu kanonis fail-closed.
     _cek_pemicu_wajib(
         nama, data,

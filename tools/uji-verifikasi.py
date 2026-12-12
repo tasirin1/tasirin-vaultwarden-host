@@ -10584,6 +10584,70 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3638)
         shutil.rmtree(klon3638, ignore_errors=True)
 
+    # Audit 3684: sisa kelas netralisasi job penanda/
+    # needs - concurrency workflow tanpa syarat,
+    # saring-push timeout/runs-on tak kanonis, dan
+    # needs matrix-kosong/environment (job tak pernah
+    # dibuat/menunggu approval, check ter-skip).
+    for nama3684, berkas3684, suntik3684 in (
+            ("wf3684conc", "cek-wajib.yml",
+             ("  cancel-in-progress: ${{ github.event_name"
+              " == 'pull_request' }}",
+              "  cancel-in-progress: true")),
+            ("wf3684saringtimeout", "cek-wajib.yml",
+             ("    timeout-minutes: 5\n    outputs:",
+              "    timeout-minutes: 1\n    outputs:")),
+            ("wf3684saringruns", "cek-wajib.yml",
+             ("    if: github.event_name == 'push'\n"
+              "    runs-on: ubuntu-24.04",
+              "    if: github.event_name == 'push'\n"
+              "    runs-on: ubuntu-0.0")),
+            ("wf3684needsmatrix", "build-apk.yml",
+             ("    name: Cek patch yang berubah (build-apk)\n"
+              "    runs-on: ubuntu-24.04",
+              "    name: Cek patch yang berubah (build-apk)\n"
+              "    needs: penghalang3684\n"
+              "    runs-on: ubuntu-24.04")),
+            ("wf3684needsenv", "build-apk.yml",
+             ("    name: Cek patch yang berubah (build-apk)\n"
+              "    runs-on: ubuntu-24.04",
+              "    name: Cek patch yang berubah (build-apk)\n"
+              "    needs: penghalang3684\n"
+              "    runs-on: ubuntu-24.04"))):
+        klon3684 = klon(tmp, nama3684)
+        p3684 = os.path.join(klon3684, ".github", "workflows",
+                             berkas3684)
+        with open(p3684, encoding="utf-8") as f:
+            isi3684 = f.read()
+        assert suntik3684[0] in isi3684, nama3684
+        isi3684 = isi3684.replace(suntik3684[0],
+                                  suntik3684[1], 1)
+        if nama3684 == "wf3684needsmatrix":
+            isi3684 += ("\n  penghalang3684:\n"
+                        "    runs-on: ubuntu-24.04\n"
+                        "    strategy:\n"
+                        "      matrix:\n"
+                        "        x: []\n"
+                        "    steps:\n"
+                        "      - run: echo x\n")
+        elif nama3684 == "wf3684needsenv":
+            isi3684 += ("\n  penghalang3684:\n"
+                        "    runs-on: ubuntu-24.04\n"
+                        "    environment: prod\n"
+                        "    steps:\n"
+                        "      - run: echo x\n")
+        with open(p3684, "w", encoding="utf-8") as f:
+            f.write(isi3684)
+        git(klon3684, "add", "-A")
+        git(klon3684, "commit", "-qm", "test: skenario 3684")
+        rc3684, out3684 = jalan(klon3684, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("netralisasi job/needs " + nama3684
+                + ": gerbang gagal (Audit 3684)",
+                rc3684 != 0 and rc3684 != 124
+                and "dinetralkan" in out3684)
+        shutil.rmtree(klon3684, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
