@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — positif palsu di batas batch fase bungkus hilang (Audit 3767)
+
+- Perbaikan: kenaPola kini menerima bantalan tepi nyata: ujung batch 65536 dibantali aksara token (bukan spasi) dan tepi kiri ekor tumpang-tindih memakai aksara sebelumnya yang sebenarnya.
+
 ## [Belum rilis] — escape unicode tak terlihat tak lagi menyela token (Audit 3766)
 
 - Perbaikan: dekode escape \u/\U kini mewujudkan byte UTF-8 sungguhan sehingga sela NBSP/BOM terkupas kupasan aksara tak terlihat dan token tersambung kembali di fase bungkus.

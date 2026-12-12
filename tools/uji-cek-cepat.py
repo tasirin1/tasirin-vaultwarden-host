@@ -1663,6 +1663,31 @@ def _bagian_akhir(tmp):
                 "" if "pola rahasia" in out else out[-400:])
         shutil.rmtree(klon3692, ignore_errors=True)
 
+    # Audit 3767: token tak sah (ekor 48 lalu _) yang
+    # ujung 48-nya jatuh persis di batas batch 65536
+    # tak boleh tervonis; kontrol token sah di tata
+    # letak sama wajib tertangkap.
+    klon3767 = klon(tmp, "batch3767")
+    with open(klon3767 + "/batch3767.txt", "w") as fh:
+        fh.write("a" * 65485 + ":\n" + "s\n"
+                 + "k-" + "A" * 48 + "\n" + "_" + "A" * 9 + "\n")
+    git(klon3767, "add", "-A")
+    git(klon3767, "commit", "-qm", "tanam 3767")
+    rc3767, out3767 = jalan(klon3767, ["bash", SKRIP])
+    periksa("token tak sah di batas batch lolos "
+            "(Audit 3767)", rc3767 == 0, out3767[-400:])
+    with open(klon3767 + "/batch3767.txt", "w") as fh:
+        fh.write("a" * 65485 + ":\n" + "s\n"
+                 + "k-" + "A" * 48 + "\n" + "A" * 9 + "\n")
+    git(klon3767, "add", "-A")
+    git(klon3767, "commit", "-qm", "kontrol 3767")
+    rc3767, out3767 = jalan(klon3767, ["bash", SKRIP])
+    periksa("kontrol token sah di batas batch tertangkap "
+            "(Audit 3767)",
+            rc3767 != 0 and rc3767 != 124
+            and "pola rahasia" in out3767, out3767[-400:])
+    shutil.rmtree(klon3767, ignore_errors=True)
+
     # Audit 3766: token disela escape unicode tak terlihat
     # (NBSP/BOM) wajib tertangkap fase bungkus.
     klon3766 = klon(tmp, "esc3766")

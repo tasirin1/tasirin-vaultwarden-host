@@ -855,8 +855,12 @@ function lindungiKolon3692(s,   n, i, c, pot, np, mulai, \
   if (mulai <= n) pot[++np] = substr(s, mulai)
   return gabung3692(pot, np)
 }
-function kenaPola(b) {
-  if ((" " b " ") ~ POLA) return 1
+function kenaPola(b, kiri, kanan) {
+  # Audit 3767: bantalan tepi blob adalah aksara nyata
+  # di sebelahnya, bukan selalu spasi - ujung batch
+  # 65536 dulu dinilai batas token padahal berkas
+  # berlanjut (positif palsu token tak sah di batas).
+  if ((kiri b kanan) ~ POLA) return 1
   if (kenaSendGrid(b)) return 1
   return kenaHeader(b)
 }
@@ -921,13 +925,21 @@ BEGIN {
   for (i = 1; i < ARGC; i++) {
     f = ARGV[i]
     blob = ""; ekordgt = 0; kena = 0; npot = 0; panjang = 0; delete potongan
+    kiri3767 = " "
     while ((getline baris < f) > 0) {
       hasil_proses = proses(baris)
       potongan[++npot] = hasil_proses; panjang += length(hasil_proses)
       if (panjang > 65536) {
         blob = ""
         for (j = 1; j <= npot; j++) blob = blob potongan[j]
-        if (kenaPola(blob)) kena = 1
+        # Audit 3767: tepi kanan batch bukan akhir berkas -
+        # bantalan aksara token menahan vonis batas di
+        # ujung batch; token sah yang berakhir persis di
+        # sana tertangkap pemeriksaan berikut/akhir lewat
+        # ekor tumpang-tindih 8192.
+        if (kenaPola(blob, kiri3767, "A")) kena = 1
+        if (length(blob) > 8192)
+          kiri3767 = substr(blob, length(blob) - 8192, 1)
         blob = substr(blob, length(blob) - 8191)
         delete potongan; potongan[1] = blob; npot = 1; panjang = length(blob)
       }
@@ -948,7 +960,7 @@ BEGIN {
     close(f)
     blob = ""
     for (j = 1; j <= npot; j++) blob = blob potongan[j]
-    if (kena || kenaPola(blob)) { nama2130 = f; gsub(/\\/, "\\\\", nama2130); gsub(/\n/, "\\n", nama2130); print nama2130 }
+    if (kena || kenaPola(blob, kiri3767, " ")) { nama2130 = f; gsub(/\\/, "\\\\", nama2130); gsub(/\n/, "\\n", nama2130); print nama2130 }
   }
   exit
 }' "${DAFTAR_BUNGKUS[@]}")"; then
