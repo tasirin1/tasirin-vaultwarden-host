@@ -6673,39 +6673,114 @@ public final class Updater {
         return sekarang - terakhirGagal < JEDA_CEK_GANGGUAN_MS;
     }
 
+    // Audit 3722: label nama aset pada satu baris
+    // checksum; null bila baris hex telanjang tanpa
+    // label, "" bila ada isi lain tapi label tak
+    // dikenali. Format sah: "<hex>  [*]<nama>"
+    // (sha256sum CI), "SHA256 (<nama>) = <hex>" (BSD),
+    // "<hex>=<nama>", "<nama>=<hex>".
+    static String namaLabelChecksum(String baris) {
+        if (baris == null) {
+            return "";
+        }
+        String b = baris.replace("\uFEFF", "").trim();
+        if (b.isEmpty()) {
+            return "";
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(?i)^SHA256\\s*\\(\\s*([^)]+?)\\s*\\)\\s*=")
+                .matcher(b);
+        if (m.find()) {
+            return m.group(1).trim();
+        }
+        m = java.util.regex.Pattern.compile(
+                "^[0-9a-fA-F]{64}\\s+\\*?(\\S.*)$").matcher(b);
+        if (m.find()) {
+            return m.group(1).trim();
+        }
+        m = java.util.regex.Pattern.compile(
+                "^[0-9a-fA-F]{64}=(\\S+)$").matcher(b);
+        if (m.find()) {
+            return m.group(1).trim();
+        }
+        m = java.util.regex.Pattern.compile(
+                "^(\\S+)=[0-9a-fA-F]{64}$").matcher(b);
+        if (m.find()) {
+            String label = m.group(1).trim();
+            return label.equalsIgnoreCase("sha256") ? null : label;
+        }
+        return hex64(b) ? null : "";
+    }
+
+    // Audit 3722: nama dasar label (buang awalan jalur
+    // "./" atau folder) untuk dibandingkan persis.
+    static String namaDasarLabel(String label) {
+        String l = label == null ? "" : label.trim();
+        int miring = Math.max(l.lastIndexOf('/'),
+                l.lastIndexOf('\\'));
+        return miring < 0 ? l : l.substring(miring + 1);
+    }
+
     static String pindaiHexDariBaris(java.util.List<String> baris, String namaAsset) {
         if (baris == null) {
             return null;
         }
-        String kunci = namaAsset == null ? "" : namaAsset.trim().toLowerCase(java.util.Locale.US);
-        if (!kunci.isEmpty()) {
-            String kandidat = null;
+        String kunci = namaAsset == null ? "" : namaAsset.trim();
+        if (kunci.isEmpty()) {
+            String satuSatunya = null;
             for (String b : baris) {
-                if (b != null && mengandungAbaikanHuruf(b, kunci)) {
-                    String dapat = pindaiHexChecksum(b);
-                    if (dapat != null) {
-                        if (kandidat != null && !kandidat.equals(dapat)) {
-                            return null;
-                        }
-                        kandidat = dapat;
+                String dapat = pindaiHexChecksum(b);
+                if (dapat != null) {
+                    if (satuSatunya != null
+                            && !satuSatunya.equals(dapat)) {
+                        return null;
                     }
+                    satuSatunya = dapat;
                 }
             }
-            if (kandidat != null) {
-                return kandidat;
-            }
+            return satuSatunya;
         }
-        String satuSatunya = null;
+        // Audit 3722: pencocokan label wajib PERSIS nama
+        // aset - substring lama menerima baris
+        // "web-vault.zip.bak"/"xweb-vault.zip", dan
+        // fallback satu-hex menerima berkas .sha256 yang
+        // isinya berlabel aset lain (salah label) sebagai
+        // hash target. Kini: baris berlabel hanya cocok
+        // bila nama dasarnya persis; hex telanjang tanpa
+        // label hanya diterima bila tak ada baris berlabel
+        // sama sekali di berkas itu.
+        String kandidat = null;
+        String telanjang = null;
+        boolean adaLabel = false;
         for (String b : baris) {
             String dapat = pindaiHexChecksum(b);
-            if (dapat != null) {
-                if (satuSatunya != null) {
+            if (dapat == null) {
+                continue;
+            }
+            String label = namaLabelChecksum(b);
+            if (label == null) {
+                if (telanjang != null && !telanjang.equals(dapat)) {
                     return null;
                 }
-                satuSatunya = dapat;
+                telanjang = dapat;
+                continue;
+            }
+            if (label.isEmpty()) {
+                adaLabel = true;
+                continue;
+            }
+            adaLabel = true;
+            if (namaDasarLabel(label).equalsIgnoreCase(kunci)) {
+                if (kandidat != null && !kandidat.equals(dapat)) {
+                    return null;
+                }
+                kandidat = dapat;
             }
         }
-        return satuSatunya;
+        if (kandidat != null) {
+            return kandidat;
+        }
+        return adaLabel ? null : telanjang;
     }
 
     static String namaAssetDariUrl(String url) {

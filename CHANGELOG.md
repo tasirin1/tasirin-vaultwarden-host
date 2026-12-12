@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Label checksum wajib persis nama aset (Audit 3722)
+
+- Perbaikan: Pencocokan nama aset di berkas .sha256 dulu substring dan fallback-nya menerima satu-satunya hex di berkas walau berlabel aset lain, sehingga berkas checksum salah label diterima sebagai hash target dan mismatch/retry/diagnosisnya menyesatkan; kini label wajib persis nama dasar aset (format sha256sum/BSD/hex=nama), hex telanjang hanya diterima bila berkas tak memuat baris berlabel sama sekali, dan label bercabang tetap ditolak, dikunci uji substring/salah-label/telanjang/format sah.
+
 ## [Belum rilis] — URL API aset kanal kedua terikat objek dan tag rilisnya (Audit 3721)
 
 - Perbaikan: Pencarian URL API aset .sha256 dulu mengambil url terdekat sebelum nama target di seluruh JSON, sehingga JSON termanipulasi bisa menunjuk ID aset rilis lama repo yang sama dan kanal kedua membandingkan hash lama; kini URL hanya diambil dari field tingkat atas objek aset yang namanya persis cocok (nama ganda ambigu ditolak, url bersarang uploader tak dihitung) dan browser_download_url objek itu wajib cocok tag+nama rilis yang diminta, dikunci uji pinjam-url/ganda/tag-lama/sarang.

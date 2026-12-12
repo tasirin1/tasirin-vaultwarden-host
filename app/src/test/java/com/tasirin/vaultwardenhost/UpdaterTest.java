@@ -2625,6 +2625,42 @@ public class UpdaterTest {
     }
 
     @Test
+    public void pindaiHexDariBaris_labelWajibPersisAudit3722() {
+        String hex = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String hexLain = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        // Substring nama aset tak lagi cocok.
+        assertNull(Updater.pindaiHexDariBaris(java.util.Arrays.asList(
+                hex + "  web-vault.zip.bak"), "web-vault.zip"));
+        assertNull(Updater.pindaiHexDariBaris(java.util.Arrays.asList(
+                hex + "  xweb-vault.zip"), "web-vault.zip"));
+        assertNull(Updater.pindaiHexDariBaris(java.util.Arrays.asList(
+                "SHA256 (web-vault.zip.sha256) = " + hex),
+                "web-vault.zip"));
+        // Berkas salah label (satu hex berlabel aset lain)
+        // tak diterima sebagai hash target.
+        assertNull(Updater.pindaiHexDariBaris(java.util.Arrays.asList(
+                hex + "  vaultwarden-armeabi-v7a"), "web-vault.zip"));
+        // Hex telanjang tanpa label tetap diterima.
+        assertEquals(hex, Updater.pindaiHexDariBaris(
+                java.util.Arrays.asList(hex), "web-vault.zip"));
+        // Telanjang + berlabel aset lain = berkas berlabel
+        // tanpa target, ditolak.
+        assertNull(Updater.pindaiHexDariBaris(java.util.Arrays.asList(
+                hex, hexLain + "  lain.zip"), "web-vault.zip"));
+        // Format sah CI/BSD/jalur tetap cocok persis.
+        assertEquals(hex, Updater.pindaiHexDariBaris(
+                java.util.Arrays.asList(hex + "  *web-vault.zip"),
+                "web-vault.zip"));
+        assertEquals(hex, Updater.pindaiHexDariBaris(
+                java.util.Arrays.asList(hex + "  ./web-vault.zip"),
+                "web-vault.zip"));
+        assertEquals(hex, Updater.pindaiHexDariBaris(
+                java.util.Arrays.asList(
+                        "SHA256 (web-vault.zip) = " + hex),
+                "web-vault.zip"));
+    }
+
+    @Test
     public void bolehCobaLagiUnduh_checksumCampuranDiulangDariNol() {
         assertTrue(Updater.bolehCobaLagiUnduh(
                 new java.io.IOException("Checksum SHA-256 tidak cocok; update dibatalkan.")));
