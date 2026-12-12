@@ -674,10 +674,23 @@ public class LogActivity extends Activity {
     // kredensialnya; bentuk telanjang mensyaratkan token
     // kredensial >= 8 aksara agar kata basic/bearer biasa di
     // kalimat log tak ikut menelan kata berikutnya.
+    // Audit 3680: Authorization skema apa pun
+    // (Digest/Negotiate/Hawk/DPoP/AWS4-...), nilai
+    // mentah tanpa skema, dan bentuk JSON berkutip
+    // dulu bocor - pola lama hanya Basic/Bearer/Token
+    // berheader tanpa kutip. Skema = satu kata di
+    // depan nilai; tanpa spasi sesudah kata pertama,
+    // kata itu sendiri nilainya (mentah).
     private static final java.util.regex.Pattern POLA_BEARER =
-            java.util.regex.Pattern.compile("(?i)(Authorization\\s*:\\s*(?:Basic|Bearer|Token)\\s+)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|\\S+)");
+            java.util.regex.Pattern.compile("(?i)(Authorization[\"']?\\s*[:=]\\s*[\"']?\\s*(?:[A-Za-z][A-Za-z0-9_-]*\\s+)?)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s\"',}]+)");
+    // Audit 3680: skema berparameter (Digest/AWS4)
+    // nilainya daftar kunci=nilai berkoma - disamar
+    // utuh sebelum pola utama agar ekor parameter
+    // (response/Signature) tak bocor.
+    private static final java.util.regex.Pattern POLA_AUTH_PARAM =
+            java.util.regex.Pattern.compile("(?i)(Authorization[\"']?\\s*[:=]\\s*[\"']?\\s*(?:Digest|AWS4-HMAC-SHA256)\\s+)[A-Za-z0-9_-]+=(?:\"(?:\\\\.|[^\"\\\\])*\"|[^\\s\"',}]+)(?:,\\s*[A-Za-z0-9_-]+=(?:\"(?:\\\\.|[^\"\\\\])*\"|[^\\s\"',}]+))*");
     private static final java.util.regex.Pattern POLA_BASIC_BEARER_TELANJANG =
-            java.util.regex.Pattern.compile("(?i)((?:Basic|Bearer)\\s+)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[A-Za-z0-9._~+/=-]{8,})");
+            java.util.regex.Pattern.compile("(?i)((?:Basic|Bearer|Digest|Negotiate|Hawk|DPoP)\\s+)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[A-Za-z0-9._~+/=-]{8,})");
 
     // Audit 3500: nilai boleh mengandung &/;/, (token admin sah
     // bisa) - pola lama berhenti di aksara itu dan ekor nilai
@@ -826,7 +839,21 @@ public class LogActivity extends Activity {
                     }
                     break;
                 case 'd':
-                    if (cocokKunciAt(t, i, "domain")) {
+                    if (cocokKunciAt(t, i, "domain")
+                            || cocokKunciAt(t, i, "digest")
+                            || cocokKunciAt(t, i, "dpop")) {
+                        return true;
+                    }
+                    break;
+                case 'n':
+                    // Audit 3680: skema Negotiate telanjang.
+                    if (cocokKunciAt(t, i, "negotiate")) {
+                        return true;
+                    }
+                    break;
+                case 'h':
+                    // Audit 3680: skema Hawk telanjang.
+                    if (cocokKunciAt(t, i, "hawk")) {
                         return true;
                     }
                     break;
@@ -954,6 +981,22 @@ public class LogActivity extends Activity {
                 case 'd':
                     if (cocokKunciAt(t, i, "domain")) {
                         topeng |= BIT_DOMAIN;
+                    }
+                    // Audit 3680: Digest/DPoP telanjang
+                    // membuka gerbang pola Authorization.
+                    if (cocokKunciAt(t, i, "digest")
+                            || cocokKunciAt(t, i, "dpop")) {
+                        topeng |= BIT_BEARER;
+                    }
+                    break;
+                case 'n':
+                    if (cocokKunciAt(t, i, "negotiate")) {
+                        topeng |= BIT_BEARER;
+                    }
+                    break;
+                case 'h':
+                    if (cocokKunciAt(t, i, "hawk")) {
+                        topeng |= BIT_BEARER;
                     }
                     break;
                 default:
@@ -1165,6 +1208,8 @@ public class LogActivity extends Activity {
             r = POLA_ADMIN_ENV.matcher(r).replaceAll("$1***");
         }
         if ((topeng & BIT_BEARER) != 0) {
+            // Audit 3680: parameter Digest/AWS4 dulu.
+            r = POLA_AUTH_PARAM.matcher(r).replaceAll("$1***");
             r = POLA_BEARER.matcher(r).replaceAll("$1***");
             r = POLA_BASIC_BEARER_TELANJANG.matcher(r).replaceAll("$1***");
         }

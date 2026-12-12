@@ -90,6 +90,43 @@ public class LogActivityTest {
 
     @Test
     @Test
+    @Test
+    public void samarkanLog_authorizationSemuaSkemaAudit3680() {
+        assertEquals("Authorization: Digest ***",
+                LogActivity.samarkanLog("Authorization: Digest abc123"));
+        assertEquals("Authorization: ***",
+                LogActivity.samarkanLog(
+                        "Authorization: rawtoken123456"));
+        assertEquals("{\"Authorization\": \"Token ***\"}",
+                LogActivity.samarkanLog(
+                        "{\"Authorization\": \"Token abc123\"}"));
+        assertEquals("{\"Authorization\": \"***\"}",
+                LogActivity.samarkanLog(
+                        "{\"Authorization\": \"rawtoken123\"}"));
+        assertEquals("Authorization: Negotiate ***",
+                LogActivity.samarkanLog(
+                        "Authorization: Negotiate abc123"));
+        assertEquals("Authorization: Hawk ***",
+                LogActivity.samarkanLog("Authorization: Hawk abc123"));
+        assertEquals("Authorization: DPoP ***",
+                LogActivity.samarkanLog("Authorization: DPoP abc123"));
+        assertEquals("Authorization: Digest ***",
+                LogActivity.samarkanLog("Authorization: Digest "
+                        + "username=\"u\", realm=\"r\", "
+                        + "response=\"rahasia\""));
+        assertEquals("Authorization: AWS4-HMAC-SHA256 ***",
+                LogActivity.samarkanLog(
+                        "Authorization: AWS4-HMAC-SHA256 "
+                        + "Credential=AKID/2026, SignedHeaders=host, "
+                        + "Signature=rahasia"));
+        assertEquals("Digest ***",
+                LogActivity.samarkanLog("Digest abcdefgh1234"));
+        assertTrue(LogActivity.butuhSamaran(
+                "Authorization: Digest abc123"));
+        assertTrue(LogActivity.butuhSamaran("Negotiate abcdefgh1234"));
+    }
+
+    @Test
     public void samarkanLog_jsonGenerikBinShaAudit3679() {
         assertEquals("{\"password\": \"***\"}",
                 LogActivity.samarkanLog("{\"password\": \"hunter2\"}"));

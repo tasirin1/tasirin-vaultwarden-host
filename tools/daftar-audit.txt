@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 5074f04b4184 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 0ac1490951c2 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2705,5 +2705,6 @@ Audit 3675 | 9a0cf3a6fd17 | - | fix(tgbackup): token trampolin commit gagal simp
 Audit 3676 | 9beaf0d81780 | - | fix(tgbackup): restore config pertahankan rahasia mentah tersimpan (Audit 3676) | 2
 Audit 3677 | b3c39a47ba21 | - | fix(tgbackup): sandi polos berbentuk enc1 dibungkus ulang saat heal (Audit 3677) | 2
 Audit 3678 | 5074f04b4184 | - | fix(tgbackup): staging kunci privat diketatkan sebelum ditulis (Audit 3678) | 1
+Audit 3679 | 0ac1490951c2 | - | fix(log): masking kredensial generik dan bin_sha bentuk JSON (Audit 3679) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3679
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3680

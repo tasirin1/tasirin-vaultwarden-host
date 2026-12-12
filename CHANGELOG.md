@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Masking Authorization semua skema, mentah, dan JSON (Audit 3680)
+
+- Perbaikan: Header Authorization berskema selain Basic/Bearer/Token (Digest, Negotiate, Hawk, DPoP, AWS4-HMAC-SHA256, dan skema lain), nilai mentah tanpa skema, serta bentuk JSON berkutip dulu bocor utuh ke log/salin/bagikan/ekspor; kini pola Authorization menerima skema satu kata apa pun atau nilai mentah, bentuk JSON, dan daftar parameter Digest/AWS4 disamar utuh, termasuk bentuk telanjang Digest/Negotiate/Hawk/DPoP beserta pemicu gerbangnya.
+
 ## [Belum rilis] — Masking kredensial generik dan bin_sha bentuk JSON (Audit 3679)
 
 - Perbaikan: Kredensial generik (password, passwd, api_key, apikey, secret, client_secret, access_token) dan bin_sha dalam bentuk JSON berkutip maupun angka dulu bocor utuh ke log/salin/bagikan/ekspor karena pola JSON tak memuat kunci itu dan bit gerbangnya tak menyala untuk teks yang hanya berisi kunci tersebut; kini ketiga pola JSON (kutip ganda, kutip tunggal, numerik) memuat kunci-kunci itu dan BIT_GENERIK/BIT_BINSHA ikut membuka gerbangnya.
