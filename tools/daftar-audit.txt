@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 25161733a12b - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada fc0329a3e4dc - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2761,5 +2761,6 @@ Audit 3734 | 753f388e6bfe | - | fix(settings): gusuran peta impor tak reset blok
 Audit 3736 | b280e10095d2 | - | fix(storage): folder internal privat cek kanonik/segmen .. (Audit 3736) | 2
 Audit 3737 | f640d90f69d2 | - | fix(ui): dialog pasang FLAG_SECURE sendiri (Audit 3737) | 2
 Audit 3738 | 25161733a12b | - | fix(storage): hasil izin cek ulang PIN sebelum Start (Audit 3738) | 2
+Audit 3739 | fc0329a3e4dc | - | fix(tgbot): entri hapus era bot lama peringatkan chat resmi (Audit 3739) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3739
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3740

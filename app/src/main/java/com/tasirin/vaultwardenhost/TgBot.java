@@ -570,6 +570,22 @@ public final class TgBot {
     static boolean klaimJawabCallbackCadangan(AtomicBoolean klaim) {
         return klaim != null && klaim.compareAndSet(false, true);
     }
+
+    // Audit 3740: gagal start melepas klaim cadangan agar
+    // callback berikutnya saat pool penuh bisa mencoba
+    // utas cadangan lagi, bukan mati permanen.
+    static boolean mulaiUtasJawabCadangan(Thread t,
+            AtomicBoolean klaim) {
+        try {
+            t.start();
+            return true;
+        } catch (Throwable e) {
+            if (klaim != null) {
+                klaim.set(false);
+            }
+            return false;
+        }
+    }
     // Audit 1010: sentinel negatif sebesar jendela jepit — nilai 0
     // bertabrakan dengan elapsedRealtime pada 10 menit pertama
     // sesudah boot sehingga upaya pulih pertama tertelan.
@@ -5036,7 +5052,11 @@ public final class TgBot {
                 }
             }, "vw-tgbot-callback");
             t.setDaemon(true);
-            t.start();
+            // Audit 3740: start() yang melempar (tekanan
+            // memori/thread) sesudah klaim dulu menahan
+            // bendera cadangan true seumur proses - semua
+            // jawaban callback saat pool penuh dibuang.
+            mulaiUtasJawabCadangan(t, JAWAB_CALLBACK_CADANGAN);
         }
     }
 

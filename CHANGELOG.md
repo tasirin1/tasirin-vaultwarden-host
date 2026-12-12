@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Thread cadangan callback gagal start melepas klaim (Audit 3740)
+
+- Perbaikan: Thread.start() utas cadangan jawaban callback tak dibungkus try/catch sesudah klaim compareAndSet, sehingga satu kegagalan start di bawah tekanan memori menahan bendera cadangan seumur proses dan semua jawaban callback saat pool penuh dibuang; kini mulaiUtasJawabCadangan melepas klaim bila start melempar, dikunci uji start ganda gagal dan start segar sukses.
+
 ## [Belum rilis] — Entri hapus era bot lama memperingatkan chat resmi (Audit 3739)
 
 - Perbaikan: Entri hapus tertunda milik sendiri dari era bot lama dibuang hanya dengan baris log sehingga pesan ber-PIN di chat resmi menetap tanpa owner diberi tahu lewat Telegram, padahal rasional senyap Audit 3597 hanya berlaku chat asing; kini ketiga situs buang era bot lama memperingatkan chat resmi lewat jalur peringatan hapus (kesempatan terakhir melewati dedup 24 jam, sekali per jam per proses), dikunci uji predikat chat resmi dan jeda peringatan.

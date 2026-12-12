@@ -3646,6 +3646,34 @@ public class TgBotTest {
     }
 
     @Test
+    public void mulaiUtasCadanganGagalLepasKlaimAudit3740()
+            throws Exception {
+        // Audit 3740: start() gagal sesudah klaim melepas
+        // bendera cadangan; start sukses mempertahankannya
+        // sampai runnable selesai.
+        java.util.concurrent.atomic.AtomicBoolean k =
+                new java.util.concurrent.atomic.AtomicBoolean(true);
+        Thread sudahJalan = new Thread(() -> { });
+        sudahJalan.start();
+        sudahJalan.join();
+        assertFalse(TgBot.mulaiUtasJawabCadangan(sudahJalan, k));
+        assertFalse(k.get());
+        java.util.concurrent.CountDownLatch tahan =
+                new java.util.concurrent.CountDownLatch(1);
+        Thread segar = new Thread(() -> {
+            try {
+                tahan.await();
+            } catch (InterruptedException ignored) {
+            }
+        });
+        k.set(true);
+        assertTrue(TgBot.mulaiUtasJawabCadangan(segar, k));
+        assertTrue(k.get());
+        tahan.countDown();
+        segar.join();
+    }
+
+    @Test
     public void klaimJawabCallbackCadanganAudit3592() {
         java.util.concurrent.atomic.AtomicBoolean k =
                 new java.util.concurrent.atomic.AtomicBoolean(false);
