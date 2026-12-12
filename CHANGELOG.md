@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Probe port menilai tiap alamat IPv4 lokal (Audit 3662)
+
+- Perbaikan: isPortBusy kini mem-probe bind tiap alamat IPv4 antarmuka yang hidup (loopback tetap termasuk), bukan 127.0.0.1 saja — proses lain yang mengikat alamat LAN spesifik di port server terbaca sibuk dan Start ditolak bersih di gerbang, bukan crash EADDRINUSE sekali saat Rocket bind wildcard; pemegang IPv6-only tetap lolos seperti sebelumnya.
+
 ## [Belum rilis] — detectVersion menilai exit code binary (Audit 3661)
 
 - Perbaikan: smoke test --version di jalur unduhan kini mewajibkan proses keluar berkode 0 (vonis smokeVersiLolos yang sama dengan ServerService) — binary genuine yang mencetak versi lalu crash tak lagi menghasilkan versi sah dan dipasang menggantikan binary baik.

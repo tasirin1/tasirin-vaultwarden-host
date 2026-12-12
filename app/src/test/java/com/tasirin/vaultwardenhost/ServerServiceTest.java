@@ -73,6 +73,31 @@ public class ServerServiceTest {
     }
 
     @Test
+    public void isPortBusy_pemegangIpv4EksternalSpesifikAudit3662()
+            throws Exception {
+        // Audit 3662: pemegang satu alamat IPv4 eksternal
+        // spesifik (bukan loopback/wildcard) wajib terbaca
+        // sibuk - bind wildcard Rocket menabraknya.
+        String eksternal = null;
+        for (String alamat : ServerService.alamatProbeIpv4()) {
+            if (!"127.0.0.1".equals(alamat)) {
+                eksternal = alamat;
+                break;
+            }
+        }
+        if (eksternal == null) {
+            return;
+        }
+        java.net.ServerSocket tahan = new java.net.ServerSocket(0, 1,
+                java.net.InetAddress.getByName(eksternal));
+        try {
+            assertTrue(ServerService.isPortBusy(tahan.getLocalPort()));
+        } finally {
+            tahan.close();
+        }
+    }
+
+    @Test
     public void klaimRestartTokenAtomikAudit3582() {
         // Audit 3582: klaim kedua untuk sidik sama kalah,
         // sesudah dibersihkan klaim berikutnya menang lagi.

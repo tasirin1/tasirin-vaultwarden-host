@@ -7503,11 +7503,55 @@ public class ServerService extends Service {
         // tak menolak Start. Probe bind 0.0.0.0 lewat
         // ServerSocket Java dual-stack ikut menilai IPv6
         // (pemegang ::1 saja membuat bind wildcard gagal
-        // di JVM runner), jadi probe memakai loopback
-        // IPv4 127.0.0.1: pemegang 0.0.0.0, 127.0.0.1,
+        // di JVM runner), jadi probe memakai alamat IPv4
+        // per antarmuka: pemegang 0.0.0.0, 127.0.0.1,
         // dan :: dual-stack tetap tertangkap, pemegang
         // IPv6-only lolos seperti bind Rocket sungguhan.
-        return !bisaBind("127.0.0.1", port);
+        // Audit 3662: loopback saja melewatkan pemegang
+        // alamat IPv4 eksternal spesifik (192.168.x.x)
+        // yang tetap menabrak bind wildcard Rocket -
+        // probe tiap alamat IPv4 lokal satu per satu.
+        for (String alamat : alamatProbeIpv4()) {
+            if (!bisaBind(alamat, port)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Audit 3662: daftar alamat probe IPv4 - selalu
+    // memuat loopback, ditambah tiap alamat IPv4
+    // antarmuka yang hidup; enumerasi gagal/kosong
+    // jatuh ke loopback saja seperti perilaku lama.
+    static List<String> alamatProbeIpv4() {
+        List<String> hasil = new ArrayList<>();
+        hasil.add("127.0.0.1");
+        try {
+            java.util.Enumeration<NetworkInterface> daftar =
+                    NetworkInterface.getNetworkInterfaces();
+            while (daftar != null && daftar.hasMoreElements()) {
+                NetworkInterface antarmuka = daftar.nextElement();
+                try {
+                    if (!antarmuka.isUp()) {
+                        continue;
+                    }
+                } catch (Exception ignored) {
+                }
+                java.util.Enumeration<InetAddress> alamat =
+                        antarmuka.getInetAddresses();
+                while (alamat != null && alamat.hasMoreElements()) {
+                    InetAddress a = alamat.nextElement();
+                    if (a instanceof java.net.Inet4Address) {
+                        String host = a.getHostAddress();
+                        if (host != null && !hasil.contains(host)) {
+                            hasil.add(host);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return hasil;
     }
 
     // Audit 2775: ketersediaan IPv6 dicek struktural dari
