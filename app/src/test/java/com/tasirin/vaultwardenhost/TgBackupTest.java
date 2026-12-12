@@ -651,8 +651,10 @@ public class TgBackupTest {
         assertTrue(TgBackup.diterimaEntriZip("rsa_key.der"));
         assertTrue(TgBackup.diterimaEntriZip("attachments/abc/file.pdf"));
         assertTrue(TgBackup.diterimaEntriZip("sends/xyz"));
-        assertFalse(TgBackup.diterimaEntriZip("attachments/"));
-        assertFalse(TgBackup.diterimaEntriZip("sends/"));
+        // Audit 3746: entri direktori akar folder kosong
+        // kini diterima (backup menulisnya).
+        assertTrue(TgBackup.diterimaEntriZip("attachments/"));
+        assertTrue(TgBackup.diterimaEntriZip("sends/"));
         assertFalse(TgBackup.diterimaEntriZip("attachments/../db.sqlite3"));
         assertFalse(TgBackup.diterimaEntriZip("attachmentsx/file"));
         assertFalse(TgBackup.diterimaEntriZip("rsa_key.pem.bak"));
@@ -919,7 +921,10 @@ public class TgBackupTest {
         assertTrue(TgBackup.bolehTulisRestore("sends/x"));
         assertTrue(TgBackup.bolehTulisRestore("rsa_key.pem"));
         assertTrue(TgBackup.bolehTulisRestore("rsa_key.der"));
-        assertFalse(TgBackup.bolehTulisRestore("attachments/"));
+        // Audit 3746: entri direktori akar diterima tulis;
+        // bentuk berkas tanpa garis miring tetap ditolak.
+        assertTrue(TgBackup.bolehTulisRestore("attachments/"));
+        assertTrue(TgBackup.bolehTulisRestore("sends/"));
         assertFalse(TgBackup.bolehTulisRestore("attachments"));
         assertFalse(TgBackup.bolehTulisRestore("lainnya.txt"));
         assertFalse(TgBackup.bolehTulisRestore(null));

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Uji pengunci allowlist diselaraskan entri folder kosong (Audit 3746)
+
+- Perbaikan: Dua uji pengunci lama masih menuntut attachments//sends/ ditolak padahal Audit 3746 sengaja menerimanya sebagai entri direktori akar folder kosong, sehingga CI merah dua asersi; uji diselaraskan ke perilaku baru, bentuk berkas attachments tanpa garis miring tetap ditolak.
+
 ## [Belum rilis] — Snapshot/zip mempertahankan folder kosong dan nama alias (Audit 3746)
 
 - Perbaikan: kumpulkanBerkasZip hanya mengumpulkan berkas dan nama entri dihitung dari jalur kanonik, sehingga folder lampiran kosong hilang sesudah restore dan berkas lewat alias symlink internal tercatat nama lokasi nyatanya; kini direktori termasuk kosong ikut snapshot dan zip sebagai entri direktori, nama relatif leksikal jalur penjelajahan mempertahankan alias (kanonik tetap penjaga symlink keluar), dan restore menerima entri akar attachments//sends/, dikunci uji folder kosong dan alias.
