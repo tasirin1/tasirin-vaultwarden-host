@@ -3478,7 +3478,10 @@ public class UpdaterTest {
         assertEquals(bawaan,
                 Updater.dataDirWvTervalidasi("relatif/vaultwarden"));
         // Audit 3723: symlink induk ke folder terlarang
-        // jatuh ke bawaan (kanonis tak aman).
+        // jatuh ke bawaan (kanonis tak aman). Target
+        // /proc ada di host CI maupun Android - /system
+        // tak ada di host, symlink menggantungnya tak
+        // terkanonisasi dan uji salah vonis.
         java.io.File induk = java.io.File.createTempFile(
                 "wvlink", "");
         induk.delete();
@@ -3487,7 +3490,7 @@ public class UpdaterTest {
             java.nio.file.Path tautan = new java.io.File(
                     induk, "data").toPath();
             java.nio.file.Files.createSymbolicLink(tautan,
-                    new java.io.File("/system").toPath());
+                    new java.io.File("/proc").toPath());
             assertEquals(bawaan, Updater.dataDirWvTervalidasi(
                     tautan.toString() + "/vaultwarden"));
         } finally {

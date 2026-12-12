@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Uji symlink folder data memakai target yang ada di host CI (Audit 3723)
+
+- Perbaikan: Uji symlink induk Audit 3723 menunjuk /system yang tak ada di host CI, sehingga symlink menggantung tak terkanonisasi Java dan path leksikalnya lolos aman membuat CI merah walau kode validasi benar; target uji diganti /proc yang ada di host maupun Android dan sama-sama folder terlarang, perilaku kode tak berubah.
+
 ## [Belum rilis] — Bentuk blok Stop dikembalikan agar gerbang tak salah vonis (Audit 3725)
 
 - Perbaikan: Blok turunkan-foreground Stop dikembalikan ke bentuk asalnya dengan kondisi cek berjalan di depannya, agar gerbang hapusan metode tak menyalahbaca sambungan baris terhapus sebagai penghapusan stopSelf.
