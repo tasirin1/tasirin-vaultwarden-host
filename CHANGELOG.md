@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — pasang-hook tak menimpa target symlink hook lama (Audit 3780)
+
+- Perbaikan: Pemasangan via mv atomik dari mktemp: symlink hook lama diganti dirinya sendiri (target bersama di luar repo utuh, symlink menggantung tak menciptakan berkas luar); nama cadangan symlink menggantung dilewati; direktori ditolak eksplisit.
+
 ## [Belum rilis] — FIFO di lingkup tak menggantung generator/gerbang (Audit 3779)
 
 - Perbaikan: nomor_hari_ini dan baca() gerbang hanya membuka berkas reguler; lingkup generator disamakan dengan jalan_repo (build/.gradle/.git/__pycache__ dipangkas) sehingga nomor sisa build lokal tak masuk daftar ekstra.

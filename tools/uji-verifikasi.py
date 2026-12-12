@@ -11323,6 +11323,42 @@ def _bagian_akhir(tmp):
             out3779[-300:])
     shutil.rmtree(klon3779, ignore_errors=True)
 
+    # Audit 3780: hook lama symlink ke berkas luar
+    # tak menimpa target; symlink menggantung tak
+    # menciptakan berkas luar. Uji di klon scratch
+    # dengan hooksPath lokal klon itu sendiri.
+    for nama3780, target3780 in (
+            ("symlink3780", True),
+            ("gantung3780", False)):
+        klon3780 = klon(tmp, nama3780)
+        hooks3780 = os.path.join(klon3780, ".git",
+                                 "hooks")
+        os.makedirs(hooks3780, exist_ok=True)
+        git(klon3780, "config", "core.hooksPath",
+            hooks3780)
+        luar3780 = os.path.join(tmp, nama3780 + "-luar")
+        if target3780:
+            with open(luar3780, "w") as fh:
+                fh.write("# hook bersama\n")
+        os.symlink(luar3780,
+                   os.path.join(hooks3780, "pre-push"))
+        rc3780, out3780 = jalan(
+            klon3780, ["sh", "tools/pasang-hook.sh"])
+        isi_luar3780 = ""
+        if os.path.exists(luar3780):
+            with open(luar3780) as fh:
+                isi_luar3780 = fh.read()
+        periksa(nama3780 + ": target luar utuh "
+                "(Audit 3780)",
+                rc3780 == 0
+                and not os.path.islink(os.path.join(
+                    hooks3780, "pre-push"))
+                and isi_luar3780 == (
+                    "# hook bersama\n"
+                    if target3780 else ""),
+                out3780[-300:])
+        shutil.rmtree(klon3780, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

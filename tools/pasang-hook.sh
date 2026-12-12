@@ -7,7 +7,14 @@ HOOK_DIR=$(git rev-parse --git-path hooks 2>/dev/null) || {
 }
 HOOK="$HOOK_DIR/pre-push"
 mkdir -p "$HOOK_DIR"
-sementara="$HOOK.baru-$$"
+# Audit 3780: berkas sementara via mktemp (nama
+# dapat-ditebak .baru-$$ bisa ditanami symlink yang
+# diikuti cat > heredoc).
+sementara=$(mktemp "$HOOK_DIR/.pre-push.baru.XXXXXX") || {
+    echo "GAGAL: berkas sementara hook tak bisa dibuat di $HOOK_DIR" >&2
+    exit 1
+}
+trap 'rm -f "$sementara"' EXIT
 cat > "$sementara" <<'HOOK'
 #!/bin/sh
 
@@ -86,7 +93,9 @@ HOOK
 if [ -f "$HOOK" ] && ! cmp -s "$sementara" "$HOOK"; then
     cadang="$HOOK.bak"
     n=1
-    while [ -e "$cadang" ]; do
+    # Audit 3780: cadangan symlink menggantung pun
+    # dilewati - cp -p mengikutinya menulis keluar.
+    while [ -e "$cadang" ] || [ -L "$cadang" ]; do
         cadang="$HOOK.bak.$n"
         n=$((n + 1))
     done
@@ -97,9 +106,21 @@ if [ -f "$HOOK" ] && ! cmp -s "$sementara" "$HOOK"; then
     fi
     echo "Hook pre-push lama dicadangkan: $cadang"
 fi
-cat "$sementara" > "$HOOK"
-rm -f "$sementara"
-chmod +x "$HOOK"
+# Audit 3780: pasang via mv atomik - symlink hook
+# lama digantikan dirinya sendiri, target di luar
+# repo (hook bersama) tak ditimpa dan symlink
+# menggantung tak menciptakan berkas luar. Direktori
+# ditolak eksplisit (mv berkas ke direktori justru
+# memindahkannya ke dalam).
+if [ -d "$HOOK" ] && [ ! -L "$HOOK" ]; then
+    echo "GAGAL: $HOOK adalah direktori; hook tidak diubah." >&2
+    exit 1
+fi
+if [ -L "$HOOK" ]; then
+    echo "Hook pre-push lama berupa symlink; symlink diganti berkas biasa (target tak diubah)."
+fi
+chmod +x "$sementara"
+mv -f "$sementara" "$HOOK"
 if "$HOOK" --self-test 2>/dev/null; then
     echo "Kait pre-push terpasang dan terbukti bisa dieksekusi: $HOOK"
 else
