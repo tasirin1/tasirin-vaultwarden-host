@@ -1663,6 +1663,25 @@ def _bagian_akhir(tmp):
                 "" if "pola rahasia" in out else out[-400:])
         shutil.rmtree(klon3692, ignore_errors=True)
 
+    # Audit 3766: token disela escape unicode tak terlihat
+    # (NBSP/BOM) wajib tertangkap fase bungkus.
+    klon3766 = klon(tmp, "esc3766")
+    for nama3766, sela3766 in (("nbsp", "\\u00a0"),
+                               ("bom", "\\ufeff")):
+        with open(klon3766 + "/esc3766-" + nama3766 + ".txt",
+                  "w") as fh:
+            fh.write("token " + "gh" + "p_" + "A" * 18
+                     + sela3766 + "A" * 18 + "\n")
+    git(klon3766, "add", "-A")
+    git(klon3766, "commit", "-qm", "tanam 3766")
+    rc3766, out3766 = jalan(klon3766, ["bash", SKRIP])
+    periksa("token disela escape NBSP/BOM tertangkap "
+            "(Audit 3766)",
+            rc3766 != 0 and rc3766 != 124
+            and "pola rahasia" in out3766,
+            out3766[-400:])
+    shutil.rmtree(klon3766, ignore_errors=True)
+
     # Audit 3765: SendGrid terbelah huruf-kecil-dominan
     # ekor 41/42/43 wajib tertangkap kenaSendGrid (bukan
     # kecelakaan escape titik), tanpa peringatan gawk.

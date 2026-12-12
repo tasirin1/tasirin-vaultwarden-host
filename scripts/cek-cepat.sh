@@ -678,6 +678,27 @@ function gabung3692(pot, n,   m, i) {
   }
   return pot[1]
 }
+function utf8_3766(n) {
+  # Audit 3766: escape unicode di atas 127 wajib
+  # diwujudkan sebagai byte UTF-8, bukan sprintf %c
+  # satu byte (locale C: \u00a0 jadi byte A0 telanjang
+  # dan \ufeff jadi FF) - kupasan aksara tak terlihat
+  # di proses() mengenali urutan UTF-8-nya, jadi sela
+  # escape itu kini ikut terkupas dan token menyambung.
+  # Surrogat/lepas rentang dikupas (tak pernah sah).
+  if (n < 128) return sprintf("%c", n)
+  if (n >= 55296 && n <= 57343) return ""
+  if (n < 2048)
+    return sprintf("%c%c", 192 + int(n / 64), 128 + (n % 64))
+  if (n < 65536)
+    return sprintf("%c%c%c", 224 + int(n / 4096), \
+      128 + (int(n / 64) % 64), 128 + (n % 64))
+  if (n <= 1114111)
+    return sprintf("%c%c%c%c", 240 + int(n / 262144), \
+      128 + (int(n / 4096) % 64), 128 + (int(n / 64) % 64), \
+      128 + (n % 64))
+  return ""
+}
 function dekode3692(s, jenis,   n, i, c, d, pot, np, \
     mulai, nilai, digit, k, sah, tmp, jumlah, sisa, \
     cocok) {
@@ -731,7 +752,8 @@ function dekode3692(s, jenis,   n, i, c, d, pot, np, \
             "0123456789abcdef", \
             tolower(substr(sisa, RSTART + k - 1, 1))) - 1
       }
-      pot[++np] = sprintf("%c", nilai)
+      pot[++np] = (jenis == "u" || jenis == "U") \
+        ? utf8_3766(nilai) : sprintf("%c", nilai)
       sisa = substr(sisa, RSTART + RLENGTH)
     }
     if (sisa != "") pot[++np] = sisa
@@ -771,7 +793,8 @@ function dekode3692(s, jenis,   n, i, c, d, pot, np, \
     }
     if (!sah) { i++; continue }
     if (i > mulai) pot[++np] = substr(s, mulai, i - mulai)
-    pot[++np] = sprintf("%c", nilai)
+    pot[++np] = (jenis == "u" || jenis == "U") \
+      ? utf8_3766(nilai) : sprintf("%c", nilai)
     i += (jenis ~ /^o/) ? digit + 1 : digit + 2
     mulai = i
   }
