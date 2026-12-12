@@ -3,6 +3,7 @@ package com.tasirin.vaultwardenhost;
 import android.app.Activity;
 import android.app.Dialog;
 import android.view.View;
+import android.view.WindowManager;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -36,6 +37,16 @@ final class DialogAman {
             sapu();
             DAFTAR.add(new Pasangan(a, d));
         }
+        // Audit 3737: FLAG_SECURE per-window - window dialog
+        // tak mewarisi flag activity, jadi dialog sandi
+        // impor/ganti PIN dulu bisa tertangkap screenshot
+        // atau thumbnail recents. Pasang sebelum show.
+        try {
+            if (d.getWindow() != null) {
+                d.getWindow().addFlags(flagDialogAman());
+            }
+        } catch (Exception ignored) {
+        }
         try {
             d.show();
         } catch (Exception e) {
@@ -63,6 +74,12 @@ final class DialogAman {
             }
         }
         return d;
+    }
+
+    // Audit 3737: flag window wajib tiap dialog lewat
+    // helper ini, sama dengan keempat activity.
+    static int flagDialogAman() {
+        return WindowManager.LayoutParams.FLAG_SECURE;
     }
 
     // Audit 3554: entri basi bila dialog tak lagi tampil atau

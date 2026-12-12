@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Dialog memasang FLAG_SECURE sendiri (Audit 3737)
+
+- Perbaikan: DialogAman.tampil tak memasang FLAG_SECURE pada window dialog dan flag itu per-window sehingga dialog sandi impor dan ganti PIN tak terlindungi screenshot/thumbnail recents walau activity-nya terlindungi; kini helper memasang FLAG_SECURE sebelum show, dikunci uji flag dialog.
+
 ## [Belum rilis] — Folder internal privat dicek kanonik dan segmen titik-titik (Audit 3736)
 
 - Perbaikan: butuhIzinEksternal menilai folder internal privat murni tekstual sehingga symlink di dalam /data/data/<pkg>/ ke storage bersama lolos tanpa diarahkan ke layar izin dan segmen .. tak ditolak; kini cermin Audit 3553 path kanonik wajib ikut internal privat (kanonik tak terbaca fail-closed) dan segmen .. ditolak, dikunci uji symlink keluar, kanonik /data/user/0, dan .. ke aplikasi lain.

@@ -13,6 +13,15 @@ public class DialogAmanTest {
     }
 
     @Test
+    public void flagDialogAmanSecureAudit3737() {
+        // Audit 3737: dialog wajib FLAG_SECURE sendiri -
+        // flag activity tak diwarisi window dialog.
+        org.junit.Assert.assertEquals(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                DialogAman.flagDialogAman());
+    }
+
+    @Test
     public void entriBasiAudit3554() {
         // Audit 3554: dialog tak tampil atau activity hilang =
         // Audit 3554: entri basi yang wajib disapu.
