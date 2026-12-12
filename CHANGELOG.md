@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Entri hapus era bot lama memperingatkan chat resmi (Audit 3739)
+
+- Perbaikan: Entri hapus tertunda milik sendiri dari era bot lama dibuang hanya dengan baris log sehingga pesan ber-PIN di chat resmi menetap tanpa owner diberi tahu lewat Telegram, padahal rasional senyap Audit 3597 hanya berlaku chat asing; kini ketiga situs buang era bot lama memperingatkan chat resmi lewat jalur peringatan hapus (kesempatan terakhir melewati dedup 24 jam, sekali per jam per proses), dikunci uji predikat chat resmi dan jeda peringatan.
+
 ## [Belum rilis] — Hasil izin storage mengecek ulang PIN sebelum Start (Audit 3738)
 
 - Perbaikan: Grant izin sesudah dialog sistem melewati grace PIN dulu tetap menjalankan Start tertunda tanpa cek ulang karena onRequestPermissionsResult jalan sebelum re-lock onResume; kini tanganiHasilIzinTulis mengecek perlukanLayarPin (galat fail-closed) dan membatalkan Start tertunda bila PIN perlu dibuka ulang, dikunci uji predikat lanjut sesudah izin.

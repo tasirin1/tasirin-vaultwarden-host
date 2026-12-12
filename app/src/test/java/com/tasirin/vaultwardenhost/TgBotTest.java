@@ -3631,6 +3631,21 @@ public class TgBotTest {
     }
 
     @Test
+    public void peringatanEraBotLamaAudit3739() {
+        // Audit 3739: hanya chat resmi yang diperingatkan
+        // bot baru; chat asing tetap senyap (Audit 3597).
+        assertTrue(TgBot.peringatanEraBotLamaKeChatResmi(false));
+        assertFalse(TgBot.peringatanEraBotLamaKeChatResmi(true));
+        // Audit 3739: sekali per jam, jam mundur boleh.
+        assertTrue(TgBot.bolehPeringatkanEraBotLama(0, 1000));
+        assertFalse(TgBot.bolehPeringatkanEraBotLama(
+                1000, 1000 + 3599_000L));
+        assertTrue(TgBot.bolehPeringatkanEraBotLama(
+                1000, 1000 + 3600_000L));
+        assertTrue(TgBot.bolehPeringatkanEraBotLama(5000, 1000));
+    }
+
+    @Test
     public void klaimJawabCallbackCadanganAudit3592() {
         java.util.concurrent.atomic.AtomicBoolean k =
                 new java.util.concurrent.atomic.AtomicBoolean(false);

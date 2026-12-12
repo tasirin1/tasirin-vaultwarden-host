@@ -4238,6 +4238,13 @@ public final class TgBot {
                         + " era bot lama dibuang (bot sudah ganti)"
                         + " - pesan ber-PIN itu mungkin perlu"
                         + " dihapus manual.");
+                // Audit 3739: rasional Audit 3597 hanya
+                // menahan peringatan ke chat ASING dari bot
+                // tak dikenal; entri milik sendiri di chat
+                // resmi dulu dibuang tanpa peringatan
+                // Telegram apa pun padahal bot baru bisa
+                // memposting di sana.
+                peringatkanHapusEraBotLama(ctx, idRuang, asing);
                 continue;
             }
             // Audit 2836: entri kedaluwarsa
@@ -4318,6 +4325,10 @@ public final class TgBot {
                                 + " (bot sudah ganti) - pesan"
                                 + " ber-PIN itu mungkin perlu"
                                 + " dihapus manual.");
+                        // Audit 3739: sama seperti situs
+                        // sapuan - chat resmi diperingatkan.
+                        peringatkanHapusEraBotLama(
+                                ctx, idRuang, asing);
                         return;
                     }
                     if (!hapusTertundaMasihTercatat(ctx, idRuang, idPesan, asing, idBotEntri)) { return; }
@@ -4343,6 +4354,10 @@ public final class TgBot {
                                 + " (bot sudah ganti) - pesan"
                                 + " ber-PIN itu mungkin perlu"
                                 + " dihapus manual.");
+                        // Audit 3739: sama seperti situs
+                        // sapuan - chat resmi diperingatkan.
+                        peringatkanHapusEraBotLama(
+                                ctx, idRuang, asing);
                     } else if (asing) {
                         peringatkanPinChatAsing(ctx, idRuang);
                     } else {
@@ -4742,6 +4757,53 @@ public final class TgBot {
                 return false;
             }
         }
+    }
+
+    // Audit 3739: entri hapus era bot lama yang dibuang
+    // adalah kesempatan terakhir (entri tak dicoba lagi),
+    // jadi peringatan chat resmi melewati dedup 24 jam
+    // peringatan hapus biasa - bendera+capnya dibersihkan
+    // dulu seperti jalur kedaluwarsa Audit 2936. Sekali
+    // per jam per proses cukup: sapuan yang sama bisa
+    // membuang banyak entri sekaligus dan teksnya generik.
+    private static final java.util.concurrent.atomic.AtomicLong
+            PERINGATAN_ERA_BOT_LAMA_TERAKHIR =
+            new java.util.concurrent.atomic.AtomicLong(0);
+
+    static boolean bolehPeringatkanEraBotLama(long terakhirMs,
+            long kiniMs) {
+        return terakhirMs <= 0 || kiniMs < terakhirMs
+                || kiniMs - terakhirMs >= 3600_000L;
+    }
+
+    static boolean peringatanEraBotLamaKeChatResmi(boolean asing) {
+        return !asing;
+    }
+
+    static void peringatkanHapusEraBotLama(Context ctx,
+            long idRuang, boolean asing) {
+        if (ctx == null || idRuang == 0
+                || !peringatanEraBotLamaKeChatResmi(asing)) {
+            return;
+        }
+        long kini = System.currentTimeMillis();
+        long terakhir = PERINGATAN_ERA_BOT_LAMA_TERAKHIR.get();
+        if (!bolehPeringatkanEraBotLama(terakhir, kini)
+                || !PERINGATAN_ERA_BOT_LAMA_TERAKHIR
+                        .compareAndSet(terakhir, kini)) {
+            return;
+        }
+        synchronized (KUNCI_PERINGATAN) {
+            try {
+                ctx.getSharedPreferences(ServerService.PREFS,
+                        Context.MODE_PRIVATE).edit()
+                        .remove(KEY_TG_HAPUS_WARN)
+                        .remove(KEY_TG_HAPUS_WARN_AT)
+                        .apply();
+            } catch (Exception ignored) {
+            }
+        }
+        peringatkanBilaTakBisaHapus(ctx, false, idRuang);
     }
 
     static void peringatkanBilaTakBisaHapus(Context ctx, boolean berhasil, long idRuang) {
