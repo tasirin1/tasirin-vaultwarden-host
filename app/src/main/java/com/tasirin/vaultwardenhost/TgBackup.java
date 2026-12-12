@@ -7063,6 +7063,33 @@ public final class TgBackup {
         }
     }
 
+    // Audit 3676: nilai mentah tersimpan dibaca apa
+    // adanya untuk tulis-balik restore - dekripsi yang
+    // gagal (KeyStore belum siap/hilang) dulu terbaca
+    // kosong lalu menimpa token/sandi/admin permanen,
+    // dan enkripsi yang gagal menurunkan ciphertext
+    // jadi plaintext at-rest. Mentah non-String = null
+    // (amanString sudah menyembuhkannya).
+    static String nilaiMentahPrefs(SharedPreferences sp, String kunci) {
+        if (sp == null) {
+            return null;
+        }
+        try {
+            Object v = sp.getAll().get(kunci);
+            return v instanceof String ? (String) v : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    // Audit 3676: tulis-balik restore memakai nilai
+    // mentah tersimpan bila ada, bukan hasil putaran
+    // dekripsi->enkripsi yang bisa kosong/plaintext.
+    static String nilaiTulisBalikRestore(String mentah,
+            String hasilEnkripsi) {
+        return mentah != null ? mentah : hasilEnkripsi;
+    }
+
     static void applyPrefsFromJson(Context ctx, JSONObject prefs) throws Exception {
         if (prefs == null) {
             return;
@@ -7078,6 +7105,14 @@ public final class TgBackup {
         long keepKunci = amanLong(cur, PinGate.KEY_KUNCI_SAMPAI, 0);
         long keepOffset = amanLong(cur, TgBot.KEY_TG_OFFSET, 0);
         String keepOffsetBotId = amanString(cur, TgBot.KEY_TG_OFFSET_BOT_ID, "");
+        // Audit 3676: potret mentah rahasia yang
+        // dipertahankan, sebelum impor apa pun.
+        String mentahToken = nilaiMentahPrefs(cur, KEY_TG_TOKEN);
+        String mentahChat = nilaiMentahPrefs(cur, KEY_TG_CHAT);
+        String mentahPass = nilaiMentahPrefs(cur, KEY_TG_PASS);
+        String mentahAdmin = nilaiMentahPrefs(cur,
+                ServerService.KEY_ADMIN_TOKEN);
+        String mentahPinHash = nilaiMentahPrefs(cur, PinGate.KEY_PIN_HASH);
         String keepNotified = amanString(cur, "tg_notified_version", "");
         String keepWvFrom = amanString(cur, "wv_from_version", "");
         java.util.Map<String, Boolean> keepWv = new java.util.HashMap<>();
@@ -7131,15 +7166,26 @@ public final class TgBackup {
             }
 
         }
-        ed.putString(KEY_TG_TOKEN, simpanUntuk(KEY_TG_TOKEN, keepToken));
-        ed.putString(KEY_TG_CHAT, simpanUntuk(KEY_TG_CHAT, keepChat));
-        ed.putString(KEY_TG_PASS, simpanUntuk(KEY_TG_PASS, keepPass));
-        if (!keepAdmin.isEmpty()) {
+        // Audit 3676: rahasia tak diimpor ditulis balik
+        // persis seperti tersimpan - tak dihapus saat
+        // dekripsi gagal, tak jadi plaintext saat
+        // enkripsi gagal.
+        ed.putString(KEY_TG_TOKEN, nilaiTulisBalikRestore(mentahToken,
+                simpanUntuk(KEY_TG_TOKEN, keepToken)));
+        ed.putString(KEY_TG_CHAT, nilaiTulisBalikRestore(mentahChat,
+                simpanUntuk(KEY_TG_CHAT, keepChat)));
+        ed.putString(KEY_TG_PASS, nilaiTulisBalikRestore(mentahPass,
+                simpanUntuk(KEY_TG_PASS, keepPass)));
+        if (mentahAdmin != null && !mentahAdmin.isEmpty()) {
+            ed.putString(ServerService.KEY_ADMIN_TOKEN, mentahAdmin);
+        } else if (!keepAdmin.isEmpty()) {
             ed.putString(ServerService.KEY_ADMIN_TOKEN, simpanUntuk(ServerService.KEY_ADMIN_TOKEN, keepAdmin));
         } else {
             ed.remove(ServerService.KEY_ADMIN_TOKEN);
         }
-        if (!keepPinHash.isEmpty()) {
+        if (mentahPinHash != null && !mentahPinHash.isEmpty()) {
+            ed.putString(PinGate.KEY_PIN_HASH, mentahPinHash);
+        } else if (!keepPinHash.isEmpty()) {
             ed.putString(PinGate.KEY_PIN_HASH, keepPinHash);
         } else {
             ed.remove(PinGate.KEY_PIN_HASH);

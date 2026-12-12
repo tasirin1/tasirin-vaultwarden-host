@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restore config mempertahankan rahasia tersimpan apa adanya (Audit 3676)
+
+- Perbaikan: Rahasia yang tak ikut diimpor (token bot, chat, sandi backup, token admin, hash PIN) dulu ditulis balik lewat putaran dekripsi lalu enkripsi saat restore app-config.json, sehingga KeyStore yang belum siap/hilang membuat nilai terbaca kosong lalu menimpa rahasia permanen atau menghapus token admin, dan enkripsi yang gagal menurunkan ciphertext jadi plaintext at-rest; kini nilai mentah tersimpan dipertahankan persis seperti semula tanpa putaran dekripsi-enkripsi.
+
 ## [Belum rilis] — Token trampolin disimpan sinkron, gagal simpan gagal jadwalkan (Audit 3675)
 
 - Perbaikan: Token sekali-konsumsi alarm trampolin Start/Restart/backup jarak jauh dulu disimpan apply() dengan kegagalan diabaikan lalu alarm dipasang dan dilaporkan berhasil, padahal proses mati sebelum flush atau tulis gagal membuat receiver menolak alarm itu; kini token disimpan commit() dan kegagalan simpan membatalkan pemasangan alarm dengan catatan log dan hasil false yang jujur ke pemanggil.

@@ -2814,6 +2814,19 @@ public class TgBackupTest {
     }
 
     @Test
+    @Test
+    public void tulisBalikRestorePertahankanMentahAudit3676() {
+        // Audit 3676: ciphertext mentah dipertahankan walau
+        // dekripsi terbaca kosong / enkripsi gagal plaintext.
+        assertEquals("enc1:abc", TgBackup.nilaiTulisBalikRestore(
+                "enc1:abc", ""));
+        assertEquals("enc1:abc", TgBackup.nilaiTulisBalikRestore(
+                "enc1:abc", "plaintext"));
+        assertEquals("", TgBackup.nilaiTulisBalikRestore("", "x"));
+        assertEquals("baru", TgBackup.nilaiTulisBalikRestore(null, "baru"));
+    }
+
+    @Test
     public void nilaiEncWarisanPolosAudit3603() {
         assertTrue(TgBackup.nilaiEncWarisanPolos("enc1:sesuatu"));
         assertTrue(TgBackup.nilaiEncWarisanPolos("enc1:"));
