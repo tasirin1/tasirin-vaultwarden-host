@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi literal skenario struktur job gerbang (Audit 3635)
+
+- Perbaikan: literal pemisah job verifikasi pada skenario uji-diri Audit 3635 tertulis newline mentah sehingga suite gagal SyntaxError di CI; kini escape yang benar dan berkas suite terverifikasi py_compile.
+
 ## [Belum rilis] — Fase bungkus cek-cepat hidup di mawk dan fail-closed (Audit 3640)
 
 - Perbaikan: pola token varian awk diturunkan tanpa grup penangkap sesudah interval (penyebab panic mawk 1.3.4) dengan bantalan spasi blob agar semantik batas persis sama, probe portabilitas pola di awk setempat, dan rc awk fase bungkus tak lagi ditelan || true — deteksi token/header terbelah yang mati kini menggagalkan gerbang terang, bukan LOLOS diam-diam.

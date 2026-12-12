@@ -10492,8 +10492,7 @@ def _bagian_akhir(tmp):
         with open(p3635, encoding="utf-8") as f:
             isi3635 = f.read()
         kepala3635, sep3635, ekor3635 = isi3635.partition(
-            "  verifikasi:
-")
+            "  verifikasi:\\n")
         assert sep3635 and suntik3635[0] in ekor3635, nama3635
         with open(p3635, "w", encoding="utf-8") as f:
             f.write(kepala3635 + sep3635 + ekor3635.replace(

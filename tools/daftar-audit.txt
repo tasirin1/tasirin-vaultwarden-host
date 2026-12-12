@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada c7d549138527 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 9c599f55f8ec - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2667,5 +2667,6 @@ Audit 3636 | d709e22b3a43 | - | fix(gerbang): SDK plugin/berkas luar pin Gradle 
 Audit 3637 | bc1ea5fdfe10 | - | fix(ci): SDK APK hasil build diasersi aapt2 (Audit 3637) | 3
 Audit 3638 | d3a480434553 | - | fix(gerbang): if/coe wajib terbukti benar di konteks wajib (Audit 3631) | 2
 Audit 3639 | c7d549138527 | - | fix(gerbang): rentang ujung nol diikat origin/main (Audit 3639) | 2
+Audit 3640 | 9c599f55f8ec | - | fix(cek-cepat): fase bungkus portabel mawk + fail-closed (Audit 3640) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3640
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): -
