@@ -257,6 +257,27 @@ public final class AutoUpdate {
     // terbit tak terbaca (-1) = soak dianggap terlewati:
     // soak penunda keselamatan, bukan gerbang keamanan,
     // dan gagal baca tak boleh mematikan auto-update.
+    // Audit 3696: pesan penundaan soak wajib jujur soal
+    // sebabnya - waktu terbit tak terbaca (-1) dulu selalu
+    // dicatat "belum berumur 48 jam", padahal untuk pin
+    // prerelease/rilis yang tak pernah ada di repo stabil
+    // ini soak tak akan pernah terlewati dan sebabnya
+    // bukan umur. Fail-closed tetap (Audit 3610), tetapi
+    // log membedakan tak-terbaca dari belum-48-jam dan
+    // menempelkan saran versi stabil untuk prerelease.
+    static String pesanSoakDitunda(String komponen,
+            String target, long terbitMs) {
+        if (terbitMs < 0) {
+            return "[app] Auto-update " + komponen + " v" + target
+                    + " ditunda: waktu terbit rilis tak terbaca"
+                    + " (offline/rate-limit, atau rilisnya tak ada"
+                    + Updater.saranStabilPrerelease(target)
+                    + ") - soak fail-closed, update manual tetap bisa.";
+        }
+        return "[app] Auto-update " + komponen + " v" + target
+                + " ditunda: rilis belum berumur 48 jam (masa soak).";
+    }
+
     static boolean soakTerlewati(long terbitMs, long sekarang) {
         // Audit 3610: waktu terbit tak terbaca = soak belum
         // terlewati (fail-closed); siklus berikut mencoba
@@ -493,10 +514,10 @@ public final class AutoUpdate {
                     // Audit 2792: masa soak 48 jam sebelum
                     // pemasangan otomatis (lihat
                     // soakTerlewati).
-                    if (!soakTerlewati(Updater.rilisTerbitMs(ctx, latest),
-                            kiniUntukSoak(sp))) {
-                        aksi.catat("[app] Auto-update v" + latest + " ditunda:"
-                                + " rilis belum berumur 48 jam (masa soak).");
+                    long terbitBinMs = Updater.rilisTerbitMs(ctx, latest);
+                    if (!soakTerlewati(terbitBinMs, kiniUntukSoak(sp))) {
+                        aksi.catat(pesanSoakDitunda("binary", latest,
+                                terbitBinMs));
                         pending.atur(latest);
                     } else if (bolehLewatiCobaLagi(gagalAt, System.currentTimeMillis())) {
 
@@ -642,14 +663,19 @@ public final class AutoUpdate {
                                 // sama dengan binary).
                                 // Audit 3656: kecuali perbaikan
                                 // payload berubah versi sama.
+                                long terbitWvMs = soakDilewatiPerbaikanPayload(
+                                                payloadBerubah, marker,
+                                                targetWv)
+                                        ? 0L
+                                        : Updater.rilisTerbitMs(ctx, targetWv);
                                 if (!soakDilewatiPerbaikanPayload(
                                                 payloadBerubah, marker,
                                                 targetWv)
-                                        && !soakTerlewati(Updater.rilisTerbitMs(ctx, targetWv),
+                                        && !soakTerlewati(terbitWvMs,
                                         kiniUntukSoak(sp))) {
-                                    aksi.catat("[app] Auto-update web-vault v"
-                                            + targetWv + " ditunda: rilis belum"
-                                            + " berumur 48 jam (masa soak).");
+                                    aksi.catat(pesanSoakDitunda(
+                                            "web-vault", targetWv,
+                                            terbitWvMs));
                                 } else if (ServerService.bolehCobaUnduhLagi(gagalWvAt,
                                         System.currentTimeMillis())) {
                                     // Audit 3528: cermin penjaga

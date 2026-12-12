@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Log soak tak terbaca jujur, pin prerelease dapat saran stabil (Audit 3696)
+
+- Perbaikan: Penundaan soak auto-update dulu selalu dicatat belum berumur 48 jam walau waktu terbit rilis tak terbaca, sehingga pin prerelease yang rilisnya tak pernah ada di repo stabil ini mati permanen dengan log menyesatkan; kini pesan membedakan waktu terbit tak terbaca (offline/rate-limit atau rilis tak ada, lengkap saran versi stabil untuk prerelease) dari rilis yang sungguh belum 48 jam, fail-closed soak tetap, dikunci uji pesan.
+
 ## [Belum rilis] — col/m4/at/batch/age dikenal stdin-drainer (Audit 3695)
 
 - Perbaikan: Perintah penguras stdin col, m4, at, batch, dan age dulu tak dikenal model stdin-drainer sehingga dinilai tak menguras dan penguras stdin bersama bisa lolos gerbang workflow; kini col/m4 masuk pembaca stdin generik (m4 multi-operand, opsi bernilai keduanya dicatat), at/batch dinilai dari bentuk -f/timespec-nya, dan age dari mode penerima/frasa-sandi/dekripsi serta operand masukannya, sedangkan join/cmp/checksum/pager yang juga diklaim hilang ternyata sudah dikenal dan dikunci sebagai kontrol, semuanya dikunci skenario suite racun dan kontrol.

@@ -147,6 +147,27 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void pesanSoakDitundaAudit3696() {
+        // Audit 3696: tak terbaca bukan "belum 48 jam";
+        // pin prerelease dapat saran versi stabil.
+        String takTerbaca = AutoUpdate.pesanSoakDitunda(
+                "web-vault", "1.37.5-beta", -1L);
+        org.junit.Assert.assertTrue(
+                takTerbaca.contains("tak terbaca"));
+        org.junit.Assert.assertTrue(
+                takTerbaca.contains("coba v1.37.5"));
+        org.junit.Assert.assertFalse(
+                takTerbaca.contains("belum berumur 48 jam"));
+        String belumMatang = AutoUpdate.pesanSoakDitunda(
+                "binary", "1.37.5", 1_700_000_000_000L);
+        org.junit.Assert.assertTrue(
+                belumMatang.contains("belum berumur 48 jam"));
+        // Audit 3696: fail-closed tak berubah.
+        org.junit.Assert.assertFalse(
+                AutoUpdate.soakTerlewati(-1L, Long.MAX_VALUE / 2));
+    }
+
+    @Test
     public void soakDilewatiPerbaikanPayloadAudit3656() {
         // Audit 3656: payload berubah + target versi sama
         // dengan terpasang = perbaikan, soak dilewati.
