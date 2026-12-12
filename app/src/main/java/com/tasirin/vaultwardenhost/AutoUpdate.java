@@ -904,6 +904,16 @@ public final class AutoUpdate {
         }
     }
 
+    // Audit 3708: jaringan tanpa-kuota wajib terbukti
+    // punya internet tervalidasi - Wi-Fi captive portal /
+    // tanpa uplink dulu dinilai tanpa kuota, unduhan gagal
+    // lalu backoff 6 jam walau internet pulih sejam
+    // kemudian.
+    static boolean jaringanTanpaKuotaLayak(boolean internet,
+            boolean tervalidasi, boolean vpn, boolean metered) {
+        return internet && tervalidasi && !vpn && !metered;
+    }
+
     @SuppressWarnings("deprecation")
     public static boolean tanpaKuota(Context ctx) {
         try {
@@ -937,14 +947,24 @@ public final class AutoUpdate {
                 if (cap == null) {
                     return false;
                 }
-                if (cap.hasTransport(
-                        android.net.NetworkCapabilities.TRANSPORT_VPN)) {
-                    return false;
-                }
-                return !cm.isActiveNetworkMetered();
+                // Audit 3708: INTERNET + VALIDATED wajib -
+                // captive portal/tanpa uplink tak lagi lolos
+                // sebagai tanpa kuota. Keduanya API 21/23,
+                // cabang ini SDK >= M (23).
+                return jaringanTanpaKuotaLayak(
+                        cap.hasCapability(android.net.NetworkCapabilities
+                                .NET_CAPABILITY_INTERNET),
+                        cap.hasCapability(android.net.NetworkCapabilities
+                                .NET_CAPABILITY_VALIDATED),
+                        cap.hasTransport(android.net.NetworkCapabilities
+                                .TRANSPORT_VPN),
+                        cm.isActiveNetworkMetered());
             }
             NetworkInfo ni = cm.getActiveNetworkInfo();
-            if (ni == null) {
+            // Audit 3708: jalur lama (API < 23, tanpa
+            // kapabilitas validasi) minimal wajib benar-benar
+            // terhubung, bukan sekadar jaringan aktif tercatat.
+            if (ni == null || !ni.isConnected()) {
                 return false;
             }
             int t = ni.getType();

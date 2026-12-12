@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — tanpaKuota wajib internet tervalidasi, captive portal tak lagi memicu backoff (Audit 3708)
+
+- Perbaikan: tanpaKuota dulu hanya memeriksa transport/metered/jenis koneksi, sehingga Wi-Fi captive portal atau tanpa uplink dinilai tanpa kuota, unduhan otomatis gagal, dan stempel gagal memicu backoff 6 jam walau internet pulih sejam kemudian; kini jalur SDK >= 23 wajib NET_CAPABILITY_INTERNET + NET_CAPABILITY_VALIDATED (non-VPN, non-metered) dan jalur lama minimal wajib isConnected, dikunci uji predikat jaringanTanpaKuotaLayak.
+
 ## [Belum rilis] — Restart sesudah update yang gagal dicoba lagi, pengumuman tak membatalkan putaran (Audit 3707)
 
 - Perbaikan: restartServer sesudah update otomatis dulu tak digerbang try/catch dan hasil boolean-nya dibuang, sehingga restart yang melempar/ditolak membatalkan sisa putaran cek dan tak pernah terulang (versi sudah sama di putaran berikut) - server tertahan versi lama sampai restart manual; kini restart digerbang, kegagalannya dicatat sebagai penanda tertunda berikat versi yang sedang jalan dan dicoba lagi putaran berikut (penanda basi dibuang sesudah restart manual/server mati), dan callback pengumuman update tersedia ikut digerbang agar blok web-vault tetap jalan, dikunci uji predikat restart tertunda.

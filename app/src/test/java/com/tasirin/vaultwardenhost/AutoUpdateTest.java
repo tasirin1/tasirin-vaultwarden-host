@@ -19,6 +19,23 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void jaringanTanpaKuotaLayakAudit3708() {
+        // Audit 3708: hanya internet tervalidasi non-VPN
+        // non-metered yang layak unduh otomatis.
+        assertTrue(AutoUpdate.jaringanTanpaKuotaLayak(
+                true, true, false, false));
+        // Audit 3708: captive portal/tanpa uplink.
+        assertFalse(AutoUpdate.jaringanTanpaKuotaLayak(
+                true, false, false, false));
+        assertFalse(AutoUpdate.jaringanTanpaKuotaLayak(
+                false, false, false, false));
+        assertFalse(AutoUpdate.jaringanTanpaKuotaLayak(
+                true, true, true, false));
+        assertFalse(AutoUpdate.jaringanTanpaKuotaLayak(
+                true, true, false, true));
+    }
+
+    @Test
     public void restartTertundaAudit3707() {
         // Audit 3707: penanda versi jalan yang sama masih
         // perlu dicoba lagi; versi berubah = sudah restart
