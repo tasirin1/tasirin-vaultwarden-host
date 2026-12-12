@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Versi staging web-vault divalidasi format dan target (Audit 3646)
+
+- Perbaikan: vw-version.json staging kini wajib berformat x.y.z dengan rentang wajar (999.0.0 dan sejenisnya ditolak sebelum swap), dan staging yang versinya melebihi target yang diminta ditolak di semua jalur — salah kemas ber-SHA sah tak lagi tercatat terpasang dan mengunci semua update web-vault berikutnya.
+
 ## [Belum rilis] — Prerelease senilai numerik tak lagi lolos anti-downgrade (Audit 3645)
 
 - Perbaikan: aset prerelease (mis. 1.37.5-beta di tag stabil) tak lagi mengganti final senilai numerik secara senyap di jalur binary maupun web-vault, dan perangkat yang terpasang prerelease kini ditawari/dinaikkan ke finalnya oleh cek otomatis; kecocokan versi, peringatan downgrade, dan target perbaikan payload ikut ketat sufiks.

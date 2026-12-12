@@ -4796,6 +4796,20 @@ public final class Updater {
             // Audit 3570: cermin binary - aset non-fallback
             // yang payload nyatanya lebih lama dari terpasang
             // ikut ditolak jalur non-eksplisit tanpa pin.
+            // Audit 3646: staging melebihi target ditolak
+            // sebelum swap di semua jalur (termasuk
+            // eksplisit/pin - yang diminta bukan itu);
+            // zip yang sama dicatat gagal agar tak
+            // diunduh ulang sia-sia.
+            if (stagingWvMelebihiTarget(versiStaging, latest)) {
+                catatZipGagal(penandaGagal, tmpZip, expectedSha);
+                lepasStagingAktif(newDir);
+                deleteRecursive(newDir);
+                throw new IOException("Web vault hasil unduhan"
+                        + " versi " + versiStaging
+                        + " melebihi target v" + latest
+                        + " - versi lama dipertahankan.");
+            }
             boolean stagingDowngrade = unduhNyataDowngrade(
                     versiStaging, installed, eksplisit, false);
             // Audit 3644: cermin binary - isi sama persis
@@ -5266,8 +5280,32 @@ public final class Updater {
     // keduanya tak terbaca = tak terbukti di bawah lantai.
     // Audit 3569: versi nyata payload staging wajib
     // terbaca sebelum swap (lihat titik pasang).
+    // Audit 3646: terbaca saja tak cukup - format wajib
+    // x.y.z sah dan rentangnya wajar. vw-version.json
+    // "999.0.0" dulu lolos, tercatat terpasang, lalu
+    // gerbang sudah-terbaru mengunci semua update
+    // web-vault berikutnya.
     static boolean versiStagingWvTerbaca(String versiStaging) {
-        return versiStaging != null && !versiStaging.trim().isEmpty();
+        String rapi = normalisasiPinVersi(versiStaging);
+        if (rapi == null) {
+            return false;
+        }
+        int[] seg = uraiVersi(rapi);
+        return seg.length == 3 && seg[0] >= 1 && seg[0] <= 9
+                && seg[1] <= 999 && seg[2] <= 999;
+    }
+
+    // Audit 3646: staging yang versinya melebihi target
+    // yang diminta adalah salah kemas/mislabel - memasang
+    // nya mengunci update berikutnya di belakang angka
+    // yang tak pernah dirilis. Fallback yang latest-nya
+    // bergerak pun ditolak; siklus berikut targetnya
+    // menyusul dan unduhan diulang dengan target benar.
+    static boolean stagingWvMelebihiTarget(String versiStaging,
+            String target) {
+        return versiStaging != null && !versiStaging.isEmpty()
+                && target != null && !target.isEmpty()
+                && bandingVersi(versiStaging, target) > 0;
     }
 
     static boolean wvUnduhDiBawahLantai(String versiStaging,

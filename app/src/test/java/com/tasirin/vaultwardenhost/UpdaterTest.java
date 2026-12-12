@@ -3105,6 +3105,31 @@ public class UpdaterTest {
         assertFalse(Updater.versiStagingWvTerbaca(null));
         assertFalse(Updater.versiStagingWvTerbaca(""));
         assertFalse(Updater.versiStagingWvTerbaca("  "));
+        // Audit 3646: format/rentang tak wajar ditolak -
+        // 999.0.0 tak lagi mengunci update berikutnya.
+        assertFalse(Updater.versiStagingWvTerbaca("999.0.0"));
+        assertFalse(Updater.versiStagingWvTerbaca("99.0.0"));
+        assertFalse(Updater.versiStagingWvTerbaca("0.9.9"));
+        assertFalse(Updater.versiStagingWvTerbaca("1.1000.0"));
+        assertFalse(Updater.versiStagingWvTerbaca("1.37"));
+        assertFalse(Updater.versiStagingWvTerbaca("rusak"));
+        assertTrue(Updater.versiStagingWvTerbaca("2.0.0"));
+        assertTrue(Updater.versiStagingWvTerbaca("1.37.5-beta"));
+        // Audit 3646: staging melebihi target ditolak;
+        // sama/di bawah/fallback lebih lama bukan urusan
+        // gerbang ini.
+        assertTrue(Updater.stagingWvMelebihiTarget(
+                "999.0.0", "1.37.5"));
+        assertTrue(Updater.stagingWvMelebihiTarget(
+                "1.37.6", "1.37.5"));
+        assertFalse(Updater.stagingWvMelebihiTarget(
+                "1.37.5", "1.37.5"));
+        assertFalse(Updater.stagingWvMelebihiTarget(
+                "1.37.4", "1.37.5"));
+        assertFalse(Updater.stagingWvMelebihiTarget(
+                "1.37.6", null));
+        assertFalse(Updater.stagingWvMelebihiTarget(
+                null, "1.37.5"));
     }
 
     @Test
