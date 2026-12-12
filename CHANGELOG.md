@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Masking kredensial generik dan bin_sha bentuk JSON (Audit 3679)
+
+- Perbaikan: Kredensial generik (password, passwd, api_key, apikey, secret, client_secret, access_token) dan bin_sha dalam bentuk JSON berkutip maupun angka dulu bocor utuh ke log/salin/bagikan/ekspor karena pola JSON tak memuat kunci itu dan bit gerbangnya tak menyala untuk teks yang hanya berisi kunci tersebut; kini ketiga pola JSON (kutip ganda, kutip tunggal, numerik) memuat kunci-kunci itu dan BIT_GENERIK/BIT_BINSHA ikut membuka gerbangnya.
+
 ## [Belum rilis] — Staging kunci privat restore diketatkan sebelum ditulis (Audit 3678)
 
 - Perbaikan: Kunci privat staging restore (tls/ca-key.pem, tls/key.pem, rsa_key) dan staging rollback TLS dulu ditulis dengan FileOutputStream polos dan baru diketatkan izinnya saat dipasang, sehingga selama ekstraksi/verifikasi — dan permanen bila proses mati di tengah restore — kunci terbaca aplikasi lain di data_dir storage bersama; kini berkas staging dibuat dan diketatkan pemilik-saja sebelum byte pertama ditulis (penolakan storage bersama saat pasang tetap berlaku).

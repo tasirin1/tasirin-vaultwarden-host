@@ -620,15 +620,18 @@ public class LogActivity extends Activity {
             java.util.regex.Pattern.compile("(?i)(\\btoken\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s&,;\"\']+)");
     // Audit 3502: nilai JSON sadar escape - kutip ter-escape di
     // dalam nilai dulu mengakhiri pola dan ekor rahasia bocor.
+    // Audit 3679: kredensial generik + bin_sha bentuk
+    // JSON berkutip/angka ikut pola ini - dulu hanya
+    // bentuk kunci=nilai yang tersamar, JSON bocor utuh.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON =
-            java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)\\\"\\s*:\\s*\\\")(?:\\\\.|[^\\\"\\\\])*\\\"");
+            java.util.regex.Pattern.compile("(?i)(\\\"(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)\\\"\\s*:\\s*\\\")(?:\\\\.|[^\\\"\\\\])*\\\"");
     // Audit 3613: kutip tunggal sadar escape seperti
     // kutip ganda - ekor sesudah \' tak lagi bocor.
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_SQ =
-            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)'\\s*:\\s*')(?:\\\\.|[^'\\\\])*'");
+            java.util.regex.Pattern.compile("(?i)('(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)'\\s*:\\s*')(?:\\\\.|[^'\\\\])*'");
     // Audit 3613: nilai JSON numerik (tg_chat angka).
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_ANGKA =
-            java.util.regex.Pattern.compile("(?i)((?:[\"'](?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|token|tg_last_file|DOMAIN)[\"'])\\s*:\\s*)-?\\d+");
+            java.util.regex.Pattern.compile("(?i)((?:[\"'](?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)[\"'])\\s*:\\s*)-?\\d+");
     private static final java.util.regex.Pattern POLA_CHAT_ID =
             java.util.regex.Pattern.compile("(?i)(chat_id\\s*[\"']?\\s*[:=]\\s*[\"']?)[^&\\s,\"'}\\]]+");
     private static final java.util.regex.Pattern POLA_BOT_TOKEN =
@@ -1122,7 +1125,11 @@ public class LogActivity extends Activity {
         // sama - teks yang hanya berisi "DOMAIN" dulu hanya
         // menyalakan BIT_DOMAIN (pola JSON tak dicoba), dan
         // tg_last_file menyalakan BIT_TG lewat awalan "tg_".
-        if ((topeng & (BIT_TOKEN_EQ | BIT_TG | BIT_ADMIN | BIT_PIN | BIT_ALARM | BIT_DOMAIN)) != 0) {
+        // Audit 3679: BIT_GENERIK/BIT_BINSHA ikut membuka
+        // gerbang JSON - teks yang hanya berisi password/
+        // secret/bin_sha JSON dulu tak menyalakan bit pola
+        // JSON sehingga polanya tak pernah dicoba.
+        if ((topeng & (BIT_TOKEN_EQ | BIT_TG | BIT_ADMIN | BIT_PIN | BIT_ALARM | BIT_DOMAIN | BIT_GENERIK | BIT_BINSHA)) != 0) {
             if (r.indexOf('"') >= 0) {
                 r = POLA_TOKEN_JSON.matcher(r).replaceAll("$1***\"");
             }

@@ -89,6 +89,34 @@ public class LogActivityTest {
     }
 
     @Test
+    @Test
+    public void samarkanLog_jsonGenerikBinShaAudit3679() {
+        assertEquals("{\"password\": \"***\"}",
+                LogActivity.samarkanLog("{\"password\": \"hunter2\"}"));
+        assertEquals("{\"api_key\": \"***\"}",
+                LogActivity.samarkanLog("{\"api_key\": \"abc123\"}"));
+        assertEquals("{\"access_token\": \"***\"}",
+                LogActivity.samarkanLog(
+                        "{\"access_token\": \"abc123\"}"));
+        assertEquals("{\"secret\": \"***\"}",
+                LogActivity.samarkanLog("{\"secret\": \"abc123\"}"));
+        assertEquals("{\"client_secret\": \"***\"}",
+                LogActivity.samarkanLog(
+                        "{\"client_secret\": \"abc123\"}"));
+        assertEquals("{\"bin_sha\": ***}",
+                LogActivity.samarkanLog("{\"bin_sha\": 123456789}"));
+        assertEquals("{\"bin_sha\": \"***\"}",
+                LogActivity.samarkanLog("{\"bin_sha\": \"abc123\"}"));
+        assertEquals("{'password': '***'}",
+                LogActivity.samarkanLog("{'password': 'hunter2'}"));
+        assertEquals("{\"password\": ***}",
+                LogActivity.samarkanLog("{\"password\": 123456}"));
+        assertTrue(LogActivity.butuhSamaran(
+                "{\"password\": \"hunter2\"}"));
+        assertTrue(LogActivity.butuhSamaran("{\"bin_sha\": 123456789}"));
+    }
+
+    @Test
     public void samarkanLog_takMenelanBerlebihanAudit3615() {
         // Audit 3615: parameter sesudah ;/, dan kunci lain
         // tetap terbaca untuk diagnosis.
