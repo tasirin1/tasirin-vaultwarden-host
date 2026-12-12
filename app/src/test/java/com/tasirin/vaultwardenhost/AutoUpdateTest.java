@@ -19,6 +19,35 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void restartTertundaAudit3707() {
+        // Audit 3707: penanda versi jalan yang sama masih
+        // perlu dicoba lagi; versi berubah = sudah restart
+        // manual, penanda basi.
+        assertTrue(AutoUpdate.restartTertundaMasihPerlu(
+                "1.37.4", "1.37.4", true, true));
+        assertFalse(AutoUpdate.restartTertundaMasihPerlu(
+                "1.37.4", "1.37.5", true, true));
+        assertTrue(AutoUpdate.restartTertundaMasihPerlu(
+                "", "1.37.5", true, true));
+        assertFalse(AutoUpdate.restartTertundaMasihPerlu(
+                null, "1.37.4", true, true));
+        assertFalse(AutoUpdate.restartTertundaMasihPerlu(
+                "1.37.4", "1.37.4", false, true));
+        assertFalse(AutoUpdate.restartTertundaMasihPerlu(
+                "1.37.4", "1.37.4", true, false));
+        // Audit 3707: tanpa pemasangan baru pun penanda
+        // tertunda memicu restart putaran berikut.
+        assertTrue(AutoUpdate.perluRestartUpdate(
+                false, "1.37.4", "1.37.4", true, true));
+        assertTrue(AutoUpdate.perluRestartUpdate(
+                true, null, "1.37.4", true, true));
+        assertFalse(AutoUpdate.perluRestartUpdate(
+                false, null, "1.37.4", true, true));
+        assertFalse(AutoUpdate.perluRestartUpdate(
+                true, null, "1.37.4", false, true));
+    }
+
+    @Test
     public void perluHashPayloadWvAudit3706() {
         // Audit 3706: target + penanda kosong = hash sia-sia.
         assertFalse(AutoUpdate.perluHashPayloadWv(null, null, "", true));

@@ -1696,8 +1696,8 @@ public class MainActivity extends Activity {
                 // khas layar pengaturan.
                 return Updater.webVaultReady(MainActivity.this, dataDir);
             }
-            @Override public void restartServer() {
-                ServerService.restart(MainActivity.this);
+            @Override public boolean restartServer() {
+                return ServerService.restart(MainActivity.this);
             }
         }, new AutoUpdate.AturPending() {
 

@@ -2423,8 +2423,8 @@ public class SettingsActivity extends Activity {
             @Override public boolean webVaultSiap(String dataDir) {
                 return Updater.webVaultReady(SettingsActivity.this, dataDir);
             }
-            @Override public void restartServer() {
-                ServerService.restart(SettingsActivity.this);
+            @Override public boolean restartServer() {
+                return ServerService.restart(SettingsActivity.this);
             }
         }, new AutoUpdate.AturPending() {
 

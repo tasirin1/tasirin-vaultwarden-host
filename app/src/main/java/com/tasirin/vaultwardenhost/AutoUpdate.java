@@ -23,7 +23,7 @@ public final class AutoUpdate {
         void kabariTersedia(String versi);
         void tawarkanWebVault();
         boolean webVaultSiap(String dataDir);
-        void restartServer();
+        boolean restartServer();
     }
 
     public interface AturPending {
@@ -31,6 +31,35 @@ public final class AutoUpdate {
     }
 
     static final String KEY_TAWARAN_UPDATE = "update_ditawarkan_untuk";
+
+    // Audit 3707: penanda restart-update tertunda - versi
+    // binary yang SEDANG jalan saat restart sesudah update
+    // gagal/ditolak. Putaran cek berikut mencobanya lagi
+    // (dulu pengecualian restart membatalkan sisa putaran
+    // dan tak pernah terulang karena versi sudah sama);
+    // versi jalan yang sudah berubah = restart manual
+    // sudah terjadi, penanda basi dibuang.
+    static final String KEY_RESTART_UPDATE_TERTUNDA =
+            "restart_update_tertunda";
+
+    static boolean restartTertundaMasihPerlu(String penanda,
+            String versiJalanKini, boolean serverJalan,
+            boolean autoRestart) {
+        if (penanda == null || !serverJalan || !autoRestart) {
+            return false;
+        }
+        return penanda.isEmpty()
+                || penanda.equals(versiJalanKini);
+    }
+
+    static boolean perluRestartUpdate(boolean adaTerpasang,
+            String penanda, String versiJalanKini,
+            boolean serverJalan, boolean autoRestart) {
+        return serverJalan && autoRestart
+                && (adaTerpasang || restartTertundaMasihPerlu(
+                        penanda, versiJalanKini, serverJalan,
+                        autoRestart));
+    }
 
     // Audit 3041: jangkar jam untuk soak - pasangan
     // (jam dinding, elapsedRealtime) terakhir yang
@@ -189,8 +218,8 @@ public final class AutoUpdate {
                     @Override public boolean webVaultSiap(String dataDir) {
                         return Updater.webVaultReady(ctx, dataDir);
                     }
-                    @Override public void restartServer() {
-                        ServerService.restart(ctx);
+                    @Override public boolean restartServer() {
+                        return ServerService.restart(ctx);
                     }
                 }, versi -> {
                 }, true);
@@ -603,13 +632,26 @@ public final class AutoUpdate {
                     }
                 } else {
                     pending.atur(latest);
-                    aksi.kabariTersedia(latest);
+                    // Audit 3707: callback pengumuman yang
+                    // melempar tak boleh membatalkan sisa
+                    // putaran (blok web-vault di bawah).
+                    try {
+                        aksi.kabariTersedia(latest);
+                    } catch (Exception ignored) {
+                    }
 
                     String tercatat = TgBackup.amanString(sp, "tg_notified_version", "");
                     if (tawarkanBaru(tercatat, latest)) {
                         boolean notifTampil = tampilkanNotifikasi(ctx, latest);
-                        TgBackup.sendMessage(ctx, "Update Vaultwarden v" + latest
-                                + " tersedia. Kirim /update ke bot untuk memasang dari jauh.");
+                        // Audit 3707: pengumuman Telegram yang
+                        // melempar digerbang seperti kabar
+                        // restart - penanda + sisa putaran
+                        // tetap jalan.
+                        try {
+                            TgBackup.sendMessage(ctx, "Update Vaultwarden v" + latest
+                                    + " tersedia. Kirim /update ke bot untuk memasang dari jauh.");
+                        } catch (Exception ignoredKabar) {
+                        }
                         // Penanda dicatat sesudah pengumuman DICOBA di
                         // kedua kanal, bukan digerbang keberhasilan
                         // notifikasi sistem: izin notifikasi mati dulu
@@ -779,8 +821,30 @@ public final class AutoUpdate {
                 } catch (Exception ignoredKabar) {
                 }
             }
-            if (adaTerpasang && ServerService.running
-                    && TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_RESTART_UPDATE, false)) {
+            // Audit 3707: penanda restart tertunda dibaca
+            // tiap putaran; server mati / versi jalan sudah
+            // berubah = restart manual sudah terjadi.
+            String penandaRestart = TgBackup.amanString(sp,
+                    KEY_RESTART_UPDATE_TERTUNDA, null);
+            String versiJalanKini = ServerService.running
+                    ? Updater.parseBinaryVersion(
+                            ServerService.binaryVersion)
+                    : null;
+            if (penandaRestart != null
+                    && (!ServerService.running
+                            || (!penandaRestart.isEmpty()
+                                    && !penandaRestart.equals(
+                                            versiJalanKini)))) {
+                try {
+                    sp.edit().remove(KEY_RESTART_UPDATE_TERTUNDA)
+                            .apply();
+                } catch (Exception ignored) {
+                }
+                penandaRestart = null;
+            }
+            if (perluRestartUpdate(adaTerpasang, penandaRestart,
+                    versiJalanKini, ServerService.running,
+                    TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_RESTART_UPDATE, false))) {
                 aksi.catat("[app] Auto-restart setelah update...");
                 // Audit 2792: kabari pemilik lewat Telegram
                 // SEBELUM restart, bukan sesudah - vault akan
@@ -794,7 +858,34 @@ public final class AutoUpdate {
                             + " dalam beberapa menit, kirim /start.");
                 } catch (Exception ignoredKabar) {
                 }
-                aksi.restartServer();
+                // Audit 3707: restart yang melempar/ditolak
+                // digerbang di sini - sisa putaran tetap
+                // jalan dan penanda membuat putaran berikut
+                // mencoba lagi, bukan server lama selamanya.
+                boolean restartOk = false;
+                try {
+                    restartOk = aksi.restartServer();
+                } catch (Exception e) {
+                    aksi.catat("[app] Auto-restart sesudah update"
+                            + " gagal: " + e.getMessage()
+                            + " - dicoba lagi putaran cek berikut.");
+                }
+                try {
+                    if (restartOk) {
+                        sp.edit().remove(KEY_RESTART_UPDATE_TERTUNDA)
+                                .apply();
+                    } else {
+                        sp.edit().putString(
+                                KEY_RESTART_UPDATE_TERTUNDA,
+                                versiJalanKini == null
+                                        ? "" : versiJalanKini)
+                                .apply();
+                        aksi.catat("[app] Auto-restart sesudah"
+                                + " update belum berhasil - dicoba"
+                                + " lagi putaran cek berikut.");
+                    }
+                } catch (Exception ignored) {
+                }
             }
             TgBackup.notifyLowStorage(ctx);
             if (lengkap) {

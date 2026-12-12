@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restart sesudah update yang gagal dicoba lagi, pengumuman tak membatalkan putaran (Audit 3707)
+
+- Perbaikan: restartServer sesudah update otomatis dulu tak digerbang try/catch dan hasil boolean-nya dibuang, sehingga restart yang melempar/ditolak membatalkan sisa putaran cek dan tak pernah terulang (versi sudah sama di putaran berikut) - server tertahan versi lama sampai restart manual; kini restart digerbang, kegagalannya dicatat sebagai penanda tertunda berikat versi yang sedang jalan dan dicoba lagi putaran berikut (penanda basi dibuang sesudah restart manual/server mati), dan callback pengumuman update tersedia ikut digerbang agar blok web-vault tetap jalan, dikunci uji predikat restart tertunda.
+
 ## [Belum rilis] — Hash payload web-vault tak lagi dibayar saat hasil tak terpakai (Audit 3706)
 
 - Perbaikan: Sidik payload web-vault dulu di-hash penuh (sampai 300 MB) di tiap cek berkala sebelum gerbang target/backoff, sehingga target tak terbaca tanpa penanda terpasang (mis. captive portal) dan masa backoff unduh tetap membayar hash yang hasilnya dibuang; kini hash hanya dihitung bila target atau penanda terpasang ada dan backoff unduh sudah lewat, dikunci uji predikat perluHashPayloadWv.
