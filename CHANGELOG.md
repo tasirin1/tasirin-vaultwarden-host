@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi skenario 3635/3639 dari CI merah (Audit 3635)
+
+- Perbaikan: pemisah job verifikasi skenario Audit 3635 tertulis escape ganda sehingga jangkar tak ditemukan, dan pesan rentang Audit 3639 tak memuat frasa Audit 3639 yang dicari skenarionya; keduanya diluruskan.
+
 ## [Belum rilis] — Koreksi literal skenario struktur job gerbang (Audit 3635)
 
 - Perbaikan: literal pemisah job verifikasi pada skenario uji-diri Audit 3635 tertulis newline mentah sehingga suite gagal SyntaxError di CI; kini escape yang benar dan berkas suite terverifikasi py_compile.

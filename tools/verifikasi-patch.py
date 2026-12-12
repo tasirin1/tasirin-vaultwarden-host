@@ -35232,7 +35232,7 @@ def utama():
                          "kosong-nol tak terikat origin/main "
                          "- cek diff tak bisa dipercaya, "
                          "gerbang gagal tertutup "
-                         "(Audit 3581/3639)" % args.rentang)
+                         "(Audit 3581, Audit 3639)" % args.rentang)
             r = rentang_cadangan()
             if r is None:
                 print("info: rentang tak valid dan repo satu commit — cek keadaan penuh.")
