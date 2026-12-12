@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — FIFO di lingkup tak menggantung generator/gerbang (Audit 3779)
+
+- Perbaikan: nomor_hari_ini dan baca() gerbang hanya membuka berkas reguler; lingkup generator disamakan dengan jalan_repo (build/.gradle/.git/__pycache__ dipangkas) sehingga nomor sisa build lokal tak masuk daftar ekstra.
+
 ## [Belum rilis] — generator daftar-audit gagal tertutup (Audit 3778)
 
 - Perbaikan: Direktori lingkup hilang, HEAD tak terbaca, atau git log gagal kini rc 1 tanpa menyentuh daftar lama; penulisan atomik via berkas sementara + rename.

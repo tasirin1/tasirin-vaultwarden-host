@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada b3e400c1c84a - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 7349a810c651 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2796,6 +2796,7 @@ Audit 3774 | c1d8ee7c20b7 | - | fix(gerbang): operand asing tak menekan stdin em
 Audit 3775 | 28592b9936c3 | - | fix(gerbang): bentuk - piconv/numfmt/c++filt bukan stdin (Audit 3775) | 2
 Audit 3776 | 9d5065186628 | - | fix(daftar-audit): atribusi tak lagi ke commit regenerasi (Audit 3776) | 2
 Audit 3777 | b3e400c1c84a | - | fix(gerbang): kesegaran daftar-audit dua arah (Audit 3777) | 2
+Audit 3778 | 7349a810c651 | - | fix(daftar-audit): generator gagal tertutup (Audit 3778) | 2
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 2913, Audit 3174, Audit 3592, Audit 3762, Audit 3778
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 2913, Audit 3174, Audit 3592, Audit 3762, Audit 3779

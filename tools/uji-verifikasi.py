@@ -11305,6 +11305,24 @@ def _bagian_akhir(tmp):
             out3778[-300:])
     shutil.rmtree(akar3778, ignore_errors=True)
 
+    # Audit 3779: FIFO di lingkup tak menggantung
+    # generator maupun gerbang.
+    klon3779 = klon(tmp, "fifo3779")
+    os.mkfifo(os.path.join(klon3779, "tools",
+                           "fifo3779"))
+    rc3779, out3779 = jalan(
+        klon3779,
+        [sys.executable, "tools/daftar-audit.py"])
+    periksa("generator lewati FIFO (Audit 3779)",
+            rc3779 == 0, out3779[-300:])
+    rc3779, out3779 = jalan(klon3779,
+                            [sys.executable, GERBANG])
+    periksa("gerbang lewati FIFO (Audit 3779)",
+            rc3779 != 124
+            and "Traceback" not in out3779,
+            out3779[-300:])
+    shutil.rmtree(klon3779, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

@@ -28,12 +28,22 @@ LINGKUP = ["app", "tools", "scripts", ".github"]
 def nomor_hari_ini():
     hasil = {}
     for dasar in LINGKUP:
-        for akar, _dirs, berkas in os.walk(
+        for akar, dirs, berkas in os.walk(
                 os.path.join(AKAR, dasar)):
-            if "__pycache__" in akar:
-                continue
+            # Audit 3779: lingkup disamakan dengan
+            # jalan_repo gerbang (build/.gradle/.git/
+            # __pycache__ dipangkas) - nomor sisa build
+            # lokal dulu masuk daftar sebagai ekstra.
+            dirs[:] = [d for d in dirs if d not in (
+                "build", ".gradle", ".git",
+                "__pycache__")]
             for nama in berkas:
                 path = os.path.join(akar, nama)
+                # Audit 3779: hanya berkas reguler -
+                # FIFO/device di lingkup dulu membuat
+                # open().read() blokir selamanya.
+                if not os.path.isfile(path):
+                    continue
                 rel = os.path.relpath(path, AKAR)
                 if rel == os.path.join(
                         "tools", "daftar-audit.txt"):

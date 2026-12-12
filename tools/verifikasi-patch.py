@@ -32656,6 +32656,11 @@ def baca(path):
     # isi repo tak berubah di tengah satu proses
     # gerbang, jadi salinan pertama tetap sah.
     if path not in _CACHE_BACA:
+        # Audit 3779: FIFO/device tak dibuka - read()
+        # atasnya blokir selamanya menggantung gerbang.
+        if not os.path.isfile(os.path.join(AKAR, path)):
+            _CACHE_BACA[path] = ""
+            return _CACHE_BACA[path]
         try:
             with open(os.path.join(AKAR, path),
                       encoding="utf-8", errors="replace") as f:
