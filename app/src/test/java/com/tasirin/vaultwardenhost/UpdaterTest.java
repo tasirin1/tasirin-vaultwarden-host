@@ -1360,6 +1360,18 @@ public class UpdaterTest {
     }
 
     @Test
+    public void saranKoneksi_ruangTakTerukurBukanDiskPenuh() {
+        // Audit 3719: gerbang ekstrak fail-closed saat ruang
+        // tak terbaca; sarannya bukan hapus berkas.
+        String s = Updater.saranKoneksi(new java.io.IOException(
+                "Sisa penyimpanan tak bisa diukur untuk ekstrak"
+                        + " web-vault - update dibatalkan, coba lagi"
+                        + " nanti."));
+        assertTrue(s.contains("tak terbaca"));
+        assertTrue(Updater.mengandungSaran(s));
+    }
+
+    @Test
     public void mengandungSaran_mengenaliSemuaKeluargaSaran() {
         // Audit 1683: hasil render dikenali; pesan mentah tidak.
         String render = Updater.pesanGalatUnduh("Unduh binary",
@@ -2218,8 +2230,19 @@ public class UpdaterTest {
         // Audit 3571: total ekstrak tak diketahui = batas
         // Audit 3571: unzip maksimum.
         assertEquals(Util.BATAS_UNZIP_WEBVAULT,
-                Updater.kebutuhanEkstrakWv(-1L));
-        assertEquals(350L, Updater.kebutuhanEkstrakWv(350L));
+                Updater.kebutuhanEkstrakWv(-1L, 5L));
+        // Audit 3719: overhead blok/inode per entri.
+        assertEquals(350L + 2L * 4096L,
+                Updater.kebutuhanEkstrakWv(350L, 2L));
+        assertEquals(350L, Updater.kebutuhanEkstrakWv(350L, 0L));
+        // Audit 3719: aliran melebihi deklarasi ditolak.
+        assertFalse(Updater.ekstrakMelebihiDeklarasi(350L, 350L));
+        assertFalse(Updater.ekstrakMelebihiDeklarasi(
+                350L + 64L * 1024L, 350L));
+        assertTrue(Updater.ekstrakMelebihiDeklarasi(
+                350L + 64L * 1024L + 1L, 350L));
+        assertFalse(Updater.ekstrakMelebihiDeklarasi(
+                999999999L, -1L));
         // Audit 3523: header Content-Length mentah diurai
         // aman API 21; rusak/absen = -1.
         assertEquals(104857600L,
@@ -3864,9 +3887,14 @@ public class UpdaterTest {
                 zos.write(new byte[999]);
                 zos.closeEntry();
             }
-            assertTrue(Updater.totalUkuranEntriZip(f) == 350L);
+            long[] jumlah = {0};
+            assertTrue(Updater.totalUkuranEntriZip(f, jumlah) == 350L);
+            // Audit 3719: direktori + 2 berkas aman dihitung,
+            // entri berbahaya tidak.
+            assertTrue(jumlah[0] == 3L);
             assertTrue(Updater.totalUkuranEntriZip(
-                    new java.io.File(f.getParent(), "tidak-ada.zip")) == -1L);
+                    new java.io.File(f.getParent(), "tidak-ada.zip"),
+                    null) == -1L);
         } finally {
             f.delete();
         }

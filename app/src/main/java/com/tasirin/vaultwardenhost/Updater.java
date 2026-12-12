@@ -654,9 +654,28 @@ public final class Updater {
     // diketahui (-1) dinilai terhadap batas unzip
     // maksimum, bukan lolos sampai disk penuh di tengah
     // ekstrak.
-    static long kebutuhanEkstrakWv(long totalEkstrak) {
-        return totalEkstrak >= 0 ? totalEkstrak
-                : Util.BATAS_UNZIP_WEBVAULT;
+    static long kebutuhanEkstrakWv(long totalEkstrak,
+            long jumlahEntri) {
+        if (totalEkstrak < 0) {
+            return Util.BATAS_UNZIP_WEBVAULT;
+        }
+        // Audit 3719: overhead blok/inode per entri ikut
+        // dihitung - ribuan berkas kecil memakan jauh di
+        // atas jumlah ukuran isinya di disk.
+        long overhead = Math.min(Math.max(0L, jumlahEntri),
+                100000L) * 4096L;
+        return totalEkstrak + overhead;
+    }
+
+    // Audit 3719: direktori pusat zip bisa berbohong -
+    // deklarasi kecil tapi aliran dekompresi besar.
+    // Aliran yang ditulis wajib tak melebihi deklarasi
+    // (zip jujur: persis sama; kelonggaran kecil untuk
+    // entri duplikat/terlewat sebagian).
+    static boolean ekstrakMelebihiDeklarasi(long totalDitulis,
+            long totalDeklarasi) {
+        return totalDeklarasi >= 0
+                && totalDitulis > totalDeklarasi + 64L * 1024L;
     }
 
     // Audit 3453: teks log ruang tak terukur - SATU
@@ -1261,6 +1280,12 @@ public final class Updater {
                     + " Buka github.com di browser (login dulu bila diminta),"
                     + " coba hotspot HP / ganti DNS, lalu tekan Start lagi.";
         }
+        // Audit 3719: ruang tak terukur bukan disk penuh -
+        // obatnya periksa storage, bukan hapus berkas.
+        if (gabung.contains("tak bisa diukur")) {
+            return "Ruang penyimpanan STB tak terbaca. Restart STB"
+                    + " / periksa storage-nya, lalu coba lagi.";
+        }
         // Audit 1646: disk penuh bukan urusan jaringan —
         // jangan jatuh ke saran cek internet.
         if (gabung.contains("no space left") || gabung.contains("enospc")
@@ -1451,6 +1476,7 @@ public final class Updater {
                 || r.contains("dns gagal")
                 || r.contains("malah mengarah ke ip lokal")
                 || r.contains("penyimpanan stb penuh")
+                || r.contains("ruang penyimpanan stb tak terbaca")
                 || r.contains("periksa token bot")
                 || r.contains("periksa password backup")
                 || r.contains("jalankan backup dulu")
@@ -4764,13 +4790,20 @@ public final class Updater {
     // kebutuhan ruang ekstrak bisa dicek SEBELUM ekstrak
     // mulai. -1 bila zip tak terbaca atau ada entri yang
     // ukurannya tak diketahui.
-    static long totalUkuranEntriZip(File zip) {
+    static long totalUkuranEntriZip(File zip, long[] jumlahOut) {
         long total = 0;
+        long jumlah = 0;
         try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip)) {
             java.util.Enumeration<? extends ZipEntry> en = zf.entries();
             while (en.hasMoreElements()) {
                 ZipEntry e = en.nextElement();
-                if (e.isDirectory() || !amanEntriZip(e.getName())) {
+                if (!amanEntriZip(e.getName())) {
+                    continue;
+                }
+                // Audit 3719: entri direktori ikut dihitung
+                // untuk overhead inode gerbang ruang.
+                jumlah++;
+                if (e.isDirectory()) {
                     continue;
                 }
                 long u = e.getSize();
@@ -4784,6 +4817,9 @@ public final class Updater {
             }
         } catch (Exception e) {
             return -1;
+        }
+        if (jumlahOut != null && jumlahOut.length > 0) {
+            jumlahOut[0] = jumlah;
         }
         return total;
     }
@@ -5140,7 +5176,9 @@ public final class Updater {
             throw new IOException("Berkas tmp web-vault adalah"
                     + " tautan simbol - update dibatalkan.");
         }
-        long totalEkstrak = totalUkuranEntriZip(tmpZip);
+        long[] jumlahEntriZip = {0};
+        long totalEkstrak = totalUkuranEntriZip(tmpZip,
+                jumlahEntriZip);
         // Audit 3489: ukur segar tanpa memo - zip baru saja
         // terunduh ke folder yang sama, memo 30 detik masih
         // memuat sisa ruang sebelum unduhan.
@@ -5153,8 +5191,19 @@ public final class Updater {
         catatRuangTakTerukur(bebasEkstrak);
         // Audit 3571: total tak diketahui dinilai terhadap
         // batas unzip maksimum (kebutuhanEkstrakWv).
-        long kebutuhanEkstrak = kebutuhanEkstrakWv(totalEkstrak);
-        if (bebasEkstrak >= 0 && bebasEkstrak < kebutuhanEkstrak) {
+        long kebutuhanEkstrak = kebutuhanEkstrakWv(totalEkstrak,
+                jumlahEntriZip[0]);
+        // Audit 3719: gerbang ekstrak fail-closed - ruang
+        // bebas tak terbaca dulu dilewati begitu saja lalu
+        // ekstrak sampai 300 MB berjalan buta. Zip tmp
+        // dipertahankan agar percobaan ulang tak mengunduh
+        // ulang.
+        if (bebasEkstrak < 0) {
+            throw new IOException("Sisa penyimpanan tak bisa"
+                    + " diukur untuk ekstrak web-vault - update"
+                    + " dibatalkan, coba lagi nanti.");
+        }
+        if (bebasEkstrak < kebutuhanEkstrak) {
             // Audit 3697: zip yang baru diunduh wajib ikut
             // dibuang - dulu tertinggal di disk yang justru
             // sempit dan percobaan berikut resume-selesai
@@ -5282,6 +5331,20 @@ public final class Updater {
                                     totalUnzip = Util.tambahUkuranUnzip(totalUnzip, n,
                                             Util.BATAS_UNZIP_WEBVAULT, jumlahEntri,
                                             Util.BATAS_JUMLAH_ENTRI);
+                                    // Audit 3719: aliran melebihi
+                                    // deklarasi direktori pusat =
+                                    // zip berbohong soal ukuran;
+                                    // gerbang ruang tadi menilai
+                                    // angka deklarasi itu.
+                                    if (ekstrakMelebihiDeklarasi(
+                                            totalUnzip, totalEkstrak)) {
+                                        throw new IOException(
+                                                "Ukuran unzip melebihi"
+                                                + " batas deklarasi zip ("
+                                                + totalEkstrak
+                                                + " byte) - ekstrak"
+                                                + " dibatalkan.");
+                                    }
                                     fos.write(buf, 0, n);
                                 }
                             }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang ruang ekstrak fail-closed dan tak percaya deklarasi zip (Audit 3719)
+
+- Perbaikan: Gerbang ruang ekstrak web-vault dulu fail-open (ruang bebas tak terbaca dilewati), percaya ukuran direktori pusat zip (deklarasi kecil bisa mengalirkan dekompresi besar), dan tak menghitung overhead inode ribuan berkas kecil; kini ruang tak terbaca membatalkan ekstrak dengan zip tmp dipertahankan, kebutuhan ruang ditambah overhead 4 KB per entri aman termasuk direktori, dan aliran yang ditulis melebihi deklarasi zip ditolak di tengah ekstrak sebagai batas unzip (dedup zip gagal), dikunci uji kebutuhan/predikat deklarasi/hitungan entri/saran.
+
 ## [Belum rilis] — Shim pin permanen dicek berkala ke rilis (Audit 3718)
 
 - Perbaikan: Pin SHA shim yang sudah permanen dulu tak pernah dibandingkan lagi dengan hash rilis, sehingga perbaikan shim yang terbit di rilis baru tak pernah sampai ke instalasi lama; kini ensureShimFile mengecek ulang pin permanen seminggu sekali (stempel shim_cek_at, kegagalan tetap berjeda 15 menit), hash beda memicu unduh shim terverifikasi, dan gagal unduh tak menggagalkan Start karena shim lama yang utuh tetap dipakai, dikunci uji predikat jeda cek.

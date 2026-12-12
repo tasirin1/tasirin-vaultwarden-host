@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada e765f11a419c - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 4f345a62758c - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2743,5 +2743,6 @@ Audit 3714 | c764eba3b107 | - | docs(autoupdate): komentar soak/wakelock tak lag
 Audit 3715 | cb8da4268a47 | - | fix(updater): sudah terbaru wajib berkas disk (Audit 3715) | 2
 Audit 3716 | 9b83c3ab9538 | - | fix(updater): saran checksum 401 permanen bukan rate-limit (Audit 3716) | 2
 Audit 3717 | e765f11a419c | - | fix(updater): cap web-vault ikut versi nyata staging (Audit 3717) | 2
+Audit 3718 | 4f345a62758c | - | fix(updater): shim pin permanen dicek berkala (Audit 3718) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3718
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3719
