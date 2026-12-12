@@ -40,6 +40,12 @@ public class TgBackupTest {
     }
 
     @Test
+    public void trampolinBolehPasangAlarmAudit3675() {
+        assertTrue(TgBackup.trampolinBolehPasangAlarm(true));
+        assertFalse(TgBackup.trampolinBolehPasangAlarm(false));
+    }
+
+    @Test
     public void entriZipGandaAudit3522() {
         java.util.Set<String> terlihat = new java.util.HashSet<>();
         assertFalse(TgBackup.entriZipGanda(terlihat, "db.sqlite3"));

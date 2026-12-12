@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Token trampolin disimpan sinkron, gagal simpan gagal jadwalkan (Audit 3675)
+
+- Perbaikan: Token sekali-konsumsi alarm trampolin Start/Restart/backup jarak jauh dulu disimpan apply() dengan kegagalan diabaikan lalu alarm dipasang dan dilaporkan berhasil, padahal proses mati sebelum flush atau tulis gagal membuat receiver menolak alarm itu; kini token disimpan commit() dan kegagalan simpan membatalkan pemasangan alarm dengan catatan log dan hasil false yang jujur ke pemanggil.
+
 ## [Belum rilis] — Tugas hapus antre terikat bot pembuatnya (Audit 3674)
 
 - Perbaikan: Tugas hapus pesan ber-PIN yang mengantre di pool dulu membaca token segar saat eksekusi tanpa cek bot, sehingga bot baru bisa mencoba menghapus dan memperingatkan chat asing era bot lama, dan dedup identitas mengabaikan bot; kini tugas pool dan penyapu memeriksa ulang id bot saat benar-benar jalan (termasuk tiap percobaan ulang hapus), entri era bot lama dicoret + dicatat log tanpa peringatan, dan identitas dedup/penanda sedang-jalan membedakan bot (id 0 warisan tetap wildcard tak teratribusi).

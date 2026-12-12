@@ -576,6 +576,15 @@ public final class TgBackup {
         }
     }
 
+    // Audit 3675: alarm trampolin hanya boleh dipasang
+    // bila token sekali-konsumsinya terbukti tersimpan
+    // sinkron - apply() yang belum flush saat proses mati
+    // membuat receiver menolak alarm yang dilaporkan
+    // berhasil dijadwalkan.
+    static boolean trampolinBolehPasangAlarm(boolean tokenTersimpan) {
+        return tokenTersimpan;
+    }
+
     public static boolean jadwalTrampolinStart(Context ctx, String aksiLanjutan) {
         try {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -597,12 +606,27 @@ public final class TgBackup {
             // sebelum alarm dipasang; exact + cadangan
             // membawa token yang sama.
             String tokenTrampolin = java.util.UUID.randomUUID().toString();
+            // Audit 3675: commit(), bukan apply() - kegagalan
+            // simpan (disk penuh/proses mati sebelum flush)
+            // dulu diabaikan lalu alarm tetap dipasang dan
+            // dilaporkan berhasil, padahal receiver pasti
+            // menolak token yang tak tersimpan. Gagal simpan
+            // = gagal jadwalkan, jujur ke pemanggil + log.
+            boolean tokenTersimpan;
             try {
-                ctx.getSharedPreferences(ServerService.PREFS,
+                tokenTersimpan = ctx.getSharedPreferences(
+                        ServerService.PREFS,
                         Context.MODE_PRIVATE).edit()
                         .putString(kunciTokenTrampolin(aksiLanjutan),
-                                tokenTrampolin).apply();
-            } catch (Exception ignored) {
+                                tokenTrampolin).commit();
+            } catch (Exception e) {
+                tokenTersimpan = false;
+            }
+            if (!trampolinBolehPasangAlarm(tokenTersimpan)) {
+                ServerService.catatLog("[tg] Token trampolin"
+                        + " gagal disimpan - alarm Start/Restart/"
+                        + "backup jarak jauh tidak dipasang.");
+                return false;
             }
             Intent intent = new Intent(ctx, AlarmReceiver.class)
                     .setAction(AlarmReceiver.ACTION_START_SERVER)
