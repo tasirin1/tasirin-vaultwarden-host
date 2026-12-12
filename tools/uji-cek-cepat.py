@@ -1578,6 +1578,48 @@ def _bagian_akhir(tmp):
             and "pola rahasia" in out and "kunci.pyc" in out)
     shutil.rmtree(pycakar, ignore_errors=True)
 
+    # Audit 3691: rahasia terbelah-whitespace yang hanya
+    # hidup di HEAD wajib tertangkap fase bungkus walau
+    # perbaikan bersihnya sudah ter-stage; kontrol
+    # commit bersih + stage bersih wajib lolos.
+    for nama3691, isi3691 in (
+            ("header3691",
+             "-----BEGIN\nPRIVATE\nKEY-----\n"
+             + "AbCdEfGhIjKlMnOpQrStUvWx\n"),
+            ("token3691",
+             "gh" + "p_\n" + "A" * 36 + "\n")):
+        klon3691 = klon(tmp, nama3691)
+        with open(klon3691 + "/catatan3691.txt", "w") as fh:
+            fh.write(isi3691)
+        git(klon3691, "add", "-A")
+        git(klon3691, "commit", "-qm", "tanam 3691")
+        with open(klon3691 + "/catatan3691.txt", "w") as fh:
+            fh.write("bersih\n")
+        git(klon3691, "add", "catatan3691.txt")
+        rc, out = jalan(klon3691, ["bash", SKRIP])
+        periksa(nama3691 + " terbelah hanya di HEAD, "
+                "perbaikan ter-stage: cek-cepat gagal "
+                "(Audit 3691)",
+                rc != 0 and rc != 124
+                and "pola rahasia" in out
+                and "catatan3691.txt" in out,
+                "" if "pola rahasia" in out else out[-400:])
+        shutil.rmtree(klon3691, ignore_errors=True)
+
+    bersih3691 = klon(tmp, "bersih3691")
+    with open(bersih3691 + "/catatan3691.txt", "w") as fh:
+        fh.write("isi jinak\n")
+    git(bersih3691, "add", "-A")
+    git(bersih3691, "commit", "-qm", "jinak 3691")
+    with open(bersih3691 + "/catatan3691.txt", "w") as fh:
+        fh.write("isi jinak lain\n")
+    git(bersih3691, "add", "catatan3691.txt")
+    rc, out = jalan(bersih3691, ["bash", SKRIP])
+    periksa("kontrol HEAD jinak + stage jinak: "
+            "cek-cepat lolos (Audit 3691)", rc == 0,
+            "" if rc == 0 else out[-400:])
+    shutil.rmtree(bersih3691, ignore_errors=True)
+
 
 
 

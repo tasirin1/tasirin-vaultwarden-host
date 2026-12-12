@@ -403,7 +403,18 @@ fi
 # Audit 2912: entri h: = berkas yang ada di HEAD tapi
 # terhapus dari indeks (git rm) - isinya hanya hidup di
 # blob HEAD dan diwujudkan dari sana di loop bawah.
-mapfile -d '' ENTRI_BUNGKUS < <({ git -c core.quotepath=false ls-files -z | sed -z 's/^/t:/'; git -c core.quotepath=false ls-files --others --exclude-standard -z | sed -z 's/^/u:/'; git -c core.quotepath=false ls-files --others --ignored --exclude-standard -z | sed -z 's/^/u:/'; git -c core.quotepath=false diff --cached --name-only -z --diff-filter=D HEAD 2>/dev/null | sed -z 's/^/h:/'; } | sort -zu)
+# Audit 3691: entri h: diperluas ke SEMUA berkas yang
+# isi indeksnya berbeda dari HEAD (modifikasi/tipe/
+# rename/copy ter-stage, bukan hanya hapus): header
+# atau token terbelah-whitespace yang hanya hidup di
+# HEAD dulu lolos fase bungkus bila perbaikannya sudah
+# ter-stage, padahal commit berisi rahasia itu ikut
+# ter-push bersama commit perbaikannya. Daftar diambil
+# dari diff mentah ter-stage terhadap HEAD (jalur LAMA
+# untuk rename/copy); berkas baru ter-stage (A) tak
+# punya blob HEAD dan dilewati. Di checkout bersih CI
+# daftar ini kosong, jadi tak ada biaya tambahan.
+mapfile -d '' ENTRI_BUNGKUS < <({ git -c core.quotepath=false ls-files -z | sed -z 's/^/t:/'; git -c core.quotepath=false ls-files --others --exclude-standard -z | sed -z 's/^/u:/'; git -c core.quotepath=false ls-files --others --ignored --exclude-standard -z | sed -z 's/^/u:/'; git -c core.quotepath=false diff --cached --raw -z -M -C HEAD 2>/dev/null | awk 'BEGIN { RS = "\0"; sisa3691 = 0 } { if (sisa3691 == 0) { if ($0 == "") next; n3691 = split($0, kolom3691, " "); status3691 = kolom3691[n3691]; sisa3691 = (status3691 ~ /^[RC]/) ? 2 : 1; pertama3691 = 1; next } if (pertama3691 && status3691 !~ /^A/) printf "h:%s%c", $0, 0; pertama3691 = 0; sisa3691-- }'; } | sort -zu)
 DAFTAR_BUNGKUS=()
 # Audit 1886: berkas terlacak yang hanya ada di indeks
 # (terhapus dari pohon kerja) diwujudkan dari indeks ke

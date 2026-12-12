@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Isi HEAD berkas ter-stage ikut fase bungkus cek-cepat (Audit 3691)
+
+- Perbaikan: Fase bungkus cek-cepat dulu hanya mewujudkan isi HEAD untuk berkas yang terhapus dari indeks, sehingga header/token terbelah-whitespace yang hanya hidup di HEAD lolos bila perbaikan bersihnya sudah ter-stage, padahal commit berisi rahasia itu ikut ter-push bersama commit perbaikannya; kini semua berkas yang isi indeksnya berbeda dari HEAD (modifikasi, hapus, tipe, rename/copy jalur lama) diwujudkan dari blob HEAD untuk fase bungkus, kosong di checkout bersih CI, dikunci skenario suite header/token plus kontrol jinak.
+
 ## [Belum rilis] — Wadah secret perantara UTF-32/titik/gzip/base64/dua berkas dipindai (Audit 3690)
 
 - Perbaikan: Pindai secret commit perantara dulu hanya mendekode UTF-8/UTF-16 dan menghapus whitespace, sehingga token UTF-32LE/BE, disisipi titik antar aksara, di dalam gzip, ter-encode base64 (termasuk base64 dari gzip), atau terbelah dua berkas lolos dan menetap di histori remote; kini kelima wadah itu didekode/digabung (jendela batas antar-blob satu commit dipindai semua pasangan terurut) sebelum pola yang sama dinilai, dengan batas dekode 16 MB gzip dan 2 MB kandidat base64 per blob, dikunci skenario suite per wadah plus kontrol jinak.
