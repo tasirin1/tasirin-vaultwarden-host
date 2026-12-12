@@ -465,6 +465,13 @@ public class UtilTest {
         assertFalse(Util.chatTunggalValid("123 456"));
         assertFalse(Util.chatTunggalValid("id\njahat"));
         assertFalse(Util.chatTunggalValid("+"));
+        // Audit 3758: awalan + hanya untuk id digit positif.
+        assertFalse(Util.chatTunggalValid("+@namabot"));
+        assertFalse(Util.chatTunggalValid("+namabot"));
+        assertFalse(Util.chatTunggalValid("+-123"));
+        assertFalse(Util.chatAdalahGrup("+-123"));
+        assertFalse(Util.chatAdalahGrup("+@namabot"));
+        assertTrue(Util.chatPerluAnggapGrup("+-123"));
         assertTrue(Util.chatTunggalValid("9223372036854775807"));
         assertFalse(Util.chatTunggalValid("9999999999999999999"));
         assertFalse(Util.chatTunggalValid("-9999999999999999999"));

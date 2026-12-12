@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — predikat chat konsisten soal awalan + (Audit 3758)
+
+- Perbaikan: chatTunggalValid menolak +@username/+username yang dulu lolos validasi tapi tak pernah cocok di cocokChat; chatAdalahGrup tak lagi menilai +-123 sebagai grup dan chatPerluAnggapGrup memperlakukan bentuk + tak sah secara fail-closed.
+
 ## [Belum rilis] — Koreksi ganda modeDari uji fail-closed (Audit 3754)
 
 - Perbaikan: Uji kontrol induk direktori biasa Audit 3754 menambah deklarasi modeDari ketiga di FileShareProviderTest sehingga skenario uji-diri gerbang yang menghitung tepat dua ganda uji modeDari mati AssertionError dan job verifikasi CI merah; penyedia kontrol kini lambda tanpa deklarasi modeDari baru, perilaku uji tak berubah.

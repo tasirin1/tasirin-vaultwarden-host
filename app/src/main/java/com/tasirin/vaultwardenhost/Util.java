@@ -883,7 +883,13 @@ public final class Util {
             return false;
         }
         String isi = t;
-        if (isi.startsWith("+") && isi.length() > 1) {
+        if (isi.startsWith("+")) {
+            // Audit 3758: awalan + hanya sah untuk id digit
+            // positif - "+@username"/"+username" lolos validasi
+            // dulu tapi tak pernah cocok di cocokChat.
+            if (!semuaDigit(isi.substring(1))) {
+                return false;
+            }
             isi = isi.substring(1);
         }
         if (isi.isEmpty()) {
@@ -952,8 +958,14 @@ public final class Util {
         if (c.isEmpty() || c.startsWith("@")) {
             return false;
         }
-        if (c.startsWith("+") && c.length() > 1) {
-            c = c.substring(1).trim();
+        if (c.startsWith("+")) {
+            // Audit 3758: "+-123" bukan grup - awalan + hanya
+            // untuk id digit positif, sama seperti cocokChat.
+            String sisa = c.substring(1).trim();
+            if (!semuaDigit(sisa)) {
+                return false;
+            }
+            c = sisa;
         }
 
         if (!angkaBulat(c)) {
@@ -977,11 +989,15 @@ public final class Util {
         if (c.isEmpty()) {
             return false;
         }
-        if (c.startsWith("+") && c.length() > 1) {
-            c = c.substring(1).trim();
-            if (c.isEmpty()) {
-                return false;
+        if (c.startsWith("+")) {
+            // Audit 3758: "+-123"/"+@username" tak sah sebagai
+            // id positif - perlakukan seperti username (anggap
+            // grup, fail-closed), bukan id negatif/positif.
+            String sisa = c.substring(1).trim();
+            if (!semuaDigit(sisa)) {
+                return true;
             }
+            c = sisa;
         }
         String norm = c.startsWith("@") ? c.substring(1) : c;
         if (norm.isEmpty()) {
