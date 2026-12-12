@@ -925,6 +925,61 @@ def _cek_pemicu_wajib(nama, data, laporkan):
             laporkan("push branches %r != [main]" % (cabang,))
 
 
+# Audit 3633: teks run: langkah penanda dipin persis
+# templat kanonis. Semantik shell tak bisa ditambal
+# regex (exit 0 sebelum penanda, set +eu, heredoc,
+# string multi-baris, fungsi python3 palsu, trap ERR,
+# cd pohon lama, ekor sambungan, latar belakang -
+# penanda hadir sebagai teks tapi tak dieksekusi atau
+# gagalnya tak menggagalkan). Ketidaksamaan templat
+# menggugurkan seluruh kelas itu sekaligus.
+_RUN_RENTANG_KANONIS = {
+    "cek-wajib.yml": (
+        'if [ "${{ github.event_name }}" = "push" ]; then',
+        'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
+        "else",
+        'RENTANG="${{ github.event.pull_request.base.sha }}'
+        '...${{ github.event.pull_request.head.sha }}"',
+        "fi",
+        'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+    ),
+    "build-apk.yml": (
+        'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
+        'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+    ),
+    "build-binary.yml": (
+        'if [ "${{ github.event_name }}" = "pull_request" ]; then',
+        'RENTANG="${{ github.event.pull_request.base.sha }}'
+        '...${{ github.event.pull_request.head.sha }}"',
+        "else",
+        'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
+        "fi",
+        'python3 tools/verifikasi-patch.py --rentang "$RENTANG"',
+    ),
+}
+
+
+def _normalisasi_run(teks_run):
+    # Audit 3633: buang baris kosong/komentar utuh,
+    # rstrip, dedent bersama - komentar di blok run:
+    # tetap boleh, isi perintah tidak.
+    baris = [b.rstrip() for b in str(teks_run).splitlines()
+             if b.strip() and not b.lstrip().startswith("#")]
+    # Indentasi shell tak bermakna di templat ini
+    # (heredoc sudah gugur oleh ketidaksamaan).
+    return tuple(b.strip() for b in baris)
+
+
+def _run_kanonis(nama, langkah, teks_run):
+    baris = _normalisasi_run(teks_run)
+    if baris and baris[0] in ("set -e", "set -eu",
+                              "set -euo pipefail"):
+        baris = baris[1:]
+    if langkah.endswith("--rentang"):
+        return baris == _RUN_RENTANG_KANONIS.get(nama)
+    return baris == (langkah,)
+
+
 def _run_menelan_gagal(teks_run, langkah):
     # Audit 3477+3559: kegagalan perintah penanda tak
     # boleh ditelan bentuk apa pun - ekor || apa pun,
@@ -1126,6 +1181,14 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             if not isinstance(teks_run, str):
                 continue
             for langkah in penanda:
+                # Audit 3633: penanda sebagai teks saja
+                # wajib bentuk run kanonis persis, walau
+                # posisi perintahnya tak terbukti.
+                if langkah in teks_run and not _run_kanonis(
+                        nama, langkah, teks_run):
+                    laporkan(langkah,
+                             "run: langkah wajib bukan "
+                             "bentuk kanonis")
                 if not _penanda_di_run(teks_run, langkah):
                     continue
                 if not _if_wajib_aman(

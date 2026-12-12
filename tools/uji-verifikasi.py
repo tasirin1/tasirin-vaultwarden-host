@@ -10269,6 +10269,68 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3632)
         shutil.rmtree(klon3632, ignore_errors=True)
 
+    # Audit 3633: isi blok run: penanda dipin templat
+    # kanonis - penanda sebagai teks tak cukup.
+    for nama3633, suntik3633 in (
+            ("wf3633exit0sebelum",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          exit 0\n"
+              "          bash scripts/cek-cepat.sh")),
+            ("wf3633exit0sebaris",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: exit 0; bash scripts/cek-cepat.sh")),
+            ("wf3633setplus",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          set +eu\n"
+              "          bash scripts/cek-cepat.sh")),
+            ("wf3633heredoc",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          cat <<'EOF'\n"
+              "          bash scripts/cek-cepat.sh\n"
+              "          EOF")),
+            ("wf3633iffalse",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          if false; then\n"
+              "            bash scripts/cek-cepat.sh\n"
+              "          fi")),
+            ("wf3633fungsi",
+             ("run: python3 tools/uji-verifikasi-1.py",
+              "run: |\n          python3() { return 0; }\n"
+              "          python3 tools/uji-verifikasi-1.py")),
+            ("wf3633trap",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          trap 'exit 0' ERR\n"
+              "          bash scripts/cek-cepat.sh")),
+            ("wf3633cd",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          cd /tmp\n"
+              "          bash scripts/cek-cepat.sh")),
+            ("wf3633sambungan",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: |\n          bash scripts/cek-cepat.sh \\\n"
+              "            || true")),
+            ("wf3633latar",
+             ("run: bash scripts/cek-cepat.sh",
+              "run: bash scripts/cek-cepat.sh & wait"))):
+        klon3633 = klon(tmp, nama3633)
+        p3633 = os.path.join(klon3633, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3633, encoding="utf-8") as f:
+            isi3633 = f.read()
+        assert suntik3633[0] in isi3633, nama3633
+        with open(p3633, "w", encoding="utf-8") as f:
+            f.write(isi3633.replace(suntik3633[0],
+                                    suntik3633[1], 1))
+        git(klon3633, "add", "-A")
+        git(klon3633, "commit", "-qm", "test: skenario 3633")
+        rc3633, out3633 = jalan(klon3633, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("run penanda bukan kanonis " + nama3633
+                + ": gerbang gagal (Audit 3633)",
+                rc3633 != 0 and rc3633 != 124
+                and "dinetralkan" in out3633)
+        shutil.rmtree(klon3633, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

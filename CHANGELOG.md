@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — run: langkah wajib dipin templat kanonis (Audit 3633)
+
+- Perbaikan: isi blok run: langkah penanda gerbang kini wajib sama persis templat kanonis (komentar/baris kosong dan set -e awal ditoleransi) — exit 0/set +eu/heredoc/if false/fungsi python3 palsu/trap/cd/ekor sambungan/latar belakang yang membuat penanda hadir sebagai teks tapi tak dieksekusi atau gagalnya tak menggagalkan kini gugur oleh ketidaksamaan templat.
+
 ## [Belum rilis] — Pemicu workflow gerbang dipin kanonis (Audit 3632)
 
 - Perbaikan: himpunan event dan filter pemicu tiga workflow gerbang kini dipin persis (paths kanonis sebagai sumber tunggal, branches persis [main], kunci asing seperti branches-ignore/paths-ignore/tags ditolak, pull_request_target ditolak) — menghapus pemicu atau menyaringnya habis tak lagi lolos. Menambah path/event sah = mengubah tabel kanonis gerbang di commit yang sama.
