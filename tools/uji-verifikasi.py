@@ -10964,8 +10964,8 @@ def _bagian_akhir(tmp):
                         'sed -n p berkas.txt -: gerbang gagal (Audit 3694)', False)
 
     skenario_substitusi(tmp, 'sub369406',
-                        '> >(awk '{print}' berkas.txt -; cat >> "$GITHUB_OUTPUT")',
-                        'awk '{print}' berkas.txt -: gerbang gagal (Audit 3694)', False)
+                        '> >(awk \'{print}\' berkas.txt -; cat >> "$GITHUB_OUTPUT")',
+                        'awk berkas.txt -: gerbang gagal (Audit 3694)', False)
 
     skenario_substitusi(tmp, 'sub369407',
                         '> >(jq . berkas.json -; cat >> "$GITHUB_OUTPUT")',
