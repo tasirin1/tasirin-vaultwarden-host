@@ -183,10 +183,36 @@ public final class PinGate {
         SharedPreferences sp = ctx.getSharedPreferences(
                 ServerService.PREFS, Context.MODE_PRIVATE);
         int gagal = TgBackup.amanInt(sp, KEY_GAGAL, 0);
+        long sampaiWall = TgBackup.amanLong(sp, KEY_KUNCI_SAMPAI, 0);
         long sisaWall = PinCrypto.sisaKunciMs(gagal,
-                TgBackup.amanLong(sp, KEY_KUNCI_SAMPAI, 0), sekarang);
+                sampaiWall, sekarang);
         long elapsedKini = SystemClock.elapsedRealtime();
         long sampaiElapsed = TgBackup.amanLong(sp, KEY_KUNCI_ELAPSED, 0);
+        // Audit 3669: kedua stempel hilang/rusak sementara
+        // gagal >= ambang - tanpa rebase sisa kunci konstan
+        // dan pemilik sah terkunci selamanya. Pasang ulang
+        // stempel sebesar durasi tingkatnya (commit agar
+        // hitung mundur sungguh bergerak lintas proses);
+        // hanya bila stempel masih persis yang dibaca tadi.
+        if (PinCrypto.stempelKunciHilang(gagal, sampaiWall,
+                sampaiElapsed)) {
+            long sisaBaru = PinCrypto.durasiKunciMs(gagal);
+            synchronized (KUNCI_PERCOBAAN) {
+                if (TgBackup.amanLong(sp, KEY_KUNCI_SAMPAI, 0) <= 0
+                        && TgBackup.amanLong(sp, KEY_KUNCI_ELAPSED, 0) <= 0
+                        && TgBackup.amanInt(sp, KEY_GAGAL, 0) >= PinCrypto.MAX_GAGAL) {
+                    try {
+                        sp.edit().putLong(KEY_KUNCI_SAMPAI,
+                                        sekarang + sisaBaru)
+                                .putLong(KEY_KUNCI_ELAPSED,
+                                        elapsedKini + sisaBaru)
+                                .commit();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            return sisaBaru;
+        }
         if (gagal >= PinCrypto.MAX_GAGAL
                 && PinCrypto.stempelElapsedBasi(sampaiElapsed, elapsedKini, gagal)) {
             long sisaBaru = PinCrypto.sisaKunciSesudahReboot(gagal, sisaWall);

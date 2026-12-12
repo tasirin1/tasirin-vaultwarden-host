@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada c575fdb88da6 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 25b086194c5b - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2694,5 +2694,6 @@ Audit 3664 | 7920cbe6760d | - | fix(settings): masking rahasia pulih saat pause/
 Audit 3665 | 93711b4da17a | - | fix(settings): dialog ganti PIN cek ulang otorisasi saat OK (Audit 3665) | 2
 Audit 3666 | 6cd29ebeb724 | - | fix(settings): aksi tertunda onResume tunggu PIN lolos (Audit 3666) | 2
 Audit 3667 | c575fdb88da6 | - | fix(settings): aksi destruktif wajib sesi PIN lama (Audit 3667) | 2
+Audit 3668 | 25b086194c5b | - | fix(log): kelanjutan ekor berisiko tertopeng utuh (Audit 3668) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3668
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3669

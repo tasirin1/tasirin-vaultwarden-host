@@ -326,6 +326,15 @@ public final class PinCrypto {
         return Math.min(terkunciSampai - sekarang, durasiKunciMs(gagal));
     }
 
+    // Audit 3669: gagal mencapai ambang tetapi kedua
+    // stempel kunci hilang/rusak (terbaca 0) - sisa kunci
+    // konstan selamanya tanpa hitung mundur bergerak.
+    public static boolean stempelKunciHilang(int gagal,
+            long terkunciSampai, long terkunciElapsed) {
+        return gagal >= MAX_GAGAL && terkunciSampai <= 0
+                && terkunciElapsed <= 0;
+    }
+
     public static long kunciBerikutnyaMs(int gagalSesudah, long sekarang) {
         if (gagalSesudah < MAX_GAGAL) {
             return 0;

@@ -287,6 +287,15 @@ public class PinCryptoTest {
     }
 
     @Test
+    public void stempelKunciHilangAudit3669() {
+        assertTrue(PinCrypto.stempelKunciHilang(5, 0, 0));
+        assertTrue(PinCrypto.stempelKunciHilang(9, -1, 0));
+        assertFalse(PinCrypto.stempelKunciHilang(4, 0, 0));
+        assertFalse(PinCrypto.stempelKunciHilang(5, 123L, 0));
+        assertFalse(PinCrypto.stempelKunciHilang(5, 0, 123L));
+    }
+
+    @Test
     public void kunciTanpaStempelFailClosed() {
 
         long sekarang = 1_700_000_000_000L;

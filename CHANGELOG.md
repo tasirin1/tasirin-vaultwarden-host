@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Lockout PIN tanpa stempel tak lagi permanen (Audit 3669)
+
+- Perbaikan: Bila hitungan gagal PIN mencapai ambang tetapi kedua stempel kunci (wall dan elapsed) hilang/rusak terbaca 0, sisa kunci dulu konstan selamanya dan pemilik sah terkunci tanpa hitung mundur bergerak; kini stempel dipasang ulang sebesar durasi tingkat kuncinya dengan commit di bawah kunci percobaan (hanya bila stempel masih hilang), sehingga kunci berjalan mundur normal dan berakhir.
+
 ## [Belum rilis] — Kelanjutan ekor log berisiko tertopeng utuh (Audit 3668)
 
 - Perbaikan: Kelanjutan baris log raksasa yang berisiko kini ditopeng utuh sampai newline pertama apa pun isinya — fragmen rahasia telanjang yang disertai pemicu lain (IP, password=<redacted>) tak lagi lolos mentah lewat samarkanLog biasa di log beranda, baris baru sesudahnya disamarkan normal, dan bendera ekor berisiko ikut direset pada reset generasi serta putar-balik.
