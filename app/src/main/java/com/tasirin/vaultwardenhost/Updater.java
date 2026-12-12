@@ -5933,7 +5933,23 @@ public final class Updater {
                 Thread.currentThread().interrupt();
                 return null;
             }
-            return mati ? parseBinaryVersion(first) : null;
+            if (!mati) {
+                return null;
+            }
+            // Audit 3661: exit code wajib dinilai - binary
+            // yang mencetak versi lalu crash (SIGSEGV 139,
+            // SIGILL di perangkat tertentu) dulu menghasilkan
+            // versi sah dan dipasang menggantikan binary baik,
+            // padahal SHA-nya lolos karena genuine. Vonis yang
+            // sama dengan smoke test ServerService (Audit 3563).
+            int kodeKeluar;
+            try {
+                kodeKeluar = p.exitValue();
+            } catch (Exception e) {
+                return null;
+            }
+            return ServerService.smokeVersiLolos(first, kodeKeluar)
+                    ? parseBinaryVersion(first) : null;
         } catch (Exception e) {
             return null;
         } finally {

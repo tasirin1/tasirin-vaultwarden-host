@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — detectVersion menilai exit code binary (Audit 3661)
+
+- Perbaikan: smoke test --version di jalur unduhan kini mewajibkan proses keluar berkode 0 (vonis smokeVersiLolos yang sama dengan ServerService) — binary genuine yang mencetak versi lalu crash tak lagi menghasilkan versi sah dan dipasang menggantikan binary baik.
+
 ## [Belum rilis] — Tmp, penanda gagal, dan staging web-vault tak lagi mengikuti symlink (Audit 3660)
 
 - Perbaikan: berkas tmp unduhan dan penanda gagal yang berupa tautan simbol di folder data bersama kini dibuang sebelum dipakai (bukan di-resume/ditulisi/dibaca menembusnya), zip tmp dan folder staging tautan ditolak, dan tiap entri ekstrak menilai ulang komponen jalur staging sebelum menulis — subfolder yang ditukar symlink selama ekstrak membatalkan ekstrak alih-alih menulis keluar staging.

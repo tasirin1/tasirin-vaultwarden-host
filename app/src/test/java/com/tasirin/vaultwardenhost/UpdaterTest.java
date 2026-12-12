@@ -3580,11 +3580,16 @@ public class UpdaterTest {
                 "#!/bin/sh\necho 'bukan versi sama sekali'\n");
         java.io.File gagal = berkasSkripVersi(
                 "#!/bin/sh\nexit 3\n");
+        // Audit 3661: mencetak versi lalu crash - versi
+        // tak boleh dinilai sah.
+        java.io.File crash = berkasSkripVersi(
+                "#!/bin/sh\necho 'vaultwarden 1.37.3'\nexit 139\n");
         java.io.File takExe = java.io.File.createTempFile("binuji", ".bin");
         try {
             assertEquals("1.37.3", Updater.detectVersion(null, benar));
             assertNull(Updater.detectVersion(null, sampah));
             assertNull(Updater.detectVersion(null, gagal));
+            assertNull(Updater.detectVersion(null, crash));
             assertNull(Updater.detectVersion(null, takExe));
             assertNull(Updater.detectVersion(null, null));
             assertNull(Updater.detectVersion(null,
@@ -3593,6 +3598,7 @@ public class UpdaterTest {
             benar.delete();
             sampah.delete();
             gagal.delete();
+            crash.delete();
             takExe.delete();
         }
     }
