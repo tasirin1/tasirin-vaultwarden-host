@@ -33518,19 +33518,46 @@ def _blok_kurung(teks, mulai):
     return None, -1
 
 
+def _refleksi_sdk(teks_mentah, nama):
+    # Audit 3687: nama properti/setter SDK sebagai
+    # string literal adalah jalur refleksi/dinamis
+    # (getMethod("setTargetSdkVersion").invoke(...),
+    # getDeclaredField("targetSdk")) - nilainya tak
+    # terbaca gerbang, jadi keberadaannya saja gagal
+    # tertutup. Dinilai dari teks komentar-terkupas
+    # (string utuh), bukan kupas_java yang membuang
+    # string. Komentar yang menyebut nama itu aman.
+    kapital = nama[0].upper() + nama[1:]
+    pola = re.compile(
+        r"""["'](?:set""" + kapital + r"""(?:Version)?|"""
+        + nama + r"""(?:Version)?)["']""")
+    return pola.search(
+        kupas_komentar_saja(teks_mentah)) is not None
+
+
 def _penugasan_sdk(teks, nama):
     # Audit 3560: semua bentuk penugasan SDK yang sah
     # Kotlin/DSL, urut posisi sumber: nama polos maupun
     # backtick, majemuk, ++/-- awalan/akhiran, pemanggilan
     # setter setTargetSdk(34), metode DSL
     # targetSdkVersion(34)/targetSdk(34).
+    # Audit 3687: ejaan setter/properti *SdkVersion
+    # (setTargetSdkVersion(34), targetSdkVersion = 34,
+    # termasuk di afterEvaluate/onVariants yang memang
+    # ikut terpindai seluruh berkas) dan bentuk
+    # Property .set(34) dulu tak terbaca sehingga
+    # nilai terbaca tetap 28/21.
     kapital = nama[0].upper() + nama[1:]
     pola = re.compile(
-        r"(?P<awal>\+\+|--)\s*`?" + nama + r"`?\b"
-        r"|`?" + nama + r"`?\s*(?:(?P<akhir>\+\+|--)"
+        r"(?P<awal>\+\+|--)\s*`?" + nama + r"(?:Version)?`?\b"
+        r"|`?" + nama + r"(?:Version)?`?\s*"
+        r"(?:(?P<akhir>\+\+|--)"
         r"|(?P<majemuk>[+\-*/%])?=\s*(?P<rhs>[^\n;}]+))"
-        r"|\b(?:set" + kapital + r"|" + nama + r"Version|"
-        + nama + r")\s*\(\s*(?P<arg>[^)]*)\)")
+        r"|\b(?:set" + kapital + r"(?:Version)?|"
+        + nama + r"Version|" + nama + r")"
+        r"\s*\(\s*(?P<arg>[^)]*)\)"
+        r"|\b" + nama + r"(?:Version)?\s*\.\s*set"
+        r"\s*\(\s*(?P<argset>[^)]*)\)")
     hasil = []
     for m in pola.finditer(teks):
         if m.group("awal"):
@@ -33542,6 +33569,9 @@ def _penugasan_sdk(teks, nama):
         elif m.group("arg") is not None:
             hasil.append(("tetap", _hitung_ekspresi_sdk(
                 m.group("arg"))))
+        elif m.group("argset") is not None:
+            hasil.append(("tetap", _hitung_ekspresi_sdk(
+                m.group("argset"))))
         elif m.group("majemuk"):
             hasil.append(("majemuk" + m.group("majemuk"),
                           _hitung_ekspresi_sdk(m.group("rhs"))))
@@ -33593,6 +33623,9 @@ def _nilai_sdk(tetap, nama):
     # productFlavors menimpa defaultConfig tanpa peduli
     # urutan sumber - nilai flavor adalah nilai efektif
     # varian itu. Bentuk tak terbaca = -1 (gagal terang).
+    # Audit 3687: refleksi nama SDK = tak terbaca.
+    if _refleksi_sdk(tetap, nama):
+        return -1
     tetap = kupas_java(tetap)
     # Audit 3560: pisahkan wilayah productFlavors dari
     # sisanya (defaultConfig/android).
@@ -33709,9 +33742,14 @@ def cek_aturan_repo(gagal, berubah):
             ".", ext=(".gradle.kts", ".gradle", ".kts", ".kt")):
         if berkas_lain == os.path.join("app", "build.gradle.kts"):
             continue
-        isi_lain = kupas_java(baca(berkas_lain))
+        mentah_lain = baca(berkas_lain)
+        isi_lain = kupas_java(mentah_lain)
         if isi_lain and (_penugasan_sdk(isi_lain, "targetSdk")
-                         or _penugasan_sdk(isi_lain, "minSdk")):
+                         or _penugasan_sdk(isi_lain, "minSdk")
+                         or _refleksi_sdk(mentah_lain,
+                                          "targetSdk")
+                         or _refleksi_sdk(mentah_lain,
+                                          "minSdk")):
             gagal.append(
                 "Penugasan targetSdk/minSdk di %s - nilai SDK "
                 "wajib hanya di app/build.gradle.kts agar "

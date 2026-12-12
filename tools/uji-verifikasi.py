@@ -10736,6 +10736,51 @@ def _bagian_akhir(tmp):
                 and "Audit 3686" in out3686)
         shutil.rmtree(klon3686, ignore_errors=True)
 
+    # Audit 3687: ejaan setter/properti *SdkVersion
+    # dan refleksi nama SDK wajib terbaca gerbang -
+    # dulu nilai terbaca tetap 28.
+    for nama3687, suntik3687, frasa3687 in (
+            ("sdk3687setterversion",
+             "targetSdk = 28\n        setTargetSdkVersion(34)",
+             "targetSdk 34 >= 29"),
+            ("sdk3687propversion",
+             "targetSdk = 28\n        targetSdkVersion = 34",
+             "targetSdk 34 >= 29"),
+            ("sdk3687afterevaluate",
+             "targetSdk = 28\n        afterEvaluate {"
+             " setTargetSdkVersion(34) }",
+             "targetSdk 34 >= 29"),
+            ("sdk3687minversion",
+             "minSdk = 21\n        minSdkVersion = 19",
+             "minSdk 19 != 21"),
+            ("sdk3687refleksi",
+             "targetSdk = 28\n        javaClass.getMethod("
+             "\"setTargetSdkVersion\")",
+             "targetSdk bukan literal")):
+        klon3687 = klon(tmp, nama3687)
+        p3687 = os.path.join(klon3687, "app",
+                             "build.gradle.kts")
+        with open(p3687, encoding="utf-8") as f:
+            isi3687 = f.read()
+        asal3687 = suntik3687.split("\n")[0].strip()
+        assert asal3687 in isi3687, nama3687
+        with open(p3687, "w", encoding="utf-8") as f:
+            f.write(isi3687.replace(asal3687,
+                                    suntik3687.strip(), 1))
+        with open(os.path.join(klon3687, "CHANGELOG.md"), "a",
+                  encoding="utf-8") as f:
+            f.write("\n<!-- skenario 3687 -->\n")
+        git(klon3687, "add", "-A")
+        git(klon3687, "commit", "-qm", "test: skenario 3687")
+        rc3687, out3687 = jalan(klon3687, [sys.executable, GERBANG,
+                                           "--rentang",
+                                           "HEAD~1..HEAD"])
+        periksa("penugasan SDK ejaan lain " + nama3687
+                + ": gerbang gagal (Audit 3687)",
+                rc3687 != 0 and rc3687 != 124
+                and frasa3687 in out3687)
+        shutil.rmtree(klon3687, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

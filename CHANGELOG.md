@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Ejaan setter SdkVersion dan refleksi SDK terbaca gerbang (Audit 3687)
+
+- Perbaikan: Bentuk setTargetSdkVersion(34), targetSdkVersion = 34, padanan minSdk-nya, dan pemakaian di afterEvaluate/onVariants dulu tak terbaca penilai SDK gerbang sehingga nilai terbaca tetap targetSdk 28/minSdk 21 walau berkas Gradle mengubahnya; kini pola penugasan mengenali ejaan *SdkVersion (setter, properti, majemuk, ++/--, dan Property .set()), dan nama properti/setter SDK sebagai string literal (jalur refleksi getMethod/getDeclaredField) gagal tertutup karena nilainya tak terbaca, dikunci skenario suite.
+
 ## [Belum rilis] — Workflow non-penanda ikut dipin gerbang (Audit 3686)
 
 - Perbaikan: Workflow bukan pemilik langkah penanda (gitleaks, codeql, auto-merge, stale, labeler, label-audit) dulu bebas dinetralkan: semua langkah if:false, uses tak terpin, dan permissions write-all di sana lolos gerbang karena cek netralisasi hanya menilai tiga workflow penanda; kini semua workflow dinilai cek umum yang memin permissions persis per workflow dan per job, mewajibkan uses terpin SHA penuh (atau action lokal), dan menolak if: konstan-salah serta continue-on-error konstan-benar di job/langkah mana pun, dikunci skenario suite.

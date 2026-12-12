@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada a2dbfd2abcdf - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada dcec4af7ee78 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2712,5 +2712,6 @@ Audit 3682 | 8d870b54104e | - | fix(fileshare): denylist kunci privat kenali nam
 Audit 3683 | ef2c1b9b124d | - | fix(tls): sub-jalur media adoptable dinilai storage bersama (Audit 3683) | 2
 Audit 3684 | 80ee0a2756c8 | - | fix(gerbang): pin concurrency workflow dan rantai needs penanda (Audit 3684) | 2
 Audit 3685 | a2dbfd2abcdf | - | fix(gerbang): kunci env berbahaya langkah wajib per nama (Audit 3685) | 1
+Audit 3686 | dcec4af7ee78 | - | fix(gerbang): pin permissions dan uses semua workflow (Audit 3686) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3686
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3687
