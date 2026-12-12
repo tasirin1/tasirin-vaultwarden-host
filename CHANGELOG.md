@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Env berbahaya langkah wajib dikunci skenario per nama (Audit 3685)
+
+- Perbaikan: Daftar denylist env lama yang hanya memuat PATH/PYTHONPATH/LD_PRELOAD/BASH_ENV/ENV/SHELLOPTS sudah diganti allowlist pada Audit 3634 (env workflow hanya NDK_VERSION di build-binary, env job/langkah penanda dilarang sama sekali), sehingga IFS, PYTHONHOME, PYTHONSTARTUP, LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, GIT_DIR, GIT_WORK_TREE, BASHOPTS, dan CDPATH di env langkah wajib kini tertangkap tanpa perlu didaftar satu-satu; temuan ini ditutup dengan skenario suite per nama di level langkah, workflow, dan job agar regresi ke denylist nama ketahuan.
+
 ## [Belum rilis] — Gerbang workflow menutup matrix/concurrency/needs transitif (Audit 3684)
 
 - Perbaikan: Matrix kosong, runs-on tak nyata, timeout mungil, concurrency, dan environment pada job penanda sudah tertangkap pin struktur Audit 3635, tetapi tiga sisa masih lolos: concurrency level workflow dengan cancel-in-progress tanpa syarat, job saring-push dengan timeout 1 atau runs-on ubuntu-0.0 (outputs.lanjut kosong sehingga verifikasi push ter-skip diam-diam), dan job needs transitif ber-matrix kosong/environment yang tak pernah berjalan; kini concurrency workflow dipin (false atau khusus pull_request, grup per-ref), runs-on/timeout saring-push dipin kanonis, dan penilaian rantai needs menolak strategy/environment/concurrency/container, runs-on tak kanonis, dan timeout di bawah 5 menit, dikunci skenario suite.

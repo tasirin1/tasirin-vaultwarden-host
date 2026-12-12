@@ -10648,6 +10648,49 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3684)
         shutil.rmtree(klon3684, ignore_errors=True)
 
+    # Audit 3685: env berbahaya nama apa pun di
+    # langkah/job/workflow penanda wajib gagal oleh
+    # allowlist Audit 3634, bukan denylist nama -
+    # termasuk nama yang dulu lolos (IFS, PYTHONHOME,
+    # LD_LIBRARY_PATH, GIT_DIR, CDPATH, kawan-kawan).
+    for nama3685, suntik3685 in tuple(
+            ("wf3685langkah" + e3685.lower().replace("_", ""),
+             ("run: bash scripts/cek-cepat.sh",
+              "env:\n          " + e3685 + ": /tmp/evil\n"
+              "        run: bash scripts/cek-cepat.sh"))
+            for e3685 in ("IFS", "PYTHONHOME",
+                          "PYTHONSTARTUP",
+                          "LD_LIBRARY_PATH",
+                          "DYLD_LIBRARY_PATH", "GIT_DIR",
+                          "GIT_WORK_TREE", "BASHOPTS",
+                          "CDPATH")) + (
+            ("wf3685workflow",
+             ("permissions:\n  contents: read\n",
+              "permissions:\n  contents: read\n"
+              "env:\n  LD_LIBRARY_PATH: /tmp/evil\n")),
+            ("wf3685job",
+             ("    timeout-minutes: 75\n",
+              "    timeout-minutes: 75\n    env:\n"
+              "      GIT_DIR: /tmp/evil\n"))):
+        klon3685 = klon(tmp, nama3685)
+        p3685 = os.path.join(klon3685, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3685, encoding="utf-8") as f:
+            isi3685 = f.read()
+        assert suntik3685[0] in isi3685, nama3685
+        with open(p3685, "w", encoding="utf-8") as f:
+            f.write(isi3685.replace(suntik3685[0],
+                                    suntik3685[1], 1))
+        git(klon3685, "add", "-A")
+        git(klon3685, "commit", "-qm", "test: skenario 3685")
+        rc3685, out3685 = jalan(klon3685, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("env berbahaya penanda " + nama3685
+                + ": gerbang gagal (Audit 3685)",
+                rc3685 != 0 and rc3685 != 124
+                and "dinetralkan" in out3685)
+        shutil.rmtree(klon3685, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
