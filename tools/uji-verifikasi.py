@@ -11257,6 +11257,34 @@ def _bagian_akhir(tmp):
             "regenerasi daftar 3776")
     shutil.rmtree(klon3776, ignore_errors=True)
 
+    # Audit 3777: baris mati + jumlah basi + sha nol
+    # wajib menggagalkan gerbang kesegaran daftar.
+    klon3777 = klon(tmp, "daftar3777")
+    p3777 = os.path.join(klon3777, "tools",
+                         "daftar-audit.txt")
+    with open(p3777) as fh:
+        baris3777 = fh.read().splitlines()
+    for i3777, b3777 in enumerate(baris3777):
+        if b3777.startswith("Audit "):
+            potong3777 = b3777.rsplit(" | ", 1)
+            baris3777[i3777] = potong3777[0] + " | 99"
+            break
+    baris3777.insert(
+        -2, "Audit " + "9877" + " | " + "0" * 12
+        + " | - | baris mati 3777 | 1")
+    with open(p3777, "w") as fh:
+        fh.write("\n".join(baris3777) + "\n")
+    rc3777, out3777 = jalan(klon3777,
+                            [sys.executable, GERBANG])
+    periksa("baris mati/jumlah basi/sha nol daftar "
+            "menggagalkan (Audit 3777)",
+            rc3777 != 0 and rc3777 != 124
+            and "baris mati" in out3777
+            and "jumlah berkas basi" in out3777
+            and "sha nol" in out3777,
+            out3777[-500:])
+    shutil.rmtree(klon3777, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

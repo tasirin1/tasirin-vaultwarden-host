@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — gerbang kesegaran daftar-audit dua arah (Audit 3777)
+
+- Perbaikan: tercantum kini hanya dari baris daftar + ekor tak-terlacak (nomor subjek tak menutupi baris hilang); baris mati, jumlah berkas basi, dan sha nol ikut menggagalkan. Keberadaan sha di riwayat sengaja tak dicek (klon snapshot/checkout dangkal tak memuatnya).
+
 ## [Belum rilis] — atribusi daftar-audit tak lagi ke commit regenerasi sendiri (Audit 3776)
 
 - Perbaikan: peta_commit mengecualikan tools/daftar-audit.txt dari pathspec pickaxe dan pola pickaxe disamakan dengan POLA (spasi ganda/tab ikut); nomor netral-pickaxe tetap jujur tak terlacak, bukan diatribusikan ke commit regenerasi.

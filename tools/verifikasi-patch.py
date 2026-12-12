@@ -203,14 +203,61 @@ def cek_daftar_audit_segara(gagal):
         gagal.append("tools/daftar-audit.txt tak terbaca atau kosong — "
                      "jalankan python3 tools/daftar-audit.py")
         return
-    tercantum = set(re.findall(r"Audit\s+(\d{3,})", isi))
-    pohon = set()
+    # Audit 3777: "tercantum" hanya dari baris daftar
+    # sendiri (nomor di subjek commit tak lagi
+    # menutupi baris yang hilang), dan arah sebaliknya
+    # ikut divonis: baris mati (nomor tak di pohon),
+    # jumlah berkas basi, sha tak berbentuk/nol.
+    # Keberadaan sha di riwayat SENGAJA tak dicek:
+    # klon snapshot uji-diri dan checkout dangkal PR
+    # tak memuat commit penambah lama.
+    baris_daftar = {}
+    tak_terlacak3777 = set()
+    for baris3777 in isi.splitlines():
+        m3777 = re.match(
+            r"Audit (\d{3,}) \| ([0-9a-f]{12}) \| "
+            r"[^|]*\| .* \| (\d+)$", baris3777)
+        if m3777:
+            baris_daftar[m3777.group(1)] = (
+                m3777.group(2), int(m3777.group(3)))
+        elif baris3777.startswith("# Tak terlacak"):
+            tak_terlacak3777 = set(re.findall(
+                r"Audit (\d{3,})", baris3777))
+    tercantum = set(baris_daftar) | tak_terlacak3777
+    pohon = {}
     for dasar in ("app", "tools", "scripts", ".github"):
         for path in jalan_repo(dasar, ext=None):
             if path == os.path.join("tools", "daftar-audit.txt"):
                 continue
-            pohon |= set(re.findall(r"Audit\s+(\d{3,})", baca(path)))
-    hilang = sorted(pohon - tercantum, key=int)
+            for nomor3777 in set(re.findall(
+                    r"Audit\s+(\d{3,})", baca(path))):
+                pohon.setdefault(nomor3777, set()).add(path)
+    mati3777 = sorted(tercantum - set(pohon), key=int)
+    if mati3777:
+        gagal.append(
+            "tools/daftar-audit.txt memuat baris mati "
+            "(nomor tak lagi di pohon): %s — jalankan "
+            "python3 tools/daftar-audit.py lalu commit "
+            "hasilnya" % ", ".join(
+                "Audit " + n for n in mati3777[:10]))
+    basi3777 = sorted(
+        (n for n, (_sha, jumlah) in baris_daftar.items()
+         if n in pohon and jumlah != len(pohon[n])),
+        key=int)
+    if basi3777:
+        gagal.append(
+            "tools/daftar-audit.txt jumlah berkas basi "
+            "untuk: %s — jalankan python3 "
+            "tools/daftar-audit.py lalu commit hasilnya"
+            % ", ".join("Audit " + n for n in basi3777[:10]))
+    nol3777 = sorted(
+        (n for n, (sha, _j) in baris_daftar.items()
+         if set(sha) == {"0"}), key=int)
+    if nol3777:
+        gagal.append(
+            "tools/daftar-audit.txt sha nol untuk: %s"
+            % ", ".join("Audit " + n for n in nol3777[:10]))
+    hilang = sorted(set(pohon) - tercantum, key=int)
     if hilang:
         tampil = hilang[:10]
         lebih = len(hilang) - len(tampil)
