@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Nilai berkutip tak tertutup ikut tersamar (Audit 3747)
+
+- Perbaikan: Baris log yang terpotong di tengah nilai berkutip (token: "abc... atau {"tg_token": "abc... tanpa kutip penutup) lolos utuh karena semua pola berkutip menuntut penutup dan backstop nilai hanya mencocokkan nilai tersimpan utuh; kini pola khusus menyamar fragmen berkutip tak tertutup sampai akhir barisnya saja untuk semua kunci kredensial, tanpa menelan baris berikutnya dan tanpa menyentuh nilai tertutup, dikunci uji fragmen token/JSON/password/tg_pass/Authorization.
+
 ## [Belum rilis] — Label checksum BSD diparsing linear anti-ReDoS (Audit 3785)
 
 - Perbaikan: Pola regex label BSD di namaLabelChecksum tumpang tindih spasi antara \\s* dan grup malas [^)]+? sehingga baris checksum jahat ber-spasi sangat panjang memicu pencocokan polinomial (CodeQL #7 java/polynomial-redos); kini label BSD diparsing manual satu lintasan linear dengan batas baris 4096 dan label 512, format sah CI/BSD tetap diterima, dikunci uji masukan jahat 100 ribu spasi dan label kepanjangan.

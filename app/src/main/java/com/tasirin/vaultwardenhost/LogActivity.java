@@ -632,6 +632,15 @@ public class LogActivity extends Activity {
     // Audit 3613: nilai JSON numerik (tg_chat angka).
     private static final java.util.regex.Pattern POLA_TOKEN_JSON_ANGKA =
             java.util.regex.Pattern.compile("(?i)((?:[\"'](?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN)[\"'])\\s*:\\s*)-?\\d+");
+    // Audit 3747: nilai berkutip tak tertutup (baris
+    // Audit 3747: terpotong di tengah nilai) dulu lolos
+    // Audit 3747: utuh karena semua pola berkutip menuntut
+    // Audit 3747: kutip penutup. Pola ini hanya cocok bila
+    // Audit 3747: kutip tak tertutup sampai akhir baris,
+    // Audit 3747: jadi nilai tertutup tak tersentuh dan
+    // Audit 3747: baris berikutnya tak ikut tertelan.
+    private static final java.util.regex.Pattern POLA_KUTIP_TAK_TERTUTUP =
+            java.util.regex.Pattern.compile("(?i)([\"']?\\b(?:admin_token|tg_token|tg_chat|tg_pass|pin_hash|alarm_secret|access_token|password|passwd|api_key|apikey|client_secret|secret|token|tg_last_file|bin_sha|DOMAIN|authorization|chat_id|chatid)[\"']?\\s*[:=]\\s*(?:[A-Za-z][A-Za-z0-9_-]*\\s+)?)(?:\"(?:\\\\.|[^\"\\\\\\n])*(?=\\n|$)|'(?:\\\\.|[^'\\\\\\n])*(?=\\n|$))");
     private static final java.util.regex.Pattern POLA_CHAT_ID =
             java.util.regex.Pattern.compile("(?i)(chat_id\\s*[\"']?\\s*[:=]\\s*[\"']?)[^&\\s,\"'}\\]]+");
     private static final java.util.regex.Pattern POLA_BOT_TOKEN =
@@ -1163,6 +1172,15 @@ public class LogActivity extends Activity {
 
         String r = log;
         int topeng = topengKunci(r);
+        // Audit 3747: fragmen berkutip tak tertutup
+        // Audit 3747: disamar lebih dulu sampai akhir
+        // Audit 3747: barisnya, sebelum pola tertutup
+        // Audit 3747: sempat menelan baris berikutnya.
+        if (topeng != 0 && (r.indexOf('"') >= 0
+                || r.indexOf('\'') >= 0)) {
+            r = POLA_KUTIP_TAK_TERTUTUP.matcher(r)
+                    .replaceAll("$1***");
+        }
         if ((topeng & BIT_TOKEN_EQ) != 0) {
             r = POLA_TOKEN_URL.matcher(r).replaceAll("$1***");
         }

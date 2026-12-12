@@ -9,6 +9,31 @@ import org.junit.Test;
 public class LogActivityTest {
 
     @Test
+    public void samarkanLog_kutipTakTertutupAudit3747() {
+        assertEquals("token: ***",
+                LogActivity.samarkanLog("token: \"abc123rahasia"));
+        assertEquals("{\"tg_token\": ***",
+                LogActivity.samarkanLog("{\"tg_token\": \"abc123rahasia"));
+        assertEquals("password=***",
+                LogActivity.samarkanLog("password=\"hunter2rahasia"));
+        assertEquals("tg_pass=***",
+                LogActivity.samarkanLog("tg_pass='sandi rahasia"));
+        assertEquals("Authorization: Bearer ***",
+                LogActivity.samarkanLog(
+                        "Authorization: Bearer \"abc123rahasia"));
+        // Audit 3747: hanya sampai akhir baris fragmen,
+        // Audit 3747: baris berikutnya tetap terbaca.
+        assertEquals("token: ***\nbaris lain tetap",
+                LogActivity.samarkanLog(
+                        "token: \"abc123rahasia\nbaris lain tetap"));
+        // Audit 3747: nilai tertutup tetap jalur pola lama.
+        assertEquals("token: ***",
+                LogActivity.samarkanLog("token: \"abc123rahasia\""));
+        assertEquals("biasa \"kutip tak tertutup",
+                LogActivity.samarkanLog("biasa \"kutip tak tertutup"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(
