@@ -204,6 +204,24 @@ public class StoragePermTest {
     }
 
     @Test
+    public void lanjutSesudahIzinCekUlangPinAudit3738() {
+        // Audit 3738: grant sesudah grace kedaluwarsa tak
+        // menjalankan Start tertunda; grace hidup jalan.
+        assertTrue(StoragePerm.lanjutSesudahIzin(
+                true, true, false, false, false));
+        assertFalse(StoragePerm.lanjutSesudahIzin(
+                true, true, true, false, false));
+        assertFalse(StoragePerm.lanjutSesudahIzin(
+                false, true, false, false, false));
+        assertFalse(StoragePerm.lanjutSesudahIzin(
+                true, false, false, false, false));
+        assertFalse(StoragePerm.lanjutSesudahIzin(
+                true, true, false, true, false));
+        assertFalse(StoragePerm.lanjutSesudahIzin(
+                true, true, false, false, true));
+    }
+
+    @Test
     public void internalSesudahKanonikSymlinkAudit3736() {
         // Audit 3736: symlink keluar dari folder internal
         // privat membuat path kanonik tak internal -> butuh

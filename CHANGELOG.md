@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hasil izin storage mengecek ulang PIN sebelum Start (Audit 3738)
+
+- Perbaikan: Grant izin sesudah dialog sistem melewati grace PIN dulu tetap menjalankan Start tertunda tanpa cek ulang karena onRequestPermissionsResult jalan sebelum re-lock onResume; kini tanganiHasilIzinTulis mengecek perlukanLayarPin (galat fail-closed) dan membatalkan Start tertunda bila PIN perlu dibuka ulang, dikunci uji predikat lanjut sesudah izin.
+
 ## [Belum rilis] — Dialog memasang FLAG_SECURE sendiri (Audit 3737)
 
 - Perbaikan: DialogAman.tampil tak memasang FLAG_SECURE pada window dialog dan flag itu per-window sehingga dialog sandi impor dan ganti PIN tak terlindungi screenshot/thumbnail recents walau activity-nya terlindungi; kini helper memasang FLAG_SECURE sebelum show, dikunci uji flag dialog.

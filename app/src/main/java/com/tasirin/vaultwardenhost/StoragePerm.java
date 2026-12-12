@@ -441,9 +441,38 @@ public final class StoragePerm {
         } else if (!diberi) {
             tanganiPenolakan(act);
         }
-        if (diberi && lanjut && !act.isFinishing() && !act.isDestroyed()) {
-            aksiLanjut.run();
+        // Audit 3738: dialog izin sistem bisa terbuka
+        // melewati grace PIN - grant sesudahnya dulu tetap
+        // menjalankan Start tertunda tanpa cek ulang PIN
+        // (onRequestPermissionsResult jalan sebelum re-lock
+        // onResume). Cek ulang di sini; bila layar PIN
+        // perlu, Start tak jalan dan onResume menampilkan
+        // PIN - pengguna menekan Start lagi sesudah buka.
+        // Galat cek = fail-closed, cermin Audit 3732.
+        boolean perluPin;
+        try {
+            perluPin = PinGate.perlukanLayarPin(act);
+        } catch (Exception e) {
+            perluPin = true;
         }
+        if (lanjutSesudahIzin(diberi, lanjut, perluPin,
+                act.isFinishing(), act.isDestroyed())) {
+            aksiLanjut.run();
+        } else if (diberi && lanjut && perluPin) {
+            ServerService.catatLog(
+                    "[app] Start tertunda sesudah izin dibatalkan:"
+                            + " PIN perlu dibuka ulang.");
+        }
+    }
+
+    // Audit 3738: aksi lanjut sesudah grant hanya bila
+    // izin diberi, memang ada Start tertunda, layar PIN
+    // tak perlu (grace masih hidup / PIN mati), dan
+    // activity masih hidup.
+    static boolean lanjutSesudahIzin(boolean diberi, boolean lanjut,
+            boolean perluPin, boolean finishing, boolean destroyed) {
+        return diberi && lanjut && !perluPin
+                && !finishing && !destroyed;
     }
 
     public static void tanganiPenolakan(Activity act) {
