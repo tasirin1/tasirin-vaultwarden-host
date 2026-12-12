@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — col/m4/at/batch/age dikenal stdin-drainer (Audit 3695)
+
+- Perbaikan: Perintah penguras stdin col, m4, at, batch, dan age dulu tak dikenal model stdin-drainer sehingga dinilai tak menguras dan penguras stdin bersama bisa lolos gerbang workflow; kini col/m4 masuk pembaca stdin generik (m4 multi-operand, opsi bernilai keduanya dicatat), at/batch dinilai dari bentuk -f/timespec-nya, dan age dari mode penerima/frasa-sandi/dekripsi serta operand masukannya, sedangkan join/cmp/checksum/pager yang juga diklaim hilang ternyata sudah dikenal dan dikunci sebagai kontrol, semuanya dikunci skenario suite racun dan kontrol.
+
 ## [Belum rilis] — Operand stdin di antara berkas terbaca stdin-drainer (Audit 3694)
 
 - Perbaikan: Model stdin-drainer dulu memvonis tak-menguras begitu operand berkas pertama terlihat, sehingga cat/grep/sed/awk/jq berkas - (dan - berkas) dinilai tak menguras padahal biner membaca stdin dan heredoc penulis bisa kehabisan stdin tanpa terdeteksi; kini keluarga skrip, perintah multi-operand coreutils/checksum/kompresor/pager, dan less mencatat operand berkas serta tanda -/jalur fd-0 di urutan mana pun dan memvonis di akhir, sedangkan perintah beroperand tunggal/keluaran/nilai yang tanda -nya bukan stdin (uniq, shuf, base64, strings, split, logger, sed -i) tetap tak-menguras, dikunci skenario suite racun dan kontrol per bentuk.

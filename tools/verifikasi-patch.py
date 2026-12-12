@@ -2516,6 +2516,11 @@ _PEMBACA_STDIN = {"cat", "tee", "head", "tail", "wc", "dd", "sort",
                   # Audit 1801: column util-linux -
                   # membaca stdin bila tanpa berkas.
                   "column", "gzcat",
+                  # Audit 3695: col (filter reverse line
+                  # feed POSIX) dan m4 (makroprosesor,
+                  # operand berkas berurutan, "-" stdin)
+                  # dulu tak dikenal model sama sekali.
+                  "col", "m4",
                   # Audit 1638: kompresor generasi berikut —
                   # tanpa operand membaca stdin seperti gzip.
                   "zstd", "pigz",
@@ -4424,6 +4429,14 @@ _OPSI_BERNILAI = {
     # Audit 1801: opsi bernilai column util-linux.
     "column": {"-s", "--separator", "-c", "--columns",
                "-o", "--output-separator"},
+    # Audit 3695: opsi bernilai col/m4 - nilainya bukan
+    # operand berkas.
+    "col": {"-l"},
+    "m4": {"-D", "--define", "-I", "--include", "-o",
+           "--error-output", "-t", "--trace", "-l",
+           "--arglength", "-L", "--nesting-limit", "-U",
+           "--undefine", "--debugfile", "--freeze-state",
+           "--reload-state"},
     # Audit 1802: gzcat adalah nama varian zcat.
     "gzcat": {"-S", "--suffix"},
     # Audit 1819: opsi bernilai plzip.
@@ -24892,6 +24905,126 @@ def _menguras_khusus_w18(perintah, toks, awal, _ada_informatif):
     return None
 
 
+def _menguras_khusus_w19(perintah, toks, awal,
+                         _ada_informatif):
+    """Audit 3695: at/batch/age - pembaca stdin bentuk
+    khas yang dulu tak dikenal model (join/cmp/checksum/
+    pager yang juga diklaim hilang ternyata sudah ada).
+    Biner ketiganya tak terpasang di mesin kerja; semantik
+    dari dokumentasi POSIX at/batch dan dokumen age."""
+    sisa = toks[awal + 1:]
+    mentah = [t.strip("\"'") for t in sisa]
+    if perintah in ("at", "batch"):
+        # Tanpa -f, perintah yang dijadwalkan dibaca dari
+        # stdin; -f berkas menekan, -f - adalah stdin itu
+        # sendiri. -l/-d/-c (daftar/hapus/tampilkan job)
+        # tak membaca stdin. at mewajibkan timespec (atau
+        # -t); batch tak mewajibkan apa pun.
+        berkas_f = None
+        ada_timespec = perintah == "batch"
+        k = 0
+        while k < len(mentah):
+            t = mentah[k]
+            if t == "--":
+                ada_timespec = ada_timespec or k + 1 < len(mentah)
+                break
+            if t.startswith("-") and t != "-":
+                if t.startswith("--"):
+                    k += 1
+                    continue
+                huruf = t[1:]
+                telan = False
+                for pos, c in enumerate(huruf):
+                    if c in "ldc":
+                        return False
+                    if c in "fqt":
+                        nilai = huruf[pos + 1:]
+                        if not nilai and k + 1 < len(mentah):
+                            nilai = mentah[k + 1]
+                            telan = True
+                        if c == "f":
+                            berkas_f = nilai
+                        if c == "t":
+                            ada_timespec = True
+                        break
+                k += 2 if telan else 1
+                continue
+            ada_timespec = True
+            k += 1
+        if berkas_f is not None:
+            return berkas_f in ("-", "/dev/stdin",
+                                "/dev/fd/0",
+                                "/proc/self/fd/0")
+        return ada_timespec
+    if perintah == "age":
+        # Masukan absent/"-"/jalur fd-0 = stdin; operand
+        # berkas menekan. Enkripsi mewajibkan penerima
+        # (-r/-R) atau frasa sandi (-p); dekripsi (-d)
+        # membaca masukan stdin juga tanpa identitas
+        # (frasa sandi dari tty). age telanjang galat
+        # pemakaian. Nilai -R/-i berupa "-" dibaca dari
+        # stdin itu sendiri.
+        bernilai = {"-r", "--recipient", "-R",
+                    "--recipients-file", "-i",
+                    "--identity", "-o", "--output",
+                    "-j", "--plugin"}
+        ada_mode = False
+        ada_berkas = False
+        ada_stdin = False
+        k = 0
+        while k < len(mentah):
+            t = mentah[k]
+            if t == "--":
+                for sisa_t in mentah[k + 1:]:
+                    if sisa_t in ("-", "/dev/stdin",
+                                  "/dev/fd/0",
+                                  "/proc/self/fd/0"):
+                        ada_stdin = True
+                    else:
+                        ada_berkas = True
+                break
+            dasar = t.split("=", 1)[0]
+            if dasar in bernilai:
+                nilai = t.split("=", 1)[1] if "=" in t else (
+                    mentah[k + 1] if k + 1 < len(mentah)
+                    else None)
+                if nilai is None:
+                    return False
+                if dasar in ("-r", "--recipient", "-R",
+                             "--recipients-file", "-i",
+                             "--identity"):
+                    ada_mode = True
+                if dasar in ("-R", "--recipients-file",
+                             "-i", "--identity") \
+                        and nilai in ("-", "/dev/stdin",
+                                      "/dev/fd/0",
+                                      "/proc/self/fd/0"):
+                    ada_stdin = True
+                k += 1 if "=" in t else 2
+                continue
+            if t.startswith("-") and t != "-":
+                if any(c in t[1:] for c in "edp") \
+                        and not t.startswith("--"):
+                    ada_mode = True
+                if t in ("--encrypt", "--decrypt",
+                         "--passphrase"):
+                    ada_mode = True
+                k += 1
+                continue
+            if t in ("-", "/dev/stdin", "/dev/fd/0",
+                     "/proc/self/fd/0"):
+                ada_stdin = True
+            else:
+                ada_berkas = True
+            k += 1
+        if not ada_mode:
+            return False
+        if ada_berkas:
+            return ada_stdin
+        return True
+    return None
+
+
 def _menguras_khusus(perintah, toks, awal):
     """Audit 1059-1072: penilai perintah yang pengurasannya
     bergantung pada subcommand / bentuk opsi khas — tak bisa
@@ -25109,6 +25242,9 @@ def _menguras_khusus(perintah, toks, awal):
     if hasil is not None:
         return hasil
     hasil = _menguras_khusus_w18(perintah, toks, awal, _ada_informatif)
+    if hasil is not None:
+        return hasil
+    hasil = _menguras_khusus_w19(perintah, toks, awal, _ada_informatif)
     if hasil is not None:
         return hasil
     return False
@@ -28045,6 +28181,8 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
                         # Audit 3460: ftp/telnet/fzf/delta -
                         # pembaca stdin bentuk-khas (cabang w7).
                         "ftp", "telnet", "fzf", "delta",
+                        # Audit 3695: at/batch/age.
+                        "at", "batch", "age",
                         "gm"):
             # Audit 1059-1072: penilai subcommand/bentuk khas.
             return xargs_sendiri or _menguras_khusus(
@@ -31102,7 +31240,7 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
     multi3694 = perintah in (
         "cat", "head", "tail", "wc", "sort", "cut",
         "paste", "fold", "nl", "tac", "expand", "unexpand",
-        "fmt", "column", "iconv", "od", "hck", "ptx",
+        "fmt", "column", "iconv", "od", "hck", "ptx", "m4",
         "uconv", "splain", "debconf-set-selections",
         "json_pp", "pager", "sensible-pager", "zless",
         "zmore", "bzless", "bzmore", "xzless", "lzless",
