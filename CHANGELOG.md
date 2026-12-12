@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — jangkar secret memakai ejaan POSIX asli (Audit 3763)
+
+- Perbaikan: perbaikan CI merah: lima jangkar [[:alnum:]_-] ditulis ejaan hasil-terjemah yang tak pernah ada sehingga pola sehat ditolak; kini ejaan aslinya.
+
 ## [Belum rilis] — positif palsu di batas batch fase bungkus hilang (Audit 3767)
 
 - Perbaikan: kenaPola kini menerima bantalan tepi nyata: ujung batch 65536 dibantali aksara token (bukan spasi) dan tepi kiri ekor tumpang-tindih memakai aksara sebelumnya yang sebenarnya.

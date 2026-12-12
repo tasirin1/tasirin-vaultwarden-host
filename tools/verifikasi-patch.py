@@ -35519,27 +35519,27 @@ def _pola_secret_cek_cepat():
                         "AKIA[0-9A-Z]{16}",
                         "xox[abprs]-[0-9A-Za-z-]{10,}",
                         "[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}",
-                        "AIza[A-Za-z0-9_-]{35}",
+                        "AIza[[:alnum:]_-]{35}",
                         "sk-[A-Za-z0-9]{48,}",
                         "npm_[A-Za-z0-9]{36}",
-                        "glpat-[A-Za-z0-9_-]{20}",
+                        "glpat-[[:alnum:]_-]{20}",
                         "sk-ant-",
                         "(sk|rk)_(live|test)_[A-Za-z0-9]{24,}",
                         "hf_[A-Za-z0-9]{30,}",
-                        "pypi-[A-Za-z0-9_-]{40,}",
-                        "sk-proj-[A-Za-z0-9_-]{48,}",
+                        "pypi-[[:alnum:]_-]{40,}",
+                        "sk-proj-[[:alnum:]_-]{48,}",
                         "sk-or-v1-[0-9a-fA-F]{64}",
                         "gsk_[A-Za-z0-9]{52}",
                         "xai-[A-Za-z0-9]{48}",
-                        "SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{41,}",
+                        "SG\\.[[:alnum:]_-]{22}\\.[[:alnum:]_-]{41,}",
                         "dop_v1_[0-9a-fA-F]{64}",
                         "sbp_[0-9a-fA-F]{40}",
                         "whsec_[A-Za-z0-9]{32}",
                     )
-                    # Kelas POSIX sudah diterjemahkan di atas;
-                    # jangkar ditulis dalam ejaan hasil terjemah
-                    # ([[:xdigit:]] menjadi rentang heksa di
-                    # cek-cepat? tidak - samakan di sini).
+                    # Jangkar ditulis dalam ejaan sesudah
+                    # terjemahan di atas: [[:alnum:]_-] tak
+                    # ikut terjemah (bukan [[:alnum:]] persis),
+                    # [[:xdigit:]] disamakan di bawah.
                     nilai_jangkar = nilai.replace(
                         "[[:xdigit:]]", "[0-9a-fA-F]")
                     if any(j not in nilai_jangkar
