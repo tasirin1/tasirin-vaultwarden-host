@@ -794,12 +794,21 @@ public class LogActivity extends Activity {
     private static final java.util.regex.Pattern POLA_URL_DATABASE =
             java.util.regex.Pattern.compile("(?i)((?:postgres|postgresql|mysql|mongodb(?:\\+srv)?|redis|amqp)://)[^\\s]+@");
 
+    // Audit 3750: segmen folder ber-spasi multi-kata
+    // Audit 3750: (/sdcard/folder name with spaces/...)
+    // Audit 3750: dulu hanya satu kata ber-spasi sebelum
+    // Audit 3750: garis miring yang diizinkan sehingga
+    // Audit 3750: ekor path bocor. Kata-kata ber-spasi
+    // Audit 3750: kini posesif (tanpa backtracking)
+    // Audit 3750: dan wajib diakhiri garis miring, jadi
+    // Audit 3750: kata kalimat sesudah path tak tertelan.
     private static final java.util.regex.Pattern POLA_PATH_ABSOLUT =
             java.util.regex.Pattern.compile(
-                    "(?:/storage|/sdcard|/data|/mnt)/[^\\s\"',;\\]]+(?: [^\\s\"',;\\]/]+/[^\\s\"',;\\]]*)*");
+                    "(?:/storage|/sdcard|/data|/mnt)/[^\\s\"',;\\]]+(?:(?: [^\\s\"',;\\]/]++)++/[^\\s\"',;\\]]*)*");
     // Audit 3614: path relatif Android/data|media.
+    // Audit 3750: ekor ber-spasi multi-kata yang sama.
     private static final java.util.regex.Pattern POLA_PATH_RELATIF =
-            java.util.regex.Pattern.compile("(?<![\\w/])(?:Android/data|Android/media)/[^\\s\"',;\\]]+");
+            java.util.regex.Pattern.compile("(?<![\\w/])(?:Android/data|Android/media)/[^\\s\"',;\\]]+(?:(?: [^\\s\"',;\\]/]++)++/[^\\s\"',;\\]]*)*");
 
     // Audit 3501: nilai tg_pass boleh mengandung & - pola lama
     // melarang & di nilai sehingga bentuk query tg_pass=...&...

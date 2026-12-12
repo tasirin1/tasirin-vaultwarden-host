@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Path ber-spasi multi-kata tersamar utuh (Audit 3750)
+
+- Perbaikan: POLA_PATH_ABSOLUT hanya mengizinkan satu segmen ber-spasi sebelum garis miring sehingga /sdcard/folder name with spaces/secret.txt hanya tersamar sampai /sdcard/folder dan ekornya bocor ke ekspor; kini kata-kata ber-spasi multi-kata sebelum garis miring ikut tersamar dengan kuantor posesif tanpa backtracking (kata kalimat sesudah path tetap tak tertelan), dan ekor yang sama diterapkan ke path relatif Android/data|media, dikunci uji path multi-kata absolut/relatif plus kontrol satu kata dan path biasa.
+
 ## [Belum rilis] — Alias/header kredensial umum ikut tersamar (Audit 3749)
 
 - Perbaikan: X-Api-Key/api-key berstrip, Cookie/Set-Cookie, passphrase, pwd, private_key, dan blok PEM kunci privat tak menyalakan gerbang samaran maupun pola apa pun sehingga diekspor mentah bila log komponen lain memuatnya; kini gerbang pindai/topeng dan pola generik/JSON/kutip-tak-tertutup mengenal alias itu, header cookie disamar sebaris penuh (ekor pasangan titik-koma tak bocor), dan blok PEM termasuk yang terpotong tanpa END disamar utuh, dikunci uji tiap bentuk plus kontrol kata cookie biasa.

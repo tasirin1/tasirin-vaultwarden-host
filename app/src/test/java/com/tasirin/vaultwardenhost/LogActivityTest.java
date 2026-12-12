@@ -85,6 +85,24 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_pathSpasiMultiKataAudit3750() {
+        assertEquals("[path]",
+                LogActivity.samarkanLog(
+                        "/sdcard/folder name with spaces/secret.txt"));
+        assertEquals("[path] selesai",
+                LogActivity.samarkanLog(
+                        "/sdcard/My Folder/secret.txt selesai"));
+        assertEquals("path [path] ok",
+                LogActivity.samarkanLog(
+                        "path /data/a b/c d/e.txt ok"));
+        assertEquals("[path] selesai",
+                LogActivity.samarkanLog("/sdcard/biasa.txt selesai"));
+        assertEquals("path [path] ok",
+                LogActivity.samarkanLog(
+                        "path Android/data/folder name here/secret.txt ok"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(
