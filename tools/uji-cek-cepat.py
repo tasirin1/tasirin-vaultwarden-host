@@ -1750,6 +1750,38 @@ def _bagian_akhir(tmp):
             "" if "path vektor" in out3768 else out3768[-400:])
     shutil.rmtree(klon3768, ignore_errors=True)
 
+    # Audit 3769: ASIA/age/JWT wajib tertangkap;
+    # nyaris-miss ketiganya wajib lolos.
+    klon3769 = klon(tmp, "format3769")
+    racun3769 = (
+        "AS" + "IA" + "A1" * 8,
+        "AGE-SECRET" + "-KEY-1" + "Q" * 58,
+        "ey" + "J" + "A" * 12 + "." + "B" * 12
+        + "." + "C" * 12,
+    )
+    for isi3769 in racun3769:
+        with open(klon3769 + "/format3769.txt", "w") as fh:
+            fh.write(isi3769 + "\n")
+        git(klon3769, "add", "-A")
+        git(klon3769, "commit", "-qm", "tanam 3769")
+        rc3769, out3769 = jalan(klon3769, ["bash", SKRIP])
+        periksa("format rahasia 3769 tertangkap: "
+                + isi3769[:12],
+                rc3769 != 0 and rc3769 != 124
+                and "pola rahasia" in out3769,
+                out3769[-400:])
+    with open(klon3769 + "/format3769.txt", "w") as fh:
+        fh.write("AS" + "IA" + "A" * 15 + "\n")
+        fh.write("AGE-SECRET" + "-KEY-1" + "Q" * 57 + "\n")
+        fh.write("ey" + "J" + "A" * 9 + "." + "B" * 12
+                 + "." + "C" * 12 + "\n")
+    git(klon3769, "add", "-A")
+    git(klon3769, "commit", "-qm", "kontrol 3769")
+    rc3769, out3769 = jalan(klon3769, ["bash", SKRIP])
+    periksa("kontrol nyaris-miss 3769 lolos",
+            rc3769 == 0, out3769[-400:])
+    shutil.rmtree(klon3769, ignore_errors=True)
+
     # Audit 3693: ekor lebih panjang dari hitungan persis
     # lama wajib tertangkap; ekor di bawah minimum wajib
     # lolos (kontrol).

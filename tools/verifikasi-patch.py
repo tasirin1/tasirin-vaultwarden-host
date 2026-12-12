@@ -35516,7 +35516,7 @@ def _pola_secret_cek_cepat():
                     jangkar3763 = (
                         "gh[pousr]_[A-Za-z0-9_:-]{30,}",
                         "github_pat_[A-Za-z0-9_]{40,}",
-                        "AKIA[0-9A-Z]{16}",
+                        "(AKIA|ASIA)[0-9A-Z]{16}",
                         "xox[abprs]-[0-9A-Za-z-]{10,}",
                         "[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}",
                         "AIza[[:alnum:]_-]{35}",
@@ -35535,6 +35535,9 @@ def _pola_secret_cek_cepat():
                         "dop_v1_[0-9a-fA-F]{64}",
                         "sbp_[0-9a-fA-F]{40}",
                         "whsec_[A-Za-z0-9]{32}",
+                        # Audit 3769: jangkar format baru.
+                        "AGE-SECRET-KEY-1[0-9A-Z]{58}",
+                        "eyJ[[:alnum:]_-]{10,}\\.",
                     )
                     # Jangkar ditulis dalam ejaan sesudah
                     # terjemahan di atas: [[:alnum:]_-] tak

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — format ASIA/age/JWT ikut tertangkap POLA_TOKEN (Audit 3769)
+
+- Perbaikan: POLA_TOKEN kini memuat kunci AWS sementara ASIA, AGE-SECRET-KEY-1 ber-58 aksara, dan JWT tiga segmen eyJ; jangkar gerbang perantara diperluas sejalan. Sisa jujur: JWT terbelah antar-baris tak tertangkap fase bungkus cek-cepat (titiknya terkupas), tetapi tertangkap pindai perantara.
+
 ## [Belum rilis] — jangkar secret memakai ejaan POSIX asli (Audit 3763)
 
 - Perbaikan: perbaikan CI merah: lima jangkar [[:alnum:]_-] ditulis ejaan hasil-terjemah yang tak pernah ada sehingga pola sehat ditolak; kini ejaan aslinya.
