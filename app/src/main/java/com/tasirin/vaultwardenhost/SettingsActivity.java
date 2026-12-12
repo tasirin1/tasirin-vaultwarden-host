@@ -32,7 +32,6 @@ import java.io.InputStream;
 import java.io.PushbackInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipOutputStream;
 
@@ -2994,6 +2993,17 @@ public class SettingsActivity extends Activity {
     // menggantung restore selagi server mati + runBusy
     // tertahan). Mengembalikan total unzip baru; melempar
     // IOException bila batas terlampaui.
+    // Audit 3630: tutup aliran entri ZipFile picker
+    // restore; galat tutup tak menggagalkan restore.
+    static void tutupAliranRestore(java.io.InputStream in) {
+        if (in != null) {
+            try {
+                in.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     static long lewatiEntriZipTerbatas(java.io.InputStream in, byte[] buf,
             long totalUnzip, int jumlahEntri) throws java.io.IOException {
         int len;
@@ -3066,6 +3076,25 @@ public class SettingsActivity extends Activity {
                 appendUiLog("[app] Restore dibatalkan: ruang bebas"
                         + " tak cukup.");
                 return;
+            }
+
+            // Audit 3630: zip picker diverifikasi central
+            // directory (CRC semua entri, entri ganda, magic
+            // SQLite) SEBELUM server berhenti, sama seperti
+            // jalur bot - dulu parser local-header memasang
+            // entri yang tak pernah diverifikasi.
+            String sidikZipRestore = null;
+            if (berkasMulaiZip(berkas)) {
+                String galatZip = TgBackup.verifikasiZip(berkas);
+                sidikZipRestore = TgBackup.sidikBerkas(berkas);
+                if (galatZip != null || sidikZipRestore == null) {
+                    toast(getString(R.string.restore_gagal,
+                            galatZip != null ? galatZip
+                                    : "sidik berkas tak terbaca"));
+                    appendUiLog("[app] Restore dibatalkan: verifikasi zip"
+                            + " gagal (" + galatZip + ").");
+                    return;
+                }
             }
 
             if (!ServerService.stopAndWait(SettingsActivity.this,
@@ -3199,9 +3228,26 @@ public class SettingsActivity extends Activity {
                     String awalanAman = canonBase + File.separator;
                     long totalUnzip = 0;
                     int jumlahEntri = 0;
-                    ZipInputStream zis = new ZipInputStream(in);
-                    ZipEntry entry;
-                    while ((entry = zis.getNextEntry()) != null) {
+                    // Audit 3630: ekstraksi dari central
+                    // directory yang sama dengan verifikasi
+                    // (ZipFile), sidik berkas dicocokkan ulang
+                    // agar yang dipasang = yang diverifikasi;
+                    // entri local-only tak lagi ikut terpasang.
+                    if (sidikZipRestore == null || !sidikZipRestore.equals(
+                            TgBackup.sidikBerkas(berkas))) {
+                        throw new java.io.IOException(
+                                "berkas restore berubah sesudah verifikasi");
+                    }
+                    java.util.Set<String> entriTerlihat =
+                            new java.util.HashSet<>();
+                    try (java.util.zip.ZipFile zf =
+                            new java.util.zip.ZipFile(berkas)) {
+                    java.util.Enumeration<? extends ZipEntry> semuaEntri =
+                            zf.entries();
+                    while (semuaEntri.hasMoreElements()) {
+                        ZipEntry entry = semuaEntri.nextElement();
+                        InputStream aliranEntri = entry.isDirectory()
+                                ? null : zf.getInputStream(entry);
 
                         jumlahEntri++;
                         try {
@@ -3212,21 +3258,19 @@ public class SettingsActivity extends Activity {
                         }
                         String name = TgBackup.normalisasiEntriZip(entry.getName());
                         if (name == null) {
-                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
+                            tutupAliranRestore(aliranEntri);
                             continue;
                         }
+                        if (!entry.isDirectory()
+                                && TgBackup.entriEkstrakGanda(
+                                        entriTerlihat, name)) {
+                            throw new java.io.IOException(
+                                    "entri zip ganda: " + entry.getName());
+                        }
                         if ("app-config.json".equals(name)) {
-                            // Audit 2824: config ganda - yang
-                            // pertama menang, samakan jalur bot
-                            // (dulu jalur ini menimpa tiap entri
-                            // sehingga yang terakhir menang).
-                            if (zipCfgAda) {
-                                appendUiLog("[app] Peringatan: app-config.json"
-                                        + " ganda di dalam zip - yang pertama"
-                                        + " dipakai, sisanya diabaikan.");
-                                totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
-                                continue;
-                            }
+                            // Audit 3630: config ganda kini
+                            // ditolak verifikasi/cek ganda di
+                            // atas, bukan pertama-menang.
                             zipCfgAda = true;
                             // Audit 981: config rusak tidak boleh
                             // menggagalkan seluruh restore — samakan
@@ -3234,23 +3278,23 @@ public class SettingsActivity extends Activity {
                             // menjadi peringatan saja.
                             try {
                                 zipCfg = new JSONObject(new String(
-                                        TgBackup.bacaTerbatas(zis,
+                                        TgBackup.bacaTerbatas(aliranEntri,
                                                 TgBackup.BATAS_CONFIG_JSON),
                                         StandardCharsets.UTF_8));
                             } catch (Exception eCfg) {
                                 zipCfgRusak = true;
                             }
-                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
+                            tutupAliranRestore(aliranEntri);
                             continue;
                         }
 
                         if (!TgBackup.bolehTulisRestore(name)) {
-                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
+                            tutupAliranRestore(aliranEntri);
                             continue;
                         }
                         if ("tls".equals(name) && !entry.isDirectory()) {
 
-                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
+                            tutupAliranRestore(aliranEntri);
                             continue;
                         }
 
@@ -3264,7 +3308,7 @@ public class SettingsActivity extends Activity {
                                 : TgBackup.namaStagingLampiran(name);
                         if (staging != null && entry.isDirectory()) {
 
-                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
+                            tutupAliranRestore(aliranEntri);
                             continue;
                         }
                         File out = new File(dataFolder, staging != null ? staging
@@ -3273,7 +3317,7 @@ public class SettingsActivity extends Activity {
 
                         String kanon = out.getCanonicalPath();
                         if (!kanon.equals(canonBase) && !kanon.startsWith(awalanAman)) {
-                            totalUnzip = lewatiEntriZipTerbatas(zis, buf, totalUnzip, jumlahEntri);
+                            tutupAliranRestore(aliranEntri);
                             continue;
                         }
                         if (entry.isDirectory()) {
@@ -3285,7 +3329,7 @@ public class SettingsActivity extends Activity {
                             }
                             try (FileOutputStream fos = new FileOutputStream(out)) {
                                 int len;
-                                while ((len = zis.read(buf)) != -1) {
+                                while ((len = aliranEntri.read(buf)) != -1) {
                                     totalUnzip = Util.tambahUkuranUnzip(totalUnzip, len,
                                             Util.BATAS_UNZIP_RESTORE, jumlahEntri,
                                             Util.BATAS_JUMLAH_ENTRI);
@@ -3307,10 +3351,11 @@ public class SettingsActivity extends Activity {
                                 lampTerStaging.add(name);
                             }
                         }
-                        zis.closeEntry();
+                        tutupAliranRestore(aliranEntri);
                         if (!entry.isDirectory() && name.equals("db.sqlite3")) {
                             restored = true;
                         }
+                    }
                     }
 
                 } else {

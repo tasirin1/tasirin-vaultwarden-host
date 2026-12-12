@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada bdaa67efb4fd - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 2e251fee8a3a - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -1933,7 +1933,7 @@ Audit 2820 | 251110805658 | - | fix(cadangan): sapu yatim .salin- berumur >1 jam
 Audit 2821 | d716d62c52bc | - | fix(server): pra-bersih migrasi TLS hanya buang sisa salinan terbukti terpotong (Audit 2821) | 2
 Audit 2822 | 9d3bfd5eb9c5 | - | fix(gerbang): validasi nilai konteks diff/sdiff + diff3 tolak -U/-C (Audit 2822) | 3
 Audit 2823 | b9cc9a7a0e10 | - | fix(gerbang): urai bundel tar per huruf ala getopt di walk utama (Audit 2823) | 4
-Audit 2824 | 3ae349a44f99 | - | fix(gerbang): betulkan pola inf di _durasi_timeout_sah (Audit 2824) | 3
+Audit 2824 | 3ae349a44f99 | - | fix(gerbang): betulkan pola inf di _durasi_timeout_sah (Audit 2824) | 2
 Audit 2825 | 257964dac777 | - | fix(gerbang): tolak 44 nama terlarang mawk pada -v/penetapan awk (Audit 2825) | 3
 Audit 2826 | 5c272c61ae07 | - | fix(gerbang): saklar informasional perl -V/-v/-h tak menguras stdin (Audit 2826) | 3
 Audit 2827 | d648deec4547 | - | fix(gerbang): selesaikan singkatan getopt_long di penjaga informasional (Audit 2827) | 2
@@ -2656,5 +2656,6 @@ Audit 3625 | 20a0f3bc7469 | - | perf(gerbang): cek-cepat locale C, batch bungkus
 Audit 3626 | 48213639883b | - | fix(gerbang): SendGrid terbelah tertangkap fase bungkus (Audit 3626) | 1
 Audit 3627 | 57d7d674370e | - | fix(server): sidik payload web-vault dinilai gerbang penyajian (Audit 3627) | 1
 Audit 3628 | bdaa67efb4fd | - | fix(updater): cabang KEY_WV_SHA tak vonis terbaru payload berubah (Audit 3628) | 2
+Audit 3629 | 2e251fee8a3a | - | fix(settings): sesi rahasia kedaluwarsa TTL saat dipakai (Audit 3629) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3629
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3630

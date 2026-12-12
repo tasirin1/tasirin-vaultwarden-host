@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Restore picker memakai verifikasi + central directory yang sama dengan bot (Audit 3630)
+
+- Perbaikan: restore lewat picker Settings kini memverifikasi zip (central directory, CRC semua entri, entri ganda ternormalisasi, magic SQLite) sebelum server berhenti dan mengekstrak dari ZipFile yang sama dengan sidik berkas dicocokkan ulang — entri local-header tambahan/ganda yang dulu bisa terpasang tanpa terverifikasi kini ditolak. Zip tanpa db.sqlite3/korup/ganda kini gagal di depan dengan pesan verifikasi, sama seperti jalur bot; cabang DB mentah tak berubah.
+
 ## [Belum rilis] — Sesi rahasia Settings kedaluwarsa mengikuti TTL (Audit 3629)
 
 - Perbaikan: sekali verifikasi PIN lama tak lagi membuka mata/ganti/random/simpan rahasia tanpa batas selama instance Settings hidup — sesi rahasia kini dinilai efektif dengan TTL otorisasi yang sama seperti pemulihan Bundle, absolut sejak verifikasi dan tak digeser pemakaian otomatis. Sesudah TTL lewat, PIN lama diminta lagi.

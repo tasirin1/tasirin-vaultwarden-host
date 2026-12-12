@@ -3048,6 +3048,27 @@ public class TgBackupTest {
     }
 
     @Test
+    public void verifikasiZip_tolakEntriGandaAudit3630() throws Exception {
+        File zip = File.createTempFile("vwganda", ".zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zip))) {
+            zos.putNextEntry(new ZipEntry("db.sqlite3"));
+            byte[] magic = "SQLite format 3\0isi-palsu".getBytes("UTF-8");
+            zos.write(magic);
+            zos.write(new byte[1024 - magic.length]);
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("backup/db.sqlite3"));
+            zos.write(magic);
+            zos.write(new byte[1024 - magic.length]);
+            zos.closeEntry();
+        }
+        // Audit 3630: backup/db.sqlite3 ternormalisasi sama
+        // dengan db.sqlite3 - yang diverifikasi bisa beda
+        // dari yang dipasang, wajib ditolak.
+        assertNotNull(TgBackup.verifikasiZip(zip));
+        zip.delete();
+    }
+
+    @Test
     public void verifikasiZip_tolakEntriSampingKorup() throws Exception {
         File zip = File.createTempFile("vwkorup2", ".zip");
         byte[] isiLampiran = new byte[4096];
