@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Bentuk blok Stop dikembalikan agar gerbang tak salah vonis (Audit 3725)
+
+- Perbaikan: Blok turunkan-foreground Stop dikembalikan ke bentuk asalnya dengan kondisi cek berjalan di depannya, agar gerbang hapusan metode tak menyalahbaca sambungan baris terhapus sebagai penghapusan stopSelf.
+
 ## [Belum rilis] — Koreksi gaya komentar dan baris stopSelf gerbang (Audit 3725)
 
 - Perbaikan: Komentar uji Audit 3721 diselaraskan ke gaya Audit dan baris stopSelf cek dikembalikan bentuknya agar gerbang tak menyalahvonis penghapusan metode.

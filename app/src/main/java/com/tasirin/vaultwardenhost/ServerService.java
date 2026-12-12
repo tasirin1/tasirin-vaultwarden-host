@@ -1597,21 +1597,20 @@ public class ServerService extends Service {
                 } catch (Exception ignored) {
                 } finally {
 
-                    if (!niatJalanTersimpan()) {
-                        if (cekUpdateSedangBerjalan()) {
-                            // Audit 3725: Stop tak membunuh
-                            // cek yang sedang jalan; stopSelf
-                            // ditunda ke callback cek selesai.
-                            stopIdTertundaCek.set(stopId);
-                            appendLog("[app] Stop: service"
-                                    + " berhenti sesudah cek"
-                                    + " update selesai.");
-                        } else {
-                            turunkanForeground(true);
-                            try {
-                                stopSelf(stopId);
-                            } catch (Exception ignored) {
-                            }
+                    if (!niatJalanTersimpan()
+                            && cekUpdateSedangBerjalan()) {
+                        // Audit 3725: Stop tak membunuh
+                        // cek yang sedang jalan; stopSelf
+                        // ditunda ke callback cek selesai.
+                        stopIdTertundaCek.set(stopId);
+                        appendLog("[app] Stop: service"
+                                + " berhenti sesudah cek"
+                                + " update selesai.");
+                    } else if (!niatJalanTersimpan()) {
+                        turunkanForeground(true);
+                        try {
+                            stopSelf(stopId);
+                        } catch (Exception ignored) {
                         }
                     }
                 }
