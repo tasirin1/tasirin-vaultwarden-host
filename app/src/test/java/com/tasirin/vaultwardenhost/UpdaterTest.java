@@ -2122,6 +2122,10 @@ public class UpdaterTest {
         assertFalse(Updater.wvBolehAnggapTerbaru(false, "1.37.3", "1.37.3", false));
         assertFalse(Updater.wvBolehAnggapTerbaru(true, "1.37.3", null, false));
         assertFalse(Updater.wvBolehAnggapTerbaru(true, "", "1.37.3", false));
+        // Audit 3628: installed kosong + payload ada = versi
+        // disk tak terbaca; SHA zip lama tak boleh memvonis
+        // terbaru melewati sidik payload yang berubah.
+        assertFalse(Updater.wvBolehAnggapTerbaru(true, "", "1.37.3", true));
         assertFalse(Updater.wvBolehAnggapTerbaru(true, null, "1.37.3", false));
         // Audit 3413: perbandingan versi BUKAN tugas predikat ini
         // Audit 3413: (tugas versiSamaPersis / versiMelebihiAtauPersis

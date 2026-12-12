@@ -4155,10 +4155,15 @@ public final class Updater {
                 if (shaTarget.hex != null) {
                     shaSiap = shaTarget;
                 }
-                if (shaTarget.hex != null && expectedHexEquals(shaTarget.hex, sidikLama)) {
-                    sp.edit().putString(KEY_WV_FROM, latest).apply();
-                    return "Web vault sudah versi terbaru: v" + latest;
-                }
+                // Audit 3628: SHA zip target yang sama dengan
+                // KEY_WV_SHA TIDAK lagi memvonis "sudah versi
+                // terbaru" - cabang ini hanya masuk saat
+                // installed kosong padahal payload ada, yang
+                // berarti versi disk tak terbaca dan sidik
+                // payload berubah/belum terverifikasi; SHA
+                // zip lama tak membuktikan isi folder kini.
+                // Alur jatuh ke unduhan terverifikasi di
+                // bawah (shaSiap dipakai ulang).
             }
         }
 

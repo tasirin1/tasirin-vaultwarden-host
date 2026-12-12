@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cabang KEY_WV_SHA tak lagi memvonis payload berubah sebagai terbaru (Audit 3628)
+
+- Perbaikan: instalasi lama dengan penanda versi kosong, payload berubah, dan vw-version.json hilang tak lagi dinyatakan 'sudah versi terbaru' hanya karena SHA zip target sama dengan catatan lama — SHA zip tak membuktikan isi folder kini. Alur kini jatuh ke unduhan ulang terverifikasi SHA rilis; jeda-cek gangguan jaringan tetap dipertahankan.
+
 ## [Belum rilis] — Sidik payload web-vault dinilai di gerbang penyajian server (Audit 3627)
 
 - Perbaikan: payload web-vault kini hanya disajikan server bila sidik seluruh pohonnya cocok dengan sidik tercatat saat pemasangan terverifikasi, bukan hanya lolos lantai versi — JS/CSS yang diubah aplikasi lain di folder data bersama tak lagi tersaji pada origin vault hanya karena Start mendahului cek update. Garis dasar kosong/belum terverifikasi (instalasi lama) tidak disajikan sampai 'Update Web Vault' memasang ulang terverifikasi sekali; server tetap start tanpa web UI.
