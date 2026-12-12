@@ -1663,6 +1663,28 @@ def _bagian_akhir(tmp):
                 "" if "pola rahasia" in out else out[-400:])
         shutil.rmtree(klon3692, ignore_errors=True)
 
+    # Audit 3765: SendGrid terbelah huruf-kecil-dominan
+    # ekor 41/42/43 wajib tertangkap kenaSendGrid (bukan
+    # kecelakaan escape titik), tanpa peringatan gawk.
+    klon3765 = klon(tmp, "sg3765")
+    seg3765 = "abcdefghijklmn012345AB"
+    ekor3765 = "cdefghijklmnopABCDEFGHIJqrstuvwxyz1234567"
+    assert len(seg3765) == 22 and len(ekor3765) == 41
+    for n3765 in (41, 42, 43):
+        with open(klon3765 + "/sg3765-%d.txt" % n3765, "w") as fh:
+            fh.write("SG." + seg3765 + "\n."
+                     + ekor3765 + "Z" * (n3765 - 41) + "\n")
+    git(klon3765, "add", "-A")
+    git(klon3765, "commit", "-qm", "tanam 3765")
+    rc3765, out3765 = jalan(klon3765, ["bash", SKRIP])
+    periksa("SendGrid terbelah huruf-kecil-dominan tertangkap "
+            "tanpa peringatan escape (Audit 3765)",
+            rc3765 != 0 and rc3765 != 124
+            and "pola rahasia" in out3765
+            and "escape sequence" not in out3765,
+            out3765[-400:])
+    shutil.rmtree(klon3765, ignore_errors=True)
+
     # Audit 3768: XML res ter-gitignore di subdirektori
     # wajib tetap kena cek vektor (cabang rg = grep).
     klon3768 = klon(tmp, "rg3768")

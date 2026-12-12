@@ -491,7 +491,12 @@ done
 # dirakit dari potongan (skrip memindai dirinya
 # sendiri) dan wajib kena; pola yang panic/buta di
 # awk ini menggagalkan gerbang terang, bukan hijau.
-if ! awk -v POLA="$POLA_TOKEN_AWK" 'BEGIN {
+# Audit 3765: POLA diteruskan lewat ENVIRON, bukan -v -
+# -v memproses escape sehingga SG\. berubah titik
+# longgar (penangkap cadangan tak sengaja ekor 43) dan
+# gawk memperingatkan escape tiap jalan.
+if ! POLA="$POLA_TOKEN_AWK" awk 'BEGIN {
+  POLA = ENVIRON["POLA"]
   sk = "sk-"; for (i = 0; i < 48; i++) sk = sk "A"
   pj = "sk-proj-"; for (i = 0; i < 48; i++) pj = pj "A"
   sg = "SG."; for (i = 0; i < 22; i++) sg = sg "A"; sg = sg "."
@@ -502,7 +507,7 @@ if ! awk -v POLA="$POLA_TOKEN_AWK" 'BEGIN {
 }'; then
   gagal_msg "pola token tak terkompilasi/buta di awk setempat - fase bungkus tak bisa dipercaya (Audit 3640)"
 fi
-if BUNGKUS="$(awk -v POLA="$POLA_TOKEN_AWK" '
+if BUNGKUS="$(POLA="$POLA_TOKEN_AWK" awk '
 function siapkanKelas3692(   i, abjad) {
   # Audit 3692: tabel kelas aksara celah header dibangun
   # sekali - uji regex per aksara di gelung prefix mahal.
@@ -615,17 +620,24 @@ function kenaHeader(b,   sisa, p, geser, dasar, jendela, \
   return 0
 }
 function kenaSendGrid(b,   awalB, potong, sisa, p, rel, \
-    ekor, i, c, d, u, l) {
+    ekor, i, c, d, u, l, ml, mu, rl, ru) {
   # Audit 3626: kunci SendGrid terbelah dua baris tak
   # pernah cocok pola SG\. di blob karena perataan
   # mengupas kedua titiknya - yang tersisa "SG" +
   # 63-65 aksara [A-Za-z0-9_-] beruntun (22 + ekor
   # 41-43). Bentuk tanpa titik itu dinilai di sini
   # dengan penjaga campuran aksara kunci acak pada
-  # 63 aksara pertama (>=2 digit, >=10 huruf besar,
-  # 10-35 huruf kecil - prosa/kode yang menyambung di
-  # blob huruf kecilnya mendominasi jauh di atas itu)
-  # agar teks biasa berawalan SG tak ikut tervonis.
+  # 63 aksara pertama (>=1 digit, >=6 huruf besar,
+  # 6-45 huruf kecil - prosa/kode yang menyambung di
+  # blob huruf kecilnya mendominasi jauh di atas itu
+  # dan huruf besarnya sedikit) agar teks biasa
+  # berawalan SG tak ikut tervonis. Audit 3765: batas
+  # lama (<=35 huruf kecil, >=10 besar, >=2 digit)
+  # menolak 0,61% kunci acak sah yang huruf kecilnya
+  # dominan; batas kini menolak sekitar 0,02%, dan
+  # larian sejenis huruf >14 (ciri sambungan prosa
+  # seperti PERSIS+GITHUB_OUTPUT+yangberada...) tetap
+  # ditolak penjaga larian di bawah.
   # Audit 3692: pemindaian berjendela 8192 aksara
   # (tumpang-tindih 64 untuk ekor) - bentuk lama
   # menyalin sisa blob per kemunculan SG sehingga
@@ -636,16 +648,21 @@ function kenaSendGrid(b,   awalB, potong, sisa, p, rel, \
     while ((p = index(sisa, "SG")) > 0) {
       if (rel + p > 8192) break
       ekor = substr(potong, rel + p + 2, 63)
-      d = 0; u = 0; l = 0
+      d = 0; u = 0; l = 0; ml = 0; mu = 0; rl = 0; ru = 0
       for (i = 1; i <= 63; i++) {
         c = substr(ekor, i, 1)
-        if (c ~ /[0-9]/) d++
-        else if (c ~ /[A-Z]/) u++
-        else if (c ~ /[a-z]/) l++
-        else if (c != "_" && c != "-") break
+        if (c ~ /[0-9]/) { d++; rl = 0; ru = 0 }
+        else if (c ~ /[A-Z]/) {
+          u++; rl = 0; ru++; if (ru > mu) mu = ru
+        }
+        else if (c ~ /[a-z]/) {
+          l++; ru = 0; rl++; if (rl > ml) ml = rl
+        }
+        else if (c == "_" || c == "-") { rl = 0; ru = 0 }
+        else break
       }
-      if (i > 63 && d >= 2 && u >= 10 && l >= 10 \
-          && l <= 35) return 1
+      if (i > 63 && d >= 1 && u >= 6 && l >= 6 \
+          && l <= 45 && ml <= 14 && mu <= 14) return 1
       sisa = substr(sisa, p + 2); rel += p + 1
     }
   }
@@ -877,6 +894,7 @@ function proses(line,   awal, hd, sp, pos, s, ekort, hx, hv, ox, ov) {
   return $0
 }
 BEGIN {
+  POLA = ENVIRON["POLA"]
   for (i = 1; i < ARGC; i++) {
     f = ARGV[i]
     blob = ""; ekordgt = 0; kena = 0; npot = 0; panjang = 0; delete potongan

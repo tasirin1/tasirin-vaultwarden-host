@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — kenaSendGrid tak lagi menolak kunci sah huruf-kecil-dominan (Audit 3765)
+
+- Perbaikan: penjaga campuran dilonggarkan (>=1 digit, >=6 besar, 6-45 kecil; penolakan kunci acak sah 0,61% menjadi sekitar 0,02% (plus penjaga larian sejenis huruf <=14 anti sambungan prosa)) dan POLA_TOKEN_AWK diteruskan ke awk lewat ENVIRON agar escape SG titik tak berubah titik longgar/peringatan gawk.
+
 ## [Belum rilis] — cabang rg cek vektor tak lagi buta XML ter-gitignore (Audit 3768)
 
 - Perbaikan: rg kini --no-ignore --hidden sehingga XML di bawah res/.gitignore tetap diperiksa, setara cabang grep cadangan.
