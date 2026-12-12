@@ -6549,34 +6549,44 @@ public final class Updater {
     }
 
 
+    // Audit 3703: hapus pohon iteratif, bukan rekursif -
+    // pohon hasil ekstrak zip bisa bersarang ribuan
+    // tingkat dan rekursi tanpa batas kedalaman melempar
+    // StackOverflowError (Error, tak tertangkap catch
+    // Exception di sekitar swap) di tengah pembersihan
+    // staging. Tumpukan eksplisit + urutan terbalik
+    // (anak sebelum induk); tautan simbol tak ditelusuri,
+    // hanya tautannya yang dihapus (Audit 3434).
     static void deleteRecursive(File file) {
         if (file == null) {
             return;
         }
-
-        // Audit 3434: cek tautanSimbol DULU, sebelum !exists() -
-        // Audit 3434: exists() mengikuti tautan, jadi tautan
-        // Audit 3434: gantung mengembalikan false dan dulu lolos
-        // Audit 3434: tanpa dihapus (direktori staging berisi
-        // Audit 3434: tautan gantung tak pernah bersih total).
-        // Audit 3434: tautanSimbol(null) false (terjaga di
-        // Audit 3434: dalamnya), berkas hilang bukan tautan tetap
-        // Audit 3434: no-op lewat !exists() di bawah.
-        if (tautanSimbol(file)) {
-            file.delete();
-            return;
-        }
-        if (!file.exists()) {
-            return;
-        }
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File c : children) {
-                    deleteRecursive(c);
+        java.util.Deque<File> antre =
+                new java.util.ArrayDeque<>();
+        java.util.List<File> urutan =
+                new java.util.ArrayList<>();
+        antre.push(file);
+        while (!antre.isEmpty()) {
+            File f = antre.pop();
+            if (tautanSimbol(f)) {
+                urutan.add(f);
+                continue;
+            }
+            if (!f.exists()) {
+                continue;
+            }
+            urutan.add(f);
+            if (f.isDirectory()) {
+                File[] children = f.listFiles();
+                if (children != null) {
+                    for (File c : children) {
+                        antre.push(c);
+                    }
                 }
             }
         }
-        file.delete();
+        for (int i = urutan.size() - 1; i >= 0; i--) {
+            urutan.get(i).delete();
+        }
     }
 }

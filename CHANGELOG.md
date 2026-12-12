@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — deleteRecursive iteratif tanpa batas kedalaman rekursi (Audit 3703)
+
+- Perbaikan: deleteRecursive dulu rekursif tanpa batas kedalaman atas pohon hasil ekstrak zip, sehingga path bersarang ribuan tingkat bisa melempar StackOverflowError yang tak tertangkap catch Exception di tengah swap/pembersihan staging; kini penghapusan iteratif dengan tumpukan eksplisit dan urutan anak-sebelum-induk, tautan simbol tetap tak ditelusuri, dikunci uji pohon 1200 tingkat.
+
 ## [Belum rilis] — ensureShimFile membaca pref shim lewat amanString (Audit 3702)
 
 - Perbaikan: ensureShimFile (dan pembaca pin shim di detectVersion) dulu memakai getString mentah untuk shim_sha256 sehingga pref bertipe bukan String dari config impor rusak melempar ClassCastException ke pemanggil Start; kini keduanya memakai amanString yang menyembuhkan tipe rusak jadi kosong seperti pembaca pref lain di berkas yang sama.

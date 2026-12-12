@@ -3749,6 +3749,25 @@ public class UpdaterTest {
     }
 
     @Test
+    public void deleteRecursiveDalamAudit3703() throws Exception {
+        // Audit 3703: pohon bersarang sangat dalam
+        // terhapus iteratif tanpa StackOverflowError.
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("wv-dalam").toFile();
+        StringBuilder jalur = new StringBuilder();
+        for (int i = 0; i < 1200; i++) {
+            jalur.append("a/");
+        }
+        java.io.File dalam = new java.io.File(dir, jalur.toString());
+        assertTrue(dalam.mkdirs());
+        java.nio.file.Files.write(
+                new java.io.File(dalam, "index.html").toPath(),
+                "x".getBytes(StandardCharsets.UTF_8));
+        Updater.deleteRecursive(dir);
+        assertFalse(dir.exists());
+    }
+
+    @Test
     public void hashDuaKanalCocokAudit3452() {
         // Audit 3452: hash API vs hash aset - sama
         // (tak peduli huruf/spasi) -> cocok; beda /
