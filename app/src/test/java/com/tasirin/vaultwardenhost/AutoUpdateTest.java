@@ -19,6 +19,21 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void perluHashPayloadWvAudit3706() {
+        // Audit 3706: target + penanda kosong = hash sia-sia.
+        assertFalse(AutoUpdate.perluHashPayloadWv(null, null, "", true));
+        assertFalse(AutoUpdate.perluHashPayloadWv("", "", null, true));
+        // Audit 3706: target terbaca atau penanda ada =
+        // hasil hash bisa memicu perbaikan/unduhan.
+        assertTrue(AutoUpdate.perluHashPayloadWv("1.37.5", null, "", true));
+        assertTrue(AutoUpdate.perluHashPayloadWv(null, "1.37.5", "", true));
+        assertTrue(AutoUpdate.perluHashPayloadWv(null, null, "1.37.5", true));
+        // Audit 3706: backoff aktif = unduhan tak jalan,
+        // hash dilewati walau target terbaca.
+        assertFalse(AutoUpdate.perluHashPayloadWv("1.37.5", "1.37.4", "", false));
+    }
+
+    @Test
     public void jangkarSoakAudit3492() {
         long jam = 3600_000L;
         // Audit 3492: lompatan +23 jam tak boleh rebase.

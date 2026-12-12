@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 9a9a7d6cc5ef - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada 5d03c8888b20 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2730,5 +2730,6 @@ Audit 3700 | ab21339cd33f | - | fix(updater): pin sementara shim berjeda cek + b
 Audit 3701 | 222f2bf2e63f | - | fix(updater): cache rilisTerbitMs per versi (Audit 3701) | 2
 Audit 3702 | 124ab749e7fe | - | fix(updater): ensureShimFile baca pref via amanString (Audit 3702) | 1
 Audit 3703 | 9a9a7d6cc5ef | - | fix(updater): deleteRecursive iteratif anti StackOverflow (Audit 3703) | 2
+Audit 3704 | 5d03c8888b20 | - | fix(updater): kanal kedua bedakan rename repo dari tak terjangkau (Audit 3704) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3704
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3706

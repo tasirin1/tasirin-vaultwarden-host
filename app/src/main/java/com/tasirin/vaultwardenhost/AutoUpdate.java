@@ -64,6 +64,23 @@ public final class AutoUpdate {
         return adaTerpasang && serverJalan && !autoRestart;
     }
 
+    // Audit 3706: hash payload (s.d. 300 MB) hanya dibayar
+    // bila hasilnya bisa dipakai putaran ini - target tak
+    // terbaca DAN tak ada penanda terpasang (disk/pref)
+    // berarti tak ada versi perbaikan yang bisa diunduh,
+    // dan backoff unduh yang masih aktif berarti unduhan
+    // tak akan jalan apa pun hasil hash-nya.
+    static boolean perluHashPayloadWv(String target,
+            String marker, String penandaPref,
+            boolean bolehUnduhLagi) {
+        if (!bolehUnduhLagi) {
+            return false;
+        }
+        return (target != null && !target.isEmpty())
+                || (marker != null && !marker.isEmpty())
+                || (penandaPref != null && !penandaPref.isEmpty());
+    }
+
     // Audit 2858: pasang/batalkan alarm cek update
     // harian (satu jam sesudah tengah malam, menyusul
     // backup harian) mengikuti sakelar auto-update.
@@ -635,10 +652,21 @@ public final class AutoUpdate {
                             String targetWv = Updater.versiTargetWebVault(ctx);
                             String marker = Updater.webVaultFromVersion(ctx);
                             boolean terkunciWv = Updater.adaKuncianWebVault(ctx);
+                            long gagalWvAt = TgBackup.amanLong(sp,
+                                    ServerService.KEY_WV_DL_GAGAL_AT, 0);
                             // Audit 3568: integritas payload
                             // dinilai walau versi sama.
-                            boolean payloadBerubah = Updater
-                                    .payloadWvTerpasangBerubah(ctx, dataDir);
+                            // Audit 3706: tapi hash-nya dilewati
+                            // bila hasil tak bisa dipakai (target
+                            // + penanda kosong, atau backoff).
+                            boolean payloadBerubah = perluHashPayloadWv(
+                                    targetWv, marker,
+                                    Updater.webVaultPenandaPref(ctx),
+                                    ServerService.bolehCobaUnduhLagi(
+                                            gagalWvAt,
+                                            System.currentTimeMillis()))
+                                    && Updater.payloadWvTerpasangBerubah(
+                                            ctx, dataDir);
                             if (payloadBerubah) {
                                 // Audit 3658: versi disk
                                 // dikuasai payload berubah -
@@ -656,8 +684,6 @@ public final class AutoUpdate {
                                     payloadBerubah);
                             if (Updater.webVaultOtomatisPerluUpdate(marker, targetWv,
                                     terkunciWv, payloadBerubah)) {
-                                long gagalWvAt = TgBackup.amanLong(sp,
-                                        ServerService.KEY_WV_DL_GAGAL_AT, 0);
                                 // Audit 2792: soak yang sama
                                 // untuk web vault (rilis yang
                                 // sama dengan binary).

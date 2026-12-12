@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Hash payload web-vault tak lagi dibayar saat hasil tak terpakai (Audit 3706)
+
+- Perbaikan: Sidik payload web-vault dulu di-hash penuh (sampai 300 MB) di tiap cek berkala sebelum gerbang target/backoff, sehingga target tak terbaca tanpa penanda terpasang (mis. captive portal) dan masa backoff unduh tetap membayar hash yang hasilnya dibuang; kini hash hanya dihitung bila target atau penanda terpasang ada dan backoff unduh sudah lewat, dikunci uji predikat perluHashPayloadWv.
+
 ## [Belum rilis] — Rename repo tak lagi mematikan kanal kedua diam-diam (Audit 3704)
 
 - Perbaikan: Pola URL API aset kanal kedua dulu memin owner/repo harfiah peka huruf, sehingga rename repo atau kapitalisasi berbeda membuat kanal kedua dilewati hanya dengan log tak terjangkau; kini kapitalisasi owner/repo tak peka huruf dan URL aset berbentuk sah ber-owner/repo lain terdeteksi sebagai pola tak cocok lalu dicatat sebagai peringatan rename (pin keamanan Audit 3606 tetap: repo lain tak pernah diterima), dikunci uji kapitalisasi dan pola asing.
