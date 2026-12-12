@@ -5246,10 +5246,19 @@ public final class TgBackup {
     static final class PindaiZip {
         final String config;
         final long ukuran;
+        // Audit 3745: app-config.json ada tapi gagal dibaca
+        // (mis. >1 MB) - pemanggil wajib memperingatkan
+        // pengaturan tak diterapkan, bukan hilang diam-diam.
+        final boolean configGagal;
 
         PindaiZip(String config, long ukuran) {
+            this(config, ukuran, false);
+        }
+
+        PindaiZip(String config, long ukuran, boolean configGagal) {
             this.config = config;
             this.ukuran = ukuran;
+            this.configGagal = configGagal;
         }
     }
 
@@ -5269,8 +5278,10 @@ public final class TgBackup {
             return new PindaiZip(null, -1);
         }
         String config = null;
+        boolean configGagal = false;
         long total = 0;
         int jumlahEntri = 0;
+        byte[] bufPindai = new byte[64 * 1024];
         try (ZipFile zf = new ZipFile(zip)) {
             java.util.Enumeration<? extends ZipEntry> en = zf.entries();
             while (en.hasMoreElements()) {
@@ -5281,32 +5292,74 @@ public final class TgBackup {
                 // memutar pindai lama sebelum ditolak.
                 jumlahEntri++;
                 if (jumlahEntri > Util.BATAS_JUMLAH_ENTRI) {
-                    return new PindaiZip(config, -2);
+                    return new PindaiZip(config, -2, configGagal);
                 }
                 if (e.isDirectory()) {
                     continue;
                 }
-                if (config == null
-                        && "app-config.json".equals(normalisasiEntriZip(e.getName()))) {
-                    try (java.io.InputStream in = zf.getInputStream(e)) {
-                        config = new String(readAllBytes(in), StandardCharsets.UTF_8);
-                    } catch (Exception ignored) {
+                boolean entriConfig = config == null && !configGagal
+                        && "app-config.json".equals(
+                                normalisasiEntriZip(e.getName()));
+                // Audit 3745: gerbang ruang dulu percaya
+                // ukuran deklarasi central directory - zip
+                // berukuran bohong lolos gerbang lalu
+                // ekstraksi gagal di tengah sesudah server
+                // berhenti. Hitung byte NYATA tiap entri
+                // (berbatas cap restore), deklarasi hanya
+                // jalan pintas penolakan awal.
+                if (e.getSize() > Util.BATAS_UNZIP_RESTORE) {
+                    return new PindaiZip(config,
+                            Util.BATAS_UNZIP_RESTORE + 1, configGagal);
+                }
+                try (java.io.InputStream in = zf.getInputStream(e)) {
+                    if (entriConfig) {
+                        // Audit 3745: config dibaca sambil
+                        // menghitung byte nyata; lewat batas
+                        // 1 MB dicatat gagal (bukan ditelan)
+                        // dan sisa entri tetap dihitung.
+                        java.io.ByteArrayOutputStream tampung =
+                                new java.io.ByteArrayOutputStream();
+                        boolean lewatBatas = false;
+                        int n;
+                        while ((n = in.read(bufPindai)) != -1) {
+                            total += n;
+                            if (total > Util.BATAS_UNZIP_RESTORE) {
+                                return new PindaiZip(config,
+                                        Util.BATAS_UNZIP_RESTORE + 1,
+                                        true);
+                            }
+                            if (!lewatBatas) {
+                                if (tampung.size() + n
+                                        > BATAS_CONFIG_JSON) {
+                                    lewatBatas = true;
+                                } else {
+                                    tampung.write(bufPindai, 0, n);
+                                }
+                            }
+                        }
+                        if (lewatBatas) {
+                            configGagal = true;
+                        } else {
+                            config = new String(tampung.toByteArray(),
+                                    StandardCharsets.UTF_8);
+                        }
+                    } else {
+                        int n;
+                        while ((n = in.read(bufPindai)) != -1) {
+                            total += n;
+                            if (total > Util.BATAS_UNZIP_RESTORE) {
+                                return new PindaiZip(config,
+                                        Util.BATAS_UNZIP_RESTORE + 1,
+                                        configGagal);
+                            }
+                        }
                     }
-                }
-                long ukuran = e.getSize();
-                if (ukuran < 0) {
-                    continue;
-                }
-                total += ukuran;
-                if (total > Util.BATAS_UNZIP_RESTORE) {
-
-                    return new PindaiZip(config, Util.BATAS_UNZIP_RESTORE + 1);
                 }
             }
         } catch (Exception e) {
-            return new PindaiZip(config, -1);
+            return new PindaiZip(config, -1, configGagal);
         }
-        return new PindaiZip(config, total);
+        return new PindaiZip(config, total, configGagal);
     }
 
     // Audit 2996: pendeteksi peringatan TLS di pesan
@@ -5831,6 +5884,12 @@ public final class TgBackup {
         } else if (pindai.config != null) {
             peringatan = " Peringatan: app-config.json tidak terbaca"
                     + " - pengaturan TIDAK diterapkan.";
+        } else if (pindai.configGagal) {
+            // Audit 3745: config ada tapi gagal dibaca pindai
+            // (mis. >1 MB) - dulu hilang diam-diam.
+            peringatan = " Peringatan: app-config.json gagal dibaca"
+                    + " (terlalu besar/rusak) - pengaturan TIDAK"
+                    + " diterapkan.";
         }
         SharedPreferences fresh = ctx.getSharedPreferences(ServerService.PREFS,
                 Context.MODE_PRIVATE);

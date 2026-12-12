@@ -1763,6 +1763,36 @@ public class TgBackupTest {
     }
 
     @Test
+    public void pindaiConfigBesarTakHilangDiamAudit3745()
+            throws Exception {
+        // Audit 3745: app-config.json >1 MB dicatat gagal
+        // (bukan config=null senyap) dan ukuran pindai adalah
+        // byte nyata entri.
+        java.io.File zip = java.io.File.createTempFile(
+                "vw-config-besar-", ".zip");
+        try {
+            byte[] configBesar =
+                    new byte[TgBackup.BATAS_CONFIG_JSON + 10];
+            java.util.Arrays.fill(configBesar, (byte) 'a');
+            try (ZipOutputStream zos = new ZipOutputStream(
+                    new FileOutputStream(zip))) {
+                zos.putNextEntry(new ZipEntry("app-config.json"));
+                zos.write(configBesar);
+                zos.closeEntry();
+                zos.putNextEntry(new ZipEntry("db.sqlite3"));
+                zos.write(new byte[100]);
+                zos.closeEntry();
+            }
+            TgBackup.PindaiZip p = TgBackup.pindaiZipRestore(zip);
+            assertNull(p.config);
+            assertTrue(p.configGagal);
+            assertEquals(configBesar.length + 100L, p.ukuran);
+        } finally {
+            zip.delete();
+        }
+    }
+
+    @Test
     public void pindaiZipRestore_menjumlahkanUkuranEntri() throws Exception {
         java.io.File zip = java.io.File.createTempFile("vw-isi-", ".zip");
         try {

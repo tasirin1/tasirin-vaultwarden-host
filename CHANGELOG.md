@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pindai restore mencatat config gagal dan menghitung byte nyata (Audit 3745)
+
+- Perbaikan: app-config.json sah di atas 1 MB ditelan catch pindaiZipRestore sehingga pengaturan hilang diam-diam tanpa peringatan, dan gerbang ruang percaya ukuran deklarasi central directory sehingga zip berukuran bohong lolos lalu ekstraksi gagal di tengah sesudah server berhenti; kini kegagalan baca config dicatat dan disebut di pesan hasil restore, dan pindai menghitung byte nyata tiap entri berbatas cap restore, dikunci uji config >1 MB.
+
 ## [Belum rilis] — Tmp unduhan Telegram unik dan eksklusif (Audit 3744)
 
 - Perbaikan: Tmp unduhan backup Telegram bernama terprediksi <dest>.tmp dan dibuka FileOutputStream non-eksklusif sehingga symlink yang ditanam di folder backups bersama diikuti, isi unduhan ditulis ke targetnya, lalu rename memindahkan symlink jadi dest (dua lokasi lain di issue terbukti sudah unik); kini cermin Audit 3520 nama acak vwtg-unduh-* dibuat createNewFile eksklusif dan yatimnya ikut tersapu retensi, dikunci uji nama tmp unduh.
