@@ -10446,6 +10446,46 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3635)
         shutil.rmtree(klon3635, ignore_errors=True)
 
+    # Audit 3637: job build tak boleh memutasi SDK
+    # sesudah gerbang; asersi aapt2 dipin keberadaannya.
+    for nama3637, suntik3637 in (
+            ("wf3637sed",
+             ("      - name: Lint & unit test\n",
+              "      - run: sed -i 's/targetSdk = 28/"
+              "targetSdk = 34/' app/build.gradle.kts\n"
+              "      - name: Lint & unit test\n")),
+            ("wf3637initscript",
+             ("./gradlew --no-daemon :app:lintDebug"
+              " :app:testDebugUnitTest",
+              "./gradlew --no-daemon --init-script"
+              " evil.gradle.kts :app:lintDebug"
+              " :app:testDebugUnitTest")),
+            ("wf3637uses",
+             ("      - name: Lint & unit test\n",
+              "      - uses: contoh/jahat@"
+              + "0" * 40 + "\n"
+              "      - name: Lint & unit test\n")),
+            ("wf3637tanpaassert",
+             ("dump badging", "dump xmltree"))):
+        klon3637 = klon(tmp, nama3637)
+        p3637 = os.path.join(klon3637, ".github", "workflows",
+                             "build-apk.yml")
+        with open(p3637, encoding="utf-8") as f:
+            isi3637 = f.read()
+        assert suntik3637[0] in isi3637, nama3637
+        with open(p3637, "w", encoding="utf-8") as f:
+            f.write(isi3637.replace(suntik3637[0],
+                                    suntik3637[1], 1))
+        git(klon3637, "add", "-A")
+        git(klon3637, "commit", "-qm", "test: skenario 3637")
+        rc3637, out3637 = jalan(klon3637, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("mutasi SDK job build " + nama3637
+                + ": gerbang gagal (Audit 3637)",
+                rc3637 != 0 and rc3637 != 124
+                and "Audit 3637" in out3637)
+        shutil.rmtree(klon3637, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — SDK APK hasil build diasersi sebelum terbit (Audit 3637)
+
+- Perbaikan: langkah Verify APK contents kini membaca manifest APK akhir dengan aapt2 dan menolak terbit bila min/target SDK bukan 21/28 — mutasi sed/plugin/init-script sesudah gerbang tak bisa lolos. Gerbang memin keberadaan asersi itu, memindai job build-apk dari mutasi berkas Gradle, memin dua bentuk perintah gradlew sah, dan allowlist uses terpin SHA.
+
 ## [Belum rilis] — SDK dari plugin/berkas di luar pin Gradle ditolak (Audit 3636)
 
 - Perbaikan: penugasan targetSdk/minSdk di berkas skrip Gradle/Kotlin mana pun di luar app/build.gradle.kts kini gagal, dan struktur Gradle dipin (tanpa buildSrc/build-logic, includeBuild/includeFlat/apply/resolutionStrategy, modul persis :app, plugin persis com.android.application tanpa alias katalog) — convention plugin tak lagi bisa menetapkan targetSdk 34 sementara gerbang membaca 28.

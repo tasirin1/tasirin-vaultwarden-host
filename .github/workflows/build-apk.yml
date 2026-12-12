@@ -308,6 +308,19 @@ jobs:
             exit 1
           fi
           echo "Sidik jari sertifikat cocok: $SERT"
+          # Audit 3637: SDK APK hasil build diasersi dari
+          # manifest artefak akhir - mutasi sesudah gerbang
+          # (sed/plugin/init-script) tak bisa lolos terbit.
+          AAPT2="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0/aapt2"
+          [ -x "$AAPT2" ] || { echo "::error::aapt2 tak ditemukan - SDK APK tak bisa diverifikasi."; exit 1; }
+          BADGING=$("$AAPT2" dump badging "$APK") || { echo "::error::aapt2 dump badging gagal."; exit 1; }
+          SDK_MIN=$(printf '%s\n' "$BADGING" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p")
+          SDK_TARGET=$(printf '%s\n' "$BADGING" | sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p")
+          if [ "$SDK_MIN" != "21" ] || [ "$SDK_TARGET" != "28" ]; then
+            echo "::error::SDK APK hasil build min=$SDK_MIN target=$SDK_TARGET, wajib 21/28 - tidak diterbitkan."
+            exit 1
+          fi
+          echo "SDK APK cocok: min=$SDK_MIN target=$SDK_TARGET"
           ISI=$(unzip -l "$APK")
           for wajib in vw_version.txt classes.dex AndroidManifest.xml; do
             printf '%s\n' "$ISI" | grep -q "$wajib" || {

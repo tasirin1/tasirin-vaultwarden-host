@@ -1014,6 +1014,73 @@ def _checkout_kanonis(s):
     return None
 
 
+def _cek_mutasi_build_apk(data, gagal):
+    # Audit 3637: job build-apk tak boleh memutasi
+    # berkas Gradle/SDK sesudah gerbang, perintah
+    # gradlew dipin dua bentuk sah (menutup
+    # --init-script/-PtargetSdk), uses allowlist
+    # terpin SHA. Lapis penentu tetap asersi aapt2
+    # atas artefak akhir di workflow.
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    job = jobs.get("build-apk") if isinstance(jobs, dict) \
+        else None
+    if not isinstance(job, dict):
+        gagal.append("Job build-apk hilang (Audit 3637)")
+        return
+    izin_uses = {"actions/checkout", "actions/setup-java",
+                 "android-actions/setup-android",
+                 "gradle/actions/setup-gradle",
+                 "actions/upload-artifact"}
+    bentuk_gradlew = {
+        "./gradlew --no-daemon :app:lintDebug "
+        ":app:testDebugUnitTest",
+        "./gradlew --no-daemon :app:assembleRelease "
+        "-PstoreFile=keystore.jks",
+    }
+    for s in job.get("steps") or []:
+        if not isinstance(s, dict):
+            continue
+        uses = s.get("uses")
+        if isinstance(uses, str):
+            repo, _, ref = uses.partition("@")
+            if repo not in izin_uses or not re.fullmatch(
+                    r"[0-9a-f]{40}", ref):
+                gagal.append(
+                    "Job build-apk uses %r di luar allowlist "
+                    "terpin SHA (Audit 3637)" % uses)
+        teks_run = s.get("run")
+        if not isinstance(teks_run, str):
+            continue
+        gabung = teks_run.replace("\\\n", " ")
+        for baris in gabung.splitlines():
+            rapi = " ".join(baris.split())
+            if "./gradlew" in rapi and \
+                    rapi not in bentuk_gradlew:
+                gagal.append(
+                    "Job build-apk perintah gradlew tak "
+                    "kanonis: %r (Audit 3637)" % rapi)
+            if re.search(
+                    r"\b(sed|perl)\b[^\n]*(-i\b[^\n]*"
+                    r"(targetSdk|minSdk|build\.gradle|"
+                    r"settings\.gradle|gradle\.properties)"
+                    r"|(build\.gradle|settings\.gradle|"
+                    r"gradle\.properties)[^\n]*-i\b)",
+                    baris) or re.search(
+                    r">>?\s*\S*(build\.gradle|"
+                    r"settings\.gradle|gradle\.properties)",
+                    baris) or re.search(
+                    r"\b(tee|cp|mv|install|dd)\b[^\n]*"
+                    r"(build\.gradle|settings\.gradle|"
+                    r"gradle\.properties)", baris) or \
+                    re.search(
+                        r"\bgit\s+(apply|checkout|restore)"
+                        r"\b[^\n]*gradle", baris):
+                gagal.append(
+                    "Job build-apk memutasi berkas "
+                    "Gradle/SDK: %r (Audit 3637)"
+                    % baris.strip()[:100])
+
+
 def _run_menelan_gagal(teks_run, langkah):
     # Audit 3477+3559: kegagalan perintah penanda tak
     # boleh ditelan bentuk apa pun - ekor || apa pun,
@@ -1396,6 +1463,13 @@ def cek_workflow_yaml(gagal, peringatan):
                          "\"$APK_NAME.sha256\" di daftar kelengkapan rilis "
                          "— APK tanpa berkas .sha256 pendamping tak bisa "
                          "diverifikasi manual (Audit 3459)")
+        for tanda3637 in ("dump badging", "sdkVersion",
+                          "targetSdkVersion"):
+            if tanda3637 not in teks_apk:
+                gagal.append("Workflow build-apk.yml kehilangan "
+                             "asersi SDK APK %r - mutasi SDK "
+                             "sesudah gerbang bisa terbit "
+                             "(Audit 3637)" % tanda3637)
         if "unggah_asset \"$APK_NAME.sha256\"" not in teks_apk:
             gagal.append("Workflow build-apk.yml kehilangan unggah "
                          "\"$APK_NAME.sha256\" — berkas .sha256 APK dibuat "
@@ -1445,6 +1519,8 @@ def cek_workflow_yaml(gagal, peringatan):
                          "ke action resolve-vw atau tinjau "
                          "manual" % nama)
         _cek_netralisasi_workflow(nama, data, gagal)
+        if nama == "build-apk.yml":
+            _cek_mutasi_build_apk(data, gagal)
 
 
 def cek_selarasan_workflow(gagal, peringatan):
