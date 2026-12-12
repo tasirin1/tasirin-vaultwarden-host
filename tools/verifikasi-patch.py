@@ -1305,6 +1305,124 @@ def _wd_aman(nilai):
         ".", "./", "${{ github.workspace }}")
 
 
+# Audit 3686: permissions tiap workflow dipin persis
+# (level workflow + pengecualian per job) - dulu
+# workflow bukan pemilik penanda (gitleaks/codeql/
+# auto-merge/stale/labeler/label-audit) bebas
+# dinetralkan dan permissions write-all/uses tak
+# terpin di sana tak dinilai gerbang sama sekali.
+# Mengubah izin = mengubah tabel ini sadar di commit
+# yang sama.
+PERMISSIONS_WAJIB = {
+    "auto-merge.yml": (
+        {"contents": "write", "pull-requests": "write"},
+        {}),
+    "build-apk.yml": (
+        {"contents": "read"},
+        {"build-apk": {"contents": "write"}}),
+    "build-binary.yml": (
+        {"contents": "read"},
+        {"publish-binary": {"contents": "write"}}),
+    "cek-wajib.yml": ({"contents": "read"}, {}),
+    "codeql.yml": (
+        {"contents": "read"},
+        {j: {"actions": "read", "contents": "read",
+             "security-events": "write"}
+         for j in ("analyze", "analyze-cpp",
+                   "analyze-python")}),
+    "gitleaks.yml": ({"contents": "read"}, {}),
+    "label-audit.yml": ({"issues": "write"}, {}),
+    "labeler.yml": (
+        {"contents": "read", "pull-requests": "write"},
+        {}),
+    "stale.yml": (
+        {"issues": "write", "pull-requests": "write"},
+        {}),
+}
+
+
+def _uses_terpin(uses):
+    # Audit 3686: uses wajib action lokal repo ini
+    # atau terpin SHA penuh 40 hex - tag/branch bisa
+    # digeser pemilik action tanpa commit di sini.
+    if not isinstance(uses, str):
+        return False
+    if uses.startswith("./"):
+        return True
+    return re.fullmatch(
+        r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}",
+        uses) is not None
+
+
+def _cek_workflow_umum(nama, data, gagal):
+    # Audit 3686: cek yang berlaku SEMUA workflow,
+    # bukan hanya pemilik penanda gerbang: permissions
+    # dipin persis, uses terpin SHA, dan job/langkah
+    # tak boleh dinetralkan if: konstan-salah atau
+    # continue-on-error konstan-benar.
+    pin = PERMISSIONS_WAJIB.get(nama)
+    if pin is None:
+        gagal.append(
+            "Workflow %s tak ada di tabel pin "
+            "PERMISSIONS_WAJIB gerbang - daftarkan "
+            "sadar sebelum workflow baru berjalan "
+            "(Audit 3686)" % nama)
+    elif data.get("permissions") != pin[0]:
+        gagal.append(
+            "Workflow %s permissions %r != pin %r "
+            "(Audit 3686)"
+            % (nama, data.get("permissions"), pin[0]))
+    pemicu = _pemicu_workflow(data)
+    jobs = data.get("jobs")
+    if not isinstance(jobs, dict):
+        return
+    for nama_job, job in jobs.items():
+        if not isinstance(job, dict):
+            continue
+        if pin is not None and job.get("permissions") \
+                != pin[1].get(nama_job):
+            gagal.append(
+                "Workflow %s job %s permissions %r != "
+                "pin %r (Audit 3686)"
+                % (nama, nama_job, job.get("permissions"),
+                   pin[1].get(nama_job)))
+        if _kondisi_selalu_salah(job.get("if"), pemicu):
+            gagal.append(
+                "Workflow %s job %s if: konstan-salah "
+                "- job dinetralkan (Audit 3686)"
+                % (nama, nama_job))
+        if _coe_aktif(job, pemicu):
+            gagal.append(
+                "Workflow %s job %s continue-on-error "
+                "konstan-benar - kegagalan ditelan "
+                "(Audit 3686)" % (nama, nama_job))
+        if "uses" in job and not _uses_terpin(job["uses"]):
+            gagal.append(
+                "Workflow %s job %s uses %r tak terpin "
+                "SHA (Audit 3686)"
+                % (nama, nama_job, job["uses"]))
+        for s in job.get("steps") or []:
+            if not isinstance(s, dict):
+                continue
+            if _kondisi_selalu_salah(s.get("if"), pemicu):
+                gagal.append(
+                    "Workflow %s job %s langkah %r if: "
+                    "konstan-salah - langkah "
+                    "dinetralkan (Audit 3686)"
+                    % (nama, nama_job, s.get("name")))
+            if _coe_aktif(s, pemicu):
+                gagal.append(
+                    "Workflow %s job %s langkah %r "
+                    "continue-on-error konstan-benar "
+                    "(Audit 3686)"
+                    % (nama, nama_job, s.get("name")))
+            if "uses" in s and not _uses_terpin(s["uses"]):
+                gagal.append(
+                    "Workflow %s job %s uses %r tak "
+                    "terpin SHA (Audit 3686)"
+                    % (nama, nama_job, s["uses"]))
+
+
 def _cek_netralisasi_workflow(nama, data, gagal):
     # Audit 3477+3559: penanda hadir sebagai teks run:
     # belum membuktikan langkahnya berjalan, menilai
@@ -1690,6 +1808,7 @@ def cek_workflow_yaml(gagal, peringatan):
                          "ke action resolve-vw atau tinjau "
                          "manual" % nama)
         _cek_netralisasi_workflow(nama, data, gagal)
+        _cek_workflow_umum(nama, data, gagal)
         if nama == "build-apk.yml":
             _cek_mutasi_build_apk(data, gagal)
 

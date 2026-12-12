@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Workflow non-penanda ikut dipin gerbang (Audit 3686)
+
+- Perbaikan: Workflow bukan pemilik langkah penanda (gitleaks, codeql, auto-merge, stale, labeler, label-audit) dulu bebas dinetralkan: semua langkah if:false, uses tak terpin, dan permissions write-all di sana lolos gerbang karena cek netralisasi hanya menilai tiga workflow penanda; kini semua workflow dinilai cek umum yang memin permissions persis per workflow dan per job, mewajibkan uses terpin SHA penuh (atau action lokal), dan menolak if: konstan-salah serta continue-on-error konstan-benar di job/langkah mana pun, dikunci skenario suite.
+
 ## [Belum rilis] — Env berbahaya langkah wajib dikunci skenario per nama (Audit 3685)
 
 - Perbaikan: Daftar denylist env lama yang hanya memuat PATH/PYTHONPATH/LD_PRELOAD/BASH_ENV/ENV/SHELLOPTS sudah diganti allowlist pada Audit 3634 (env workflow hanya NDK_VERSION di build-binary, env job/langkah penanda dilarang sama sekali), sehingga IFS, PYTHONHOME, PYTHONSTARTUP, LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, GIT_DIR, GIT_WORK_TREE, BASHOPTS, dan CDPATH di env langkah wajib kini tertangkap tanpa perlu didaftar satu-satu; temuan ini ditutup dengan skenario suite per nama di level langkah, workflow, dan job agar regresi ke denylist nama ketahuan.

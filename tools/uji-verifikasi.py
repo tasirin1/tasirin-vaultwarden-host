@@ -10691,6 +10691,51 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3685)
         shutil.rmtree(klon3685, ignore_errors=True)
 
+    # Audit 3686: workflow bukan pemilik penanda pun
+    # tak bebas dinetralkan - if:false, uses tak
+    # terpin, permissions write-all, dan coe di
+    # gitleaks/codeql/stale wajib gagal.
+    for nama3686, berkas3686, suntik3686 in (
+            ("wf3686iffalse", "gitleaks.yml",
+             ("      - name: Gitleaks scan\n",
+              "      - name: Gitleaks scan\n"
+              "        if: false\n")),
+            ("wf3686uses", "gitleaks.yml",
+             ("uses: gitleaks/gitleaks-action@"
+              "e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e",
+              "uses: gitleaks/gitleaks-action@main")),
+            ("wf3686writeall", "gitleaks.yml",
+             ("permissions:\n  contents: read\n",
+              "permissions: write-all\n")),
+            ("wf3686jobwriteall", "codeql.yml",
+             ("    permissions:\n"
+              "      actions: read\n"
+              "      contents: read\n"
+              "      security-events: write\n",
+              "    permissions: write-all\n")),
+            ("wf3686coe", "stale.yml",
+             ("    timeout-minutes: 15\n",
+              "    timeout-minutes: 15\n"
+              "    continue-on-error: true\n"))):
+        klon3686 = klon(tmp, nama3686)
+        p3686 = os.path.join(klon3686, ".github", "workflows",
+                             berkas3686)
+        with open(p3686, encoding="utf-8") as f:
+            isi3686 = f.read()
+        assert suntik3686[0] in isi3686, nama3686
+        with open(p3686, "w", encoding="utf-8") as f:
+            f.write(isi3686.replace(suntik3686[0],
+                                    suntik3686[1], 1))
+        git(klon3686, "add", "-A")
+        git(klon3686, "commit", "-qm", "test: skenario 3686")
+        rc3686, out3686 = jalan(klon3686, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("workflow non-penanda dinetralkan "
+                + nama3686 + ": gerbang gagal (Audit 3686)",
+                rc3686 != 0 and rc3686 != 124
+                and "Audit 3686" in out3686)
+        shutil.rmtree(klon3686, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
