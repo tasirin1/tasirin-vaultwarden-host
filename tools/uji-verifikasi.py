@@ -10137,6 +10137,85 @@ def _bagian_akhir(tmp):
                 and "dinetralkan" in out3559)
         shutil.rmtree(klon3559, ignore_errors=True)
 
+    # Audit 3631: if: yang tak pernah benar di jalur
+    # hijau dan ekspresi di luar tata bahasa whitelist
+    # wajib gagal (fail-closed), bukan dianggap aman.
+    for nama3631, suntik3631 in (
+            ("wf3631failure",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: failure()\n")),
+            ("wf3631cancelled",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: cancelled()\n")),
+            ("wf3631bukanpr",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: github.event_name != 'pull_request'\n")),
+            ("wf3631pushsaja",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: github.event_name == 'push'\n")),
+            ("wf3631refmain",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: github.ref == 'refs/heads/main'\n")),
+            ("wf3631steps",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: steps.takada.outputs.x == 'true'\n")),
+            ("wf3631env",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: env.TAKADA == 'x'\n")),
+            ("wf3631satudua",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: ${{ 1 == 2 }}\n")),
+            ("wf3631contains",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: ${{ contains('abc', 'z') }}\n")),
+            ("wf3631fromjson",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: ${{ fromJSON('false') }}\n")),
+            ("wf3631kontradiksi",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        if: github.event_name == 'push'"
+              " && github.event_name == 'pull_request'\n")),
+            ("wf3631coematrix",
+             ("- name: Verifikasi patch (tanpa SDK Android)\n",
+              "- name: Verifikasi patch (tanpa SDK Android)\n"
+              "        continue-on-error: ${{ matrix.x }}\n")),
+            ("wf3631jobpush",
+             ("if: always() && (github.event_name == 'pull_request'",
+              "if: always() && github.event_name == 'push'"
+              " && (github.event_name == 'pull_request'")),
+            ("wf3631tanpaalways",
+             ("if: always() && (github.event_name == 'pull_request'",
+              "if: (github.event_name == 'pull_request'"))):
+        klon3631 = klon(tmp, nama3631)
+        p3631 = os.path.join(klon3631, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3631, encoding="utf-8") as f:
+            isi3631 = f.read()
+        assert suntik3631[0] in isi3631, nama3631
+        with open(p3631, "w", encoding="utf-8") as f:
+            f.write(isi3631.replace(suntik3631[0],
+                                    suntik3631[1], 1))
+        git(klon3631, "add", "-A")
+        git(klon3631, "commit", "-qm", "test: skenario 3631")
+        rc3631, out3631 = jalan(klon3631, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("if/coe penanda tak terbukti jalan " + nama3631
+                + ": gerbang gagal (Audit 3631)",
+                rc3631 != 0 and rc3631 != 124
+                and "dinetralkan" in out3631)
+        shutil.rmtree(klon3631, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

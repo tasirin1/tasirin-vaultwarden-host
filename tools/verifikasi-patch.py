@@ -550,6 +550,237 @@ def _coe_aktif(node, pemicu=None):
         node.get("continue-on-error"), pemicu) is True
 
 
+# Audit 3631: konteks eksekusi yang WAJIB menjalankan
+# penanda gerbang. if: job/langkah penanda wajib
+# TERBUKTI benar di setiap konteks ini dalam tata
+# bahasa yang dikenal penilai - di luar itu gagal
+# (fail-closed), bukan dianggap aman. build-apk
+# sengaja melewati PR (ditanggung cek-wajib);
+# cek-wajib push lanjut=false sengaja dilewati
+# (ditanggung build, dipaku Audit 3638).
+KONTEKS_WAJIB = {
+    "cek-wajib.yml": (
+        {"event": "pull_request", "ref": "refs/pull/1/merge",
+         "base_ref": "main", "head_ref": "fitur", "lanjut": ""},
+        {"event": "push", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": "true"},
+    ),
+    "build-apk.yml": (
+        {"event": "push", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": ""},
+        {"event": "workflow_dispatch", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": ""},
+    ),
+    "build-binary.yml": (
+        {"event": "pull_request", "ref": "refs/pull/1/merge",
+         "base_ref": "main", "head_ref": "fitur", "lanjut": ""},
+        {"event": "push", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": ""},
+    ),
+}
+
+
+def _operand_expr(t, konteks):
+    # Audit 3631: nilai operand tata bahasa whitelist;
+    # None = tak dikenal (fail-closed di pemanggil).
+    t = t.strip()
+    rendah = t.lower()
+    if rendah == "true":
+        return True
+    if rendah in ("false", "null", "''", '""'):
+        return False
+    if re.fullmatch(r"-?\d+(\.\d+)?", t):
+        return float(t)
+    m = re.fullmatch(r"'([^']*)'", t)
+    if m:
+        return m.group(1)
+    m = re.fullmatch(r'"([^"]*)"', t)
+    if m:
+        return m.group(1)
+    if rendah == "always()" or rendah == "success()":
+        return True
+    if rendah == "failure()" or rendah == "cancelled()":
+        return False
+    peta = {"github.event_name": konteks.get("event", ""),
+            "github.ref": konteks.get("ref", ""),
+            "github.base_ref": konteks.get("base_ref", ""),
+            "github.head_ref": konteks.get("head_ref", ""),
+            "needs.saring-push.outputs.lanjut":
+                konteks.get("lanjut", "")}
+    if rendah in peta:
+        return peta[rendah]
+    return None
+
+
+def _banding_expr(kiri, op, kanan):
+    # Audit 3631: perbandingan ala GitHub (string tak
+    # peka huruf; bool vs string 'true'/'false').
+    if isinstance(kiri, bool) and isinstance(kanan, str):
+        kanan = kanan.lower() == "true"
+    if isinstance(kanan, bool) and isinstance(kiri, str):
+        kiri = kiri.lower() == "true"
+    if isinstance(kiri, str) and isinstance(kanan, str):
+        kiri, kanan = kiri.lower(), kanan.lower()
+    try:
+        if op == "==":
+            return kiri == kanan
+        if op == "!=":
+            return kiri != kanan
+        if op == "<":
+            return kiri < kanan
+        if op == ">":
+            return kiri > kanan
+        if op == "<=":
+            return kiri <= kanan
+        if op == ">=":
+            return kiri >= kanan
+    except TypeError:
+        return None
+    return None
+
+
+def _nilai_expr_konteks(nilai, konteks):
+    # Audit 3631: nilai ekspresi if:/coe di satu konteks
+    # wajib: True/False terbukti, None tak dikenal.
+    # failure()/cancelled() False di jalur hijau -
+    # langkah yang hanya jalan saat gagal bukan gerbang.
+    if nilai is True or nilai is False:
+        return nilai
+    if isinstance(nilai, (int, float)):
+        return nilai != 0
+    if not isinstance(nilai, str):
+        return None
+    t = nilai.strip()
+    if t.startswith("${{") and t.endswith("}}"):
+        t = t[3:-2].strip()
+    if not t:
+        return None
+    for op in ("||", "&&"):
+        bagian = _pisah_operator(t, op)
+        if len(bagian) > 1:
+            hasil = [_nilai_expr_konteks(b, konteks)
+                     for b in bagian]
+            if op == "&&":
+                if any(v is False for v in hasil):
+                    return False
+                if all(v is True for v in hasil):
+                    return True
+            else:
+                if any(v is True for v in hasil):
+                    return True
+                if all(v is False for v in hasil):
+                    return False
+            return None
+    if t.startswith("!") and not t.startswith("!="):
+        dalam = _nilai_expr_konteks(t[1:], konteks)
+        return None if dalam is None else not dalam
+    if t.startswith("(") and t.endswith(")"):
+        kedalaman = 0
+        bungkus = True
+        for i, c in enumerate(t):
+            if c == "(":
+                kedalaman += 1
+            elif c == ")":
+                kedalaman -= 1
+                if kedalaman == 0 and i != len(t) - 1:
+                    bungkus = False
+                    break
+        if bungkus:
+            return _nilai_expr_konteks(t[1:-1], konteks)
+    # Perbandingan tingkat atas (di luar kurung/kutip).
+    kedalaman = 0
+    kutip = None
+    i = 0
+    while i < len(t):
+        c = t[i]
+        if kutip:
+            if c == kutip:
+                kutip = None
+            i += 1
+            continue
+        if c in ("'", '"'):
+            kutip = c
+        elif c == "(":
+            kedalaman += 1
+        elif c == ")":
+            kedalaman -= 1
+        elif kedalaman == 0:
+            for op in ("==", "!=", "<=", ">=", "<", ">"):
+                if t.startswith(op, i):
+                    kiri = _operand_expr(t[:i], konteks)
+                    kanan = _operand_expr(
+                        t[i + len(op):], konteks)
+                    if kiri is None or kanan is None:
+                        return None
+                    return _banding_expr(kiri, op, kanan)
+        i += 1
+    operand = _operand_expr(t, konteks)
+    if operand is None:
+        return None
+    if isinstance(operand, bool):
+        return operand
+    if isinstance(operand, (int, float)):
+        return operand != 0
+    return operand != ""
+
+
+def _if_wajib_aman(nilai, nama):
+    # Audit 3631: if: absen aman; selain itu wajib
+    # terbukti benar di SEMUA konteks wajib workflow.
+    if nilai is None:
+        return True
+    konteks = KONTEKS_WAJIB.get(nama)
+    if not konteks:
+        return _nilai_konstan_expr(nilai) is not False
+    return all(_nilai_expr_konteks(nilai, k) is True
+               for k in konteks)
+
+
+def _coe_wajib_aman(node, nama):
+    # Audit 3631: continue-on-error penanda wajib absen
+    # atau terbukti False di semua konteks wajib;
+    # True maupun tak dikenal = gagal.
+    if not isinstance(node, dict)             or "continue-on-error" not in node:
+        return True
+    nilai = node.get("continue-on-error")
+    konteks = KONTEKS_WAJIB.get(nama)
+    if not konteks:
+        return _nilai_konstan_expr(nilai) is False
+    return all(_nilai_expr_konteks(nilai, k) is False
+               for k in konteks)
+
+
+def _job_berjalan(nama, jobs, nama_job, konteks, dilihat):
+    # Audit 3631: job berjalan di konteks ini? Modelkan
+    # success() implisit GitHub: if: tanpa fungsi status
+    # di-AND success() needs; needs transitif dinilai
+    # rekursif. Tak dikenal/siklus = tak berjalan.
+    if nama_job in dilihat:
+        return False
+    job = jobs.get(nama_job)
+    if not isinstance(job, dict):
+        return False
+    needs = job.get("needs")
+    needs = needs if isinstance(needs, list) else (
+        [needs] if needs else [])
+    sukses_needs = all(
+        _job_berjalan(nama, jobs, str(b), konteks,
+                      dilihat | {nama_job})
+        for b in needs)
+    nilai_if = job.get("if")
+    if nilai_if is None:
+        return sukses_needs
+    hasil = _nilai_expr_konteks(nilai_if, konteks)
+    if hasil is not True:
+        return False
+    teks_if = str(nilai_if).lower()
+    if not any(f in teks_if for f in (
+            "always()", "success()", "failure()",
+            "cancelled()")):
+        return sukses_needs
+    return True
+
+
 def _run_menelan_gagal(teks_run, langkah):
     # Audit 3477+3559: kegagalan perintah penanda tak
     # boleh ditelan bentuk apa pun - ekor || apa pun,
@@ -687,9 +918,15 @@ def _cek_netralisasi_workflow(nama, data, gagal):
         if not milik:
             continue
         sebab_job = []
-        if _kondisi_selalu_salah(job.get("if"), pemicu):
-            sebab_job.append("job %s if: konstan salah" % nama_job)
-        if _coe_aktif(job, pemicu):
+        # Audit 3631: job penanda wajib terbukti berjalan
+        # di semua konteks wajib (termasuk needs transitif
+        # + success() implisit), coe wajib terbukti mati.
+        if not all(_job_berjalan(nama, jobs, nama_job, k, set())
+                   for k in KONTEKS_WAJIB.get(nama, ())):
+            sebab_job.append(
+                "job %s if:/needs tak terbukti berjalan di "
+                "konteks wajib" % nama_job)
+        if not _coe_wajib_aman(job, nama):
             sebab_job.append(
                 "job %s continue-on-error" % nama_job)
         if job.get("container") is not None:
@@ -719,22 +956,16 @@ def _cek_netralisasi_workflow(nama, data, gagal):
         env_job = _env_berbahaya(job)
         if env_job:
             sebab_job.append("env job %s" % env_job)
-        # Audit 3559: needs job mati tanpa always()
-        # menahan job wajib selamanya (dilewati).
+        # Audit 3631: needs tak dikenal tetap dilaporkan
+        # eksplisit; needs mati/transitif tertangkap
+        # _job_berjalan di atas.
         needs = job.get("needs")
         needs = needs if isinstance(needs, list) else (
             [needs] if needs else [])
-        if_bebas = isinstance(job.get("if"), str) \
-            and "always()" in job["if"]
         for butuh in needs:
-            job_butuh = jobs.get(butuh)
-            if not isinstance(job_butuh, dict):
+            if not isinstance(jobs.get(butuh), dict):
                 sebab_job.append(
                     "needs job tak dikenal %r" % (butuh,))
-            elif _kondisi_selalu_salah(
-                    job_butuh.get("if"), pemicu) and not if_bebas:
-                sebab_job.append(
-                    "needs job mati %s tanpa always()" % butuh)
         # Audit 3559: checkout job wajib wajib terpin SHA
         # dan menilai head yang memicu, bukan ref lain.
         for s in langkah_langkah:
@@ -769,11 +1000,12 @@ def _cek_netralisasi_workflow(nama, data, gagal):
             for langkah in penanda:
                 if not _penanda_di_run(teks_run, langkah):
                     continue
-                if _kondisi_selalu_salah(
-                        langkah_node.get("if"), pemicu):
+                if not _if_wajib_aman(
+                        langkah_node.get("if"), nama):
                     laporkan(langkah,
-                             "langkah if: konstan salah")
-                if _coe_aktif(langkah_node, pemicu):
+                             "langkah if: tak terbukti benar "
+                             "di konteks wajib")
+                if not _coe_wajib_aman(langkah_node, nama):
                     laporkan(langkah,
                              "langkah continue-on-error")
                 if _run_menelan_gagal(teks_run, langkah):

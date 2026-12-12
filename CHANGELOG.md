@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — if:/coe gerbang wajib terbukti benar di konteks wajib (Audit 3631)
+
+- Perbaikan: gerbang workflow tak lagi bertanya 'terbukti konstan-salah?' melainkan 'terbukti benar di setiap konteks wajib dalam tata bahasa yang dikenal?' — failure()/cancelled(), event/ref yang tak pernah cocok di PR, kontradiksi event, ekspresi konstan 1==2, contains/fromJSON/env/steps/matrix, dan coe tak dikenal kini gagal fail-closed. Needs dinilai transitif dengan success() implisit GitHub, jadi menghapus always() dari job verifikasi cek-wajib tertangkap.
+
 ## [Belum rilis] — Restore picker memakai verifikasi + central directory yang sama dengan bot (Audit 3630)
 
 - Perbaikan: restore lewat picker Settings kini memverifikasi zip (central directory, CRC semua entri, entri ganda ternormalisasi, magic SQLite) sebelum server berhenti dan mengekstrak dari ZipFile yang sama dengan sidik berkas dicocokkan ulang — entri local-header tambahan/ganda yang dulu bisa terpasang tanpa terverifikasi kini ditolak. Zip tanpa db.sqlite3/korup/ganda kini gagal di depan dengan pesan verifikasi, sama seperti jalur bot; cabang DB mentah tak berubah.

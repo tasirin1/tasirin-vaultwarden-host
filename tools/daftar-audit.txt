@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 2e251fee8a3a - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada f68d7cfb7e90 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2657,5 +2657,6 @@ Audit 3626 | 48213639883b | - | fix(gerbang): SendGrid terbelah tertangkap fase 
 Audit 3627 | 57d7d674370e | - | fix(server): sidik payload web-vault dinilai gerbang penyajian (Audit 3627) | 1
 Audit 3628 | bdaa67efb4fd | - | fix(updater): cabang KEY_WV_SHA tak vonis terbaru payload berubah (Audit 3628) | 2
 Audit 3629 | 2e251fee8a3a | - | fix(settings): sesi rahasia kedaluwarsa TTL saat dipakai (Audit 3629) | 2
+Audit 3630 | f68d7cfb7e90 | - | fix(settings): restore picker verifikasi central directory (Audit 3630) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3630
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3631, Audit 3638
