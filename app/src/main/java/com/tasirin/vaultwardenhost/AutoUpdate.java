@@ -267,6 +267,21 @@ public final class AutoUpdate {
         return sekarang - terbitMs >= SOAK_UPDATE_MS;
     }
 
+    // Audit 3656: perbaikan payload web-vault yang berubah
+    // ke versi yang SAMA dengan terpasang bukan pemasangan
+    // rilis baru - isinya sudah pernah dipasang pemilik
+    // (mis. manual sesudah rilis segar), jadi soak 48 jam
+    // tak boleh menunda unduh-ulang terverifikasinya
+    // sementara payload termanipulasi tetap disajikan.
+    // Target versi lain (rilis segar sungguhan) tetap
+    // menunggu soak seperti biasa.
+    static boolean soakDilewatiPerbaikanPayload(
+            boolean payloadBerubah, String terpasang,
+            String target) {
+        return payloadBerubah
+                && Updater.versiSamaPersis(terpasang, target);
+    }
+
     // Audit 3041: taksiran jam dinding kini dari
     // jangkar monotonik. Jam dinding mentah hanya
     // dipakai bila jangkar tak ada; selain itu hasilnya
@@ -617,7 +632,12 @@ public final class AutoUpdate {
                                 // Audit 2792: soak yang sama
                                 // untuk web vault (rilis yang
                                 // sama dengan binary).
-                                if (!soakTerlewati(Updater.rilisTerbitMs(ctx, targetWv),
+                                // Audit 3656: kecuali perbaikan
+                                // payload berubah versi sama.
+                                if (!soakDilewatiPerbaikanPayload(
+                                                payloadBerubah, marker,
+                                                targetWv)
+                                        && !soakTerlewati(Updater.rilisTerbitMs(ctx, targetWv),
                                         kiniUntukSoak(sp))) {
                                     aksi.catat("[app] Auto-update web-vault v"
                                             + targetWv + " ditunda: rilis belum"

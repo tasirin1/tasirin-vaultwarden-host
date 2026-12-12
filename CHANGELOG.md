@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Perbaikan payload berubah versi sama tak lagi tertunda soak (Audit 3656)
+
+- Perbaikan: auto-update web-vault kini melewati masa soak 48 jam khusus untuk unduh-ulang terverifikasi payload yang berubah ke versi yang sama dengan terpasang — payload termanipulasi tak lagi disajikan menunggu rilis berumur 48 jam, sedangkan target rilis segar versi lain tetap menunggu soak.
+
 ## [Belum rilis] — Pengecualian anti-downgrade eksplisit/pin hanya untuk versi yang diminta (Audit 3655)
 
 - Perbaikan: gerbang anti-downgrade versi nyata kini dinilai di semua jalur — pilihan eksplisit/pin hanya meloloskan isi aset yang persis versi diminta, jadi pin v1.36.0 dengan isi aset mislabel v1.35.0 tak lagi terpasang senyap menggantikan v1.37.0 di jalur binary maupun web-vault.

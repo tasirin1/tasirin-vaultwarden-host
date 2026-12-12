@@ -147,6 +147,35 @@ public class AutoUpdateTest {
     }
 
     @Test
+    public void soakDilewatiPerbaikanPayloadAudit3656() {
+        // Audit 3656: payload berubah + target versi sama
+        // dengan terpasang = perbaikan, soak dilewati.
+        org.junit.Assert.assertTrue(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        true, "1.37.6", "1.37.6"));
+        org.junit.Assert.assertTrue(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        true, "v1.37.6", "1.37.6"));
+        // Audit 3656: payload utuh tetap soak; target rilis
+        // segar versi lain tetap soak walau payload berubah.
+        org.junit.Assert.assertFalse(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        false, "1.37.6", "1.37.6"));
+        org.junit.Assert.assertFalse(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        true, "1.37.5", "1.37.6"));
+        org.junit.Assert.assertFalse(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        true, "1.37.6-beta", "1.37.6"));
+        org.junit.Assert.assertFalse(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        true, null, "1.37.6"));
+        org.junit.Assert.assertFalse(
+                AutoUpdate.soakDilewatiPerbaikanPayload(
+                        true, "1.37.6", null));
+    }
+
+    @Test
     public void cekBerkalaAktifMengikutiSakelar() {
         // Audit 2858: alarm cek harian hanya hidup bila
         // salah satu auto-update menyala.
