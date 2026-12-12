@@ -46,6 +46,35 @@ public class TgBackupTest {
     }
 
     @Test
+    public void entriGandaLipatCaseDanDirektoriAudit3742() {
+        // Audit 3742: beda huruf besar/kecil dan direktori
+        // vs berkas adalah tabrakan yang sama di filesystem
+        // case-insensitive kartu SD.
+        java.util.Set<String> terlihat = new java.util.HashSet<>();
+        assertFalse(TgBackup.entriZipGanda(
+                terlihat, "attachments/Ab/f.bin"));
+        assertTrue(TgBackup.entriZipGanda(
+                terlihat, "attachments/aB/f.bin"));
+        assertFalse(TgBackup.entriZipGanda(
+                terlihat, "attachments/X/"));
+        assertTrue(TgBackup.entriZipGanda(
+                terlihat, "attachments/x"));
+        java.util.Set<String> terlihatEkstrak =
+                new java.util.HashSet<>();
+        assertFalse(TgBackup.entriEkstrakGanda(
+                terlihatEkstrak, "sends/Kirim.bin"));
+        assertTrue(TgBackup.entriEkstrakGanda(
+                terlihatEkstrak, "sends/kirim.BIN"));
+        assertFalse(TgBackup.entriEkstrakGanda(
+                terlihatEkstrak, "sends/Y/"));
+        assertTrue(TgBackup.entriEkstrakGanda(
+                terlihatEkstrak, "sends/y"));
+        assertEquals("attachments/x",
+                TgBackup.kunciEntriZipGanda("Attachments/X//"));
+        assertNull(TgBackup.kunciEntriZipGanda(null));
+    }
+
+    @Test
     public void entriZipGandaAudit3522() {
         java.util.Set<String> terlihat = new java.util.HashSet<>();
         assertFalse(TgBackup.entriZipGanda(terlihat, "db.sqlite3"));

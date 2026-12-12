@@ -2390,6 +2390,23 @@ public final class TgBackup {
         return null;
     }
 
+    // Audit 3742: kunci cek ganda dilipat - huruf besar/
+    // kecil disamakan (filesystem kartu SD FAT/exFAT
+    // case-insensitive: attachments/Ab dan attachments/aB
+    // adalah berkas yang sama di sana) dan garis miring
+    // akhir direktori dibuang (attachments/X/ direktori
+    // bertabrakan dengan attachments/X berkas).
+    static String kunciEntriZipGanda(String namaNormal) {
+        if (namaNormal == null) {
+            return null;
+        }
+        String n = namaNormal;
+        while (n.endsWith("/")) {
+            n = n.substring(0, n.length() - 1);
+        }
+        return n.toLowerCase(java.util.Locale.ROOT);
+    }
+
     // Audit 3522: true bila nama ternormalisasi yang
     // diterima restore sudah terlihat sebelumnya.
     static boolean entriZipGanda(java.util.Set<String> terlihat,
@@ -2397,7 +2414,7 @@ public final class TgBackup {
         if (namaNormal == null) {
             return false;
         }
-        return !terlihat.add(namaNormal);
+        return !terlihat.add(kunciEntriZipGanda(namaNormal));
     }
 
     static String verifikasiZip(File zip) {
@@ -2446,17 +2463,21 @@ public final class TgBackup {
             byte[] bufBaca = new byte[64 * 1024];
             while (semua.hasMoreElements()) {
                 java.util.zip.ZipEntry entri = semua.nextElement();
-                if (entri.isDirectory()) {
-                    continue;
-                }
                 // Audit 3522: entri kunci ganda ditolak -
                 // pindai membaca config pertama, ekstraksi
                 // memasang DB terakhir, magic hanya memeriksa
                 // satu entri; yang diverifikasi bisa berbeda
                 // dari yang dipasang.
+                // Audit 3742: cek ganda sebelum entri
+                // direktori dilewati - direktori attachments/X/
+                // bertabrakan dengan berkas attachments/X dan
+                // dulu buta karena continue isDirectory.
                 if (entriZipGanda(namaTerlihat,
                         normalisasiEntriZip(entri.getName()))) {
                     return "entri zip ganda: " + entri.getName();
+                }
+                if (entri.isDirectory()) {
+                    continue;
                 }
                 java.util.zip.CRC32 crcEntri = new java.util.zip.CRC32();
                 try (InputStream in = zf.getInputStream(entri)) {
@@ -5187,10 +5208,13 @@ public final class TgBackup {
 
     // Audit 3599: ekstraksi menolak nama ternormalisasi
     // yang sama dua kali, apa pun parser-nya.
+    // Audit 3742: kunci dilipat sama seperti verifikasi -
+    // tabrakan case-insensitive dan direktori-vs-berkas
+    // ikut tertangkap di ekstraksi.
     static boolean entriEkstrakGanda(java.util.Set<String> terlihat,
             String nama) {
         return nama != null && terlihat != null
-                && !terlihat.add(nama);
+                && !terlihat.add(kunciEntriZipGanda(nama));
     }
 
     static PindaiZip pindaiZipRestore(File zip) {

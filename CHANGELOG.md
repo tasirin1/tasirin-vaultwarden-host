@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cek ganda restore melipat case dan direktori-vs-berkas (Audit 3742)
+
+- Perbaikan: Cek entri ganda membandingkan nama ternormalisasi persis dan pindai melewati entri direktori sebelum cek, sehingga dua lampiran beda huruf besar/kecil saling menimpa diam-diam di filesystem case-insensitive kartu SD dan tabrakan direktori-vs-berkas buta; kini kunci cek ganda dilipat huruf kecil dan garis miring akhir dibuang di verifikasi maupun ekstraksi, dan entri direktori ikut dicek, dikunci uji tabrakan case dan direktori.
+
 ## [Belum rilis] — Rantai poll ditolak pool dicatat dan alarm dipasang ulang (Audit 3741)
 
 - Perbaikan: pollRantaiDenganWakelock mengabaikan nilai balik cobaJalankanBg sehingga penolakan pool mematikan rantai diam-diam sampai alarm +-60 detik, dan tugas yang antre lama tetap menjalankan long-poll+wakelock basi; kini penolakan dicatat dan alarm poll dipasang ulang (+10 detik) dan tugas antre lewat satu interval poll dilewati, dikunci uji predikat basi.
