@@ -828,6 +828,25 @@ public final class TgBot {
                         }
                     }
                     for (int i = 0; i < arr.length(); i++) {
+                        // Audit 3673: pencabutan chat/token di
+                        // tengah batch berlaku untuk sisa batch,
+                        // bukan hanya batch berikut - snapshot
+                        // sesudah long-poll (Audit 3596) tak
+                        // cukup bila update awal batch memakan
+                        // waktu. Token berganti = sisa batch
+                        // milik bot lama, buang.
+                        String tokenBatch = Util.amanTrim(
+                                TgBackup.amanString(sp,
+                                        TgBackup.KEY_TG_TOKEN, ""));
+                        if (!tokenPollMasihSama(token, tokenBatch)) {
+                            ServerService.catatLog("[tg] Token bot"
+                                    + " berganti di tengah batch -"
+                                    + " sisa batch bot lama dibuang.");
+                            break;
+                        }
+                        chatKonfig = Util.amanTrim(
+                                TgBackup.amanString(sp,
+                                        TgBackup.KEY_TG_CHAT, ""));
                         JSONObject upd = arr.optJSONObject(i);
                         if (upd == null) {
                             continue;
@@ -5985,6 +6004,25 @@ public final class TgBot {
         return Util.pinKataValid(token);
     }
 
+    // Audit 3673: tugas berat yang sudah antre hanya boleh
+    // mulai bila token/chat/hash PIN masih persis seperti
+    // saat perintah diotorisasi - pencabutan chat, ganti
+    // token, atau ganti/matikan PIN selagi antre membatalkan
+    // tugas (tanpa balasan ke chat lama dari bot baru).
+    static boolean konfigBeratMasihSama(String tokenAwal,
+            String chatAwal, String hashAwal, String tokenKini,
+            String chatKini, String hashKini) {
+        String tA = Util.amanTrim(tokenAwal);
+        String cA = Util.amanTrim(chatAwal);
+        String tK = Util.amanTrim(tokenKini);
+        String cK = Util.amanTrim(chatKini);
+        String hA = hashAwal == null ? "" : hashAwal;
+        String hK = hashKini == null ? "" : hashKini;
+        return !tA.isEmpty() && tA.equals(tK)
+                && !cA.isEmpty() && cA.equals(cK)
+                && hA.equals(hK);
+    }
+
     private static void runBeratDenganKunci(Context ctx, long idRuang, Runnable task) {
         if (dalamJedaBerat(tugasBeratBerakhirMs, SystemClock.elapsedRealtime())) {
             balas(ctx, idRuang, "Tugas berat baru saja selesai. Tunggu sebentar"
@@ -5995,8 +6033,47 @@ public final class TgBot {
             balas(ctx, idRuang, "Tugas lain masih berjalan, coba lagi sebentar.");
             return;
         }
+        // Audit 3673: potret konfig saat antre.
+        final String tokenAntre;
+        final String chatAntre;
+        final String hashAntre;
+        try {
+            SharedPreferences spAntre = ctx.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE);
+            tokenAntre = TgBackup.amanString(spAntre,
+                    TgBackup.KEY_TG_TOKEN, "");
+            chatAntre = TgBackup.amanString(spAntre,
+                    TgBackup.KEY_TG_CHAT, "");
+            hashAntre = TgBackup.amanString(spAntre,
+                    PinGate.KEY_PIN_HASH, "");
+        } catch (Exception e) {
+            TUGAS_BERAT.set(false);
+            balas(ctx, idRuang, "Sistem sibuk, coba lagi sebentar.");
+            return;
+        }
         boolean masuk = runWithWakeLock(ctx, () -> {
             try {
+                boolean masihSama;
+                try {
+                    SharedPreferences spKini = ctx.getSharedPreferences(
+                            ServerService.PREFS, Context.MODE_PRIVATE);
+                    masihSama = konfigBeratMasihSama(tokenAntre,
+                            chatAntre, hashAntre,
+                            TgBackup.amanString(spKini,
+                                    TgBackup.KEY_TG_TOKEN, ""),
+                            TgBackup.amanString(spKini,
+                                    TgBackup.KEY_TG_CHAT, ""),
+                            TgBackup.amanString(spKini,
+                                    PinGate.KEY_PIN_HASH, ""));
+                } catch (Exception e) {
+                    masihSama = false;
+                }
+                if (!masihSama) {
+                    ServerService.catatLog("[tg] Tugas berat"
+                            + " dibatalkan: konfig bot/PIN berubah"
+                            + " selagi tugas mengantre.");
+                    return;
+                }
                 task.run();
             } finally {
                 TUGAS_BERAT.set(false);

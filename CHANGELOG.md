@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pencabutan chat/token/PIN berlaku untuk sisa batch dan tugas berat antre (Audit 3673)
+
+- Perbaikan: Sisa batch poll kini membaca ulang token dan Chat ID tiap update (token berganti membuang sisa batch bot lama, chat dicabut membuat update berikutnya tak lagi resmi), dan tugas berat (restore/backup/reset CA/update) yang sudah antre memeriksa ulang token/chat/hash PIN persis seperti saat diotorisasi sebelum mulai - pencabutan atau pergantian selagi antre membatalkan tugas tanpa balasan ke chat lama dari bot baru; tugas yang sudah terlanjur berjalan tak bisa ditarik mundur.
+
 ## [Belum rilis] — Anggota grup resmi non-pemilik tak lagi merantai poll (Audit 3672)
 
 - Perbaikan: Pesan/callback anggota mana pun di grup yang terkonfigurasi sebagai chat resmi dulu dihitung update resmi dan merantai long-poll + wakelock 90 detik tanpa henti tanpa PIN; kini di ruang grup hanya pengirim yang ID/username-nya terdaftar di Chat ID (pemilik, cermin gerbang penekan tombol grup) yang merantai poll, chat pribadi tetap cukup kecocokan ruang, dan perintah anggota tetap diproses poll alarm biasa.

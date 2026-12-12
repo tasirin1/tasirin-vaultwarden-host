@@ -173,6 +173,26 @@ public class TgBotTest {
     }
 
     @Test
+    public void konfigBeratMasihSamaAudit3673() {
+        assertTrue(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "hash", "1:a", "555", "hash"));
+        assertTrue(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "", " 1:a ", " 555 ", null));
+        assertFalse(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "hash", "2:b", "555", "hash"));
+        assertFalse(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "hash", "1:a", "", "hash"));
+        assertFalse(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "hash", "1:a", "777", "hash"));
+        assertFalse(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "hash", "1:a", "555", "lain"));
+        assertFalse(TgBot.konfigBeratMasihSama(
+                "1:a", "555", "hash", "1:a", "555", ""));
+        assertFalse(TgBot.konfigBeratMasihSama(
+                "", "555", "", "", "555", ""));
+    }
+
+    @Test
     public void pollPerluLanjutan_hanyaBilaAdaUpdate() {
         // Audit 2588: rantai poll lanjutan hanya saat poll
         // sebelumnya memproses update; poll kosong berhenti.
