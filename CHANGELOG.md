@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sebab galat trust dipisah per sisi bundel/sistem (Audit 3710)
+
+- Perbaikan: Sebab galat bangun trust dulu satu field bersama untuk sisi bundel GitHub dan sisi sistem walau jeda bangunnya sudah per sisi, sehingga bangun sukses sisi lain menghapus sebab sisi yang masih dalam jeda dan log jeda mencatat Sebab null/menyesatkan; kini sebab dicatat, dibaca, dan dibersihkan per sisi, dikunci uji isolasi dua sisi.
+
 ## [Belum rilis] — Alarm cek update sekali jalan, fase 01.00 dihitung ulang sesudah DST/ganti zona (Audit 3709)
 
 - Perbaikan: Alarm cek berkala dulu setInexactRepeating INTERVAL_DAY yang menjaga fase milidetik dinding, sehingga sesudah DST atau ganti zona waktu cek bergeser dari pukul 01.00 lokal sampai penjadwalan ulang kebetulan terjadi; kini alarm sekali jalan berjendela satu jam (setWindow) yang pemicunya dihitung ulang ke 01.00 lokal berikutnya tiap alarm bunyi dan tiap siaran ganti tanggal/jam/zona diterima, dikunci uji pemicu menyeberangi spring-forward DST.

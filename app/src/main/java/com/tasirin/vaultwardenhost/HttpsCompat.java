@@ -370,7 +370,29 @@ public final class HttpsCompat {
     // Audit 2848: galat bangun trust terakhir, agar cabang
     // jeda di apply() bisa melaporkan sebab saat membatalkan
     // koneksi (dulu koneksi jalan diam-diam dengan trust bawaan).
-    static volatile Exception galatBangunTerakhir;
+    // Audit 3710: sebab dipisah per sisi seperti jeda bangun
+    // (Audit 3607) - dulu satu field bersama, bangun sukses
+    // sisi lain menghapus sebab sisi yang masih dalam jeda
+    // sehingga log jeda mencatat "Sebab: null".
+    static volatile Exception galatBangunBundelTerakhir;
+    static volatile Exception galatBangunSistemTerakhir;
+
+    static Exception galatBangunTerakhirUntuk(boolean pakaiBundel) {
+        return pakaiBundel ? galatBangunBundelTerakhir
+                : galatBangunSistemTerakhir;
+    }
+
+    static void catatGalatBangun(boolean pakaiBundel, Exception e) {
+        if (pakaiBundel) {
+            galatBangunBundelTerakhir = e;
+        } else {
+            galatBangunSistemTerakhir = e;
+        }
+    }
+
+    static void bersihkanGalatBangun(boolean pakaiBundel) {
+        catatGalatBangun(pakaiBundel, null);
+    }
 
     // Audit 2848: apply kini GAGAL TERTUTUP. Dulu kegagalan
     // membangun trust tambahan hanya dicatat lalu koneksi
@@ -417,7 +439,7 @@ public final class HttpsCompat {
                 ((HttpsURLConnection) c).setSSLSocketFactory(
                         socketFactory(ctx, pakaiBundel));
             } catch (JedaBangunTrust jeda) {
-                Exception sebab = galatBangunTerakhir;
+                Exception sebab = galatBangunTerakhirUntuk(pakaiBundel);
                 catatGagalTrust(new Exception("Trust tambahan belum"
                         + " terbangun (jeda bangun ulang); koneksi"
                         + " DIBATALKAN agar tidak memakai trust bawaan"
@@ -428,14 +450,14 @@ public final class HttpsCompat {
                         + " Android.", sebab);
             } catch (Exception e) {
                 // Audit 3153: sebab jeda bangun trust dulu
-                // bisa null/basi - galatBangunTerakhir hanya
+                // bisa null/basi - sebab per sisi hanya
                 // ditulis di catch socketFactory, bukan di
                 // sini, padahal catch inilah yang memulai
                 // jeda (bangunGagalAt) bila setSSLSocketFactory
                 // sendiri yang gagal. Kini keduanya selalu
                 // ditulis berpasangan.
                 catatBangunGagal(pakaiBundel);
-                galatBangunTerakhir = e;
+                catatGalatBangun(pakaiBundel, e);
                 catatGagalTrust(e);
                 throw new java.io.IOException("Trust tambahan gagal"
                         + " dibangun - koneksi dibatalkan agar tidak"
@@ -506,7 +528,7 @@ public final class HttpsCompat {
                 return bangunFactory(ctx, pakaiBundel);
             } catch (Exception e) {
                 catatBangunGagal(pakaiBundel);
-                galatBangunTerakhir = e;
+                catatGalatBangun(pakaiBundel, e);
                 throw e;
             }
         }
@@ -669,7 +691,8 @@ public final class HttpsCompat {
             // Audit 3153: bangun sukses membersihkan jeda -
             // sebab kegagalan lama ikut dibersihkan agar tak
             // terbaca sebagai sebab jeda berikutnya.
-            galatBangunTerakhir = null;
+            // Audit 3710: hanya sebab SISI INI yang dibersihkan.
+            bersihkanGalatBangun(pakaiBundel);
 
             protokolCache = null;
             cipherCache = null;

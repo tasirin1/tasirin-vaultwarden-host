@@ -117,6 +117,30 @@ public class HttpsCompatTest {
     }
 
     @Test
+    public void galatBangunPerSisiAudit3710() {
+        // Audit 3710: sebab sisi bundel tak terhapus bangun
+        // sukses sisi sistem, dan sebaliknya.
+        Exception eBundel = new Exception("bundel");
+        Exception eSistem = new Exception("sistem");
+        try {
+            HttpsCompat.catatGalatBangun(true, eBundel);
+            HttpsCompat.catatGalatBangun(false, eSistem);
+            org.junit.Assert.assertSame(eBundel,
+                    HttpsCompat.galatBangunTerakhirUntuk(true));
+            org.junit.Assert.assertSame(eSistem,
+                    HttpsCompat.galatBangunTerakhirUntuk(false));
+            HttpsCompat.bersihkanGalatBangun(false);
+            org.junit.Assert.assertSame(eBundel,
+                    HttpsCompat.galatBangunTerakhirUntuk(true));
+            org.junit.Assert.assertNull(
+                    HttpsCompat.galatBangunTerakhirUntuk(false));
+        } finally {
+            HttpsCompat.bersihkanGalatBangun(true);
+            HttpsCompat.bersihkanGalatBangun(false);
+        }
+    }
+
+    @Test
     public void bolehBangunTrust_jedaSesudahGagal() {
         assertTrue(HttpsCompat.bolehBangunTrust(0, 5_000));
         assertTrue(HttpsCompat.bolehBangunTrust(10_000, 5_000));

@@ -165,3 +165,4 @@ field:cachedPada
 field:cachedSistem
 field:cachedSistemPada
 adaKonfig
+field:galatBangunTerakhir
