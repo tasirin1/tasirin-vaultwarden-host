@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — ujung rentang berbentuk opsi git ditolak (Audit 3764)
+
+- Perbaikan: rentang_normal kini memvalidasi kedua ujung sebagai nama revisi wajar; --rentang=--output=... tak lagi diteruskan ke git diff/log sebagai injeksi opsi dan gagal tertutup.
+
 ## [Belum rilis] — jangkar format secret dipatok di pindai perantara (Audit 3763)
 
 - Perbaikan: _pola_secret_cek_cepat kini menolak POLA_TOKEN yang kehilangan/menyempitkan alternatif format mana pun (21 jangkar), sehingga melemahkan cek-cepat menggagalkan gerbang tertutup alih-alih ikut melemahkan pindai secret perantara.

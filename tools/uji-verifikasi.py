@@ -11511,6 +11511,21 @@ def _bagian_akhir(tmp):
             "" if "Pola secret" in out3763 else out3763[-400:])
     shutil.rmtree(klon3763, ignore_errors=True)
 
+    # Audit 3764: ujung rentang berbentuk opsi git wajib
+    # ditolak tanpa menulis berkas --output.
+    klon3764 = klon(tmp, "rentang3764")
+    sasaran3764 = os.path.join(klon3764, "keluaran3764.txt")
+    rc3764, out3764 = jalan(
+        klon3764, [sys.executable, GERBANG,
+                   "--rentang=--output=" + sasaran3764 + "...HEAD"])
+    periksa("ujung rentang --output ditolak tanpa menulis "
+            "berkas (Audit 3764)",
+            rc3764 != 0 and rc3764 != 124
+            and not os.path.exists(sasaran3764)
+            and "tak terurai" in out3764,
+            "" if "tak terurai" in out3764 else out3764[-400:])
+    shutil.rmtree(klon3764, ignore_errors=True)
+
     # Audit 3580: wadah lain secret perantara - pesan
     # commit, nama berkas, biner NUL, terbelah, UTF-16LE,
     # evil merge. Token dirakit potongan agar tak utuh di

@@ -32377,12 +32377,31 @@ def rentang_cadangan():
         return None
     return ("HEAD~1", "...", "HEAD")
 
+def _ujung_rentang_sah(ujung):
+    # Audit 3764: ujung rentang diteruskan ke git diff/log/
+    # rev-list tanpa pemisah --; bentuk opsi (--output=...)
+    # adalah injeksi opsi yang menulis berkas. Hanya nama
+    # revisi wajar yang diterima: alfanumerik di depan,
+    # lalu aksara nama ref, dengan akhiran ~N/^N opsional.
+    return bool(re.fullmatch(
+        r"[A-Za-z0-9][A-Za-z0-9._/-]*(?:[~^][0-9]*)?", ujung or "")) \
+        and ".." not in ujung and not ujung.endswith(("/", "."))
+
 def rentang_normal(rentang):
     if not rentang:
         return None
     for pemisah in ("...", ".."):
         if pemisah in rentang:
             a, b = rentang.split(pemisah, 1)
+            # Audit 3764: ujung berbentuk opsi/ruang/=
+            # ditolak di sini (None = gagal tertutup di
+            # pemanggil), bukan diteruskan ke git.
+            if b and not _ujung_rentang_sah(b):
+                return None
+            if a and set(a) != {"0"} and not _ujung_rentang_sah(a):
+                return None
+            if not b:
+                return None
             if not a or set(a) == {"0"}:
                 # Audit 3639: ujung kiri kosong/nol (push
                 # pertama/branch baru, before=nol) dulu
