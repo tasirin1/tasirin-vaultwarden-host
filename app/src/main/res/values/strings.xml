@@ -142,6 +142,7 @@
     <string name="pin_lama_wajib">Enter the old PIN first to turn off or change the PIN.</string>
     <string name="pin_lama_wajib_salin">Enter the old PIN first to copy a token.</string>
     <string name="pin_lama_wajib_rahasia">Enter the old PIN first to view or change secret fields.</string>
+    <string name="pin_lama_wajib_destruktif">Enter the old PIN first for restore, backup, reset, version change, or stopping the server.</string>
     <string name="pin_diperbarui">PIN updated.</string>
     <string name="pin_ganti_terlewat">PIN activation is still processing - PIN not changed, please try again in a moment.</string>
     <string name="card_title_security">Security</string>

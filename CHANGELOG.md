@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Aksi destruktif Settings wajib sesi PIN lama (Audit 3667)
+
+- Perbaikan: Restore DB/Telegram, backup DB/Telegram, reset sertifikat/binary, update dan pasang/downgrade versi binary/web-vault, impor/ekspor config, pasang sertifikat, stop server, serta ubah port/folder data kini wajib sesi PIN lama ber-TTL yang sama dengan field rahasia — grace PIN masuk 30 detik saja tak lagi cukup; konfirmasi destruktif digerbang sebelum tampil dan diperiksa ulang saat Ya ditekan, edit port/folder/rahasia yang menunggu verifikasi tak dikembalikan onPause dan tak tersimpan tanpa sesi.
+
 ## [Belum rilis] — Aksi tertunda onResume menunggu PIN lolos (Audit 3666)
 
 - Perbaikan: Retry start rotasi/proses-mati, dialog password impor, konfirmasi restore Telegram dan konfirmasi pulihan, serta pengurasan slot rotasi (termasuk share-chooser ekspor) di onResume Settings kini ditunda selama PIN menahan konten dan baru jalan pada onResume sesudah PIN lolos, cermin MainActivity — server tak lagi menyala dan dialog tak lagi tampil di belakang/di atas layar PIN; serah-terima operasi latar ke instance aktif digerbang yang sama.

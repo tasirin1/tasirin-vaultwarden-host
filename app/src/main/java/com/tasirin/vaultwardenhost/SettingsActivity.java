@@ -100,6 +100,12 @@ public class SettingsActivity extends Activity {
     private long rahasiaSesiTerbukaPada = 0;
     private Runnable aksiPinTertunda = null;
     private Runnable batalPinTertunda = null;
+    // Audit 3667: verifikasi PIN lama sedang tampil -
+    // onPause di momen itu tak boleh mengembalikan
+    // edit port/folder/rahasia yang sedang menunggu
+    // hasil verifikasi (edit pemilik hilang sebelum
+    // PIN sempat dibuktikan).
+    private boolean pinLamaVerifikasiJalan = false;
 
     private char[] pinGantiKandidat = null;
 
@@ -747,8 +753,9 @@ public class SettingsActivity extends Activity {
 
     private void pasangAksi() {
         startStopBawah.setOnClickListener(v -> aksiStartStop());
-        updateBtn.setOnClickListener(v -> runBusy(this::checkForUpdate));
-        revertBtn.setOnClickListener(v -> confirm(KUNCI_KONFIRM_RESET_BINARY,
+        updateBtn.setOnClickListener(v -> mintaAksesDestruktif(
+                () -> runBusy(this::checkForUpdate)));
+        revertBtn.setOnClickListener(v -> confirmDestruktif(KUNCI_KONFIRM_RESET_BINARY,
                 getString(R.string.reset_binary),
                 getString(R.string.reset_biner_pesan),
                 () -> runBusy(this::revertToBundled), null));
@@ -759,22 +766,22 @@ public class SettingsActivity extends Activity {
         }
         resetCertBtn = findViewById(R.id.resetCert);
         if (resetCertBtn != null) {
-            resetCertBtn.setOnClickListener(v -> confirm(KUNCI_KONFIRM_RESET_SERTIFIKAT,
+            resetCertBtn.setOnClickListener(v -> confirmDestruktif(KUNCI_KONFIRM_RESET_SERTIFIKAT,
                     getString(R.string.reset_sert_judul),
                     getString(R.string.reset_sert_pesan),
                     () -> runBusy(this::resetSertifikat), null));
         }
         updateWvBtn.setOnClickListener(v -> runWebVaultUpdate(true));
-        backupDbBtn.setOnClickListener(v -> {
-
+        backupDbBtn.setOnClickListener(v -> mintaAksesDestruktif(() -> {
             String dir = dataDirInput.getText() == null ? ""
                     : dataDirInput.getText().toString();
             runBusy(() -> backupDatabase(dir));
-        });
+        }));
         restoreDbBtn.setOnClickListener(v -> pickRestoreFile());
         batteryBtn.setOnClickListener(v -> requestBatteryExemption());
         exactAlarmBtn.setOnClickListener(v -> requestExactAlarmPermission());
-        backupTgBtn.setOnClickListener(v -> runBusy(() -> {
+        backupTgBtn.setOnClickListener(v -> mintaAksesDestruktif(
+                () -> runBusy(() -> {
             try {
                 String msg = TgBackup.backupNow(SettingsActivity.this);
                 toast(msg);
@@ -784,7 +791,7 @@ public class SettingsActivity extends Activity {
                 toast(ramah);
                 appendUiLog("[tg] " + ramah + " (" + e + ")");
             }
-        }));
+        })));
         ImageButton settingsBackBtn = findViewById(R.id.settingsBack);
         if (settingsBackBtn != null) {
             settingsBackBtn.setOnClickListener(v -> finish());
@@ -1331,9 +1338,16 @@ public class SettingsActivity extends Activity {
                 // pengguna membatalkannya, otorisasi wajib
                 // ikut gugur supaya uncheck berikutnya tak
                 // lolos tanpa verifikasi PIN lama lagi.
-                confirm(konfirmasiKunci, konfirmasiJudul, konfirmasiPesan, aksi,
-                        KUNCI_KONFIRM_PIN_OFF.equals(konfirmasiKunci)
-                                ? () -> pinLamaTerverifikasi = false : null);
+                if (KUNCI_KONFIRM_PIN_OFF.equals(konfirmasiKunci)) {
+                    confirm(konfirmasiKunci, konfirmasiJudul, konfirmasiPesan,
+                            aksi, () -> pinLamaTerverifikasi = false);
+                } else {
+                    // Audit 3667: konfirmasi pulihan
+                    // (restore/impor/ekspor/reset) tak
+                    // tampil/jalan hanya berbekal grace.
+                    confirmDestruktif(konfirmasiKunci, konfirmasiJudul,
+                            konfirmasiPesan, aksi, null);
+                }
             } else {
                 konfirmasiKunci = null;
                 konfirmasiJudul = null;
@@ -1447,13 +1461,30 @@ public class SettingsActivity extends Activity {
         }
         SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
         SharedPreferences.Editor ed = null;
+        // Audit 3667: akses sesi dinilai sekali di awal -
+        // perubahan folder/port tanpa sesi PIN lama
+        // ditolak dan field dipulihkan, cermin field
+        // rahasia Audit 3481 di bawah.
+        boolean aksesRahasia = bolehAksesRahasia();
         String dataDir = dataDirInput.getText().toString();
-        if (berubahDariDasar(dataDir, dasarDataDir)
+        if (dasarDataDir != null && berubahDariDasar(dataDir, dasarDataDir)
+                && !aksesRahasia && !pinLamaVerifikasiJalan) {
+            dataDir = dasarDataDir;
+            dataDirInput.setText(dataDir);
+            toast(getString(R.string.pin_lama_wajib_destruktif));
+        } else if (aksesRahasia && berubahDariDasar(dataDir, dasarDataDir)
                 && galatFolder(dataDir, msgFolderSalah) == null) {
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_DATA_DIR,
                     ServerService.amankanDataDir(dataDir));
         }
         String port = portInput.getText().toString();
+        if (!startTertundaPort && dasarPort != null
+                && berubahDariDasar(port, dasarPort) && !aksesRahasia
+                && !pinLamaVerifikasiJalan) {
+            port = dasarPort;
+            portInput.setText(port);
+            toast(getString(R.string.pin_lama_wajib_destruktif));
+        }
         // Audit 3315: saat cek port latar berjalan, port di prefs
         // Audit 3315: adalah port YANG DICEK - jangan timpa dengan
         // Audit 3315: edit field yang belum dicek; ServerService.start
@@ -1462,7 +1493,7 @@ public class SettingsActivity extends Activity {
         // Audit 3315: dasarPort juga tak disegarkan, supaya edit
         // Audit 3315: tersimpan di jeda berikutnya sesudah cek selesai
         // Audit 3315: (bendera dibersihkan di semua ujung cek).
-        if (!startTertundaPort
+        if (!startTertundaPort && aksesRahasia
                 && berubahDariDasar(port, dasarPort)
                 && galatPort(port, msgPortSalah) == null) {
             String p = port.trim();
@@ -1475,49 +1506,70 @@ public class SettingsActivity extends Activity {
         // dan field dipulihkan ke nilai dasar agar
         // penyerang dalam grace tak bisa menanam token
         // pilihannya lewat onPause.
-        boolean aksesRahasia = bolehAksesRahasia();
         String admin = adminTokenInput.getText().toString();
-        if (berubahDariDasar(admin, dasarAdmin) && !aksesRahasia) {
+        if (berubahDariDasar(admin, dasarAdmin) && !aksesRahasia
+                && !pinLamaVerifikasiJalan) {
             admin = dasarAdmin == null ? "" : dasarAdmin;
             adminTokenInput.setText(admin);
             toast(getString(R.string.pin_lama_wajib_rahasia));
-        } else if (berubahDariDasar(admin, dasarAdmin)
+        } else if (aksesRahasia && berubahDariDasar(admin, dasarAdmin)
                 && galatAdmin(admin, msgAdminSalah) == null) {
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_ADMIN_TOKEN, admin.trim());
         }
         String databaseUrl = databaseUrlInput.getText().toString();
-        if (berubahDariDasar(databaseUrl, dasarDatabaseUrl) && !aksesRahasia) {
+        if (berubahDariDasar(databaseUrl, dasarDatabaseUrl) && !aksesRahasia
+                && !pinLamaVerifikasiJalan) {
             databaseUrl = dasarDatabaseUrl == null ? "" : dasarDatabaseUrl;
             databaseUrlInput.setText(databaseUrl);
             toast(getString(R.string.pin_lama_wajib_rahasia));
-        } else if (berubahDariDasar(databaseUrl, dasarDatabaseUrl)
+        } else if (aksesRahasia
+                && berubahDariDasar(databaseUrl, dasarDatabaseUrl)
                 && galatDatabaseUrl(databaseUrl, msgDatabaseUrlSalah) == null) {
             ed = tulisBilaBeda(ed, sp, ServerService.KEY_DATABASE_URL, databaseUrl.trim());
         }
         // Audit 2826: sandi backup disimpan di momen sengaja
         // ini (keluar Settings / Start), bukan per ketikan.
         String sandiBackup = backupPassInput.getText().toString();
-        if (berubahDariDasar(sandiBackup, dasarSandiBackup) && !aksesRahasia) {
+        if (berubahDariDasar(sandiBackup, dasarSandiBackup) && !aksesRahasia
+                && !pinLamaVerifikasiJalan) {
             sandiBackup = dasarSandiBackup == null ? "" : dasarSandiBackup;
             backupPassInput.setText(sandiBackup);
             toast(getString(R.string.pin_lama_wajib_rahasia));
-        } else if (berubahDariDasar(sandiBackup, dasarSandiBackup)) {
+        } else if (aksesRahasia
+                && berubahDariDasar(sandiBackup, dasarSandiBackup)) {
             ed = tulisBilaBeda(ed, sp, TgBackup.KEY_TG_PASS, sandiBackup);
         }
         if (ed != null) {
             ed.apply();
             paksaCacheUbah = true;
         }
-        dasarDataDir = dataDir;
+        // Audit 3667: dasar edit yang ditahan verifikasi
+        // PIN lama tak disegarkan - menyegarkannya
+        // membuat edit tampak sudah tersimpan dan Start
+        // berikut menerapkannya tanpa PIN lama.
+        if (aksesRahasia || dasarDataDir == null
+                || !berubahDariDasar(dataDir, dasarDataDir)) {
+            dasarDataDir = dataDir;
+        }
         // Audit 3315: dasarPort tak disegarkan saat cek port
         // Audit 3315: berjalan - bila disegarkan, edit field yang
         // Audit 3315: ditahan di atas takkan pernah tersimpan.
-        if (!startTertundaPort) {
+        if (!startTertundaPort && (aksesRahasia || dasarPort == null
+                || !berubahDariDasar(port, dasarPort))) {
             dasarPort = port;
         }
-        dasarAdmin = admin;
-        dasarDatabaseUrl = databaseUrl;
-        dasarSandiBackup = sandiBackup;
+        if (aksesRahasia || dasarAdmin == null
+                || !berubahDariDasar(admin, dasarAdmin)) {
+            dasarAdmin = admin;
+        }
+        if (aksesRahasia || dasarDatabaseUrl == null
+                || !berubahDariDasar(databaseUrl, dasarDatabaseUrl)) {
+            dasarDatabaseUrl = databaseUrl;
+        }
+        if (aksesRahasia || dasarSandiBackup == null
+                || !berubahDariDasar(sandiBackup, dasarSandiBackup)) {
+            dasarSandiBackup = sandiBackup;
+        }
     }
 
     // Audit 3353: Back di tengah cek port - onPause menahan
@@ -1532,7 +1584,8 @@ public class SettingsActivity extends Activity {
         String port = portInput.getText().toString();
         if (!portTertundaPerluDisimpan(startTertundaPort, isFinishing(),
                 TgBackup.restoreJalan(), port, dasarPort,
-                galatPort(port, msgPortSalah))) {
+                galatPort(port, msgPortSalah))
+                || !bolehAksesRahasia()) {
             return;
         }
         SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
@@ -1583,6 +1636,16 @@ public class SettingsActivity extends Activity {
                         backupPassInput.getText().toString(),
                         dasarSandiBackup))) {
             mintaAksesRahasia(this::saveAndStart);
+            return;
+        }
+        // Audit 3667: ubah port/folder data yang
+        // diterapkan Start wajib sesi PIN lama juga.
+        if (!bolehAksesRahasia()
+                && ((dasarDataDir != null && berubahDariDasar(
+                        dataDirInput.getText().toString(), dasarDataDir))
+                    || (dasarPort != null && berubahDariDasar(
+                        portInput.getText().toString(), dasarPort)))) {
+            mintaAksesDestruktif(this::saveAndStart);
             return;
         }
         mulaiUlangSetelahIzin = false;
@@ -2273,6 +2336,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void installCertificate() {
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(this::installCertificate);
+            return;
+        }
         try {
 
             File cert = caUntukBagikan();
@@ -2426,7 +2493,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void runWebVaultUpdate(boolean restartAfter) {
-
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(() -> runWebVaultUpdate(restartAfter));
+            return;
+        }
         final android.content.Context app = getApplicationContext();
         runBusy(() -> {
             try {
@@ -2718,6 +2788,10 @@ public class SettingsActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void pickRestoreFile() {
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(this::pickRestoreFile);
+            return;
+        }
         try {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("*/*");
@@ -2750,12 +2824,13 @@ public class SettingsActivity extends Activity {
             // konfirmasi — dialog dihidupkan lagi sesudah proses mati.
             ambilIzinUriPersistable(uri);
             konfirmasiUri = uri;
-            confirm(KUNCI_KONFIRM_RESTORE_DB,
+            confirmDestruktif(KUNCI_KONFIRM_RESTORE_DB,
                     getString(R.string.restore_db_judul),
                     getString(R.string.restore_db_pesan),
                     () -> runBusy(() -> restoreDatabase(uri, dataDir)), null);
         }
         if (requestCode == REQ_PIN_UBAH) {
+            pinLamaVerifikasiJalan = false;
             // Audit 3447: hasil verifikasi PIN lama -
             // OK berarti PIN lama benar: catat buka baru
             // lalu jalankan aksi tertunda; batal berarti
@@ -2813,7 +2888,7 @@ public class SettingsActivity extends Activity {
             // konfirmasi — dialog dihidupkan lagi sesudah proses mati.
             ambilIzinUriPersistable(uri);
             konfirmasiUri = uri;
-            confirm(KUNCI_KONFIRM_IMPOR_CONFIG,
+            confirmDestruktif(KUNCI_KONFIRM_IMPOR_CONFIG,
                     getString(R.string.impor_setelan_judul),
                     getString(R.string.impor_setelan_pesan),
                     () -> runBusy(() -> importConfig(uri)), null);
@@ -3691,7 +3766,7 @@ public class SettingsActivity extends Activity {
             return;
         }
         dialogRestoreTgTampil = true;
-        confirm(getString(R.string.restore_tg_judul),
+        confirmDestruktif(getString(R.string.restore_tg_judul),
                 getString(R.string.restore_tg_pesan, fname),
                 () -> {
                     dialogRestoreTgTampil = false;
@@ -3733,6 +3808,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void restoreFromTelegram() {
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(this::restoreFromTelegram);
+            return;
+        }
         String inputDir = dataDirInput.getText().toString().trim();
         if (!TextUtils.isEmpty(inputDir)) {
 
@@ -3940,10 +4019,14 @@ public class SettingsActivity extends Activity {
     }
 
     private void mintaExport() {
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(this::mintaExport);
+            return;
+        }
         SharedPreferences sp = getSharedPreferences(ServerService.PREFS, MODE_PRIVATE);
         String pass = TgBackup.amanString(sp, TgBackup.KEY_TG_PASS, "");
         boolean terkunci = pass != null && !pass.trim().isEmpty();
-        confirm(KUNCI_KONFIRM_EKSPOR,
+        confirmDestruktif(KUNCI_KONFIRM_EKSPOR,
                 getString(R.string.ekspor_setelan_judul),
                 terkunci ? getString(R.string.ekspor_setelan_pesan_enkrip)
                         : getString(R.string.ekspor_setelan_pesan_plain),
@@ -4325,6 +4408,10 @@ public class SettingsActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void pickImportFile() {
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(this::pickImportFile);
+            return;
+        }
         try {
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
 
@@ -4530,6 +4617,27 @@ public class SettingsActivity extends Activity {
 
     private void tanyaPasswordImpor(final File tmpEnkrip, final String capImpor,
             String alasan, final String sidikImpor) {
+        // Audit 3667: impor config menimpa pengaturan -
+        // dialog passwordnya pun menunggu sesi PIN lama;
+        // batal membersihkan berkas + penanda tertunda.
+        if (!bolehAksesRahasia()) {
+            imporTertundaFile = tmpEnkrip;
+            imporTertundaCap = capImpor;
+            imporTertundaSidik = sidikImpor;
+            mintaAksesDestruktif(
+                    () -> tanyaPasswordImpor(tmpEnkrip, capImpor, alasan,
+                            sidikImpor),
+                    () -> {
+                        imporTertundaFile = null;
+                        imporTertundaCap = null;
+                        imporTertundaSidik = null;
+                        try {
+                            tmpEnkrip.delete();
+                        } catch (Exception ignored) {
+                        }
+                    });
+            return;
+        }
         final String pesan = alasan;
 
         ui.post(() -> {
@@ -5137,6 +5245,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void pilihVersiDialog(final boolean untukBinary) {
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(() -> pilihVersiDialog(untukBinary));
+            return;
+        }
         runBusy(() -> {
             try {
                 appendUiLog("[app] Memuat daftar versi...");
@@ -5231,6 +5343,13 @@ public class SettingsActivity extends Activity {
     }
 
     private void pasangVersiDipilih(final boolean untukBinary, final String versi) {
+        // Audit 3667: cek ulang saat Pasang ditekan -
+        // dialog versi lama melewati TTL sesi tak boleh
+        // memasang/downgrade hanya berbekal grace.
+        if (!bolehAksesRahasia()) {
+            mintaAksesDestruktif(() -> pasangVersiDipilih(untukBinary, versi));
+            return;
+        }
         final String pinLama = untukBinary ? Updater.kuncianBinary(this)
                 : Updater.kuncianWebVault(this);
         final String target = (versi == null || versi.isEmpty()) ? null : versi;
@@ -5406,7 +5525,9 @@ public class SettingsActivity extends Activity {
         getSharedPreferences(ServerService.PREFS, MODE_PRIVATE).edit()
                 .putBoolean(KEY_WIZARD_DONE, true).apply();
         if (ServerService.running) {
-            ServerService.stop(this);
+            // Audit 3667: stop server dalam grace wajib
+            // sesi PIN lama, bukan grace saja.
+            mintaAksesDestruktif(() -> ServerService.stop(this));
         } else {
             saveAndStart();
         }
@@ -6299,6 +6420,49 @@ public class SettingsActivity extends Activity {
                 toast(getString(R.string.pin_lama_wajib_rahasia)));
     }
 
+    // Audit 3667: aksi destruktif setara ubah PIN
+    // (restore DB/Telegram, backup, reset sertifikat/
+    // binary, pasang/downgrade versi, update, impor/
+    // ekspor config, pasang sertifikat, stop server,
+    // ubah port/folder) wajib sesi PIN lama yang sama
+    // dengan field rahasia - grace PIN masuk 30 dtk
+    // saja tak cukup, penyerang yang memegang HP dalam
+    // grace tak boleh menimpa vault/menurunkan binary/
+    // mematikan server. PIN mati tak punya PIN lama.
+    private void mintaAksesDestruktif(Runnable aksi) {
+        mintaAksesDestruktif(aksi, null);
+    }
+
+    private void mintaAksesDestruktif(Runnable aksi, Runnable batal) {
+        if (bolehAksesRahasia()) {
+            aksi.run();
+            return;
+        }
+        mintaVerifikasiPinLama(aksi, () -> {
+            toast(getString(R.string.pin_lama_wajib_destruktif));
+            if (batal != null) {
+                batal.run();
+            }
+        });
+    }
+
+    // Audit 3667: konfirmasi destruktif digerbang dua
+    // kali - sebelum dialog tampil dan ulang saat Ya
+    // ditekan (dialog lama melewati TTL sesi tak lolos
+    // hanya berbekal grace, cermin Audit 3665).
+    private void confirmDestruktif(String title, String message,
+            final Runnable action, final Runnable batal) {
+        mintaAksesDestruktif(() -> confirm(title, message,
+                () -> mintaAksesDestruktif(action, batal), batal), batal);
+    }
+
+    private void confirmDestruktif(String kunci, String title,
+            String message, final Runnable action,
+            final Runnable batal) {
+        mintaAksesDestruktif(() -> confirm(kunci, title, message,
+                () -> mintaAksesDestruktif(action, batal), batal), batal);
+    }
+
     // Audit 3481: membuka masking rahasia wajib PIN
     // lama; menyembunyikan lagi selalu boleh.
     private void mintaTampilRahasia(EditText et, Button btn) {
@@ -6334,11 +6498,21 @@ public class SettingsActivity extends Activity {
         aksiPinTertunda = sesudah;
         batalPinTertunda = batal;
         PinGate.kunciBersama();
+        pinLamaVerifikasiJalan = true;
         boolean jalan = PinGate.tampilkanBilaPerlu(this, REQ_PIN_UBAH, false);
-        if (!jalan && !isFinishing() && !isDestroyed()) {
+        if (!jalan) {
+            pinLamaVerifikasiJalan = false;
             aksiPinTertunda = null;
             batalPinTertunda = null;
-            sesudah.run();
+            if (!isFinishing() && !isDestroyed()) {
+                sesudah.run();
+            } else if (batal != null) {
+                // Audit 3667: layar PIN gagal tampil dan
+                // activity mati - aksi tertunda (termasuk
+                // destruktif) tak boleh jalan tanpa
+                // verifikasi; batal yang membersihkan.
+                batal.run();
+            }
         }
     }
 

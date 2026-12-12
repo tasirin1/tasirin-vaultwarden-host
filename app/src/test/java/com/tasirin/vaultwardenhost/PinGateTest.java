@@ -136,6 +136,15 @@ public class PinGateTest {
         assertFalse(PinGate.bolehAksesRahasiaTanpaPin(true, false, false));
         assertTrue(PinGate.bolehAksesRahasiaTanpaPin(true, true, true));
         assertTrue(PinGate.bolehAksesRahasiaTanpaPin(false, false, false));
+        // Audit 3667: aksi destruktif memakai sesi yang
+        // sama - grace saja tak meloloskan, sesi PIN
+        // lama dalam TTL meloloskan, PIN mati bebas.
+        assertFalse(PinGate.bolehAksesRahasiaTanpaPin(true, true,
+                PinGate.otorisasiPinLamaBerlaku(true, 1000L,
+                        1000L + PinGate.TTL_OTORISASI_PIN_LAMA_MS)));
+        assertTrue(PinGate.bolehAksesRahasiaTanpaPin(true, true,
+                PinGate.otorisasiPinLamaBerlaku(true, 1000L,
+                        1000L + PinGate.TTL_OTORISASI_PIN_LAMA_MS - 1)));
     }
     @org.junit.Test
     public void otorisasiPinLamaBerlakuAudit3496() {
