@@ -2668,7 +2668,11 @@ public class UpdaterTest {
     public void unduhDilewatiBilaBerkasSudahTerbaru() {
         assertTrue(Updater.unduhBolehDilewati(false, false, "1.37.3", "1.36.0", "1.37.3"));
         assertTrue(Updater.unduhBolehDilewati(false, false, "1.38.0", "1.37.3", "1.37.3"));
-        assertTrue(Updater.unduhBolehDilewati(false, false, null, "1.37.3", "1.37.3"));
+        // Audit 3715: berkas disk hilang/tak terbaca tak
+        // lagi tertutup versi berjalan yang sama/lebih baru.
+        assertFalse(Updater.unduhBolehDilewati(false, false, null, "1.37.3", "1.37.3"));
+        assertFalse(Updater.unduhBolehDilewati(false, false, "", "1.38.0", "1.37.3"));
+        assertFalse(Updater.unduhBolehDilewati(false, false, "1.37.2", "1.38.0", "1.37.3"));
         // Audit 799 (lanjutan 794): target pin prerelease TIDAK dilewati
         // oleh berkas stabil seangkanya — komposisi keputusannya terkunci.
         assertFalse(Updater.unduhBolehDilewati(false, false, "1.37.3", "1.36.0", "1.37.3-beta"));

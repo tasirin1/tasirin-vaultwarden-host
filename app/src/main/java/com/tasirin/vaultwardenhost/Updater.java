@@ -2847,15 +2847,11 @@ public final class Updater {
         String realJalan = ServerService.running
                 ? parseBinaryVersion(ServerService.binaryVersion) : null;
 
-        if (!paksa && !butuhRefresh && versiMelebihiAtauPersis(realJalan, latest)) {
-            // Audit 3387: penanda dari versi NYATA yang berjalan
-            // bila lebih baru dari latest (cerminkan Audit 2861
-            // di AutoUpdate) - penanda tak boleh mundur.
-            String penanda = penandaVersiTerbaru(null, realJalan, latest);
-            sp.edit().putString(ServerService.KEY_UPDATE_VERSION, penanda).apply();
-            return sebutan + penanda;
-        }
-
+        // Audit 3715: tak ada lagi cabang "sudah terbaru"
+        // dari versi BERJALAN saja - berkas disk yang
+        // terhapus/terganti lama selagi server jalan dulu
+        // tak ketahuan sampai restart. Keputusan selalu
+        // lewat versi berkas disk di bawah.
         String realBerkas = butuhRefresh ? null : versiFileBinary(ctx);
         // Audit 3399: cabang "sudah terbaru" ketiga yang dulu di
         // bawah (Audit 2853) DIHAPUS - tak pernah tercapai: bila
@@ -3029,17 +3025,18 @@ public final class Updater {
             return versiBerkas != null && !versiBerkas.isEmpty()
                     && versiSamaPersis(versiBerkas, target);
         }
-        String acuan = (versiBerkas != null && !versiBerkas.isEmpty())
-                ? versiBerkas : versiJalan;
-        return versiMelebihiAtauPersis(acuan, target);
+        // Audit 3715: acuan hanya berkas disk - versi
+        // berjalan (ingatan proses) tak lagi membuktikan
+        // berkas di disk masih ada/utuh.
+        return versiMelebihiAtauPersis(versiBerkas, target);
     }
 
     // Audit 3387: penanda "sudah terbaru" ditulis dari versi
     // NYATA yang terpasang bila lebih baru dari latest
-    // (cerminkan Audit 2861 di AutoUpdate) - acuan sama
-    // seperti unduhBolehDilewati: berkas di disk bila ada,
-    // else versi yang berjalan. Sama atau lebih lama dari
-    // latest -> penanda latest (perilaku lama).
+    // (cerminkan Audit 2861 di AutoUpdate). Sama atau lebih
+    // lama dari latest -> penanda latest (perilaku lama).
+    // Audit 3715: cabang pemanggil kini hanya tercapai
+    // lewat berkas disk, jadi acuan berkas yang menentukan.
     static String penandaVersiTerbaru(String versiBerkas, String versiJalan,
             String latest) {
         String terpasang = (versiBerkas != null && !versiBerkas.isEmpty())

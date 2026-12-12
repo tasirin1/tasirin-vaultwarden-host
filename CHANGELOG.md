@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sudah terbaru wajib bukti berkas disk, bukan versi berjalan saja (Audit 3715)
+
+- Perbaikan: Cek update dulu menyatakan sudah versi terbaru hanya dari versi binary yang sedang berjalan di ingatan proses, tanpa memeriksa berkas disk, sehingga berkas yang terhapus atau terganti versi lama selagi server jalan tak ketahuan sampai restart; kini cabang itu dihapus dan unduhan hanya dilewati bila versi berkas disk sendiri mencapai target (berkas hilang/tak terbaca/lebih lama memicu unduh ulang terverifikasi), dikunci uji matriks berkas-vs-jalan.
+
 ## [Belum rilis] — Komentar soak/wakelock AutoUpdate diselaraskan dengan perilaku kini (Audit 3714)
 
 - Perbaikan: Komentar soak lama menyatakan waktu terbit tak terbaca dianggap soak terlewati, berlawanan langsung dengan kode fail-closed di bawahnya, dan komentar wakelock masih menyebut batas 60/150 menit padahal yang berlaku 210 menit; keduanya ditulis ulang sesuai perilaku kini agar maintainer tak memperbaiki mengikuti komentar basi (tanpa perubahan kode).
