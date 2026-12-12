@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Saring-push dipin utuh terhadap daftar kanonis (Audit 3638)
+
+- Perbaikan: job saring-push cek-wajib kini dipin utuh — if/outputs/needs/langkah kanonis, baris skrip di luar case persis urutan kanonis, tepat tiga lengan case dengan himpunan pola persis daftar kanonis gerbang (lengan penanggung persis transformasi paths build-apk+build-binary, bukan superset) dan badan lengan persis. Lengan berlebih SECURITY.md/docs, *) DITANGGUNG=true, badan tertukar, LANJUT=false awal, dan echo lanjut=false semua gugur.
+
 ## [Belum rilis] — SDK APK hasil build diasersi sebelum terbit (Audit 3637)
 
 - Perbaikan: langkah Verify APK contents kini membaca manifest APK akhir dengan aapt2 dan menolak terbit bila min/target SDK bukan 21/28 — mutasi sed/plugin/init-script sesudah gerbang tak bisa lolos. Gerbang memin keberadaan asersi itu, memindai job build-apk dari mutasi berkas Gradle, memin dua bentuk perintah gradlew sah, dan allowlist uses terpin SHA.

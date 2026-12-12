@@ -1081,6 +1081,107 @@ def _cek_mutasi_build_apk(data, gagal):
                     % baris.strip()[:100])
 
 
+def _cek_saring_push(data, laporkan):
+    # Audit 3638: job saring-push dipin utuh terhadap
+    # PATHS_WAJIB (sumber kebenaran gerbang, bukan
+    # berkas workflow lain) - lengan berlebih, badan
+    # lengan tertukar, LANJUT=false awal, dan echo
+    # lanjut=false semua gugur oleh bentuk kanonis.
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    job = jobs.get("saring-push") if isinstance(jobs, dict) \
+        else None
+    verifikasi = jobs.get("verifikasi") \
+        if isinstance(jobs, dict) else None
+    if not isinstance(job, dict):
+        laporkan("job saring-push hilang")
+        return
+    if set(job) - {"name", "if", "runs-on",
+                   "timeout-minutes", "outputs", "steps"}:
+        laporkan("job saring-push kunci asing")
+    if job.get("if") != "github.event_name == 'push'":
+        laporkan("job saring-push if: tak kanonis")
+    if job.get("outputs") != {
+            "lanjut": "${{ steps.saring.outputs.lanjut }}"}:
+        laporkan("job saring-push outputs tak kanonis")
+    needs = verifikasi.get("needs") \
+        if isinstance(verifikasi, dict) else None
+    if needs != "saring-push" and needs != ["saring-push"]:
+        laporkan("needs job verifikasi bukan saring-push")
+    langkah = job.get("steps")
+    if not isinstance(langkah, list) or len(langkah) != 2:
+        laporkan("job saring-push langkah bukan 2")
+        return
+    sebab_checkout = _checkout_kanonis(langkah[0])
+    if sebab_checkout:
+        laporkan("saring-push " + sebab_checkout)
+    saring = langkah[1]
+    if not isinstance(saring, dict) or \
+            set(saring) - {"id", "name", "run"} or \
+            saring.get("id") != "saring" or \
+            not isinstance(saring.get("run"), str):
+        laporkan("langkah saring tak kanonis")
+        return
+    baris = [b.strip() for b in saring["run"].splitlines()
+             if b.strip()
+             and not b.lstrip().startswith("#")]
+    lengan = []
+    luar = []
+    for b in baris:
+        if b.endswith(";;") and ")" in b:
+            kepala, badan = b.split(")", 1)
+            lengan.append((
+                [x.strip() for x in kepala.split("|")
+                 if x.strip()],
+                badan.replace(";;", "").strip()))
+            luar.append("<lengan>")
+        else:
+            luar.append(b)
+    kanonis_luar = [
+        "LANJUT=true",
+        "DITANGGUNG=false",
+        'if BERKAS=$(git diff --name-only '
+        '"${{ github.event.before }}...${{ github.sha }}" '
+        "2>/dev/null); then",
+        'if [ -n "$BERKAS" ]; then',
+        "while IFS= read -r b; do",
+        'case "$b" in',
+        "<lengan>", "<lengan>", "<lengan>",
+        "esac",
+        "done <<EOF",
+        "$BERKAS",
+        "EOF",
+        'if [ "$DITANGGUNG" = "true" ]; then',
+        "LANJUT=false",
+        "fi", "fi", "fi",
+        'echo "lanjut=$LANJUT" >> "$GITHUB_OUTPUT"',
+        'echo "Push ini: lanjut gerbang penuh di '
+        'cek-wajib = $LANJUT"',
+    ]
+    if luar != kanonis_luar:
+        laporkan("skrip saring-push di luar case tak "
+                 "kanonis")
+    if len(lengan) != 3:
+        laporkan("case saring-push bukan 3 lengan")
+        return
+    pola_build = {
+        (p[:-2] + "*" if p.endswith("/**") else p)
+        for nama_wf in ("build-apk.yml", "build-binary.yml")
+        for p in PATHS_WAJIB[nama_wf]}
+    if set(lengan[0][0]) != set(PATHS_WAJIB["cek-wajib.yml"]) \
+            or len(lengan[0][0]) != \
+            len(PATHS_WAJIB["cek-wajib.yml"]) \
+            or lengan[0][1] != "":
+        laporkan("lengan 1 saring-push tak persis "
+                 "paths kanonis cek-wajib")
+    if set(lengan[1][0]) != pola_build or \
+            len(lengan[1][0]) != len(pola_build) or \
+            lengan[1][1] != "DITANGGUNG=true":
+        laporkan("lengan 2 saring-push tak persis "
+                 "penanggung build kanonis")
+    if lengan[2][0] != ["*"] or lengan[2][1] != "":
+        laporkan("lengan 3 saring-push bukan *) kosong")
+
+
 def _run_menelan_gagal(teks_run, langkah):
     # Audit 3477+3559: kegagalan perintah penanda tak
     # boleh ditelan bentuk apa pun - ekor || apa pun,
@@ -1191,6 +1292,11 @@ def _cek_netralisasi_workflow(nama, data, gagal):
         nama, data,
         lambda sebab: [laporkan(langkah, sebab)
                        for langkah in penanda])
+    if nama == "cek-wajib.yml":
+        _cek_saring_push(
+            data,
+            lambda sebab: [laporkan(langkah, sebab)
+                           for langkah in penanda])
     # Audit 3634: defaults workflow/job dilarang utuh
     # di workflow gerbang (shell/working-directory
     # bawaan membelokkan semua langkah penanda).

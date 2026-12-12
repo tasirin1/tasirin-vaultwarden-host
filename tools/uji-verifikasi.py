@@ -10486,6 +10486,43 @@ def _bagian_akhir(tmp):
                 and "Audit 3637" in out3637)
         shutil.rmtree(klon3637, ignore_errors=True)
 
+    # Audit 3638: saring-push dipin utuh terhadap
+    # daftar kanonis gerbang.
+    for nama3638, suntik3638 in (
+            ("wf3638lenganlebih",
+             ("shim/*) DITANGGUNG=true ;;",
+              "shim/*|SECURITY.md|docs/*) DITANGGUNG=true ;;")),
+            ("wf3638lengan3",
+             ("*) ;;", "*) DITANGGUNG=true ;;")),
+            ("wf3638tukarbadan",
+             ("CHANGELOG.md) ;;",
+              "CHANGELOG.md) DITANGGUNG=true ;;")),
+            ("wf3638lanjutfalse",
+             ("LANJUT=true", "LANJUT=false")),
+            ("wf3638echofalse",
+             ('echo "lanjut=$LANJUT"',
+              'echo "lanjut=false"')),
+            ("wf3638kurangreadme",
+             ("README.md|", ""))):
+        klon3638 = klon(tmp, nama3638)
+        p3638 = os.path.join(klon3638, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3638, encoding="utf-8") as f:
+            isi3638 = f.read()
+        assert suntik3638[0] in isi3638, nama3638
+        with open(p3638, "w", encoding="utf-8") as f:
+            f.write(isi3638.replace(suntik3638[0],
+                                    suntik3638[1], 1))
+        git(klon3638, "add", "-A")
+        git(klon3638, "commit", "-qm", "test: skenario 3638")
+        rc3638, out3638 = jalan(klon3638, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("saring-push dilanggar " + nama3638
+                + ": gerbang gagal (Audit 3638)",
+                rc3638 != 0 and rc3638 != 124
+                and "dinetralkan" in out3638)
+        shutil.rmtree(klon3638, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
