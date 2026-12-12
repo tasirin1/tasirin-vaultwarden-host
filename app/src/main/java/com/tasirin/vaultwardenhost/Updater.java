@@ -4515,12 +4515,17 @@ public final class Updater {
         final boolean[] wvLewatTerbaru = {false};
         final String[] urlZipAkhir = {zipUrl};
         final String[] shaDapat = {null};
+        // Audit 3643: latest bisa digeser target perbaikan
+        // payload, jadi tak lagi effectively final untuk
+        // inner class UrlCadangan - salinan final ini
+        // yang ditangkap.
+        final String latestUnduh = latest;
         try {
             unduhKeTmp(ctx, zipUrl, tmpZip, "web vault", 20000, 120000,
                     new UrlCadangan() {
                         @Override
                         public String ganti(String url, int kode) {
-                            if (!adaKuncianWebVault(ctx) && latest != null
+                            if (!adaKuncianWebVault(ctx) && latestUnduh != null
                                     && !wvLewatTerbaru[0]
                                     && url.equals(urlZipAkhir[0])) {
                                 wvLewatTerbaru[0] = true;

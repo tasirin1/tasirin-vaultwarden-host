@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Koreksi tangkapan inner class target perbaikan payload (Audit 3643)
+
+- Perbaikan: CI merah CodeQL/compile karena latest yang digeser target perbaikan payload tak lagi effectively final untuk inner class UrlCadangan; kini salinan final latestUnduh yang ditangkap.
+
 ## [Belum rilis] — Anti-downgrade tak lagi menilai penanda pref tanpa yang terpasang (Audit 3647)
 
 - Perbaikan: gerbang anti-downgrade binary dan web-vault kini hanya menilai versi yang terbukti terpasang di disk — penanda pref hasil impor config ke perangkat baru atau sesudah binary/payload hilang tak lagi menolak aset sah yang lebih lama dari penanda dan membuat perangkat loop tanpa binary/web-vault tiap Start.
