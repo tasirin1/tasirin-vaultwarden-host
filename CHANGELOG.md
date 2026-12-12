@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Kegagalan cek CRNG shim tak lagi permanen (Audit 3663)
+
+- Perbaikan: Penantian CRNG shim kini flag plus mutex, bukan pthread_once: kegagalan bukti pertama (proc belum ter-mount, baca kosong, EINTR pada /dev/random yang kini diulang) membuat cek diulang pada getrandom blokir berikutnya sampai terbukti siap, bukan membaca urandom tanpa penantian selamanya; uji interposisi host gcc lolos.
+
 ## [Belum rilis] — Probe port menilai tiap alamat IPv4 lokal (Audit 3662)
 
 - Perbaikan: isPortBusy kini mem-probe bind tiap alamat IPv4 antarmuka yang hidup (loopback tetap termasuk), bukan 127.0.0.1 saja — proses lain yang mengikat alamat LAN spesifik di port server terbaca sibuk dan Start ditolak bersih di gerbang, bukan crash EADDRINUSE sekali saat Rocket bind wildcard; pemegang IPv6-only tetap lolos seperti sebelumnya.

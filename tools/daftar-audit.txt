@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 8175a3bb645c - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada ca24a14fba89 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2689,5 +2689,6 @@ Audit 3658 | 93c267ee6fec | - | fix(updater): acuan perbaikan payload dari penan
 Audit 3659 | c1bcc4c22f38 | - | fix(updater): pilihan eksplisit tak fallback ke latest (Audit 3659) | 2
 Audit 3660 | cfdc8a5c78b3 | - | fix(updater): tmp penanda staging tak mengikuti symlink (Audit 3660) | 2
 Audit 3661 | 8175a3bb645c | - | fix(updater): detectVersion nilai exit code binary (Audit 3661) | 2
+Audit 3662 | ca24a14fba89 | - | fix(server): probe port nilai tiap alamat IPv4 lokal (Audit 3662) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3662
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): -

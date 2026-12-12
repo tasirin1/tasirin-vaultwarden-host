@@ -153,45 +153,69 @@ static ssize_t isi_dari_nonblok(void *buf, size_t len, int pakai_random) {
     return isi_dari_inti(buf, len, pakai_random, 1);
 }
 
-static pthread_once_t sekali_crng = PTHREAD_ONCE_INIT;
+static pthread_mutex_t kunci_crng = PTHREAD_MUTEX_INITIALIZER;
 static int crng_siap = 0;
 
-/* Audit 2942: menunggu CRNG terinisialisasi, sekali
- * saja, meniru semantik blokir getrandom(0) kernel.
- * Tanpa ini /dev/urandom di kernel tua target shim
- * melayani dari pool yang belum terinisialisasi. */
-static void cek_crng_siap(void) {
+/* Audit 3663: bukti cadangan tanpa proc - 1 byte dari
+ * /dev/random, sumber itu sendiri memblokir sampai
+ * pool terinisialisasi; EINTR diulang, kegagalan lain
+ * berarti belum terbukti siap (bukan siap). */
+static int bukti_crng_dari_random(void) {
+    int fr = open("/dev/random", O_RDONLY | O_CLOEXEC);
+    if (fr < 0) {
+        return 0;
+    }
+    char b;
+    ssize_t n;
+    do {
+        n = read(fr, &b, 1);
+    } while (n < 0 && errno == EINTR);
+    close(fr);
+    return n == 1;
+}
+
+/* Audit 2942: menunggu CRNG terinisialisasi, meniru
+ * semantik blokir getrandom(0) kernel. Tanpa ini
+ * /dev/urandom di kernel tua target shim melayani
+ * dari pool yang belum terinisialisasi.
+ * Audit 3663: mengembalikan 1 hanya bila terbukti
+ * siap; kegagalan baca pertama (proc belum ter-mount,
+ * EINTR, baca kosong) tak lagi mengonsumsi penantian
+ * selamanya seperti pthread_once lama. */
+static int cek_crng_siap(void) {
     for (;;) {
         int fd = open("/proc/sys/kernel/random/entropy_avail",
                 O_RDONLY | O_CLOEXEC);
         if (fd < 0) {
-            /* Tanpa proc: 1 byte dari /dev/random -
-             * sumber itu sendiri memblokir sampai
-             * pool terinisialisasi. */
-            int fr = open("/dev/random", O_RDONLY | O_CLOEXEC);
-            if (fr >= 0) {
-                char b;
-                ssize_t n = read(fr, &b, 1);
-                close(fr);
-                if (n == 1) {
-                    crng_siap = 1;
-                }
-            }
-            return;
+            return bukti_crng_dari_random();
         }
         char buf[16];
-        ssize_t n = read(fd, buf, sizeof(buf) - 1);
+        ssize_t n;
+        do {
+            n = read(fd, buf, sizeof(buf) - 1);
+        } while (n < 0 && errno == EINTR);
         close(fd);
         if (n <= 0) {
-            return;
+            return bukti_crng_dari_random();
         }
         buf[n] = '\0';
         if (strtol(buf, 0, 10) > 0) {
-            crng_siap = 1;
-            return;
+            return 1;
         }
         usleep(100000);
     }
+}
+
+/* Audit 3663: flag + mutex menggantikan pthread_once -
+ * cek diulang pada panggilan berikut sampai terbukti
+ * siap, sesudah itu tak pernah dicek lagi; thread
+ * lain menunggu di mutex seperti semantik once. */
+static void tunggu_crng_siap(void) {
+    pthread_mutex_lock(&kunci_crng);
+    if (!crng_siap && cek_crng_siap()) {
+        crng_siap = 1;
+    }
+    pthread_mutex_unlock(&kunci_crng);
 }
 
 static ssize_t getrandom_bendera(void *buf, size_t buflen, unsigned int flags) {
@@ -218,7 +242,7 @@ static ssize_t getrandom_bendera(void *buf, size_t buflen, unsigned int flags) {
     /* Audit 2942: jalur blokir urandom menunggu CRNG
      * siap dulu, seperti getrandom(0) kernel. */
     if (!pakai_random) {
-        pthread_once(&sekali_crng, cek_crng_siap);
+        tunggu_crng_siap();
     }
     return isi_dari(buf, buflen, pakai_random);
 }
