@@ -131,7 +131,14 @@ public final class AutoUpdate {
     // selamanya bila cek tersangkut.
     // Audit 3611: anggaran sah terburuk binary 3x20 mnt +
     // web-vault 3x20 mnt + fetch checksum - 150 menit.
-    static final long BATAS_WAKELOCK_CEK_MS = 150L * 60 * 1000;
+    // Audit 3652: hitungan 3611 melupakan shim - cap
+    // 20 menit per percobaan x 3 percobaan berlaku untuk
+    // semua label termasuk shim, jadi anggaran sah
+    // terburuk binary 60 + shim 60 + web-vault 60 = 180
+    // menit + fetch checksum/probe/ekstrak. Wakelock
+    // 210 menit menutupnya tanpa menahan perangkat
+    // bangun selamanya bila cek tersangkut.
+    static final long BATAS_WAKELOCK_CEK_MS = 210L * 60 * 1000;
 
     public static void cekBerkala(final Context ctx) {
         cekBerkala(ctx, null);

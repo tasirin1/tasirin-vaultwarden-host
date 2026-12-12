@@ -54,8 +54,10 @@ public class AutoUpdateTest {
         // Audit 3491: bermenit-menit tapi tetap berbatas.
         // Audit 3611: batas atas naik ke 150 menit mengikuti
         // anggaran unduh sah terburuk (binary + web-vault).
+        // Audit 3652: shim ikut dihitung - batas atas kini
+        // 210 menit (180 unduhan + checksum/probe/ekstrak).
         assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS >= 30L * 60 * 1000);
-        assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS <= 150L * 60 * 1000);
+        assertTrue(AutoUpdate.BATAS_WAKELOCK_CEK_MS <= 210L * 60 * 1000);
     }
 
     @Test
@@ -153,6 +155,10 @@ public class AutoUpdateTest {
         // Audit 3611: menutup anggaran unduh sah terburuk.
         org.junit.Assert.assertTrue(
                 AutoUpdate.BATAS_WAKELOCK_CEK_MS >= 130L * 60 * 1000);
+        // Audit 3652: binary + shim + web-vault masing-
+        // masing 3x20 menit = 180 menit wajib tertutup.
+        org.junit.Assert.assertTrue(
+                AutoUpdate.BATAS_WAKELOCK_CEK_MS > 180L * 60 * 1000);
     }
 
     @Test

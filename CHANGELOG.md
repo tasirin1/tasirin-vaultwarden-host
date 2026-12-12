@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Anggaran wakelock cek update menutup shim (Audit 3652)
+
+- Perbaikan: batas wakelock cek update naik dari 150 ke 210 menit — anggaran sah terburuk binary + shim + web-vault masing-masing 3x20 menit (180 menit) plus fetch checksum/probe/ekstrak kini tertutup, wakelock tak lagi kedaluwarsa di tengah unduhan sah lambat.
+
 ## [Belum rilis] — Shim berpin kosong tak lagi dimuat LD_PRELOAD (Audit 3651)
 
 - Perbaikan: gerbang eksekusi shim kini shimBolehEksekusi yang mewajibkan pin hash non-kosong dan cocok — detectVersion, probe --version, cap probe, dan ensureShim tak lagi memuat shim warisan belum terverifikasi lewat LD_PRELOAD saat pin kosong atau ensureShimFile gagal.
