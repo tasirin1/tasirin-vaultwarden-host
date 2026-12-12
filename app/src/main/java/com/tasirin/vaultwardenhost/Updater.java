@@ -719,6 +719,11 @@ public final class Updater {
                 return null;
             }
             java.util.List<File> berkas = new java.util.ArrayList<>();
+            // Audit 3699: direktori (termasuk kosong) ikut
+            // disidik - dulu hanya berkas, jadi folder
+            // kosong ditanam/dihapus tak mengubah sidik
+            // walau komentar menyebut seluruh pohon.
+            java.util.List<File> direktori = new java.util.ArrayList<>();
             java.util.List<File> antre = new java.util.ArrayList<>();
             antre.add(targetDir);
             long totalByte = 0;
@@ -736,6 +741,7 @@ public final class Updater {
                         return null;
                     }
                     if (f.isDirectory()) {
+                        direktori.add(f);
                         jumlahDir++;
                         // Audit 3641: direktori kosong ikut
                         // dibatasi seperti berkas.
@@ -762,12 +768,26 @@ public final class Updater {
             }
             String basis = targetDir.getAbsolutePath()
                     + File.separator;
+            java.util.Collections.sort(direktori,
+                    (a, b) -> a.getAbsolutePath()
+                            .compareTo(b.getAbsolutePath()));
             java.util.Collections.sort(berkas,
                     (a, b) -> a.getAbsolutePath()
                             .compareTo(b.getAbsolutePath()));
             boolean adaIndex = false;
             boolean adaVersi = false;
             java.security.MessageDigest md = Util.mdSha256();
+            // Audit 3699: nama relatif tiap direktori masuk
+            // sidik dengan penanda jenis, terpisah dari
+            // berkas bernama sama.
+            for (File d : direktori) {
+                md.update((byte) 'D');
+                md.update(d.getAbsolutePath()
+                        .substring(basis.length())
+                        .replace(File.separatorChar, '/')
+                        .getBytes(StandardCharsets.UTF_8));
+                md.update((byte) 0);
+            }
             byte[] buf = new byte[64 * 1024];
             for (File f : berkas) {
                 String relatif = f.getAbsolutePath()
@@ -778,10 +798,17 @@ public final class Updater {
                 } else if ("vw-version.json".equals(relatif)) {
                     adaVersi = true;
                 }
+                md.update((byte) 'F');
                 md.update(relatif.getBytes(StandardCharsets.UTF_8));
                 md.update((byte) 0);
                 md.update(Long.toString(f.length())
                         .getBytes(StandardCharsets.UTF_8));
+                md.update((byte) 0);
+                // Audit 3699: izin berkas (baca/tulis/
+                // eksekusi pemilik) ikut disidik.
+                md.update((byte) (f.canRead() ? 'r' : '-'));
+                md.update((byte) (f.canWrite() ? 'w' : '-'));
+                md.update((byte) (f.canExecute() ? 'x' : '-'));
                 md.update((byte) 0);
                 try (java.io.InputStream in =
                         new java.io.FileInputStream(f)) {

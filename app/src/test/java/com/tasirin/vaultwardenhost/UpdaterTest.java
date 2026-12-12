@@ -3454,6 +3454,21 @@ public class UpdaterTest {
             java.nio.file.Files.write(new java.io.File(aset, "baru.css")
                     .toPath(), "x".getBytes(StandardCharsets.UTF_8));
             assertFalse(sidik.equals(Updater.sidikPayloadWv(dir)));
+            // Audit 3699: direktori kosong ikut mengubah
+            // sidik, dan menghapusnya memulihkan sidik.
+            assertTrue(new java.io.File(aset, "baru.css").delete());
+            assertEquals(sidik, Updater.sidikPayloadWv(dir));
+            java.io.File kosong = new java.io.File(dir, "kosong");
+            assertTrue(kosong.mkdirs());
+            assertFalse(sidik.equals(Updater.sidikPayloadWv(dir)));
+            assertTrue(kosong.delete());
+            assertEquals(sidik, Updater.sidikPayloadWv(dir));
+            // Audit 3699: izin eksekusi berkas ikut disidik.
+            boolean xSemula = js.canExecute();
+            assertTrue(js.setExecutable(!xSemula));
+            assertFalse(sidik.equals(Updater.sidikPayloadWv(dir)));
+            assertTrue(js.setExecutable(xSemula));
+            assertEquals(sidik, Updater.sidikPayloadWv(dir));
         } finally {
             Updater.deleteRecursive(dir);
         }

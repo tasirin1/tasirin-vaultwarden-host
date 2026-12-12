@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sidik payload mencakup direktori kosong dan izin berkas (Audit 3699)
+
+- Perbaikan: Sidik payload web-vault dulu hanya meng-hash berkas, sehingga direktori kosong ditanam/dihapus dan perubahan izin berkas tak mengubah sidik walau disebut seluruh pohon; kini nama relatif tiap direktori (berpenanda jenis) dan izin baca/tulis/eksekusi tiap berkas ikut disidik - sidik lama sekali dinilai berubah dan payload diunduh ulang terverifikasi sekali, dikunci uji direktori kosong dan izin.
+
 ## [Belum rilis] — Kanal kedua hash URL fallback latest tak lagi bergeser (Audit 3698)
 
 - Perbaikan: Hash kanal kedua untuk URL aset fallback latest dulu diambil dari ujung releases/latest pada saat pemeriksaan, sehingga rilis baru yang terbit di antara unduhan dan fetch hash membuat unduhan sah dibuang sebagai mismatch; kini URL tanpa versi tak dinilai lewat ujung latest yang bergeser - kanal kedua dilewati dan dicatat (hash aset rilis tetap dicek), jalur berversi tetap dua kanal terpin tag, dikunci uji urlApiRilis.
