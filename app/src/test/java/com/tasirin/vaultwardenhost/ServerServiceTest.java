@@ -3309,6 +3309,28 @@ public class ServerServiceTest {
     }
 
     @Test
+    @Test
+    public void probeVersiBarisRaksasaBerbatasAudit3727()
+            throws Exception {
+        // Audit 3727: satu baris tanpa newline jauh di atas
+        // cap tak termaterialisasi utuh dan sisa barisnya
+        // dibuang sampai newline, bukan menelan baris sah
+        // berikutnya.
+        StringBuilder raksasa = new StringBuilder();
+        for (int i = 0; i < 200000; i++) {
+            raksasa.append('x');
+        }
+        java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.StringReader(
+                        raksasa + "\nvaultwarden 1.32.0\n"));
+        String pertama = ServerService.bacaBarisBerbatas(r, 8192);
+        assertTrue(pertama.length() <= 8192
+                + ServerService.PENANDA_BARIS_DIPOTONG.length());
+        assertEquals("vaultwarden 1.32.0",
+                ServerService.bacaBarisBerbatas(r, 8192));
+    }
+
+    @Test
     public void bacaBarisBerbatas_barisNormalTakBerubah() throws Exception {
         // Audit 3362: baris normal (termasuk CRLF, baris kosong,
         // dan baris terakhir tanpa '\n') kembali utuh seperti

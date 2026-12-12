@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Probe --version membaca baris berbatas byte (Audit 3727)
+
+- Perbaikan: Probe smoke test --version memakai readLine tanpa cap sehingga satu baris raksasa tanpa newline dari binary korup tertampung utuh di memori (watchdog 30 detik hanya membatasi waktu, bukan byte) dan bisa OOM di STB RAM kecil; kini probe memakai bacaBarisBerbatas 8192 yang sama dengan pump log, dikunci uji baris 200 ribu karakter terpotong dan baris versi berikutnya tetap terbaca.
+
 ## [Belum rilis] — Shim memasang ulang mutex di anak hasil fork (Audit 3726)
 
 - Perbaikan: Mutex fd dan CRNG shim dipegang selama read yang bisa memblokir dan tak ada pthread_atfork, sehingga fork di thread lain pada jendela itu mewariskan mutex terkunci dan getrandom pertama di anak deadlock; kini handler anak atfork memasang ulang kelima mutex shim (fd warisan tetap dipakai), dikunci uji interposisi fork+getrandom GRND_RANDOM di anak.

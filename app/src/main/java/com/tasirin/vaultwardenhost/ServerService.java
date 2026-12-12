@@ -6225,7 +6225,12 @@ public class ServerService extends Service {
             int dibaca = 0;
 
             int total = 0;
-            while (total < 50 && (baris = r.readLine()) != null) {
+            // Audit 3727: baca berbatas per baris - readLine
+            // tanpa cap mematerialisasi satu baris raksasa
+            // binary korup utuh ke memori; watchdog hanya
+            // membatasi waktu, bukan byte.
+            while (total < 50
+                    && (baris = bacaBarisBerbatas(r, 8192)) != null) {
                 total++;
                 if (isNoiseLinker(baris)) {
                     continue;
