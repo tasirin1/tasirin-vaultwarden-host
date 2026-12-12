@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Komentar soak/wakelock AutoUpdate diselaraskan dengan perilaku kini (Audit 3714)
+
+- Perbaikan: Komentar soak lama menyatakan waktu terbit tak terbaca dianggap soak terlewati, berlawanan langsung dengan kode fail-closed di bawahnya, dan komentar wakelock masih menyebut batas 60/150 menit padahal yang berlaku 210 menit; keduanya ditulis ulang sesuai perilaku kini agar maintainer tak memperbaiki mengikuti komentar basi (tanpa perubahan kode).
+
 ## [Belum rilis] — MemoVersiCocok aman utas (Audit 3713)
 
 - Perbaikan: Memo kecocokan versi dua tahap dulu memakai field polos tanpa volatile/synchronized dengan check-then-act tak atomik, sehingga pemanggil latar bersamaan kelak bisa menukar pasangan kunci/hasil antar utas (pemanggil kini hanya UI); kini kedua tahap synchronized, dikunci uji empat utas bergantian pasangan kunci berbeda.

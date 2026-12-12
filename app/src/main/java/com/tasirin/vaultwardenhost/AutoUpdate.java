@@ -184,11 +184,12 @@ public final class AutoUpdate {
     // kabar lewat log aplikasi, notifikasi, dan
     // Telegram (ditangani cek() sendiri).
     // Audit 3491: batas wakelock cek berkala - unduhan
-    // binary/web-vault bermenit-menit; 60 menit menutup
+    // binary/web-vault bermenit-menit; batasnya menutup
     // anggaran unduh sah tanpa menahan perangkat bangun
     // selamanya bila cek tersangkut.
-    // Audit 3611: anggaran sah terburuk binary 3x20 mnt +
-    // web-vault 3x20 mnt + fetch checksum - 150 menit.
+    // Audit 3714: angka lama komentar ini (60 lalu 150
+    // menit) sudah digantikan hitungan Audit 3652 di
+    // bawah - batas yang berlaku 210 menit.
     // Audit 3652: hitungan 3611 melupakan shim - cap
     // 20 menit per percobaan x 3 percobaan berlaku untuk
     // semua label termasuk shim, jadi anggaran sah
@@ -311,10 +312,12 @@ public final class AutoUpdate {
 
     // Audit 2792: soak auto-update - rilis hanya
     // dipasang otomatis sesudah berumur 48 jam, memberi
-    // waktu regresi upstream ketahuan lebih dulu. Waktu
-    // terbit tak terbaca (-1) = soak dianggap terlewati:
-    // soak penunda keselamatan, bukan gerbang keamanan,
-    // dan gagal baca tak boleh mematikan auto-update.
+    // waktu regresi upstream ketahuan lebih dulu.
+    // Audit 3714: waktu terbit tak terbaca (-1) = soak
+    // BELUM terlewati (fail-closed, Audit 3610) - kalimat
+    // lama komentar ini yang menyatakan sebaliknya sudah
+    // bertentangan dengan kode di bawahnya; update manual
+    // tetap bisa jalan.
     // Audit 3696: pesan penundaan soak wajib jujur soal
     // sebabnya - waktu terbit tak terbaca (-1) dulu selalu
     // dicatat "belum berumur 48 jam", padahal untuk pin
