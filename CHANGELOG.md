@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sub-jalur media volume adoptable dinilai storage bersama (Audit 3683)
+
+- Perbaikan: data_dir di /mnt/expand/<uuid>/media/0/... (storage bersama emulated pada SD adoptable) dulu dinilai internal karena semua sub-jalur volume adoptable dianggap internal, sehingga penolakan fail-closed kunci privat TLS di storage bersama tak pernah menyala dan perlindungan tinggal bit POSIX FUSE/sdcardfs; kini sub-jalur media/ dinilai storage bersama dan kunci ditolak fail-closed, sedangkan sub-jalur internal adoptable lain (mis. user/0) tetap boleh.
+
 ## [Belum rilis] — Denylist kunci privat mengenali nama umum (Audit 3682)
 
 - Perbaikan: Cek akhiran _key.pem/-key.pem pada denylist berbagi berkas dulu mati karena loop pengupasan membuang .pem lebih dulu, sehingga nama kunci privat umum seperti server_key.pem, privkey.pem, id_rsa.pem, dan mykey.pem lolos pertahanan terakhir; kini tiap tahap pengupasan bungkus dinilai, batang nama yang berakhir "key" atau nama kunci SSH baku (id_rsa/id_dsa/id_ecdsa/id_ed25519) ditolak apa pun bungkus luarnya, sedangkan sertifikat ca.pem/cert.pem dan nama biasa yang kebetulan mengandung key (monkey.pem, catatan-ca-key.txt) tetap boleh dibagikan.

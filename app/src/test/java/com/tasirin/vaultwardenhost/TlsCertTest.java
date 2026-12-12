@@ -1074,6 +1074,20 @@ public class TlsCertTest {
         assertFalse(TlsCert.jalurKunciStorageBersama(
                 "/mnt/expand/abc-123/user/0"
                         + "/com.tasirin.vaultwardenhost/files/key.pem"));
+        // Audit 3683: jalurExpandInternal - media/0
+        // volume adoptable adalah
+        // storage bersama, bukan internal.
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "/mnt/expand/abc-123/media/0/vaultwarden"
+                        + "/tls/key.pem"));
+        assertTrue(TlsCert.jalurKunciStorageBersama(
+                "/mnt/expand/abc-123/media"));
+        assertFalse(TlsCert.jalurKunciInternalDikenal(
+                "/mnt/expand/abc-123/media/0/vaultwarden"
+                        + "/tls/key.pem"));
+        // Audit 3683: nama mirip media bukan media/.
+        assertFalse(TlsCert.jalurKunciStorageBersama(
+                "/mnt/expand/abc-123/media-lama/key.pem"));
         assertTrue(TlsCert.jalurKunciInternalDikenal(
                 "/data/user/0/com.tasirin.vaultwardenhost"
                         + "/files/tls/key.pem"));

@@ -1841,7 +1841,19 @@ public final class TlsCert {
             return false;
         }
         int garis = p.indexOf('/', "/mnt/expand/".length());
-        return garis > "/mnt/expand/".length();
+        if (garis <= "/mnt/expand/".length()) {
+            return false;
+        }
+        // Audit 3683: sub-jalur media/ di volume adoptable
+        // adalah storage bersama (emulated /storage/
+        // emulated/0), bukan internal - dulu semua sub-
+        // jalur /mnt/expand/<uuid>/ dinilai internal
+        // sehingga penolakan fail-closed storage bersama
+        // tak pernah menyala untuk media/0 dan kunci
+        // privat hanya dijaga bit POSIX FUSE/sdcardfs.
+        String sisa = p.substring(garis + 1);
+        return !sisa.equals("media")
+                && !sisa.startsWith("media/");
     }
 
     // Audit 3572: baca balik bit izin POSIX sesudah
