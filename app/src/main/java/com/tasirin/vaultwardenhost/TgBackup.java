@@ -6795,6 +6795,26 @@ public final class TgBackup {
                         RahasiaKripto.AWALAN.length()));
     }
 
+    // Audit 3677: sandi backup polos warisan yang
+    // kebetulan berbentuk "enc1:" + base64 kanonik
+    // >=40 aksara tak bisa dibedakan dari ciphertext
+    // hanya dari bentuknya - dulu terbaca kosong dan
+    // tak bisa dipakai. Bila kunci enkripsi tersedia
+    // tetapi dekripsi tetap gagal (terbaca null),
+    // nilai itu bukan ciphertext kunci ini, jadi
+    // healkan membungkusnya sebagai plaintext sandi
+    // agar terbaca utuh lagi. Khusus tg_pass: kunci
+    // rahasia lain formatnya bukan pilihan bebas
+    // pengguna, ciphertext asingnya tetap kosong.
+    static boolean bungkusUlangEncTakTerbuka(String kunci,
+            String tersimpan, String terbaca) {
+        return KEY_TG_PASS.equals(kunci) && terbaca == null
+                && tersimpan != null
+                && tersimpan.startsWith(RahasiaKripto.AWALAN)
+                && bentukCiphertextSah(tersimpan.substring(
+                        RahasiaKripto.AWALAN.length()));
+    }
+
     static String bukaUntuk(String kunci, String tersimpan, String bawaan) {
         if (tersimpan == null || !kunciRahasia(kunci)
                 || !tersimpan.startsWith(RahasiaKripto.AWALAN)
@@ -7052,6 +7072,20 @@ public final class TgBackup {
                                     || nilaiEncWarisanPolos(svs))) {
                         ed.putString(k, simpanUntuk(k, svs));
                         ubah = true;
+                    } else if (!svs.isEmpty()
+                            && kunciEnkripsi() != null
+                            && bungkusUlangEncTakTerbuka(k, svs,
+                                    bukaUntuk(k, svs, null))) {
+                        // Audit 3677: sandi polos berbentuk
+                        // ciphertext dibungkus enkripsi
+                        // sungguhan; simpanUntuk yang gagal
+                        // mengembalikan nilai sama sehingga
+                        // percobaan berikutnya mengulang.
+                        String bungkus = simpanUntuk(k, svs);
+                        if (!bungkus.equals(svs)) {
+                            ed.putString(k, bungkus);
+                            ubah = true;
+                        }
                     }
                 }
             }

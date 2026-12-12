@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Sandi backup polos berbentuk enc1: terbaca lagi (Audit 3677)
+
+- Perbaikan: Sandi backup warisan polos yang kebetulan berbentuk "enc1:" diikuti 40+ aksara base64 kanonik dulu disangka ciphertext, gagal dekripsi, terbaca kosong dan tak bisa dipakai (field tampil kosong); kini penyembuhan prefs membungkusnya dengan enkripsi sungguhan bila kunci enkripsi tersedia tetapi dekripsi tetap gagal, khusus tg_pass, sehingga sandi terbaca utuh lagi dan tak tertimpa kosong.
+
 ## [Belum rilis] — Restore config mempertahankan rahasia tersimpan apa adanya (Audit 3676)
 
 - Perbaikan: Rahasia yang tak ikut diimpor (token bot, chat, sandi backup, token admin, hash PIN) dulu ditulis balik lewat putaran dekripsi lalu enkripsi saat restore app-config.json, sehingga KeyStore yang belum siap/hilang membuat nilai terbaca kosong lalu menimpa rahasia permanen atau menghapus token admin, dan enkripsi yang gagal menurunkan ciphertext jadi plaintext at-rest; kini nilai mentah tersimpan dipertahankan persis seperti semula tanpa putaran dekripsi-enkripsi.

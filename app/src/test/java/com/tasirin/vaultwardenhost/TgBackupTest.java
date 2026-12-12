@@ -2843,6 +2843,30 @@ public class TgBackupTest {
     }
 
     @Test
+    @Test
+    public void bungkusUlangEncTakTerbukaAudit3677() {
+        // Audit 3677: enc1: + 40 aksara base64 kanonik.
+        StringBuilder sb = new StringBuilder("enc1:");
+        for (int i = 0; i < 10; i++) {
+            sb.append("QUJD");
+        }
+        String polos = sb.toString();
+        assertTrue(TgBackup.bungkusUlangEncTakTerbuka(
+                TgBackup.KEY_TG_PASS, polos, null));
+        // Audit 3677: terbaca = ciphertext sungguhan, jangan dibungkus.
+        assertFalse(TgBackup.bungkusUlangEncTakTerbuka(
+                TgBackup.KEY_TG_PASS, polos, "sandi"));
+        // Audit 3677: kunci lain tak ikut dibungkus.
+        assertFalse(TgBackup.bungkusUlangEncTakTerbuka(
+                TgBackup.KEY_TG_TOKEN, polos, null));
+        // Audit 3677: bentuk tak sah sudah jalur warisan polos lama.
+        assertFalse(TgBackup.bungkusUlangEncTakTerbuka(
+                TgBackup.KEY_TG_PASS, "enc1:abc", null));
+        assertFalse(TgBackup.bungkusUlangEncTakTerbuka(
+                TgBackup.KEY_TG_PASS, null, null));
+    }
+
+    @Test
     public void stagingRollbackUnikAudit3602() {
         assertFalse(TgBackup.namaStagingRollback("key.pem", "u1")
                 .equals(TgBackup.namaStagingRollback("key.pem", "u2")));
