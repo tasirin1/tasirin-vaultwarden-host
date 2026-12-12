@@ -154,6 +154,23 @@ public class LogActivityTest {
     }
 
     @Test
+    public void samarkanLog_tokenIdPanjangAudit3757() {
+        String ekor = "AAEcDeFgHiJkLmNoPqRsTuVwXyZ0123456789";
+        assertEquals("***:***",
+                LogActivity.samarkanLog("1234567890123:" + ekor));
+        assertEquals("***:***",
+                LogActivity.samarkanLog("123456789012345:" + ekor));
+        assertEquals("***:***",
+                LogActivity.samarkanLog(
+                        "1234567890123456789:" + ekor));
+        assertTrue(LogActivity.butuhSamaran(
+                "1234567890123:" + ekor));
+        // Audit 3757: id pendek/jam tetap tak tersamar.
+        assertEquals("12:30:45",
+                LogActivity.samarkanLog("12:30:45"));
+    }
+
+    @Test
     public void backstopDatabaseUrlTgChatAudit3577() {
         // Audit 3577: sandi userinfo diekstrak semua skema.
         assertEquals("sandirahasia", LogActivity.sandiDariDatabaseUrl(

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Token Telegram mentah ber-id 13+ digit ikut tersamar (Audit 3757)
+
+- Perbaikan: POLA_TOKEN_MENTAH membatasi id bot 6-12 digit padahal gerbang adaBentukTokenMentah tanpa batas atas, sehingga token mentah ber-id 13/15/19 digit menyalakan gerbang tetapi tak cocok pola dan lolos samarkanLog; kini pola \d{6,} persis gerbangnya, dikunci uji id 13/15/19 digit plus kontrol jam tak tersamar.
+
 ## [Belum rilis] — sandiDariDatabaseUrl memakai @ terakhir otoritas (Audit 3756)
 
 - Perbaikan: Ekstraksi sandi userinfo memakai indexOf('@') pertama sesudah skema sehingga sandi ber-@ tak ter-encode terpotong di @ pertama, potongan pendeknya dibuang backstop nilai (<8 aksara), dan kemunculan telanjang sandi utuh tak tersamar walau URL utuh terdaftar; kini pemisah adalah @ terakhir sebelum akhir otoritas (/ ? # pertama) sehingga @ di query/fragment tak ikut, dikunci uji sandi satu/banyak @ plus kontrol @ query dan tanpa sandi.

@@ -663,8 +663,13 @@ public class LogActivity extends Activity {
     private static final java.util.regex.Pattern POLA_BOT_TOKEN =
             java.util.regex.Pattern.compile("bot\\d+:[A-Za-z0-9_-]{6,}");
 
+    // Audit 3757: id bot 13+ digit dulu lolos - gerbang
+    // Audit 3757: adaBentukTokenMentah tanpa batas atas
+    // Audit 3757: menyala, tetapi pola ini berhenti di
+    // Audit 3757: 12 digit; kini tanpa batas atas,
+    // Audit 3757: persis gerbangnya.
     private static final java.util.regex.Pattern POLA_TOKEN_MENTAH =
-            java.util.regex.Pattern.compile("(?<!\\w)\\d{6,12}:[A-Za-z0-9_-]{10,}");
+            java.util.regex.Pattern.compile("(?<!\\w)\\d{6,}:[A-Za-z0-9_-]{10,}");
 
     // Audit 3458: empat format kunci API modern (Google,
     // OpenAI lawas, npm, GitLab PAT) - dulu lolos
