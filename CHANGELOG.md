@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Masking ekor rahasia sesudah titik koma/koma (Audit 3681)
+
+- Perbaikan: Nilai tak berkutip tg_pass/password/token dan kredensial generik lain yang mengandung ; atau , dulu hanya tersamar separuh dan ekor rahasianya bocor ke log/salin/bagikan/ekspor; kini ;/, tanpa spasi dianggap bagian nilai dan ikut tersamar utuh, sedangkan pemisah yang diikuti kunci= berikutnya atau ;/, + spasi tetap menghentikan pola agar parameter non-rahasia sesudahnya tetap terbaca.
+
 ## [Belum rilis] — Masking Authorization semua skema, mentah, dan JSON (Audit 3680)
 
 - Perbaikan: Header Authorization berskema selain Basic/Bearer/Token (Digest, Negotiate, Hawk, DPoP, AWS4-HMAC-SHA256, dan skema lain), nilai mentah tanpa skema, serta bentuk JSON berkutip dulu bocor utuh ke log/salin/bagikan/ekspor; kini pola Authorization menerima skema satu kata apa pun atau nilai mentah, bentuk JSON, dan daftar parameter Digest/AWS4 disamar utuh, termasuk bentuk telanjang Digest/Negotiate/Hawk/DPoP beserta pemicu gerbangnya.

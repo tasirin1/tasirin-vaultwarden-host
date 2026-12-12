@@ -617,7 +617,7 @@ public class LogActivity extends Activity {
 
     // Audit 3614: token: nilai dan token = nilai ikut tersamar.
     private static final java.util.regex.Pattern POLA_TOKEN_URL =
-            java.util.regex.Pattern.compile("(?i)(\\btoken\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s&,;\"\']+)");
+            java.util.regex.Pattern.compile("(?i)(\\btoken\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])(?![;,](?:\\s|$))[^\\s\"\'])+)");
     // Audit 3502: nilai JSON sadar escape - kutip ter-escape di
     // dalam nilai dulu mengakhiri pola dan ekor rahasia bocor.
     // Audit 3679: kredensial generik + bin_sha bentuk
@@ -702,8 +702,12 @@ public class LogActivity extends Activity {
             java.util.regex.Pattern.compile("(?i)((?:tg_token|tg_chat|pin_hash|admin_token|alarm_secret|tg_last_file|bin_sha)\\s*[:=]\\s*)(?:(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])[^\\s\"\'])+)");
 
     // Audit 3614: kredensial generik komponen lain.
+    // Audit 3681: nilai tak berkutip boleh mengandung
+    // ;/, - pola lama berhenti di aksara itu dan ekor
+    // rahasia bocor; kini berhenti hanya di pemisah
+    // yang diikuti kunci= berikut atau ;/, + spasi.
     private static final java.util.regex.Pattern POLA_KREDENSIAL_GENERIK =
-            java.util.regex.Pattern.compile("(?i)(\\b(?:password|passwd|api_key|apikey|secret|client_secret|access_token)\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s&,;\"\']+)");
+            java.util.regex.Pattern.compile("(?i)(\\b(?:password|passwd|api_key|apikey|secret|client_secret|access_token)\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|(?:(?![&,;][A-Za-z_][A-Za-z0-9_]*\\s*[:=])(?![;,](?:\\s|$))[^\\s\"\'])+)");
 
     private static final java.util.regex.Pattern POLA_IP_PRIVAT =
             java.util.regex.Pattern.compile("\\b(192\\.168\\.\\d{1,3}\\.\\d{1,3}|10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|172\\.(1[6-9]|2[0-9]|3[01])\\.\\d{1,3}\\.\\d{1,3})(:\\d+)?\\b");
@@ -784,7 +788,10 @@ public class LogActivity extends Activity {
                     // Audit 3615: berhenti juga di kunci apa pun
                     // berikutnya dan pemisah ;/, agar parameter
                     // non-rahasia tak tertelan.
-                    + "(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*[:=]|&[A-Za-z_][A-Za-z0-9_]*\\s*[:=]|[;,]|\n|$)");
+                    // Audit 3681: ;/, tanpa spasi adalah
+                    // bagian sandi (ekornya dulu bocor),
+                    // ;/, + spasi tetap pemisah parameter.
+                    + "(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*[:=]|[&;,][A-Za-z_][A-Za-z0-9_]*\\s*[:=]|[;,](?=\\s|$)|\n|$)");
 
     static boolean logBolehTampil(boolean pinOn, boolean grace) {
         return !pinOn || grace;

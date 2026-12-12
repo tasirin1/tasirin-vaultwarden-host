@@ -91,6 +91,31 @@ public class LogActivityTest {
     @Test
     @Test
     @Test
+    @Test
+    public void samarkanLog_ekorTitikKomaKomaAudit3681() {
+        assertEquals("tg_pass=***",
+                LogActivity.samarkanLog("tg_pass=hunter;2secretmore"));
+        assertEquals("tg_pass=***",
+                LogActivity.samarkanLog("tg_pass=hunter,2secretmore"));
+        assertEquals("password=***",
+                LogActivity.samarkanLog("password=hunter;2secretmore"));
+        assertEquals("token=***",
+                LogActivity.samarkanLog("token=abc123;ekorrahasia"));
+        assertEquals("secret=***",
+                LogActivity.samarkanLog("secret=abc123,ekorrahasia"));
+        // Audit 3681: pemisah + parameter berikut tetap terbaca.
+        assertEquals("tg_pass=***; parameter tetap",
+                LogActivity.samarkanLog("tg_pass=RAHASIA; parameter tetap"));
+        assertEquals("password=***; parameter tetap",
+                LogActivity.samarkanLog(
+                        "password=RAHASIA; parameter tetap"));
+        assertEquals("password=***&lain=1",
+                LogActivity.samarkanLog("password=RAHASIA&lain=1"));
+        assertEquals("tg_pass=***,lain=1",
+                LogActivity.samarkanLog("tg_pass=RAHASIA,lain=1"));
+    }
+
+    @Test
     public void samarkanLog_authorizationSemuaSkemaAudit3680() {
         assertEquals("Authorization: Digest ***",
                 LogActivity.samarkanLog("Authorization: Digest abc123"));
