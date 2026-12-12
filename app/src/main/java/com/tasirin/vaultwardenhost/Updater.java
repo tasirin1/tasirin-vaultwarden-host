@@ -481,6 +481,65 @@ public final class Updater {
         return bebas < 0 || kebutuhan <= 0 || bebas >= kebutuhan;
     }
 
+    // Audit 3642: reservasi ruang antar unduhan bersamaan -
+    // binary dan web-vault memegang kunci berbeda, jadi
+    // keduanya bisa lolos gerbang ruang sendiri-sendiri
+    // lalu bersama melebihi ruang bebas (ENOSPC di
+    // tengah). Tiap unduhan yang lolos gerbang mencatat
+    // kebutuhan tambahannya di sini; gerbang berikut
+    // menilai kebutuhan sendiri DITAMBAH sisa reservasi
+    // unduhan lain. Sisa menyusut mengikuti pertumbuhan
+    // berkas tmp pemiliknya, jadi byte yang sudah
+    // tertulis (sudah mengurangi ruang bebas terukur)
+    // tak dihitung dua kali.
+    private static final java.util.Map<String, long[]>
+            RESERVASI_RUANG_UNDUH =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    static long sisaReservasiUnduh(long kebutuhanAwal,
+            long ukuranAwal, long ukuranKini) {
+        long tertulis = Math.max(0L, ukuranKini - ukuranAwal);
+        return Math.max(0L, kebutuhanAwal - tertulis);
+    }
+
+    static boolean ruangUnduhCukupDenganReservasi(long bebas,
+            long kebutuhan, long reservasiLain) {
+        if (bebas < 0) {
+            return true;
+        }
+        long total = Math.max(0L, kebutuhan)
+                + Math.max(0L, reservasiLain);
+        return bebas >= total;
+    }
+
+    static boolean cobaReservasiRuangUnduh(File tmp, long bebas,
+            long kebutuhan) {
+        String kunci = tmp.getAbsolutePath();
+        synchronized (RESERVASI_RUANG_UNDUH) {
+            long lain = 0;
+            for (java.util.Map.Entry<String, long[]> e
+                    : RESERVASI_RUANG_UNDUH.entrySet()) {
+                if (!e.getKey().equals(kunci)) {
+                    long[] r = e.getValue();
+                    lain += sisaReservasiUnduh(r[0], r[1],
+                            new File(e.getKey()).length());
+                }
+            }
+            if (!ruangUnduhCukupDenganReservasi(bebas,
+                    kebutuhan, lain)) {
+                return false;
+            }
+            RESERVASI_RUANG_UNDUH.put(kunci, new long[] {
+                    Math.max(0L, kebutuhan),
+                    tmp.isFile() ? tmp.length() : 0L});
+            return true;
+        }
+    }
+
+    static void lepasReservasiRuangUnduh(File tmp) {
+        RESERVASI_RUANG_UNDUH.remove(tmp.getAbsolutePath());
+    }
+
     // Audit 3523: Content-Length dibaca dari header mentah -
     // getContentLengthLong() baru ada API 24 sedangkan
     // minSdk 21. Tak ada / tak terbaca / negatif = -1 (tak
@@ -2029,6 +2088,9 @@ public final class Updater {
             // melewati path yang tercatat aktif, jadi kebocoran di sini
             // membuat tmp yatim tak tersapu seumur proses (Audit 650).
             TMP_UNDUH_AKTIF.remove(tmp.getAbsolutePath());
+            // Audit 3642: reservasi ruang dilepas bersama
+            // entri aktif, sukses maupun gagal.
+            lepasReservasiRuangUnduh(tmp);
         }
         if (gagal instanceof IOException) {
             throw (IOException) gagal;
@@ -2168,7 +2230,11 @@ public final class Updater {
             long bebasUnduh = indukTmp == null ? -1
                     : TgBackup.freeBytesSegar(ctx, indukTmp.getAbsolutePath());
             catatRuangTakTerukur(bebasUnduh);
-            if (!ruangUnduhCukup(bebasUnduh, kebutuhan)) {
+            // Audit 3642: gerbang sekaligus reservasi -
+            // kebutuhan unduhan lain yang sedang berjalan
+            // ikut dinilai, bukan hanya kebutuhan sendiri.
+            if (!cobaReservasiRuangUnduh(tmp, bebasUnduh,
+                    kebutuhan)) {
                 throw new IOException("Ruang storage tidak memadai untuk unduh "
                         + label + ": butuh " + TgBackup.humanBytes(kebutuhan)
                         + ", sisa " + TgBackup.humanBytes(bebasUnduh)

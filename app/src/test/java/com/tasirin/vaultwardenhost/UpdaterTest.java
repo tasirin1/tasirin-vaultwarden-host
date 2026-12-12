@@ -2033,6 +2033,48 @@ public class UpdaterTest {
     }
 
     @Test
+    public void reservasiRuangUnduhAudit3642() throws Exception {
+        // Audit 3642: sisa reservasi menyusut seiring tmp
+        // pemiliknya tumbuh; menyusutnya berkas (reset
+        // resume) tak menaikkan sisa di atas awal.
+        assertEquals(100L, Updater.sisaReservasiUnduh(100, 0, 0));
+        assertEquals(10L, Updater.sisaReservasiUnduh(100, 0, 90));
+        assertEquals(0L, Updater.sisaReservasiUnduh(100, 0, 150));
+        assertEquals(40L, Updater.sisaReservasiUnduh(40, 60, 10));
+        // Audit 3642: kebutuhan sendiri + reservasi lain
+        // wajib muat bersama.
+        assertFalse(Updater.ruangUnduhCukupDenganReservasi(
+                160, 150, 100));
+        assertTrue(Updater.ruangUnduhCukupDenganReservasi(
+                160, 150, 10));
+        assertTrue(Updater.ruangUnduhCukupDenganReservasi(
+                -1, 150, 100));
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("reservasi").toFile();
+        java.io.File tmpA = new java.io.File(dir, "a.tmp");
+        java.io.File tmpB = new java.io.File(dir, "b.tmp");
+        try {
+            // Audit 3642: unduhan pertama lolos dan
+            // mereservasi; kedua yang bersama melebihi
+            // ruang bebas ditolak di gerbang.
+            assertTrue(Updater.cobaReservasiRuangUnduh(
+                    tmpA, 160, 100));
+            assertFalse(Updater.cobaReservasiRuangUnduh(
+                    tmpB, 160, 150));
+            // Audit 3642: sesudah tmp pertama tumbuh 90
+            // byte, sisanya 10 dan unduhan kedua muat.
+            java.nio.file.Files.write(tmpA.toPath(),
+                    new byte[90]);
+            assertTrue(Updater.cobaReservasiRuangUnduh(
+                    tmpB, 160, 150));
+        } finally {
+            Updater.lepasReservasiRuangUnduh(tmpA);
+            Updater.lepasReservasiRuangUnduh(tmpB);
+            Updater.deleteRecursive(dir);
+        }
+    }
+
+    @Test
     public void ruangUnduhCukupAudit3523() {
         // Audit 3523: kebutuhan nyata aset wajib muat sisa
         // ruang; tak terukur/tak diketahui lolos gerbang awal.

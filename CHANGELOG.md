@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Gerbang ruang unduh bereservasi antar unduhan (Audit 3642)
+
+- Perbaikan: unduhan binary dan web-vault yang berjalan bersamaan kini saling mereservasi kebutuhan ruangnya — gerbang ruang menilai kebutuhan sendiri ditambah sisa reservasi unduhan lain (menyusut mengikuti pertumbuhan berkas tmp-nya), jadi keduanya tak lagi lolos sendiri-sendiri lalu bersama kehabisan ruang di tengah unduhan.
+
 ## [Belum rilis] — Sidik payload membatasi jumlah direktori (Audit 3641)
 
 - Perbaikan: jalan sidik payload web-vault kini menolak pohon dengan lebih dari 20.000 direktori (termasuk folder kosong) atau satu folder berisi entri melebihi gabungan batas berkas+direktori, selaras batas berkas/byte yang sudah ada — tanaman ratusan ribu folder kosong tak lagi membuat tiap cek payload berjalan lama.
