@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — ensureShimFile membaca pref shim lewat amanString (Audit 3702)
+
+- Perbaikan: ensureShimFile (dan pembaca pin shim di detectVersion) dulu memakai getString mentah untuk shim_sha256 sehingga pref bertipe bukan String dari config impor rusak melempar ClassCastException ke pemanggil Start; kini keduanya memakai amanString yang menyembuhkan tipe rusak jadi kosong seperti pembaca pref lain di berkas yang sama.
+
 ## [Belum rilis] — rilisTerbitMs di-cache per versi (Audit 3701)
 
 - Perbaikan: Waktu terbit rilis untuk soak dulu diambil tanpa cache sehingga binary dan web-vault target sama memanggil API GitHub sampai enam kali per siklus dan menghabiskan kuota tanpa-auth IP bersama; kini hasil terbaca di-cache per versi seumur proses (waktu terbit tak pernah berubah) dan kegagalan hanya 15 menit, dikunci uji kesegaran cache.

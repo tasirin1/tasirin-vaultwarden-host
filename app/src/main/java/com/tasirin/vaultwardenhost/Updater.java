@@ -4029,7 +4029,13 @@ public final class Updater {
         File out = new File(ctx.getFilesDir(), "bin/" + KernelCompat.SHIM_ASSET);
         SharedPreferences sp = ctx.getSharedPreferences(
                 ServerService.PREFS, Context.MODE_PRIVATE);
-        String shaTersimpan = sp.getString(KEY_SHIM_SHA, "");
+        // Audit 3702: pref shim_sha256 bertipe bukan
+        // String (config impor rusak) dulu melempar
+        // ClassCastException dari getString mentah ke
+        // pemanggil Start; amanString menyembuhkannya
+        // jadi kosong seperti pembaca pref lain.
+        String shaTersimpan = TgBackup.amanString(
+                sp, KEY_SHIM_SHA, "");
         if (shimUtuh(out, shaTersimpan)) {
             if (shaTersimpan == null || shaTersimpan.isEmpty()) {
                 // Audit 2857: pasangan lama sebelum pencatatan
@@ -6050,8 +6056,12 @@ public final class Updater {
                 File shim = new File(ctx.getFilesDir(), "bin/" + KernelCompat.SHIM_ASSET);
                 String shaShim = "";
                 try {
-                    shaShim = ctx.getSharedPreferences(ServerService.PREFS,
-                            Context.MODE_PRIVATE).getString(KEY_SHIM_SHA, "");
+                    // Audit 3702: cermin ensureShimFile -
+                    // amanString, bukan getString mentah.
+                    shaShim = TgBackup.amanString(
+                            ctx.getSharedPreferences(ServerService.PREFS,
+                                    Context.MODE_PRIVATE),
+                            KEY_SHIM_SHA, "");
                 } catch (Exception ignored) {
                 }
                 // Audit 3651: pin kosong = belum terverifikasi,
