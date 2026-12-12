@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Daftar kanonis path saring-push dikunci skenario (Audit 3688)
+
+- Perbaikan: Menghapus path dari daftar paths push dan lengan case saring-push cek-wajib sekaligus dulu lolos karena gerbang hanya memeriksa kedua salinan itu identik; daftar kanonis PATHS_WAJIB di gerbang (Audit 3632 untuk paths pemicu, Audit 3638 untuk lengan case) kini menjadi acuan sehingga penghapusan dua daftar sekaligus tetap gagal, dan bentuk persis itu dikunci skenario suite untuk README.md dan CHANGELOG.md.
+
 ## [Belum rilis] — Ejaan setter SdkVersion dan refleksi SDK terbaca gerbang (Audit 3687)
 
 - Perbaikan: Bentuk setTargetSdkVersion(34), targetSdkVersion = 34, padanan minSdk-nya, dan pemakaian di afterEvaluate/onVariants dulu tak terbaca penilai SDK gerbang sehingga nilai terbaca tetap targetSdk 28/minSdk 21 walau berkas Gradle mengubahnya; kini pola penugasan mengenali ejaan *SdkVersion (setter, properti, majemuk, ++/--, dan Property .set()), dan nama properti/setter SDK sebagai string literal (jalur refleksi getMethod/getDeclaredField) gagal tertutup karena nilainya tak terbaca, dikunci skenario suite.

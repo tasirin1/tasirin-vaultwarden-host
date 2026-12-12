@@ -10781,6 +10781,38 @@ def _bagian_akhir(tmp):
                 and frasa3687 in out3687)
         shutil.rmtree(klon3687, ignore_errors=True)
 
+    # Audit 3688: hapus path dari daftar paths push
+    # DAN lengan case saring-push sekaligus wajib
+    # gagal oleh daftar kanonis PATHS_WAJIB gerbang,
+    # walau kedua salinan workflow tetap identik.
+    for nama3688, path3688 in (
+            ("wf3688readme", "README.md"),
+            ("wf3688changelog", "CHANGELOG.md")):
+        klon3688 = klon(tmp, nama3688)
+        p3688 = os.path.join(klon3688, ".github", "workflows",
+                             "cek-wajib.yml")
+        with open(p3688, encoding="utf-8") as f:
+            isi3688 = f.read()
+        jarum_paths3688 = "      - '" + path3688 + "'\n"
+        jarum_case3688 = path3688 + "|"
+        if jarum_case3688 not in isi3688:
+            jarum_case3688 = "|" + path3688
+        assert jarum_paths3688 in isi3688, nama3688
+        assert jarum_case3688 in isi3688, nama3688
+        isi3688 = isi3688.replace(jarum_paths3688, "", 1)
+        isi3688 = isi3688.replace(jarum_case3688, "", 1)
+        with open(p3688, "w", encoding="utf-8") as f:
+            f.write(isi3688)
+        git(klon3688, "add", "-A")
+        git(klon3688, "commit", "-qm", "test: skenario 3688")
+        rc3688, out3688 = jalan(klon3688, [sys.executable, GERBANG,
+                                           "--hanya-workflow"])
+        periksa("path kanonis dihapus dua daftar "
+                + nama3688 + ": gerbang gagal (Audit 3688)",
+                rc3688 != 0 and rc3688 != 124
+                and "dinetralkan" in out3688)
+        shutil.rmtree(klon3688, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
