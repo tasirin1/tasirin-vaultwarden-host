@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — bentuk - piconv/numfmt/c++filt bukan stdin (Audit 3775)
+
+- Perbaikan: Model dulu menilai ketiganya menguras pada operand - padahal biner menolaknya (nama berkas harfiah/angka tak sah/simbol); kini False seperti strings/utmpdump, telanjang tetap penguras. Asimetri lzmore/xzmore dan pl2pm terbukti benar (vonis hakim).
+
 ## [Belum rilis] — Koreksi kontrol nyaris-miss 3769 (Audit 3769)
 
 - Perbaikan: Baris kontrol dipisah kata huruf kecil: blob fase bungkus menyambung antar-baris sehingga ASIA+15 meminjam huruf A baris berikutnya dan tervonis di CI.

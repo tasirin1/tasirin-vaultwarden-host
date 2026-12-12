@@ -31591,7 +31591,15 @@ def _menguras_stdin(bagian, _batas_argv=0, _posisi_awal=True):
             # "utmpdump: cannot open -", rc=1, keluar
             # tanpa membaca stdin - terprobe; tanpa
             # operand justru membaca stdin).
-            if perintah in ("lzmore", "xzmore", "utmpdump"):
+            # Audit 3775: piconv/numfmt/c++filt sekelas
+            # (terprobe biner: "-" nama berkas harfiah/
+            # angka tak sah/simbol operand - stdin tak
+            # dibaca; telanjang ketiganya tetap stdin).
+            # Asimetri pager terkompresi dan pl2pm
+            # ternyata benar (vonis hakim), tak disentuh.
+            if perintah in ("lzmore", "xzmore", "utmpdump",
+                            "piconv", "numfmt",
+                            "c++filt"):
                 return False
             ada_stdin3694 = True
             continue

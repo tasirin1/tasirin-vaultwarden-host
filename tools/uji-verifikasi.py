@@ -11208,6 +11208,25 @@ def _bagian_akhir(tmp):
             perintah3774
             + ": gerbang lolos (Audit 3774)", True)
 
+    # Audit 3775: bentuk "-" piconv/numfmt/c++filt
+    # bukan stdin; telanjang ketiganya penguras.
+    for idx3775, perintah3775 in enumerate((
+            "piconv -", "numfmt -", "c++filt -")):
+        skenario_substitusi(
+            tmp, "sub3775%02d" % idx3775,
+            "> >(" + perintah3775
+            + '; cat >> "$GITHUB_OUTPUT")',
+            perintah3775
+            + ": gerbang lolos (Audit 3775)", True)
+    for idx3775, perintah3775 in enumerate((
+            "piconv", "numfmt", "c++filt")):
+        skenario_substitusi(
+            tmp, "sub37752%02d" % idx3775,
+            "> >(" + perintah3775
+            + '; cat >> "$GITHUB_OUTPUT")',
+            perintah3775
+            + ": gerbang gagal (Audit 3775)", False)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
