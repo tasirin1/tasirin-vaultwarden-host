@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — tampilkanBilaPerlu fail-closed terhadap galat cek PIN (Audit 3732)
+
+- Perbaikan: maybeShowPinLock memanggil PinGate.tampilkanBilaPerlu tanpa try/catch dan perlukanLayarPin di dalamnya dipanggil di luar blok try, sehingga galat cek PIN menjadi crash dan inkonsisten dengan segel konten fail-closed di situs seanggil; kini galat cek dianggap layar PIN perlu dan PinActivity tetap ditampilkan (gagal tampil tetap finish), dikunci uji predikat galat.
+
 ## [Belum rilis] — Izin tertunda disiram saat segel terbuka tanpa hasil PIN (Audit 3731)
 
 - Perbaikan: Satu-satunya penyiram izin storage tertunda dulu hasil REQ_PIN, sehingga PIN yang dimatikan lewat bot selagi konten tersegel membuka segel lewat refresh tanpa pernah meminta izin sampai activity dibuat ulang; kini refresh Settings dan MainActivity menyiram izin tertunda begitu PIN tak lagi menahan, dikunci uji predikat siram izin tertunda.

@@ -144,9 +144,25 @@ public final class PinGate {
     // Audit 1620: maybeShowPinLock MainActivity dan
     // SettingsActivity tadinya salinan identik — kini satu di
     // sini; pemanggil menyimpan hasil balik ke benderanya.
+    // Audit 3732: galat cek layar PIN = layar dianggap
+    // perlu (fail-closed), cermin segel konten.
+    static boolean perluLayarPinSaatGalat() {
+        return true;
+    }
+
     static boolean tampilkanBilaPerlu(android.app.Activity a, int reqPin,
             boolean sedangJalan) {
-        if (!perlukanLayarPin(a) || sedangJalan) {
+        boolean perlu;
+        try {
+            perlu = perlukanLayarPin(a);
+        } catch (Exception e) {
+            // Audit 3732: maybeShowPinLock pemanggil tak
+            // membungkus panggilan ini - galat cek dulu
+            // menjadi crash, inkonsisten dengan segel
+            // fail-closed situs seanggil.
+            perlu = perluLayarPinSaatGalat();
+        }
+        if (!perlu || sedangJalan) {
             return sedangJalan;
         }
         try {

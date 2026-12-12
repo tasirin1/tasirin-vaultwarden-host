@@ -163,6 +163,13 @@ public class PinGateTest {
     }
 
     @Test
+    @Test
+    public void perluLayarPinSaatGalatAudit3732() {
+        // Audit 3732: galat cek = layar PIN dianggap perlu.
+        assertTrue(PinGate.perluLayarPinSaatGalat());
+    }
+
+    @Test
     public void commitGagalPerluCatatanAudit3552() {
         // Audit 3552: commit() gagal wajib dicatat, berhasil
         // Audit 3552: tak perlu catatan.
