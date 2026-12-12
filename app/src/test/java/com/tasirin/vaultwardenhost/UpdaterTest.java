@@ -199,6 +199,60 @@ public class UpdaterTest {
     }
 
     @Test
+    public void tautanTmpStagingAudit3660() throws Exception {
+        java.io.File dir = java.nio.file.Files
+                .createTempDirectory("wv-tautan").toFile();
+        try {
+            java.io.File korban = new java.io.File(dir, "korban.txt");
+            java.nio.file.Files.write(korban.toPath(),
+                    "asli".getBytes(StandardCharsets.UTF_8));
+            // Audit 3660: tmp tautan dibuang, korban utuh.
+            java.io.File tmp = new java.io.File(dir, "web-vault.zip.1.37.6.tmp");
+            java.nio.file.Files.createSymbolicLink(
+                    tmp.toPath(), korban.toPath());
+            assertTrue(Updater.siapkanBerkasTmpAman(tmp));
+            assertFalse(Updater.tautanSimbol(tmp));
+            assertEquals("asli", new String(
+                    java.nio.file.Files.readAllBytes(korban.toPath()),
+                    StandardCharsets.UTF_8));
+            // Audit 3660: penanda tautan tak ditulisi
+            // menembusnya dan tak dipercaya zipSudahGagal.
+            java.io.File zip = new java.io.File(dir, "web-vault.zip");
+            java.nio.file.Files.write(zip.toPath(),
+                    "isi-zip".getBytes(StandardCharsets.UTF_8));
+            java.io.File penanda = new java.io.File(
+                    dir, "web-vault.zip.tmp.gagal");
+            java.nio.file.Files.createSymbolicLink(
+                    penanda.toPath(), korban.toPath());
+            assertFalse(Updater.zipSudahGagal(penanda, zip));
+            Updater.catatZipGagal(penanda, zip);
+            assertEquals("asli", new String(
+                    java.nio.file.Files.readAllBytes(korban.toPath()),
+                    StandardCharsets.UTF_8));
+            assertTrue(Updater.zipSudahGagal(penanda, zip));
+            // Audit 3660: subfolder staging tautan membuat
+            // jalur anak tak aman; jalur biasa aman.
+            java.io.File staging = new java.io.File(dir, "staging");
+            assertTrue(staging.mkdirs());
+            java.io.File luar = new java.io.File(dir, "luar");
+            assertTrue(luar.mkdirs());
+            java.nio.file.Files.createSymbolicLink(
+                    new java.io.File(staging, "assets").toPath(),
+                    luar.toPath());
+            assertFalse(Updater.jalurStagingAman(staging,
+                    new java.io.File(staging, "assets/app.js")));
+            assertTrue(Updater.jalurStagingAman(staging,
+                    new java.io.File(staging, "index.html")));
+            assertTrue(Updater.jalurStagingAman(staging,
+                    new java.io.File(staging, "baru/app.js")));
+            assertFalse(Updater.jalurStagingAman(staging,
+                    new java.io.File(dir, "luar/app.js")));
+        } finally {
+            Updater.deleteRecursive(dir);
+        }
+    }
+
+    @Test
     public void zipSudahGagal_denganSidikDiberikan() throws Exception {
         java.io.File dir = new java.io.File(
                 System.getProperty("java.io.tmpdir"), "vw-zipgagal3-" + System.nanoTime());

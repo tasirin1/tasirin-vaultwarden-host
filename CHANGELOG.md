@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Tmp, penanda gagal, dan staging web-vault tak lagi mengikuti symlink (Audit 3660)
+
+- Perbaikan: berkas tmp unduhan dan penanda gagal yang berupa tautan simbol di folder data bersama kini dibuang sebelum dipakai (bukan di-resume/ditulisi/dibaca menembusnya), zip tmp dan folder staging tautan ditolak, dan tiap entri ekstrak menilai ulang komponen jalur staging sebelum menulis — subfolder yang ditukar symlink selama ekstrak membatalkan ekstrak alih-alih menulis keluar staging.
+
 ## [Belum rilis] — Pilihan versi eksplisit tak lagi diganti fallback latest (Audit 3659)
 
 - Perbaikan: fallback ke URL latest kini hanya untuk jalur otomatis tanpa pin — pilihan versi eksplisit pemilik yang asetnya belum tersedia (404) gagal dengan pesan belum tersedia alih-alih diam-diam memasang versi latest lain, di jalur binary maupun web-vault.

@@ -1703,11 +1703,67 @@ public final class Updater {
                 || rendah.contains("ukuran unzip melebihi batas");
     }
 
+    // Audit 3660: nama tmp/penanda di folder data bersama
+    // bisa ditebak dan ditanam tautan simbol sebelum
+    // unduhan - menulis/membaca menembusnya mengarahkan
+    // unduhan, resume, dan penanda gagal ke berkas lain.
+    // Tautan dibuang (bukan diikuti) sebelum berkas dipakai;
+    // false bila tautan tak bisa dibuang.
+    static boolean siapkanBerkasTmpAman(File berkas) {
+        if (berkas == null) {
+            return false;
+        }
+        if (tautanSimbol(berkas)) {
+            berkas.delete();
+        }
+        return !tautanSimbol(berkas);
+    }
+
+    // Audit 3660: jalur tujuan ekstrak aman hanya bila tak
+    // satu pun komponen yang sudah ada dari basis staging
+    // sampai tujuan adalah tautan simbol - subfolder yang
+    // ditukar tautan selama ekstrak zip besar dulu tak
+    // diperiksa ulang dan FileOutputStream menulis
+    // menembusnya keluar staging. Komponen yang belum ada
+    // akan dibuat loop ekstrak sebagai folder/berkas biasa.
+    static boolean jalurStagingAman(File basis, File tujuan) {
+        if (basis == null || tujuan == null
+                || tautanSimbol(basis)) {
+            return false;
+        }
+        String absBasis = basis.getAbsolutePath();
+        String absTujuan = tujuan.getAbsolutePath();
+        if (!absTujuan.equals(absBasis)
+                && !absTujuan.startsWith(absBasis + File.separator)) {
+            return false;
+        }
+        if (absTujuan.equals(absBasis)) {
+            return true;
+        }
+        String sisa = absTujuan.substring(absBasis.length() + 1);
+        File kini = basis;
+        for (String segmen : sisa.split(
+                java.util.regex.Pattern.quote(File.separator))) {
+            if (segmen.isEmpty()) {
+                continue;
+            }
+            kini = new File(kini, segmen);
+            if (tautanSimbol(kini)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static void catatZipGagal(File penanda, File zip) {
         catatZipGagal(penanda, zip, null);
     }
 
     static void catatZipGagal(File penanda, File zip, String sidikDiketahui) {
+        // Audit 3660: penanda tautan dibuang dulu.
+        if (!siapkanBerkasTmpAman(penanda)) {
+            return;
+        }
         String sidik = sidikDiketahui != null && !sidikDiketahui.isEmpty()
                 ? sidikDiketahui : sidikBerkas(zip);
         try (FileOutputStream fos = new FileOutputStream(penanda)) {
@@ -1726,7 +1782,10 @@ public final class Updater {
     }
 
     static boolean zipSudahGagal(File penanda, File zip, String sidikDiketahui) {
-        if (penanda == null || !penanda.isFile() || zip == null || !zip.isFile()) {
+        // Audit 3660: penanda/zip tautan tak dibaca menembus.
+        if (penanda == null || tautanSimbol(penanda)
+                || !penanda.isFile() || zip == null
+                || tautanSimbol(zip) || !zip.isFile()) {
             return false;
         }
         try (java.io.FileInputStream fis = new java.io.FileInputStream(penanda)) {
@@ -2270,6 +2329,9 @@ public final class Updater {
             throws Exception {
 
         long resumeFrom = 0;
+        // Audit 3660: tmp tautan dibuang, bukan di-resume
+        // atau ditulisi menembusnya.
+        siapkanBerkasTmpAman(tmp);
         try {
             if (tmp.isFile()) {
                 resumeFrom = tmp.length();
@@ -2435,6 +2497,15 @@ public final class Updater {
             throw new IOException("SHA-256 tidak tersedia: " + e.getMessage());
         }
         long done = lanjutDari;
+        // Audit 3660: tmp yang ditukar tautan sesudah cek
+        // resume tetap tak ditulisi menembusnya - resume
+        // dari tautan yang baru dibuang tak sah.
+        if (tautanSimbol(tmp)) {
+            if (!siapkanBerkasTmpAman(tmp) || lanjutDari > 0) {
+                throw new IOException("Berkas tmp unduhan " + label
+                        + " adalah tautan simbol - unduhan dibatalkan.");
+            }
+        }
         try (InputStream in = dl.getInputStream();
              FileOutputStream fos = new FileOutputStream(tmp, kodeHttp == 206)) {
             byte[] buf = new byte[64 * 1024];
@@ -4739,6 +4810,12 @@ public final class Updater {
         // ukuran terdeklarasi zip — gagal sebelum menulis
         // apa pun, dengan angka yang jujur, bukan gagal di
         // tengah ekstrak.
+        // Audit 3660: zip tmp tautan tak dibaca menembusnya.
+        if (tautanSimbol(tmpZip)) {
+            tmpZip.delete();
+            throw new IOException("Berkas tmp web-vault adalah"
+                    + " tautan simbol - update dibatalkan.");
+        }
         long totalEkstrak = totalUkuranEntriZip(tmpZip);
         // Audit 3489: ukur segar tanpa memo - zip baru saja
         // terunduh ke folder yang sama, memo 30 detik masih
@@ -4765,6 +4842,14 @@ public final class Updater {
         tandaiStagingAktif(newDir);
         deleteRecursive(newDir);
         newDir.mkdirs();
+        // Audit 3660: staging yang ternyata tautan (ditanam
+        // di celah buat folder) tak dipakai ekstrak.
+        if (tautanSimbol(newDir)) {
+            lepasStagingAktif(newDir);
+            deleteRecursive(newDir);
+            throw new IOException("Folder staging web-vault"
+                    + " adalah tautan simbol - update dibatalkan.");
+        }
         // Audit 1470: basis cek awalan kini jalur absolut (bukan
         // kanonik) — lihat alasan di cek per entri di bawah.
         String absBasis = newDir.getAbsolutePath();
@@ -4812,6 +4897,16 @@ public final class Updater {
                             zis.closeEntry();
                             continue;
                         }
+                        // Audit 3660: cek leksikal di atas tak
+                        // melihat subfolder staging yang
+                        // ditukar tautan selama ekstrak -
+                        // komponen jalur dinilai ulang sebelum
+                        // menulis, dan lagi sesudah mkdirs.
+                        if (!jalurStagingAman(newDir, outFile)) {
+                            throw new IOException("Jalur staging"
+                                    + " web-vault memuat tautan"
+                                    + " simbol - ekstrak dibatalkan.");
+                        }
                         if (entry.isDirectory()) {
                             outFile.mkdirs();
                             // Audit 1516: entri direktori + semua
@@ -4840,6 +4935,13 @@ public final class Updater {
                                     dirSiap.add(pInduk.getAbsolutePath());
                                     pInduk = pInduk.getParentFile();
                                 }
+                            }
+                            // Audit 3660: nilai ulang sesudah
+                            // mkdirs, tepat sebelum menulis.
+                            if (!jalurStagingAman(newDir, outFile)) {
+                                throw new IOException("Jalur staging"
+                                        + " web-vault memuat tautan"
+                                        + " simbol - ekstrak dibatalkan.");
                             }
                             // Audit 1470: fsync per berkas dibuang
                             // dari loop tulis; Audit 1516
