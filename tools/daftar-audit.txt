@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada def796dd6cfa - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada fcf316dde4da - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2780,6 +2780,7 @@ Audit 3754 | e9344d520a13 | - | fix(provider): symlink induk fail-closed saat ls
 Audit 3755 | 9a681b455512 | - | fix(log): ekspor API<29 lewat bukaan tervalidasi fd (Audit 3755) | 1
 Audit 3756 | 6e0f2ba38dc1 | - | fix(log): sandi database_url ber-@ terekstrak utuh (Audit 3756) | 2
 Audit 3757 | f8c1a3745705 | - | fix(log): token mentah id 13+ digit tersamar (Audit 3757) | 2
+Audit 3758 | fcf316dde4da | - | fix(chat): predikat awalan + konsisten antar-validasi (Audit 3758) | 2
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3758
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3759

@@ -650,7 +650,10 @@ public final class Util {
     private static volatile boolean peringatanUsernameSudah = false;
 
     public static boolean cocokChat(String config, long id, String username) {
-        if (config == null) {
+        // Audit 3759: id chat 0 tak pernah ada di Telegram -
+        // config impor tg_chat=0 tak boleh cocok dengan update
+        // cacat tanpa chat.id (id bawaan 0 di jalur mana pun).
+        if (config == null || id == 0) {
             return false;
         }
         String c = config.trim();

@@ -179,7 +179,11 @@ public class UtilTest {
         assertFalse(Util.cocokChat("00123", 123, ""));
         assertFalse(Util.cocokChat("@0123", 123, "0123"));
         assertFalse(Util.cocokChat("+0123", 123, ""));
-        assertTrue(Util.cocokChat("0", 0, ""));
+        // Audit 3759: id 0 tak pernah cocok.
+        assertFalse(Util.cocokChat("0", 0, ""));
+        assertFalse(Util.cocokChat("-0", 0, ""));
+        assertFalse(Util.cocokChat("+0", 0, ""));
+        assertFalse(Util.cocokChat("@0", 0, "0"));
         assertTrue(Util.cocokChat("123", 123, ""));
     }
 

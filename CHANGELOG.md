@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — cocokChat menolak id chat 0 (Audit 3759)
+
+- Perbaikan: config impor tg_chat=0 tak lagi cocok dengan update cacat tanpa chat.id; id 0 memang tak pernah ada di Telegram dan chatTunggalValid sudah menolaknya.
+
 ## [Belum rilis] — predikat chat konsisten soal awalan + (Audit 3758)
 
 - Perbaikan: chatTunggalValid menolak +@username/+username yang dulu lolos validasi tapi tak pernah cocok di cocokChat; chatAdalahGrup tak lagi menilai +-123 sebagai grup dan chatPerluAnggapGrup memperlakukan bentuk + tak sah secara fail-closed.
