@@ -117,6 +117,24 @@ public class HttpsCompatTest {
     }
 
     @Test
+    public void bolehCacheHasilTlsAudit3711() {
+        // Audit 3711: hasil kosong/null tak di-cache, hasil
+        // berisi boleh.
+        assertFalse(HttpsCompat.bolehCacheHasilTls(null));
+        assertFalse(HttpsCompat.bolehCacheHasilTls(new String[0]));
+        assertTrue(HttpsCompat.bolehCacheHasilTls(
+                new String[] {"TLSv1.2"}));
+        // Audit 3711: soket atypical menghasilkan kosong
+        // yang kini tak meracuni cache.
+        assertFalse(HttpsCompat.bolehCacheHasilTls(
+                HttpsCompat.pilihProtokol(
+                        new String[] {"TLSv1", "SSLv3"})));
+        assertFalse(HttpsCompat.bolehCacheHasilTls(
+                HttpsCompat.saringCipher(new String[] {
+                        "TLS_RSA_WITH_RC4_128_SHA"})));
+    }
+
+    @Test
     public void galatBangunPerSisiAudit3710() {
         // Audit 3710: sebab sisi bundel tak terhapus bangun
         // sukses sisi sistem, dan sebaliknya.

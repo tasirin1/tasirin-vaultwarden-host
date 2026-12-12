@@ -267,6 +267,15 @@ public final class HttpsCompat {
         return protokolCadangan(dipilih, didukung);
     }
 
+    // Audit 3711: hasil saringan kosong tak boleh di-cache
+    // - soket pertama atypical tanpa TLS1.2+/cipher kuat
+    // dulu meracuni cache (mentah + hasil) sehingga semua
+    // koneksi gagal gerbang sampai factory dibangun ulang,
+    // dan cabang pulihnya mati untuk array kosong.
+    static boolean bolehCacheHasilTls(String[] hasil) {
+        return hasil != null && hasil.length > 0;
+    }
+
     static boolean saringanSiap(String[] protokol, String[] cipher) {
         return protokol != null && protokol.length > 0
                 && cipher != null && cipher.length > 0;
@@ -723,7 +732,9 @@ public final class HttpsCompat {
                 } catch (Exception ignored) {
                     d = null;
                 }
-                if (d != null) {
+                // Audit 3711: mentah tanpa protokol modern
+                // tak di-cache - soket berikut ditanya lagi.
+                if (d != null && bolehCacheHasilTls(pilihProtokol(d))) {
                     mentahProtokol = d;
                 }
             }
@@ -732,9 +743,9 @@ public final class HttpsCompat {
 
         private static synchronized String[] protokolUntuk(String[] dukungIni) {
             String[] protokol = protokolCache;
-            if (protokol == null) {
+            if (!bolehCacheHasilTls(protokol)) {
                 protokol = pilihProtokol(dukungIni);
-                if (dukungIni != null) {
+                if (bolehCacheHasilTls(protokol)) {
                     protokolCache = protokol;
                 }
             } else if (dukungIni != null
@@ -755,7 +766,9 @@ public final class HttpsCompat {
                 } catch (Exception ignored) {
                     d = null;
                 }
-                if (d != null) {
+                // Audit 3711: mentah tanpa cipher kuat tak
+                // di-cache - soket berikut ditanya lagi.
+                if (d != null && bolehCacheHasilTls(saringCipher(d))) {
                     mentahCipher = d;
                 }
             }
@@ -764,9 +777,9 @@ public final class HttpsCompat {
 
         private static synchronized String[] cipherUntuk(String[] dukungCipher) {
             String[] kuat = cipherCache;
-            if (kuat == null) {
+            if (!bolehCacheHasilTls(kuat)) {
                 kuat = saringCipher(dukungCipher);
-                if (dukungCipher != null) {
+                if (bolehCacheHasilTls(kuat)) {
                     cipherCache = kuat;
                 }
             } else if (dukungCipher != null) {

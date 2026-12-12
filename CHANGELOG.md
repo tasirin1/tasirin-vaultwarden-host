@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Cache protokol/cipher kosong tak lagi meracuni koneksi berikutnya (Audit 3711)
+
+- Perbaikan: Hasil saringan protokol/cipher kosong dari soket pertama atypical (tanpa TLS 1.2+ atau cipher kuat) dulu ikut di-cache bersama daftar mentahnya, sehingga semua koneksi gagal gerbang TLS sampai factory dibangun ulang dan cabang pulihnya mati untuk array kosong; kini hasil kosong tak pernah di-cache (mentah maupun hasil) dan cache kosong warisan dihitung ulang dari soket kini, dikunci uji bolehCacheHasilTls.
+
 ## [Belum rilis] — Sebab galat trust dipisah per sisi bundel/sistem (Audit 3710)
 
 - Perbaikan: Sebab galat bangun trust dulu satu field bersama untuk sisi bundel GitHub dan sisi sistem walau jeda bangunnya sudah per sisi, sehingga bangun sukses sisi lain menghapus sebab sisi yang masih dalam jeda dan log jeda mencatat Sebab null/menyesatkan; kini sebab dicatat, dibaca, dan dibersihkan per sisi, dikunci uji isolasi dua sisi.
