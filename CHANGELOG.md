@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Fase bungkus cek-cepat hidup di mawk dan fail-closed (Audit 3640)
+
+- Perbaikan: pola token varian awk diturunkan tanpa grup penangkap sesudah interval (penyebab panic mawk 1.3.4) dengan bantalan spasi blob agar semantik batas persis sama, probe portabilitas pola di awk setempat, dan rc awk fase bungkus tak lagi ditelan || true — deteksi token/header terbelah yang mati kini menggagalkan gerbang terang, bukan LOLOS diam-diam.
+
 ## [Belum rilis] — Rentang ujung kiri kosong/nol tak lagi menyempit diam-diam (Audit 3639)
 
 - Perbaikan: rentang before=nol/kosong kini diikat ke titik temu origin/main sehingga seluruh commit baru branch terperiksa (secret perantara tertangkap), dan bila tak terikat gerbang gagal terang — bukan menyempit ke satu commit terakhir. workflow_dispatch menulis rentang sha~1...sha eksplisit di workflow build-apk/build-binary.

@@ -214,6 +214,69 @@ def _bagian_awal(tmp):
             rc != 0 and rc != 124 and "pola rahasia" in out)
     shutil.rmtree(terbelah, ignore_errors=True)
 
+    # Audit 3640: fase bungkus wajib hidup di mawk
+    # dan fail-closed bila awk gagal.
+    import shutil as _shutil3640
+    mawk3640 = _shutil3640.which("mawk")
+    if mawk3640:
+        for nama3640, isi3640, harap3640 in (
+                ("mawkbersih", None, 0),
+                ("mawkterbelah",
+                 "token uji: " + "gh" + "p_" + "A1" * 9
+                 + "\n" + "A1" * 9 + "\n", 1)):
+            klon3640 = klon(tmp, nama3640)
+            stub3640 = os.path.join(klon3640, "stubbin3640")
+            os.makedirs(stub3640)
+            os.symlink(mawk3640, os.path.join(stub3640, "awk"))
+            if isi3640 is not None:
+                tanam(klon3640, "catatan-mawk.txt",
+                      isi3640, "w")
+            rc, out = jalan(
+                klon3640, ["bash", SKRIP],
+                env={"PATH": stub3640 + ":/usr/bin:/bin"})
+            periksa("fase bungkus di mawk " + nama3640
+                    + " (Audit 3640)",
+                    (rc == 0) if harap3640 == 0 else
+                    (rc != 0 and rc != 124
+                     and "pola rahasia" in out),
+                    "" if harap3640 == 0 and rc == 0
+                    else out[-400:])
+            shutil.rmtree(klon3640, ignore_errors=True)
+    else:
+        periksa("mawk tak tersedia, skenario mawk "
+                "dilewati (Audit 3640)", True)
+
+    ujung3640 = klon(tmp, "ujungblob3640")
+    tanam(ujung3640, "catatan-ujung.txt",
+          "sk-" + "A" * 24 + "\n" + "A" * 24, "w")
+    rc, out = jalan(ujung3640, ["bash", SKRIP])
+    periksa("token berbatas di ujung blob tertangkap "
+            "(Audit 3640)",
+            rc != 0 and rc != 124 and "pola rahasia" in out)
+    shutil.rmtree(ujung3640, ignore_errors=True)
+
+    gagalawk3640 = klon(tmp, "gagalawk3640")
+    stub3640 = os.path.join(gagalawk3640, "stubbin3640")
+    os.makedirs(stub3640)
+    gawk3640 = _shutil3640.which("gawk") or "/usr/bin/awk"
+    with open(os.path.join(stub3640, "awk"), "w",
+              encoding="utf-8") as f:
+        f.write("#!/bin/sh\n"
+                "for a in \"$@\"; do\n"
+                "  case \"$a\" in *kenaPola*) exit 100;;"
+                " esac\n"
+                "done\n"
+                "exec " + gawk3640 + " \"$@\"\n")
+    os.chmod(os.path.join(stub3640, "awk"), 0o755)
+    rc, out = jalan(
+        gagalawk3640, ["bash", SKRIP],
+        env={"PATH": stub3640 + ":/usr/bin:/bin"})
+    periksa("awk fase bungkus gagal: gerbang gagal "
+            "terang (Audit 3640)",
+            rc != 0 and rc != 124
+            and "fase bungkus awk gagal" in out)
+    shutil.rmtree(gagalawk3640, ignore_errors=True)
+
     tokenjeda = klon(tmp, "tokenjeda")
     tanam(tokenjeda, "catatan-token-jeda.txt",
           "token uji: " + token_palsu[:paruh] + "\n"

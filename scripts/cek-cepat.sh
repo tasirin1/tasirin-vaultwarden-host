@@ -152,6 +152,24 @@ fi
 # sehingga pola SG\. tak pernah cocok di blob.
 POLA_TOKEN='gh[pousr]_[A-Za-z0-9_:-]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[0-9A-Za-z-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[[:alnum:]_-]{35}|([^A-Za-z0-9_]|^)sk-[A-Za-z0-9]{48}([^A-Za-z0-9_]|$)|npm_[A-Za-z0-9]{36}|glpat-[[:alnum:]_-]{20}|sk-ant-(api03-[[:alnum:]_-]{40,}|[[:alnum:]_-]{80,})|(sk|rk)_(live|test)_[A-Za-z0-9]{24,}|hf_[A-Za-z0-9]{30,}|pypi-[[:alnum:]_-]{40,}|(^|[^[:alnum:]_-])sk-proj-[[:alnum:]_-]{48}([^[:alnum:]_-]|$)|sk-or-v1-[[:xdigit:]]{64}|gsk_[[:alnum:]]{52}|xai-[[:alnum:]]{48}|(^|[^[:alnum:]_-])SG\.[[:alnum:]_-]{22}\.[[:alnum:]_-]{41,43}([^[:alnum:]_-]|$)|dop_v1_[[:xdigit:]]{64}|sbp_[[:xdigit:]]{40}|whsec_[[:alnum:]]{32}'
 POLA_RAHASIA="^[[:space:]]*-----BEGIN [A-Za-z0-9[:blank:]]*PRIVATE KEY-----|$POLA_TOKEN"
+# Audit 3640: mawk 1.3.4 panic mengompilasi grup
+# penangkap sesudah interval {n} - alternatif
+# berbatas POLA_TOKEN membunuh fase bungkus
+# diam-diam di awk=mawk (|| true menelan rc, gerbang
+# tetap LOLOS). Varian awk: batas grup-jangkar
+# diganti kelas telanjang dan blob diberi bantalan
+# spasi di kedua ujung (kenaPola) sehingga semantik
+# ^/$ persis sama. POLA_TOKEN sendiri tak berubah
+# (git grep + verifikasi-patch membacanya apa adanya).
+POLA_TOKEN_AWK="$POLA_TOKEN"
+POLA_TOKEN_AWK=${POLA_TOKEN_AWK//'([^A-Za-z0-9_]|^)'/'[^A-Za-z0-9_]'}
+POLA_TOKEN_AWK=${POLA_TOKEN_AWK//'([^A-Za-z0-9_]|$)'/'[^A-Za-z0-9_]'}
+POLA_TOKEN_AWK=${POLA_TOKEN_AWK//'(^|[^[:alnum:]_-])'/'[^[:alnum:]_-]'}
+POLA_TOKEN_AWK=${POLA_TOKEN_AWK//'([^[:alnum:]_-]|$)'/'[^[:alnum:]_-]'}
+case "$POLA_TOKEN_AWK" in
+  *'|$)'*|*'|^)'*|*'(^|'*)
+    gagal_msg "POLA_TOKEN memuat bentuk batas yang tak portabel ke mawk - perbarui penurunan POLA_TOKEN_AWK (Audit 3640)" ;;
+esac
 # Audit 1505: pola bungkus juga menoleransi sisipan di TENGAH
 # frasa (PRIVATE ... KEY), bukan hanya di antara BEGIN dan
 # frasa — belahan di tengah frasa dulu lolos.
@@ -447,7 +465,22 @@ for entri in "${ENTRI_BUNGKUS[@]}"; do
     fi
   fi
 done
-BUNGKUS="$(awk -v POLA="$POLA_TOKEN" '
+# Audit 3640: probe pola di awk setempat - contoh
+# dirakit dari potongan (skrip memindai dirinya
+# sendiri) dan wajib kena; pola yang panic/buta di
+# awk ini menggagalkan gerbang terang, bukan hijau.
+if ! awk -v POLA="$POLA_TOKEN_AWK" 'BEGIN {
+  sk = "sk-"; for (i = 0; i < 48; i++) sk = sk "A"
+  pj = "sk-proj-"; for (i = 0; i < 48; i++) pj = pj "A"
+  sg = "SG."; for (i = 0; i < 22; i++) sg = sg "A"; sg = sg "."
+  for (i = 0; i < 41; i++) sg = sg "A"
+  ok = ((" " sk " ") ~ POLA) && ((" " pj " ") ~ POLA) \
+    && ((" " sg " ") ~ POLA) && !((" teks jinak biasa ") ~ POLA)
+  exit(ok ? 0 : 1)
+}'; then
+  gagal_msg "pola token tak terkompilasi/buta di awk setempat - fase bungkus tak bisa dipercaya (Audit 3640)"
+fi
+if BUNGKUS="$(awk -v POLA="$POLA_TOKEN_AWK" '
 function celahBersih(s, n,   i) {
   # Audit 2892: isi celah wajib kelas aksara pola
   # header lama [A-Za-z0-9_-] - tanpa ini urutan
@@ -542,7 +575,7 @@ function kenaSendGrid(b,   sisa, p, ekor, i, c, d, u, l) {
   return 0
 }
 function kenaPola(b) {
-  if (b ~ POLA) return 1
+  if ((" " b " ") ~ POLA) return 1
   if (kenaSendGrid(b)) return 1
   return kenaHeader(b)
 }
@@ -672,7 +705,14 @@ BEGIN {
     if (kena || kenaPola(blob)) { nama2130 = f; gsub(/\\/, "\\\\", nama2130); gsub(/\n/, "\\n", nama2130); print nama2130 }
   }
   exit
-}' "${DAFTAR_BUNGKUS[@]}" || true)"
+}' "${DAFTAR_BUNGKUS[@]}")"; then
+  RC_BUNGKUS=0
+else
+  RC_BUNGKUS=$?
+fi
+if [ "$RC_BUNGKUS" -ne 0 ]; then
+  gagal_msg "fase bungkus awk gagal (rc=$RC_BUNGKUS) - deteksi token/header terbelah tak berjalan, hasil tak bisa dipercaya (Audit 3640)"
+fi
 # Audit 1892/1893: pemetaan nama tampil TANPA sed -
 # pencocokan string persis bash, jadi aksara '&'
 # (pengembang sisi pengganti) dan '|' (delimiter)
