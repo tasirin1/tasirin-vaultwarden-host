@@ -75,16 +75,40 @@ def peta_commit():
                 "+++"):
             for m in POLA.finditer(baris):
                 peta[m.group(1)] = (sha, subjek)
-    proc.wait()
+    # Audit 3778: kegagalan git log tak boleh
+    # menghasilkan daftar menyusut ber-rc 0.
+    if proc.wait() != 0:
+        return None
     return peta
 
 
 def main():
+    # Audit 3778: gagal tertutup - direktori lingkup
+    # hilang, git/HEAD tak terbaca, atau peta commit
+    # gagal = rc 1 dan daftar lama tak disentuh
+    # (dulu rc 0 dengan daftar menyusut/header sha
+    # kosong di salinan non-git).
+    hilang = [d for d in LINGKUP
+              if not os.path.isdir(os.path.join(AKAR, d))]
+    if hilang:
+        print("GAGAL: direktori lingkup hilang: %s"
+              % ", ".join(hilang), file=sys.stderr)
+        return 1
+    hasil_kepala = subprocess.run(
+        ["git", "-C", AKAR, "rev-parse", "HEAD"],
+        capture_output=True, text=True)
+    kepala = hasil_kepala.stdout.strip()
+    if hasil_kepala.returncode != 0 or not kepala:
+        print("GAGAL: HEAD tak terbaca (bukan repo git "
+              "sehat?) - daftar tidak ditulis",
+              file=sys.stderr)
+        return 1
     hari_ini = nomor_hari_ini()
     peta = peta_commit()
-    kepala = subprocess.run(
-        ["git", "-C", AKAR, "rev-parse", "HEAD"],
-        capture_output=True, text=True).stdout.strip()
+    if peta is None:
+        print("GAGAL: git log pickaxe gagal - daftar "
+              "tidak ditulis", file=sys.stderr)
+        return 1
     keluar = []
     keluar.append("# Daftar Audit -> commit (Audit 2836)")
     keluar.append("# Dibangkitkan tools/daftar-audit.py "
@@ -118,8 +142,20 @@ def main():
                                for n in tak_terlacak)
                      if tak_terlacak else "-"))
     tujuan = os.path.join(AKAR, "tools", "daftar-audit.txt")
-    with open(tujuan, "w", encoding="utf-8") as f:
-        f.write("\n".join(keluar) + "\n")
+    # Audit 3778: tulis atomik lewat berkas sementara
+    # + rename - crash di tengah tak meninggalkan
+    # daftar terpotong.
+    sementara = tujuan + ".baru-%d" % os.getpid()
+    try:
+        with open(sementara, "w", encoding="utf-8") as f:
+            f.write("\n".join(keluar) + "\n")
+        os.replace(sementara, tujuan)
+    except OSError:
+        try:
+            os.unlink(sementara)
+        except OSError:
+            pass
+        raise
     print("tertulis %s: %d nomor, %d tak terlacak"
           % (tujuan, len(hari_ini), len(tak_terlacak)))
     return 0

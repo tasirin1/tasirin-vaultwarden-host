@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — generator daftar-audit gagal tertutup (Audit 3778)
+
+- Perbaikan: Direktori lingkup hilang, HEAD tak terbaca, atau git log gagal kini rc 1 tanpa menyentuh daftar lama; penulisan atomik via berkas sementara + rename.
+
 ## [Belum rilis] — gerbang kesegaran daftar-audit dua arah (Audit 3777)
 
 - Perbaikan: tercantum kini hanya dari baris daftar + ekor tak-terlacak (nomor subjek tak menutupi baris hilang); baris mati, jumlah berkas basi, dan sha nol ikut menggagalkan. Keberadaan sha di riwayat sengaja tak dicek (klon snapshot/checkout dangkal tak memuatnya).

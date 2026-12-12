@@ -11285,6 +11285,26 @@ def _bagian_akhir(tmp):
             out3777[-500:])
     shutil.rmtree(klon3777, ignore_errors=True)
 
+    # Audit 3778: generator di salinan non-git
+    # wajib rc != 0 dan tak menulis daftar.
+    akar3778 = os.path.join(tmp, "nongit3778")
+    for d3778 in ("app", "tools", "scripts", ".github"):
+        os.makedirs(os.path.join(akar3778, d3778))
+    shutil.copy(os.path.join(AKAR, "tools",
+                             "daftar-audit.py"),
+                os.path.join(akar3778, "tools",
+                             "daftar-audit.py"))
+    rc3778, out3778 = jalan(
+        akar3778,
+        [sys.executable, "tools/daftar-audit.py"])
+    periksa("generator non-git gagal tertutup "
+            "(Audit 3778)",
+            rc3778 != 0 and rc3778 != 124
+            and not os.path.exists(os.path.join(
+                akar3778, "tools", "daftar-audit.txt")),
+            out3778[-300:])
+    shutil.rmtree(akar3778, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")
