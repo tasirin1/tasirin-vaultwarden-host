@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 72a5d476d530 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada aeaf812425de - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2791,6 +2791,7 @@ Audit 3765 | fd9a7e3a2b2e | - | fix(cek-cepat): penjaga SendGrid longgar wajar, 
 Audit 3766 | 19f816b55ae4 | - | fix(cek-cepat): escape unicode diwujudkan UTF-8, sela NBSP/BOM terkupas (Audit 3766) | 2
 Audit 3767 | ad97b3a62bd0 | - | fix(cek-cepat): bantalan tepi batch nyata, bukan batas palsu (Audit 3767) | 2
 Audit 3768 | cd4231d74f69 | - | fix(cek-cepat): rg --no-ignore --hidden untuk XML res (Audit 3768) | 2
+Audit 3769 | aeaf812425de | - | fix(cek-cepat): format ASIA/age/JWT ikut tertangkap (Audit 3769) | 3
 Audit 3785 | 48b2bccf2f33 | - | fix(updater): label checksum BSD linear anti-ReDoS (Audit 3785) | 1
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3769
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3770

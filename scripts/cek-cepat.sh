@@ -27,9 +27,15 @@ fi
 # di dalam repo ini dulu merebut pemeriksaan.
 SUMBER2001="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
 AKAR2001="$(cd "$(dirname "$SUMBER2001")/.." 2>/dev/null && pwd)"
-if [ -n "$AKAR2001" ]; then
-  cd "$AKAR2001" || gagal_msg "gagal pindah ke akar repo"
+# Audit 3770: akar kosong (cd induk scripts gagal)
+# dulu lanjut diam-diam di direktori semasa -
+# pemeriksaan bisa menyasar repo lain dan tetap
+# LOLOS. Gagal tertutup: vonis + keluar.
+if [ -z "$AKAR2001" ]; then
+  gagal_msg "akar repo tak ditemukan dari lokasi skrip - hasil tak bisa dipercaya (Audit 3770)"
+  exit 1
 fi
+cd "$AKAR2001" || { gagal_msg "gagal pindah ke akar repo"; exit 1; }
 
 if rg --version >/dev/null 2>&1; then ADA_RG=1; else ADA_RG=0; fi
 
@@ -933,7 +939,11 @@ BEGIN {
     f = ARGV[i]
     blob = ""; ekordgt = 0; kena = 0; npot = 0; panjang = 0; delete potongan
     kiri3767 = " "
-    while ((getline baris < f) > 0) {
+    # Audit 3770: getline gagal (berkas tak terbaca/
+    # hilang di tengah jalan) dulu dilewati diam-diam
+    # dari fase bungkus; kini ditandai penanda galat
+    # yang divonis shell di bawah.
+    while ((rc3770 = (getline baris < f)) > 0) {
       hasil_proses = proses(baris)
       potongan[++npot] = hasil_proses; panjang += length(hasil_proses)
       if (panjang > 65536) {
@@ -965,6 +975,11 @@ BEGIN {
       # menjamin kecocokan lintas pangkasan tertangkap.
     }
     close(f)
+    if (rc3770 < 0) {
+      nama2130 = f; gsub(/\\/, "\\\\", nama2130); gsub(/\n/, "\\n", nama2130)
+      print "\001GALAT3770\001" nama2130
+      continue
+    }
     blob = ""
     for (j = 1; j <= npot; j++) blob = blob potongan[j]
     if (kena || kenaPola(blob, kiri3767, " ")) { nama2130 = f; gsub(/\\/, "\\\\", nama2130); gsub(/\n/, "\\n", nama2130); print nama2130 }
@@ -978,6 +993,16 @@ fi
 if [ "$RC_BUNGKUS" -ne 0 ]; then
   gagal_msg "fase bungkus awk gagal (rc=$RC_BUNGKUS) - deteksi token/header terbelah tak berjalan, hasil tak bisa dipercaya (Audit 3640)"
 fi
+# Audit 3770: penanda galat baca fase bungkus divonis
+# terpisah (bukan pola rahasia) lalu dibuang dari
+# daftar bungkus.
+case "$BUNGKUS" in
+  *$'\001GALAT3770\001'*)
+    GALAT3770="$(printf '%s\n' "$BUNGKUS" | sed -n 's/^\x01GALAT3770\x01//p' | tr '\n' ' ')"
+    gagal_msg "berkas tak terbaca fase bungkus (dilewati = tak terperiksa): $GALAT3770(Audit 3770)"
+    BUNGKUS="$(printf '%s\n' "$BUNGKUS" | grep -v $'^\001GALAT3770\001' || true)"
+    ;;
+esac
 # Audit 1892/1893: pemetaan nama tampil TANPA sed -
 # pencocokan string persis bash, jadi aksara '&'
 # (pengembang sisi pengganti) dan '|' (delimiter)

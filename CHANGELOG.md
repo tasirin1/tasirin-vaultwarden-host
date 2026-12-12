@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — akar kosong dan berkas tak terbaca gagal tertutup (Audit 3770)
+
+- Perbaikan: AKAR2001 kosong kini vonis + keluar 1 (dulu lanjut di direktori semasa); getline gagal di fase bungkus ditandai dan divonis terpisah, tak lagi dilewati diam-diam. Sub-klaim nama-newline sudah tertangani Audit 1454 dan awk-rusak duplikat Audit 3640 (vonis hakim).
+
 ## [Belum rilis] — format ASIA/age/JWT ikut tertangkap POLA_TOKEN (Audit 3769)
 
 - Perbaikan: POLA_TOKEN kini memuat kunci AWS sementara ASIA, AGE-SECRET-KEY-1 ber-58 aksara, dan JWT tiga segmen eyJ; jangkar gerbang perantara diperluas sejalan. Sisa jujur: JWT terbelah antar-baris tak tertangkap fase bungkus cek-cepat (titiknya terkupas), tetapi tertangkap pindai perantara.

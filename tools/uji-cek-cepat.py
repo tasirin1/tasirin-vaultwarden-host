@@ -1782,6 +1782,27 @@ def _bagian_akhir(tmp):
             rc3769 == 0, out3769[-400:])
     shutil.rmtree(klon3769, ignore_errors=True)
 
+    # Audit 3770: berkas tak terbaca (chmod 000)
+    # wajib divonis fase bungkus, bukan dilewati
+    # diam-diam. (Di mesin root berkas tetap
+    # terbaca; CI runner bukan root.)
+    klon3770 = klon(tmp, "takbaca3770")
+    with open(klon3770 + "/takbaca3770.txt", "w") as fh:
+        fh.write("isi jinak\n")
+    git(klon3770, "add", "-A")
+    git(klon3770, "commit", "-qm", "tanam 3770")
+    os.chmod(klon3770 + "/takbaca3770.txt", 0)
+    try:
+        rc3770, out3770 = jalan(klon3770, ["bash", SKRIP])
+    finally:
+        os.chmod(klon3770 + "/takbaca3770.txt", 0o644)
+    if os.geteuid() != 0:
+        periksa("berkas tak terbaca divonis (Audit 3770)",
+                rc3770 != 0 and rc3770 != 124
+                and "tak terbaca fase bungkus" in out3770,
+                out3770[-400:])
+    shutil.rmtree(klon3770, ignore_errors=True)
+
     # Audit 3693: ekor lebih panjang dari hitungan persis
     # lama wajib tertangkap; ekor di bawah minimum wajib
     # lolos (kontrol).
