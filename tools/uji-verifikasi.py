@@ -10845,6 +10845,101 @@ def _bagian_akhir(tmp):
                 and "Secret pada commit perantara" in out3689)
         shutil.rmtree(klon3689, ignore_errors=True)
 
+    # Audit 3690: wadah/encoding secret perantara -
+    # UTF-32LE/BE, sisipan titik, gzip, base64, dan
+    # terbelah dua berkas wajib tertangkap; wadah jinak
+    # yang sama bentuknya wajib lolos (kontrol).
+    import base64 as _b64_3690
+    import gzip as _gz_3690
+    token3690 = "gh" + "p_" + "A" * 36
+    wadah3690 = (
+        ("utf32le", token3690.encode("utf-32-le")),
+        ("utf32be", token3690.encode("utf-32-be")),
+        ("titik", ".".join(token3690).encode()),
+        ("gzip", _gz_3690.compress(token3690.encode())),
+        ("base64", _b64_3690.b64encode(
+            token3690.encode())),
+        ("b64gzip", _b64_3690.b64encode(
+            _gz_3690.compress(token3690.encode()))),
+    )
+    for nama3690, isi3690 in wadah3690:
+        klon3690 = klon(tmp, "secret3690" + nama3690)
+        with open(os.path.join(klon3690, "wadah3690.txt"),
+                  "wb") as f:
+            f.write(isi3690 + b"\n")
+        git(klon3690, "add", "-A")
+        git(klon3690, "commit", "-qm", "fix: skenario 3690")
+        with open(os.path.join(klon3690, "wadah3690.txt"),
+                  "w", encoding="utf-8") as f:
+            f.write("bersih\n")
+        git(klon3690, "add", "-A")
+        git(klon3690, "commit", "-qm",
+            "fix: skenario 3690 bersih")
+        rc3690, out3690 = jalan(
+            klon3690, [sys.executable, GERBANG,
+                       "--rentang", "HEAD~2..HEAD"])
+        periksa("secret wadah " + nama3690
+                + ": gerbang gagal (Audit 3690)",
+                rc3690 != 0 and rc3690 != 124
+                and "Secret pada commit perantara" in out3690,
+                "" if "Secret pada commit perantara"
+                in out3690 else out3690[-400:])
+        shutil.rmtree(klon3690, ignore_errors=True)
+    klon3690 = klon(tmp, "secret3690belah")
+    with open(os.path.join(klon3690, "belah3690a.txt"),
+              "w", encoding="utf-8") as f:
+        f.write(token3690[:20])
+    with open(os.path.join(klon3690, "belah3690b.txt"),
+              "w", encoding="utf-8") as f:
+        f.write(token3690[20:] + "\n")
+    git(klon3690, "add", "-A")
+    git(klon3690, "commit", "-qm", "fix: skenario 3690 belah")
+    for nama3690 in ("belah3690a.txt", "belah3690b.txt"):
+        with open(os.path.join(klon3690, nama3690),
+                  "w", encoding="utf-8") as f:
+            f.write("bersih\n")
+    git(klon3690, "add", "-A")
+    git(klon3690, "commit", "-qm",
+        "fix: skenario 3690 belah bersih")
+    rc3690, out3690 = jalan(
+        klon3690, [sys.executable, GERBANG,
+                   "--rentang", "HEAD~2..HEAD"])
+    periksa("secret terbelah dua berkas: gerbang gagal "
+            "(Audit 3690)",
+            rc3690 != 0 and rc3690 != 124
+            and "Secret pada commit perantara" in out3690,
+            "" if "Secret pada commit perantara" in out3690
+            else out3690[-400:])
+    shutil.rmtree(klon3690, ignore_errors=True)
+    klon3690 = klon(tmp, "secret3690jinak")
+    jinak3690 = b"halo dunia ini teks jinak biasa saja"
+    with open(os.path.join(klon3690, "wadah3690.txt"),
+              "wb") as f:
+        f.write(jinak3690.decode().encode("utf-32-le"))
+        f.write(b"\n")
+        f.write(_gz_3690.compress(jinak3690))
+        f.write(b"\n")
+        f.write(_b64_3690.b64encode(jinak3690))
+        f.write(b"\n")
+        f.write(".".join("teksjinakbiasa").encode())
+        f.write(b"\n")
+    with open(os.path.join(klon3690, "belah3690a.txt"),
+              "w", encoding="utf-8") as f:
+        f.write("paruh jinak pertama")
+    with open(os.path.join(klon3690, "belah3690b.txt"),
+              "w", encoding="utf-8") as f:
+        f.write("paruh jinak kedua\n")
+    git(klon3690, "add", "-A")
+    git(klon3690, "commit", "-qm", "fix: skenario 3690 jinak")
+    rc3690, out3690 = jalan(
+        klon3690, [sys.executable, GERBANG,
+                   "--rentang", "HEAD~1..HEAD"])
+    periksa("wadah jinak utf32/gzip/base64/titik/belah: "
+            "gerbang lolos (Audit 3690)",
+            rc3690 == 0,
+            "" if rc3690 == 0 else out3690[-400:])
+    shutil.rmtree(klon3690, ignore_errors=True)
+
     klon3559n = klon(tmp, "wf3559needs")
     p3559n = os.path.join(klon3559n, ".github", "workflows",
                           "cek-wajib.yml")

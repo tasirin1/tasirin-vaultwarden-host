@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Wadah secret perantara UTF-32/titik/gzip/base64/dua berkas dipindai (Audit 3690)
+
+- Perbaikan: Pindai secret commit perantara dulu hanya mendekode UTF-8/UTF-16 dan menghapus whitespace, sehingga token UTF-32LE/BE, disisipi titik antar aksara, di dalam gzip, ter-encode base64 (termasuk base64 dari gzip), atau terbelah dua berkas lolos dan menetap di histori remote; kini kelima wadah itu didekode/digabung (jendela batas antar-blob satu commit dipindai semua pasangan terurut) sebelum pola yang sama dinilai, dengan batas dekode 16 MB gzip dan 2 MB kandidat base64 per blob, dikunci skenario suite per wadah plus kontrol jinak.
+
 ## [Belum rilis] — Secret di metadata commit ikut dipindai (Audit 3689)
 
 - Perbaikan: Pindai secret commit perantara dulu hanya membaca pesan commit, nama berkas, dan isi blob, sehingga token sebagai nama atau email author/committer lolos dan menetap di histori remote walau berkas bersih; kini objek commit mentah utuh (header author/committer dan header lain plus pesan) dipindai pola secret yang sama dan objek tak terbaca gagal tertutup, dikunci skenario suite author dan committer.

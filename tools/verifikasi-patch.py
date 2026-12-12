@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import argparse
 import ast
+import base64
+import binascii
 import codecs
 import json
 import os
 import re
 import subprocess
 import sys
+import zlib
 import xml.etree.ElementTree as ET
 
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35278,14 +35281,75 @@ def _pola_secret_cek_cepat():
     return None
 
 
-def _teks_pindai_secret(data):
+def _teks_pindai_secret(data, _kedalaman=0):
     # Audit 3580: wadah secret tak hanya baris teks polos -
     # biner ber-NUL, UTF-16LE/BE, dan token terbelah antar
     # baris semuanya harus terbaca pola yang sama.
-    hasil = [data.decode("utf-8", "ignore"),
-             data.decode("utf-16-le", "ignore"),
-             data.decode("utf-16-be", "ignore")]
-    hasil += [re.sub(r"\s+", "", t) for t in list(hasil)]
+    # Audit 3690: wadah lain yang dulu lolos - UTF-32LE/BE,
+    # sisipan titik antar aksara, gzip, dan base64 (termasuk
+    # base64 dari gzip/UTF-32 lewat rekursi terbatas).
+    # Dekode dibatasi ukuran/jumlah agar blob raksasa tak
+    # membuat gerbang meledak; sisanya dicatat jujur di
+    # CHANGELOG (token di luar batas dekode tak terlihat).
+    # Varian UTF-16/32 hanya bila ada NUL: tanpa NUL
+    # dekodenya tak mungkin memuat pola ASCII, dan
+    # memindainya di tiap blob teks besar membuang waktu.
+    hasil = [data.decode("utf-8", "ignore")]
+    if b"\x00" in data:
+        hasil += [data.decode("utf-16-le", "ignore"),
+                  data.decode("utf-16-be", "ignore"),
+                  data.decode("utf-32-le", "ignore"),
+                  data.decode("utf-32-be", "ignore")]
+    dasar = list(hasil)
+    hasil += [re.sub(r"\s+", "", t) for t in dasar]
+    hasil += [re.sub(r"[\s.]+", "", t) for t in dasar]
+    if _kedalaman >= 2:
+        return hasil
+    if data[:2] == b"\x1f\x8b":
+        try:
+            mentah = zlib.decompressobj(31).decompress(
+                data, 16 * 1024 * 1024)
+        except zlib.error:
+            mentah = b""
+        if mentah:
+            hasil += _teks_pindai_secret(
+                mentah, _kedalaman + 1)
+    # Kandidat base64 dibaca dari teks asli (bentuk
+    # terbungkus baris ikut menyambung lewat potongan
+    # lanjutan >=16 aksara); varian tanpa whitespace
+    # menyambung prosa jadi kandidat raksasa palsu.
+    total_kandidat = 0
+    for kandidat in re.finditer(
+            r"[A-Za-z0-9+/=_-]{32,}"
+            r"(?:[ \t\r\n]+[A-Za-z0-9+/=_-]{16,})*",
+            hasil[0]):
+        teks_k = re.sub(r"\s+", "", kandidat.group(0))
+        total_kandidat += len(teks_k)
+        if total_kandidat > 2 * 1024 * 1024:
+            break
+        if len(teks_k) > 1024 * 1024:
+            continue
+        normal = teks_k.translate(
+            str.maketrans("-_", "+/"))
+        normal += "=" * (-len(normal) % 4)
+        try:
+            mentah = base64.b64decode(
+                normal, validate=True)
+        except (binascii.Error, ValueError):
+            continue
+        # Hasil dekode sampah (pengenal kode panjang yang
+        # kebetulan alfabet base64) tak direkursi: wadah
+        # sungguhan berisi teks tercetak, gzip, atau teks
+        # ber-NUL pola UTF-16/32.
+        if len(mentah) >= 20 and (
+                mentah[:2] == b"\x1f\x8b"
+                or all(32 <= b < 127 or b in (9, 10, 13)
+                       for b in mentah)
+                or (b"\x00" in mentah and all(
+                    32 <= b < 127 or b in (0, 9, 10, 13)
+                    for b in mentah))):
+            hasil += _teks_pindai_secret(
+                mentah, _kedalaman + 1)
     return hasil
 
 
@@ -35328,6 +35392,12 @@ def cek_secret_perantara(gagal, rentang):
                      "rentang tak terbaca (Audit 3508)")
         return
     blob_dilihat = set()
+    # Audit 3690: isi blob yang sudah dilihat dicache
+    # (berbatas total) agar belahan yang separuhnya masuk
+    # commit lebih dulu tetap bisa digabung saat separuh
+    # lain tiba di commit berikut.
+    cache_blob = {}
+    total_cache = 0
     for commit in daftar.split():
         # Audit 3689: pindai objek commit mentah utuh,
         # bukan hanya pesan %B - token sebagai nama/
@@ -35353,6 +35423,7 @@ def cek_secret_perantara(gagal, rentang):
                 hasil_commit.stdout)):
             vonis(commit)
             return
+        blob_commit = []
         induk = jalan("git", "rev-list", "--parents", "-n", "1",
                       commit)
         orang_tua = induk.split()[1:] if induk else []
@@ -35386,7 +35457,11 @@ def cek_secret_perantara(gagal, rentang):
                 if len(kolom) < 4:
                     continue
                 blob = kolom[3]
-                if set(blob) == {"0"} or blob in blob_dilihat:
+                if set(blob) == {"0"}:
+                    continue
+                if blob in blob_dilihat:
+                    if blob in cache_blob:
+                        blob_commit.append(cache_blob[blob])
                     continue
                 blob_dilihat.add(blob)
                 try:
@@ -35407,8 +35482,39 @@ def cek_secret_perantara(gagal, rentang):
                         "dipindai secret - gerbang gagal "
                         "tertutup (Audit 3580)" % blob[:8])
                     return
+                blob_commit.append(hasil.stdout)
+                if total_cache + len(hasil.stdout) \
+                        <= 32 * 1024 * 1024:
+                    cache_blob[blob] = hasil.stdout
+                    total_cache += len(hasil.stdout)
                 if any(kena(t) for t in _teks_pindai_secret(
                         hasil.stdout)):
+                    vonis(commit)
+                    return
+        # Audit 3690: token terbelah dua berkas - tak ada
+        # blob utuh yang kena, tetapi jendela batas antar
+        # blob commit ini (sufiks 512 byte blob satu +
+        # prefiks 512 byte blob lain, semua pasangan
+        # terurut karena kode perakit bisa membaca berkas
+        # dalam urutan apa pun) menyambung belahannya.
+        # Jendela batas saja, bukan gabungan utuh: memindai
+        # gabungan megabyte per commit membuat gerbang
+        # lambat, padahal belahan hanya hidup di batas.
+        if len(blob_commit) >= 2:
+            pasangan = [
+                (i, j) for i in range(len(blob_commit))
+                for j in range(len(blob_commit)) if i != j]
+            if len(blob_commit) > 32:
+                pasangan = (
+                    [(i, i + 1) for i in range(
+                        len(blob_commit) - 1)]
+                    + [(i + 1, i) for i in range(
+                        len(blob_commit) - 1)])
+            for i, j in pasangan:
+                jendela = (blob_commit[i][-512:]
+                           + blob_commit[j][:512])
+                if any(kena(t) for t in _teks_pindai_secret(
+                        jendela)):
                     vonis(commit)
                     return
 
