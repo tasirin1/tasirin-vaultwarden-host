@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pengecualian anti-downgrade eksplisit/pin hanya untuk versi yang diminta (Audit 3655)
+
+- Perbaikan: gerbang anti-downgrade versi nyata kini dinilai di semua jalur — pilihan eksplisit/pin hanya meloloskan isi aset yang persis versi diminta, jadi pin v1.36.0 dengan isi aset mislabel v1.35.0 tak lagi terpasang senyap menggantikan v1.37.0 di jalur binary maupun web-vault.
+
 ## [Belum rilis] — Root bundel terlewati dipertimbangkan ulang saat jam dibetulkan (Audit 3654)
 
 - Perbaikan: cache factory TLS kini ber-jendela wall-clock dari semua root bundel, terpasang maupun terlewati — root yang dilewati karena belum valid/kedaluwarsa saat jam STB salah tak lagi menahan keystore tanpa root itu selama 24 jam sesudah jam dibetulkan; keluar jendela memaksa bangun ulang.

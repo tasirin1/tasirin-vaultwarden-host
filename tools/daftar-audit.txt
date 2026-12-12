@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 54ae58e026e0 - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada daa5ff773306 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2681,5 +2681,6 @@ Audit 3650 | 25d34da36fd0 | - | fix(updater): verifikasi shim otomatis beracuan 
 Audit 3651 | 7edc1ce7e595 | - | fix(updater): shim berpin kosong tak dimuat LD_PRELOAD (Audit 3651) | 3
 Audit 3652 | 0635932389bb | - | fix(autoupdate): anggaran wakelock cek menutup shim (Audit 3652) | 2
 Audit 3653 | 54ae58e026e0 | - | fix(autoupdate): jangkar soak tahan reboot plus lompatan jam (Audit 3653) | 2
+Audit 3654 | daa5ff773306 | - | fix(https): root bundel terlewati dinilai ulang saat jam dibetulkan (Audit 3654) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3654
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3655

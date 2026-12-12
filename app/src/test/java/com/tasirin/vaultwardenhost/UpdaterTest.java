@@ -3053,18 +3053,30 @@ public class UpdaterTest {
         // Audit 3570: isi aset lebih lama dari terpasang
         // ditolak jalur non-eksplisit tanpa pin.
         assertTrue(Updater.unduhNyataDowngrade(
-                "1.36.0", "1.37.0", false, false));
+                "1.36.0", "1.37.0", "1.38.0", false, false));
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.38.0", "1.37.0", false, false));
+                "1.38.0", "1.37.0", "1.38.0", false, false));
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.37.0", "1.37.0", false, false));
-        // Audit 3570: eksplisit/pin tetap boleh downgrade.
+                "1.37.0", "1.37.0", "1.38.0", false, false));
+        // Audit 3655: eksplisit/pin hanya boleh downgrade
+        // ke versi yang diminta persis - isi mislabel di
+        // bawah (atau di antara) versi diminta ditolak.
+        assertTrue(Updater.unduhNyataDowngrade(
+                "1.35.0", "1.37.0", "1.36.0", false, true));
+        assertTrue(Updater.unduhNyataDowngrade(
+                "1.35.0", "1.37.0", "1.36.0", true, false));
+        assertTrue(Updater.unduhNyataDowngrade(
+                "1.36.0", "1.37.0", "1.35.0", true, false));
+        assertTrue(Updater.unduhNyataDowngrade(
+                "1.36.0-beta", "1.37.0", "1.36.0", false, true));
+        // Audit 3570: eksplisit/pin tetap boleh downgrade
+        // ke versi pilihannya sendiri.
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.36.0", "1.37.0", true, false));
+                "1.36.0", "1.37.0", "1.36.0", true, false));
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.36.0", "1.37.0", false, true));
+                "1.36.0", "1.37.0", "1.36.0", false, true));
         assertFalse(Updater.unduhNyataDowngrade(
-                null, "1.37.0", false, false));
+                null, "1.37.0", "1.38.0", false, false));
     }
 
     @Test
@@ -3164,9 +3176,9 @@ public class UpdaterTest {
         assertTrue(Updater.fallbackDowngrade(
                 "1.37.5-rc", "1.37.5-beta"));
         assertTrue(Updater.unduhNyataDowngrade(
-                "1.37.5-beta", "1.37.5", false, false));
+                "1.37.5-beta", "1.37.5", "1.37.6", false, false));
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.37.5", "1.37.5-beta", false, false));
+                "1.37.5", "1.37.5-beta", "1.37.6", false, false));
         // Audit 3645: beta terpasang ditawari final.
         assertTrue(Updater.versiPerluNaik(
                 "1.37.5-beta", "1.37.5"));
@@ -3203,9 +3215,9 @@ public class UpdaterTest {
         // disk, aset sah tak ditolak anti-downgrade -
         // penanda pref saja bukan acuan.
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.37.5", null, false, false));
+                "1.37.5", null, "1.37.6", false, false));
         assertFalse(Updater.unduhNyataDowngrade(
-                "1.37.5", "", false, false));
+                "1.37.5", "", "1.37.6", false, false));
         assertFalse(Updater.unduhNyataSamaTerpasang(
                 "1.37.5", null, "1.37.6", false, false));
         // Audit 3647: acuan web-vault hanya versi disk

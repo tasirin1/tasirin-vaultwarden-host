@@ -3171,7 +3171,10 @@ public final class Updater {
                 // aset non-fallback juga (isi tag mislabel
                 // lebih lama dari terpasang) pada jalur
                 // non-eksplisit tanpa pin.
-                if (!eksplisit && !adaKuncianBinary(ctx)) {
+                {
+                    // Audit 3655: gerbang dinilai di semua
+                    // jalur - eksplisit/pin hanya lolos bila
+                    // isi persis versi yang diminta.
                     // Audit 3647: acuan anti-downgrade hanya
                     // versi berkas terverifikasi di disk.
                     // Penanda pref KEY_UPDATE_VERSION tanpa
@@ -3181,7 +3184,8 @@ public final class Updater {
                     // perangkat loop tanpa binary tiap Start.
                     String terpasangBin = versiFileBinary(ctx);
                     boolean nyataDowngrade = unduhNyataDowngrade(
-                            asap, terpasangBin, eksplisit, false);
+                            asap, terpasangBin, latest, eksplisit,
+                            adaKuncianBinary(ctx));
                     // Audit 3644: isi sama persis dengan
                     // terpasang (SHA sama dengan pin) di
                     // bawah target tak dipasang ulang;
@@ -4881,7 +4885,8 @@ public final class Updater {
                         + " - versi lama dipertahankan.");
             }
             boolean stagingDowngrade = unduhNyataDowngrade(
-                    versiStaging, acuanWv, eksplisit, false);
+                    versiStaging, acuanWv, latest, eksplisit,
+                    adaKuncianWebVault(ctx));
             // Audit 3644: cermin binary - isi sama persis
             // dengan terpasang (SHA zip sama) di bawah
             // target tak dipasang ulang; payload berubah
@@ -4891,8 +4896,10 @@ public final class Updater {
                             acuanWv, latest, eksplisit, false)
                     && expectedHexEquals(expectedSha,
                             TgBackup.amanString(sp, KEY_WV_SHA, ""));
-            if (!eksplisit && !adaKuncianWebVault(ctx)
-                    && (stagingDowngrade || stagingSama)) {
+            // Audit 3655: cermin binary - penolakan dinilai
+            // juga jalur eksplisit/pin bila isi bukan versi
+            // yang diminta persis.
+            if (stagingDowngrade || stagingSama) {
                 if (wvFallback && latest != null) {
                     sp.edit().putString(KEY_WV_FALLBACK_FOR, latest).commit();
                 }
@@ -5436,13 +5443,23 @@ public final class Updater {
     // (Y<X, di atas lantai, SHA sah karena aset diganti/
     // mislabel) dulu tetap dipasang jalur non-eksplisit
     // walau Y lebih lama dari terpasang, lalu cek berikut
-    // mengunduh ulang aset sama berulang-ulang. Pilihan
-    // eksplisit pengguna dan pin tetap boleh downgrade.
+    // mengunduh ulang aset sama berulang-ulang.
+    // Audit 3655: pengecualian eksplisit/pin dulu mematikan
+    // penolakan total - pin v1.36.0 + terpasang v1.37.0 +
+    // isi aset v1.35.0 terpasang senyap. Persetujuan pemilik
+    // hanya untuk versi yang diminta persis; isi lebih lama
+    // dari terpasang yang bukan versi diminta tetap ditolak
+    // di semua jalur.
     static boolean unduhNyataDowngrade(String versiNyata,
-            String versiTerpasang, boolean eksplisit,
-            boolean terkunci) {
-        return !eksplisit && !terkunci
-                && fallbackDowngrade(versiNyata, versiTerpasang);
+            String versiTerpasang, String versiDiminta,
+            boolean eksplisit, boolean terkunci) {
+        if (!fallbackDowngrade(versiNyata, versiTerpasang)) {
+            return false;
+        }
+        if (!eksplisit && !terkunci) {
+            return true;
+        }
+        return !versiSamaPersis(versiNyata, versiDiminta);
     }
 
     // Audit 3058: keputusan penegakan lantai di titik
