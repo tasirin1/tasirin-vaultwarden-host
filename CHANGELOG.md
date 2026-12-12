@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Pilihan versi eksplisit tak lagi diganti fallback latest (Audit 3659)
+
+- Perbaikan: fallback ke URL latest kini hanya untuk jalur otomatis tanpa pin — pilihan versi eksplisit pemilik yang asetnya belum tersedia (404) gagal dengan pesan belum tersedia alih-alih diam-diam memasang versi latest lain, di jalur binary maupun web-vault.
+
 ## [Belum rilis] — Versi payload tanaman tak lagi menghalangi perbaikan sidik (Audit 3658)
 
 - Perbaikan: saat sidik payload web-vault berubah, acuan anti-downgrade dan target perbaikan kini penanda pref tepercaya — bukan vw-version.json di disk — dan versi tanaman yang melompat jauh di atas target (9.9.9) tak dijadikan target maupun acuan, jadi zip sah latest tak lagi ditolak downgrade dari angka karangan; sinkron penanda dari disk pun ditunda sampai payload terbukti utuh.

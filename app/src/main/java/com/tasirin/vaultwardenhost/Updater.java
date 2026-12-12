@@ -153,6 +153,16 @@ public final class Updater {
         return k != null && !k.isEmpty();
     }
 
+    // Audit 3659: fallback ke URL latest hanya untuk
+    // jalur otomatis tanpa pilihan - dulu hanya pin yang
+    // melarangnya, jadi pilihan versi eksplisit pemilik
+    // yang asetnya 404 tanpa pin beralih diam-diam ke
+    // latest dan memasang versi lain dari yang diminta.
+    static boolean bolehFallbackLatest(boolean eksplisit,
+            boolean terkunci) {
+        return !eksplisit && !terkunci;
+    }
+
     static String pilihTarget(String kuncian, String latest) {
         if (kuncian != null && !kuncian.isEmpty()) {
             return kuncian;
@@ -3020,7 +3030,9 @@ public final class Updater {
 
         boolean known = latest != null && !latest.isEmpty();
 
-        boolean bolehFallback = !adaKuncianBinary(ctx);
+        // Audit 3659: eksplisit ikut melarang fallback.
+        boolean bolehFallback = bolehFallbackLatest(eksplisit,
+                adaKuncianBinary(ctx));
         String assetUrl = binaryAssetUrl(latest, ServerService.ABI);
 
         SharedPreferences spBin = ctx.getSharedPreferences(ServerService.PREFS,
@@ -4577,7 +4589,7 @@ public final class Updater {
             sp.edit().remove(KEY_WV_MISLABEL_FOR).apply();
             shaSiap = probeMislabel;
         }
-        if (wvExists && !adaKuncianWebVault(ctx)
+        if (wvExists && !eksplisit && !adaKuncianWebVault(ctx)
                 && fallbackTercatatUntuk(latest,
                         TgBackup.amanString(sp, KEY_WV_FALLBACK_FOR, ""))) {
             long sekarang = System.currentTimeMillis();
@@ -4670,7 +4682,11 @@ public final class Updater {
                     new UrlCadangan() {
                         @Override
                         public String ganti(String url, int kode) {
-                            if (!adaKuncianWebVault(ctx) && latestUnduh != null
+                            // Audit 3659: cermin binary -
+                            // eksplisit tak fallback latest.
+                            if (bolehFallbackLatest(eksplisit,
+                                            adaKuncianWebVault(ctx))
+                                    && latestUnduh != null
                                     && !wvLewatTerbaru[0]
                                     && url.equals(urlZipAkhir[0])) {
                                 wvLewatTerbaru[0] = true;

@@ -3043,6 +3043,16 @@ public class UpdaterTest {
     }
 
     @Test
+    public void bolehFallbackLatestAudit3659() {
+        // Audit 3659: hanya jalur otomatis tanpa pin yang
+        // boleh fallback latest; eksplisit dan pin tidak.
+        assertTrue(Updater.bolehFallbackLatest(false, false));
+        assertFalse(Updater.bolehFallbackLatest(true, false));
+        assertFalse(Updater.bolehFallbackLatest(false, true));
+        assertFalse(Updater.bolehFallbackLatest(true, true));
+    }
+
+    @Test
     public void bolehPinSementaraTanpaPinAudit3558() {
         // Audit 3558: offline murni boleh pin sementara.
         assertTrue(Updater.bolehPinSementaraTanpaPin(false));
