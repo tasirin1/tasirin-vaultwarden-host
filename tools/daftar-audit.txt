@@ -1,5 +1,5 @@
 # Daftar Audit -> commit (Audit 2836)
-# Dibangkitkan tools/daftar-audit.py pada 060c9843b07f - jalankan ulang skrip itu untuk menyegarkan.
+# Dibangkitkan tools/daftar-audit.py pada ccd6a6e6ef41 - jalankan ulang skrip itu untuk menyegarkan.
 # Catatan: nomor bisa bermakna ganda - rangkaian internal lama dan nomor issue GitHub tumpang tindih; yang dicatat di sini selalu penambah TERTUA di riwayat.
 # Format: nomor | commit penambah tertua | rujukan issue di subjek | subjek | jumlah berkas memuat nomor itu hari ini.
 Audit 136 | 9c73fe5f14d4 | - | fix: xsv join kini bercabang sadar stdin (membalik vonis Audit 136) (Audit 144) | 1
@@ -2676,5 +2676,6 @@ Audit 3645 | bdc525e006cd | - | fix(updater): prerelease senilai numerik tak lol
 Audit 3646 | a89f7230b647 | - | fix(updater): versi staging web-vault divalidasi format dan target (Audit 3646) | 2
 Audit 3647 | 4d7cfbefb0d8 | - | fix(updater): anti-downgrade tak menilai penanda pref tanpa terpasang (Audit 3647) | 2
 Audit 3648 | 060c9843b07f | - | fix(updater): batas sidik payload selaras batas unzip (Audit 3648) | 2
+Audit 3649 | ccd6a6e6ef41 | - | fix(updater): vonis sidik menilai folder data tervalidasi (Audit 3649) | 2
 
-# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3649
+# Tak terlacak di riwayat (kerja belum ter-commit / netral pickaxe): Audit 3650

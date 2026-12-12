@@ -1699,6 +1699,17 @@ public class UpdaterTest {
         assertEquals("1.37.0", Updater.shimVersiUnduh(true, "1.37.0", "1.38.0"));
         assertEquals("1.38.0", Updater.shimVersiUnduh(false, "1.37.0", "1.38.0"));
         assertEquals(null, Updater.shimVersiUnduh(true, null, null));
+        // Audit 3650: verifikasi shim otomatis beracuan
+        // target soak; tanpa target ditunda (null), bukan
+        // latest belum-soak. Manual tetap latest.
+        assertEquals("1.37.0", Updater.shimVersiVerifikasi(
+                true, "1.37.0", "1.38.0"));
+        assertEquals(null, Updater.shimVersiVerifikasi(
+                true, null, "1.38.0"));
+        assertEquals(null, Updater.shimVersiVerifikasi(
+                true, "  ", "1.38.0"));
+        assertEquals("1.38.0", Updater.shimVersiVerifikasi(
+                false, "1.37.0", "1.38.0"));
     }
 
     @Test

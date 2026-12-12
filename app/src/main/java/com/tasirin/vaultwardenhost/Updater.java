@@ -1603,6 +1603,23 @@ public final class Updater {
         return latest;
     }
 
+    // Audit 3650: versi acuan VERIFIKASI shim jalur
+    // otomatis wajib target soak yang sama dengan unduhan
+    // - dulu shaRilisShim selalu hash latest belum-soak,
+    // jadi shim cocok-latest diberkati permanen di jalur
+    // otomatis dan shim benar-untuk-target memicu unduh
+    // ulang sia-sia. Otomatis tanpa target soak = null
+    // (verifikasi ditunda, pin tetap sementara), bukan
+    // jatuh ke latest. Jalur manual tetap latest.
+    static String shimVersiVerifikasi(boolean otomatis,
+            String targetSoak, String latest) {
+        if (!otomatis) {
+            return latest;
+        }
+        return targetSoak == null || targetSoak.trim().isEmpty()
+                ? null : targetSoak.trim();
+    }
+
     static boolean bolehLanjutUnduhOtomatis(boolean penjagaAda,
             boolean tanpaKuota) {
         return !penjagaAda || tanpaKuota;
@@ -3676,7 +3693,15 @@ public final class Updater {
     // atau hash tak terjangkau (offline).
     private static String shaRilisShim(Context ctx) {
         try {
-            String latest = latestVersion(ctx);
+            // Audit 3650: acuan hash mengikuti target soak
+            // jalur otomatis (shimVersiVerifikasi), bukan
+            // latest belum-soak.
+            boolean otomatis = Boolean.TRUE.equals(
+                    HANYA_TANPA_KUOTA.get());
+            String targetSoak = TARGET_SOAK_OTOMATIS.get();
+            String latest = shimVersiVerifikasi(otomatis,
+                    targetSoak,
+                    otomatis ? null : latestVersion(ctx));
             if (latest == null || latest.isEmpty()) {
                 return null;
             }

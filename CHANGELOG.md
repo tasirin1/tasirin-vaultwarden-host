@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Verifikasi shim otomatis beracuan hash target soak (Audit 3650)
+
+- Perbaikan: shaRilisShim kini memakai versi target soak pada jalur otomatis (shimVersiVerifikasi) alih-alih selalu hash latest belum-soak — shim cocok-latest tak lagi diberkati permanen tanpa soak dan shim benar-untuk-target tak lagi memicu unduh ulang sia-sia; otomatis tanpa target soak menunda verifikasi (pin tetap sementara).
+
 ## [Belum rilis] — Vonis sidik menilai folder data tervalidasi yang sama dengan pemasang (Audit 3649)
 
 - Perbaikan: vonis integritas payload jalur otomatis kini memvalidasi folder data lewat pintu yang sama dengan pemasang web-vault (dataDirWvTervalidasi) — pref data_dir tak aman hasil impor config lama tak lagi membuat vonis menilai folder lain dari yang dipasang/dilayani.
