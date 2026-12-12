@@ -164,3 +164,4 @@ potretTls_gagalBacaMengembalikanNull
 field:cachedPada
 field:cachedSistem
 field:cachedSistemPada
+adaKonfig

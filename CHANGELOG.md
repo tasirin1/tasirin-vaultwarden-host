@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — Receiver bot tak memutus coba-ulang hapus saat chat kosong (Audit 3670)
+
+- Perbaikan: Alarm poll yang berbunyi sesudah Chat ID dikosongkan dulu pulang diam sebelum penjaga Audit 3590 tercapai, sehingga coba-ulang hapus pesan ber-PIN tertunda tak pernah jalan dan rantai alarm putus sampai app dibuka/boot; kini receiver tetap menjadwal ulang dan poll selama entri hapus tertunda masih ada (token ada untuk mencoba, token kosong sekali jalan agar peringatannya tercatat), dan jadwalUlangPoll/pollOnce yang memutuskan rantai berhenti.
+
 ## [Belum rilis] — Lockout PIN tanpa stempel tak lagi permanen (Audit 3669)
 
 - Perbaikan: Bila hitungan gagal PIN mencapai ambang tetapi kedua stempel kunci (wall dan elapsed) hilang/rusak terbaca 0, sisa kunci dulu konstan selamanya dan pemilik sah terkunci tanpa hitung mundur bergerak; kini stempel dipasang ulang sebesar durasi tingkat kuncinya dengan commit di bawah kunci percobaan (hanya bila stempel masih hilang), sehingga kunci berjalan mundur normal dan berakhir.

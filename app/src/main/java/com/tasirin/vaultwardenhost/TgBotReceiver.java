@@ -25,7 +25,14 @@ public class TgBotReceiver extends BroadcastReceiver {
             return;
         }
 
-        if (!adaKonfig(context)) {
+        // Audit 3670: chat kosong tak boleh memutus rantai
+        // alarm sebelum penjaga Audit 3590 tercapai - coba-
+        // ulang hapus pesan ber-PIN tertunda tetap jalan
+        // selama token ada, dan token kosong dengan entri
+        // tertunda tetap sampai pollOnce agar peringatannya
+        // tercatat. jadwalUlangPoll/pollOnce sendiri yang
+        // memutuskan rantai lanjut atau berhenti.
+        if (!perluPoll(context)) {
             return;
         }
 
@@ -81,13 +88,25 @@ public class TgBotReceiver extends BroadcastReceiver {
         return t != null && !t.isEmpty() && c != null && !c.isEmpty();
     }
 
-    private static boolean adaKonfig(Context context) {
+    // Audit 3670: poll perlu jalan bila konfig siap, atau
+    // masih ada hapus tertunda yang bisa dicoba (token ada,
+    // chat kosong), atau entri tertunda dengan token kosong
+    // (sekali jalan untuk peringatan token kosong).
+    static boolean receiverPerluPoll(String token, String chat,
+            boolean adaTertunda) {
+        return konfigBotSiap(token, chat)
+                || TgBot.hapusTertundaTetapDicoba(token, chat, adaTertunda)
+                || adaTertunda;
+    }
+
+    private static boolean perluPoll(Context context) {
         try {
             android.content.SharedPreferences sp = context.getSharedPreferences(
                     ServerService.PREFS, Context.MODE_PRIVATE);
             String token = TgBackup.amanString(sp, TgBackup.KEY_TG_TOKEN, "");
             String chat = TgBackup.amanString(sp, TgBackup.KEY_TG_CHAT, "");
-            return konfigBotSiap(token, chat);
+            return receiverPerluPoll(token, chat,
+                    TgBot.adaHapusTertunda(context));
         } catch (Exception e) {
             return false;
         }
