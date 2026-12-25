@@ -2,7 +2,7 @@
 
 ## [Belum rilis] — detekt sebagai gerbang CI
 
-- Penambahan: detekt 1.23.8 (aturan bawaan penuh, ambang gagal 0 temuan) berjalan di job Assemble APK sesudah lint + unit test; temuan baru menggagalkan build dan laporannya diunggah sebagai artefak laporan-detekt. Repo belum punya sumber Kotlin, jadi cakupan nyata hari ini tiga skrip build .kts; pohon sumber app ikut dipindai agar berkas .kt pertama langsung kena gerbang. Baseline config/detekt/baseline.xml kosong (0 temuan lama); pengecualian hanya untuk skrip build (magic number konfigurasi, sarang blok DSL, package/nama berkas Gradle). Skrip app/build.gradle.kts dibersihkan dari cast tak aman dan operator !! agar lolos tanpa baseline. Gerbang verifikasi-patch memin versi detekt, bentuk perintah gradlew-nya, dan path config/detekt/** sebagai pemicu build.
+- Penambahan: detekt 1.23.8 (aturan bawaan penuh, ambang gagal 0 temuan) berjalan di job Assemble APK sesudah lint + unit test; temuan baru menggagalkan build dan laporannya diunggah sebagai artefak laporan-detekt. Repo belum punya sumber Kotlin, jadi cakupan nyata hari ini tiga skrip build .kts; pohon sumber app ikut dipindai agar berkas .kt pertama langsung kena gerbang. Baseline config/detekt/baseline.xml kosong (0 temuan lama); pengecualian hanya untuk skrip build (magic number konfigurasi dan sarang blok DSL). Skrip app/build.gradle.kts dibersihkan dari cast tak aman dan operator !! agar lolos tanpa baseline. Gerbang verifikasi-patch memin versi detekt, bentuk perintah gradlew-nya, dan path config/detekt/** sebagai pemicu build.
 
 ## [Belum rilis] — Koreksi skenario 2922/3389 terhadap gerbang daftar dua arah (Audit 3777)
 

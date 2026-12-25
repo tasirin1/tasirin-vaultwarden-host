@@ -22,10 +22,3 @@ style:
   # bukan magic number logika; berkas .kt tetap kena aturan ini.
   MagicNumber:
     excludes: ['**/*.kts']
-naming:
-  # Skrip build Gradle tidak memakai deklarasi package dan namanya
-  # dipaku Gradle (build.gradle.kts), bukan nama kelas.
-  PackageDeclaration:
-    excludes: ['**/*.kts']
-  Filename:
-    excludes: ['**/*.kts']
