@@ -906,6 +906,7 @@ PATHS_WAJIB = {
         "scripts/cek-cepat.sh",
         ".github/workflows/build-apk.yml",
         ".github/actions/resolve-vw/**",
+        "config/detekt/**",
     ),
     "build-binary.yml": (
         ".github/workflows/build-binary.yml",
@@ -1114,6 +1115,7 @@ def _cek_mutasi_build_apk(data, gagal):
         ":app:testDebugUnitTest",
         "./gradlew --no-daemon :app:assembleRelease "
         "-PstoreFile=keystore.jks",
+        "./gradlew --no-daemon :detekt",
     }
     for s in job.get("steps") or []:
         if not isinstance(s, dict):
@@ -34717,6 +34719,7 @@ def kupas_komentar_kotlin(isi, kosongkan_string=False):
 
 
 VERSI_AGP_TERPAKU = "8.13.2"
+VERSI_DETEKT_TERPAKU = "1.23.8"
 REPO_SETTINGS_BOLEH = ("google()", "mavenCentral()", "gradlePluginPortal()")
 
 
@@ -34860,13 +34863,16 @@ def _cek_struktur_gradle(gagal):
                 "%s tanpa blok plugins terbaca "
                 "(Audit 3636)" % berkas)
             continue
+        boleh = {"com.android.application"}
+        if berkas == "build.gradle.kts":
+            boleh.add("io.gitlab.arturbosch.detekt")
         for id_plugin in re.findall(
                 r'\bid\s*\(\s*"([^"]+)"', blok):
-            if id_plugin != "com.android.application":
+            if id_plugin not in boleh:
                 gagal.append(
-                    "%s plugin %r bukan "
-                    "com.android.application (Audit 3636)"
-                    % (berkas, id_plugin))
+                    "%s plugin %r di luar daftar boleh "
+                    "%r (Audit 3636)"
+                    % (berkas, id_plugin, sorted(boleh)))
         if re.search(r"\b(alias|kotlin)\s*\(", blok):
             gagal.append(
                 "%s blok plugins memuat alias()/kotlin() "
@@ -34886,6 +34892,14 @@ def cek_gradle_akar(gagal):
                      + VERSI_AGP_TERPAKU + " + apply false — mengganti versi "
                      "AGP wajib menyelaraskan VERSI_AGP_TERPAKU di "
                      "verifikasi-patch pada commit yang sama (Audit 835)")
+    if not re.search(
+            r'id\("io\.gitlab\.arturbosch\.detekt"\)\s+version\s+"'
+            + re.escape(VERSI_DETEKT_TERPAKU) + r'"', isi):
+        gagal.append("build.gradle.kts (akar): versi plugin detekt "
+                     "bukan versi terpaku " + VERSI_DETEKT_TERPAKU
+                     + " - mengganti versi detekt wajib menyelaraskan "
+                     "VERSI_DETEKT_TERPAKU di verifikasi-patch pada "
+                     "commit yang sama")
     # Audit 2898: blok repositories di build.gradle.kts akar
     # (mis. buildscript { repositories { ... } }) dulu tak
     # pernah dipindai - kini dinilai allowlist yang sama.

@@ -30,17 +30,18 @@ android {
 
     signingConfigs {
         create("release") {
-            val storeFileProp = project.findProperty("storeFile") as String?
+            val storeFileProp = project.findProperty("storeFile")?.toString()
 
             val storePasswordProp = System.getenv("KEYSTORE_PASSWORD")
-                ?: (project.findProperty("storePassword") as String?)
+                ?: project.findProperty("storePassword")?.toString()
             val keyAliasProp = System.getenv("KEY_ALIAS")
-                ?: (project.findProperty("keyAlias") as String?)
+                ?: project.findProperty("keyAlias")?.toString()
             val keyPasswordProp = System.getenv("KEY_PASSWORD")
-                ?: (project.findProperty("keyPassword") as String?)
-            if (!storeFileProp.isNullOrBlank() && !storePasswordProp.isNullOrBlank() &&
-                !keyAliasProp.isNullOrBlank() && !keyPasswordProp.isNullOrBlank()
-            ) {
+                ?: project.findProperty("keyPassword")?.toString()
+            val semuaAda = listOf(
+                storeFileProp, storePasswordProp, keyAliasProp, keyPasswordProp
+            ).all { !it.isNullOrBlank() }
+            if (semuaAda) {
                 storeFile = rootProject.file(storeFileProp)
                 storePassword = storePasswordProp
                 keyAlias = keyAliasProp
@@ -58,7 +59,8 @@ android {
                 "proguard-rules.pro"
             )
             val signing = signingConfigs.getByName("release")
-            if (signing.storeFile != null && signing.storeFile!!.exists()) {
+            val berkasKunci = signing.storeFile
+            if (berkasKunci != null && berkasKunci.exists()) {
                 signingConfig = signing
             }
         }

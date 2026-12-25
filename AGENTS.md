@@ -41,6 +41,7 @@ Riwayat perubahan dicatat di `CHANGELOG.md` (update manual per commit penting).
 ├── tools/bekas-hapusan.txt              # Daftar nama metode yang dihapus (jangan dipakai lagi, lihat aturan #15)
 ├── tools/pasang-hook.sh                 # Pasang pre-push hook (verifikasi-patch + cek cepat)
 ├── scripts/cek-cepat.sh                 # Cek cepat pra-push (vektor 0.x, README, pola rahasia)
+├── config/detekt/                       # Konfigurasi + baseline detekt (gerbang CI; cakupan skrip .kts + sumber Kotlin bila ada)
 ├── AGENTS.md                         # Panduan pengelolaan ini
 ├── CHANGELOG.md                      # Riwayat perubahan per rilis (update manual)
 ├── shim/getrandom_shim.c             # shim getrandom LD_PRELOAD untuk STB kernel lama
@@ -344,7 +345,8 @@ Sengaja tanpa `workflow_run`: rilis binary bulanan tak ikut membangun APK
 
 1. **resolve** — ambil `tag` release terbaru `dani-garcia/vaultwarden`.
 2. **build-apk** — tulis `app/src/main/assets/vw_version.txt`,
-   `lintDebug` + `testDebugUnitTest`, lalu `assembleRelease`
+   `lintDebug` + `testDebugUnitTest` + detekt (aturan bawaan, 0 temuan;
+   konfigurasi `config/detekt/`), lalu `assembleRelease`
    (APK debug tidak pernah di-assemble di CI)
    (wajib signed: build gagal keras bila satu saja dari 4 secret signing
    kosong — APK release tidak boleh terbit unsigned), cek ukuran APK,

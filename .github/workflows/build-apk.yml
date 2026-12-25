@@ -25,6 +25,7 @@ on:
       - 'scripts/cek-cepat.sh'
       - '.github/workflows/build-apk.yml'
       - '.github/actions/resolve-vw/**'
+      - 'config/detekt/**'
     # Audit 3257: pemicu ulang CI WAJIB menyentuh salah satu paths di
     # atas - commit yang hanya mengubah CHANGELOG.md (atau daftar
     # audit) tak memicu workflow ini sama sekali; terbukti push
@@ -57,6 +58,7 @@ on:
       - 'scripts/cek-cepat.sh'
       - '.github/workflows/build-apk.yml'
       - '.github/actions/resolve-vw/**'
+      - 'config/detekt/**'
   workflow_dispatch:
 
 permissions:
@@ -262,6 +264,26 @@ jobs:
               break
             fi
           done
+
+      - name: Detekt (analisis statis Kotlin)
+        run: |
+          ./gradlew --no-daemon :detekt
+
+      - name: Tampilkan laporan detekt di log
+        if: always()
+        run: |
+          if [ -f build/reports/detekt/detekt.txt ]; then
+            cat build/reports/detekt/detekt.txt
+          fi
+
+      - name: Unggah laporan detekt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: laporan-detekt
+          path: build/reports/detekt/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Build signed release APK
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

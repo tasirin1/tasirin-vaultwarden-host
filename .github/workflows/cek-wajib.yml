@@ -143,7 +143,7 @@ jobs:
               while IFS= read -r b; do
                 case "$b" in
                   .github/dependabot.yml|.gitignore|.github/workflows/auto-merge.yml|.github/workflows/cek-wajib.yml|.github/workflows/codeql.yml|.github/workflows/gitleaks.yml|.github/workflows/label-audit.yml|.github/workflows/labeler.yml|.github/workflows/stale.yml|tools/pasang-hook.sh|.github/labeler.yml|.github/CODEOWNERS|.editorconfig|LICENSE|LICENSE.vaultwarden|README.md|README.id.md|README.ru.md|AGENTS.md|tools/daftar-audit.py|tools/daftar-audit.txt|CHANGELOG.md) ;;
-                  app/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradle/*|gradlew|gradlew.bat|tools/verifikasi-patch.py|tools/uji-verifikasi.py|tools/uji-verifikasi-1.py|tools/uji-verifikasi-2.py|tools/uji-cek-cepat-1.py|tools/uji-cek-cepat.py|tools/uji-cek-cepat-2.py|tools/uji_bersama.py|tools/lari-paruh.py|tools/bekas-hapusan.txt|scripts/cek-cepat.sh|.github/workflows/build-apk.yml|.github/workflows/build-binary.yml|.github/actions/resolve-vw/*|shim/*) DITANGGUNG=true ;;
+                  app/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradle/*|gradlew|gradlew.bat|tools/verifikasi-patch.py|tools/uji-verifikasi.py|tools/uji-verifikasi-1.py|tools/uji-verifikasi-2.py|tools/uji-cek-cepat-1.py|tools/uji-cek-cepat.py|tools/uji-cek-cepat-2.py|tools/uji_bersama.py|tools/lari-paruh.py|tools/bekas-hapusan.txt|scripts/cek-cepat.sh|.github/workflows/build-apk.yml|.github/workflows/build-binary.yml|.github/actions/resolve-vw/*|config/detekt/*|shim/*) DITANGGUNG=true ;;
                   *) ;;
                 esac
               done <<EOF
