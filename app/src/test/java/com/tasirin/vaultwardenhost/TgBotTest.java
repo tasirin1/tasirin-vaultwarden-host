@@ -363,6 +363,18 @@ public class TgBotTest {
     }
 
     @Test
+    public void bolehTahuStatusGrupDanPin() {
+        assertTrue(TgBot.bolehTahuStatus(false, false, false));
+        assertTrue(TgBot.bolehTahuStatus(true, false, true));
+        assertFalse(TgBot.bolehTahuStatus(true, false, false));
+        assertFalse(TgBot.bolehTahuStatus(false, true, true));
+        assertFalse(TgBot.bolehTahuStatus(true, true, true));
+        String netral = TgBot.keyboardMenu(TgBot.MENU_UTAMA, false);
+        assertFalse(netral.contains("\"/start\""));
+        assertFalse(netral.contains("\"/stop\""));
+    }
+
+    @Test
     public void keyboardMenu_utamaMemuatKategori() {
         String json = TgBot.keyboardMenu(TgBot.MENU_UTAMA);
         assertTrue(json.startsWith("{\"inline_keyboard\":["));

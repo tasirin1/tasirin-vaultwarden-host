@@ -47,7 +47,7 @@
                         android:id="@+id/batteryBtn"
                         android:drawableStart="@drawable/ic_check"
                         android:drawablePadding="8dp"
-                        android:nextFocusDown="@id/autoUpdate"
+                        android:nextFocusDown="@id/exactAlarmBtn"
                         android:nextFocusUp="@id/autoStart"
                         style="@style/TasirinBtnSmall"
                         android:layout_width="wrap_content"
@@ -74,6 +74,8 @@
 
                     <Button
                         android:id="@+id/exactAlarmBtn"
+                        android:nextFocusDown="@id/autoUpdate"
+                        android:nextFocusUp="@id/batteryBtn"
                         android:drawableStart="@drawable/ic_check"
                         android:drawablePadding="8dp"
                         style="@style/TasirinBtnSmall"
@@ -94,7 +96,7 @@
                     style="@style/TasirinCheck"
                     android:id="@+id/autoUpdate"
                     android:nextFocusDown="@id/autoUpdateWv"
-                    android:nextFocusUp="@id/batteryBtn"
+                    android:nextFocusUp="@id/exactAlarmBtn"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/auto_update_binary" />

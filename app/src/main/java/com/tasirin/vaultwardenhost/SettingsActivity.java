@@ -554,6 +554,7 @@ public class SettingsActivity extends Activity {
     private volatile boolean needBatteryCached = false;
 
     private Boolean lastBatteryTampil = null;
+    private Boolean lastExactAlarmTampil = null;
 
     private boolean pinBukaJalan = false;
     private boolean kontenTersegel = false;
@@ -2337,6 +2338,7 @@ public class SettingsActivity extends Activity {
         // tampil hanya di Android 12+ saat izin belum
         // diberikan, agar backup harian tak diam-diam
         // jatuh ke alarm inexact yang telat berjam-jam.
+        boolean tampilExactAlarm = false;
         if (exactAlarmRow != null) {
             boolean exact = true;
             if (Build.VERSION.SDK_INT >= 31) {
@@ -2347,14 +2349,18 @@ public class SettingsActivity extends Activity {
                     exact = true;
                 }
             }
+            tampilExactAlarm =
+                    barisIzinExactAlarmTampil(Build.VERSION.SDK_INT, exact);
             exactAlarmRow.setVisibility(
-                    barisIzinExactAlarmTampil(Build.VERSION.SDK_INT, exact)
-                            ? View.VISIBLE : View.GONE);
+                    tampilExactAlarm ? View.VISIBLE : View.GONE);
         }
 
-        if (lastBatteryTampil == null || lastBatteryTampil != tampilBaterai) {
+        if (lastBatteryTampil == null || lastBatteryTampil != tampilBaterai
+                || lastExactAlarmTampil == null
+                || lastExactAlarmTampil != tampilExactAlarm) {
             lastBatteryTampil = tampilBaterai;
-            perbaikiFokusBaterai(tampilBaterai);
+            lastExactAlarmTampil = tampilExactAlarm;
+            perbaikiFokusBaterai(tampilBaterai, tampilExactAlarm);
         }
     }
 
@@ -2566,16 +2572,28 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    private void perbaikiFokusBaterai(boolean barisTampil) {
+    private void perbaikiFokusBaterai(boolean bateraiTampil,
+            boolean exactAlarmTampil) {
         if (autoStartCheck == null || autoUpdateCb == null) {
             return;
         }
-        if (barisTampil && batteryBtn != null) {
-            autoStartCheck.setNextFocusDownId(R.id.batteryBtn);
-            autoUpdateCb.setNextFocusUpId(R.id.batteryBtn);
-        } else {
-            autoStartCheck.setNextFocusDownId(R.id.autoUpdate);
-            autoUpdateCb.setNextFocusUpId(R.id.autoStart);
+        boolean baterai = bateraiTampil && batteryBtn != null;
+        boolean exact = exactAlarmTampil && exactAlarmBtn != null;
+        int pertama = baterai ? R.id.batteryBtn
+                : exact ? R.id.exactAlarmBtn : R.id.autoUpdate;
+        int terakhir = exact ? R.id.exactAlarmBtn
+                : baterai ? R.id.batteryBtn : R.id.autoStart;
+        autoStartCheck.setNextFocusDownId(pertama);
+        autoUpdateCb.setNextFocusUpId(terakhir);
+        if (batteryBtn != null) {
+            batteryBtn.setNextFocusUpId(R.id.autoStart);
+            batteryBtn.setNextFocusDownId(
+                    exact ? R.id.exactAlarmBtn : R.id.autoUpdate);
+        }
+        if (exactAlarmBtn != null) {
+            exactAlarmBtn.setNextFocusUpId(
+                    baterai ? R.id.batteryBtn : R.id.autoStart);
+            exactAlarmBtn.setNextFocusDownId(R.id.autoUpdate);
         }
     }
 

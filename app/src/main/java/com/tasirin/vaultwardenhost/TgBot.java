@@ -1403,7 +1403,22 @@ public final class TgBot {
                 || p.equals(MENU_SERTIFIKAT) || p.equals(MENU_INFO);
     }
 
+    static boolean bolehTahuStatus(boolean pinAktif, boolean grup,
+            boolean sudahLogin) {
+        return !grup && (!pinAktif || sudahLogin);
+    }
+
+    private static boolean bolehTahuStatus(Context ctx, long chatId) {
+        return bolehTahuStatus(pinPerangkatAktif(ctx),
+                chatId < 0 || chatResmiAdalahGrup(ctx),
+                chatId != 0 && sudahLogin(ctx, chatId));
+    }
+
     static String keyboardMenu(String panel) {
+        return keyboardMenu(panel, true);
+    }
+
+    static String keyboardMenu(String panel, boolean tampilStatus) {
         String p = panelMenuValid(panel) ? panel.trim() : MENU_UTAMA;
         if (MENU_STATUS.equals(p)) {
             return rakitKeyboard(new String[][]{
@@ -1447,7 +1462,9 @@ public final class TgBot {
                     {"\uD83C\uDFE0 Menu utama", "m:" + MENU_UTAMA},
             });
         }
-        String[] cepatKontrol = ServerService.running
+        String[] cepatKontrol = !tampilStatus
+                ? new String[]{"\uD83D\uDCD6 Bantuan", "/help"}
+                : ServerService.running
                 ? new String[]{"\u23F9\uFE0F Stop", "/stop"}
                 : new String[]{"\u25B6\uFE0F Start", "/start"};
         return rakitKeyboard(new String[][]{
@@ -1511,8 +1528,7 @@ public final class TgBot {
         // login berarti /help tak membocorkan apa pun soal
         // keadaan server (perintah info lain pun ber-PIN).
         boolean pinAktif = pinPerangkatAktif(ctx);
-        boolean bolehStatus = !pinAktif
-                || (chatId != 0 && sudahLogin(ctx, chatId));
+        boolean bolehStatus = bolehTahuStatus(ctx, chatId);
         String status = "";
         if (bolehStatus) {
             status = "Server: " + ((ServerService.running
@@ -2108,7 +2124,7 @@ public final class TgBot {
     private static void tampilkanMenu(Context ctx, long chatId, int messageId, String panel) {
         String p = panelMenuValid(panel) ? panel.trim() : MENU_UTAMA;
         String teks = teksMenu(ctx, p, chatId);
-        String kb = keyboardMenu(p);
+        String kb = keyboardMenu(p, bolehTahuStatus(ctx, chatId));
         if (chatId != 0 && messageId != 0) {
             TgBackup.editMessageKb(ctx, chatId, messageId, teks, kb);
         } else {
@@ -5206,7 +5222,7 @@ public final class TgBot {
                 return tanganiLogout(ctx, idRuang);
             case "/help":
                 TgBackup.sendMessageKbKe(ctx, String.valueOf(idRuang), teksMenu(ctx, MENU_UTAMA, idRuang),
-                        keyboardMenu(MENU_UTAMA));
+                        keyboardMenu(MENU_UTAMA, bolehTahuStatus(ctx, idRuang)));
                 return false;
             default:
                 balas(ctx, idRuang, "Perintah tidak dikenal. Ketik /help");
@@ -5300,7 +5316,7 @@ public final class TgBot {
                 + " langsung dipakai tanpa PIN selama 7 hari (atau sampai"
                 + " kamu /logout atau PIN diganti).");
         TgBackup.sendMessageKbKe(ctx, String.valueOf(idRuang),
-                teksMenu(ctx, MENU_UTAMA, idRuang), keyboardMenu(MENU_UTAMA));
+                teksMenu(ctx, MENU_UTAMA, idRuang), keyboardMenu(MENU_UTAMA, bolehTahuStatus(ctx, idRuang)));
         return true;
     }
 

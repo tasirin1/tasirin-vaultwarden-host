@@ -9,6 +9,9 @@
 ## [Belum rilis] — gerbang/tools audit 2026-12-28 (#3830-#3854)
 
 - Perbaikan: pin needs/if job hilir, repo Gradle di luar blok, workflow_run/nama Build APK/vendored_openssl/NDK, SDK val bayangan, penilai konstan contains/literal, kontrak resolve-vw alur kontrol, secret perantara dan rentang kosong fail-closed, sub706 mode --semua, mutasi racun wajib menembak, nama token HEAD/metadata dan token ter-encode di cek-cepat, pin isi detekt + warningsAsErrors, daftar-audit klon dangkal/biner, jenis bekas-hapusan, kabel helper test, symlink/locale/git-log/pohon uji, hitungan skenario suite.
+## [Belum rilis] — perbaikan UI/Telegram audit 2026-12-28 (#3855-#3860)
+
+- Perbaikan: rantai fokus D-pad Settings kini melewati tombol Allow exact alarm mengikuti baris izin yang tampil; /help di grup/chat belum login tak lagi membocorkan status server lewat teks maupun label Start/Stop; balasan Telegram yang antre dibatalkan bila token/daftar chat berubah selagi antre; konsumsi token trampolin memakai commit() agar alarm cadangan tak mengulang aksi; field PIN landscape mendapat maxLength 256 + anti-autofill seperti portrait; dialog About bisa digulir dan tingginya dibatasi 92% layar agar tombol tak terpotong di layar pendek.
 
 ## [Belum rilis] — build binary otomatis sesudah rilis APK + fitur vendored_openssl dihapus upstream
 

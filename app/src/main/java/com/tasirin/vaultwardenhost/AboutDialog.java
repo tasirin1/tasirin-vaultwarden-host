@@ -149,8 +149,18 @@ final class AboutDialog {
             dialog.getWindow().setBackgroundDrawableResource(
                     android.R.color.transparent);
             if (lebar > 0) {
-                dialog.getWindow().setLayout(lebar,
-                        WindowManager.LayoutParams.WRAP_CONTENT);
+                int tinggiLayar = a.getResources()
+                        .getDisplayMetrics().heightPixels;
+                int tinggiMaksJendela = (int) (tinggiLayar * 0.92f);
+                lihat.measure(View.MeasureSpec.makeMeasureSpec(lebar,
+                                View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0,
+                                View.MeasureSpec.UNSPECIFIED));
+                int tinggi = lihat.getMeasuredHeight() > tinggiMaksJendela
+                        && tinggiMaksJendela > 0
+                        ? tinggiMaksJendela
+                        : WindowManager.LayoutParams.WRAP_CONTENT;
+                dialog.getWindow().setLayout(lebar, tinggi);
             }
         }
         View tombolUpdate = lihat.findViewById(R.id.btn_about_update);

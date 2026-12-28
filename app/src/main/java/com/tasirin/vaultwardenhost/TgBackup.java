@@ -532,7 +532,9 @@ public final class TgBackup {
                 return false;
             }
             if (!tersimpan.isEmpty()) {
-                sp.edit().remove(kunci).apply();
+                if (!sp.edit().remove(kunci).commit()) {
+                    return false;
+                }
             }
             return true;
         } catch (Exception e) {
@@ -555,7 +557,7 @@ public final class TgBackup {
             for (String a : aksi) {
                 ed.remove(kunciTokenTrampolin(a));
             }
-            ed.apply();
+            ed.commit();
             AlarmManager am = (AlarmManager) ctx.getSystemService(
                     Context.ALARM_SERVICE);
             if (am == null) {
@@ -1317,6 +1319,35 @@ public final class TgBackup {
         return kirimPesanInteraktifKe(ctx, chatId, text, null);
     }
 
+
+    static boolean konfigTgMasihSama(String tokenAwal, String chatAwal,
+            String tokenKini, String chatKini) {
+        String tA = Util.amanTrim(tokenAwal);
+        String cA = Util.amanTrim(chatAwal);
+        return !tA.isEmpty() && tA.equals(Util.amanTrim(tokenKini))
+                && cA.equals(Util.amanTrim(chatKini));
+    }
+
+    private static String[] potretKonfigTg(Context app) {
+        try {
+            SharedPreferences sp = app.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE);
+            return new String[]{
+                    Util.amanTrim(amanString(sp, KEY_TG_TOKEN, "")),
+                    Util.amanTrim(amanString(sp, KEY_TG_CHAT, ""))};
+        } catch (Exception e) {
+            return new String[]{"", ""};
+        }
+    }
+
+    private static boolean konfigTgMasihSama(Context app, String[] potret) {
+        if (potret == null || potret.length < 2) {
+            return false;
+        }
+        String[] kini = potretKonfigTg(app);
+        return konfigTgMasihSama(potret[0], potret[1], kini[0], kini[1]);
+    }
+
     private static boolean kirimPesanInteraktifKe(Context ctx, String chatId,
                                      String text, String markupJson) {
         final Context app;
@@ -1331,9 +1362,11 @@ public final class TgBackup {
         }
         final String msg = text == null ? "" : text;
         final String markup = markupJson;
+        final String[] potret = potretKonfigTg(app);
         try {
             TG_INTERAKTIF_EXEC.execute(new TugasPesan(
-                    () -> kirimSinkronKe(app, id, msg, markup), labelPesan(msg)));
+                    () -> kirimSinkronKe(app, id, msg, markup, potret),
+                    labelPesan(msg)));
             return true;
         } catch (Exception ignored) {
             return false;
@@ -1354,13 +1387,16 @@ public final class TgBackup {
         }
         final String msg = text == null ? "" : text;
         final String markup = markupJson;
+        final String[] potret = potretKonfigTg(app);
         try {
             if (penting) {
                 TG_PENTING_EXEC.execute(new TugasPesan(
-                        () -> kirimSinkronKe(app, id, msg, null), labelPesan(msg)));
+                        () -> kirimSinkronKe(app, id, msg, null, potret),
+                        labelPesan(msg)));
             } else {
                 TG_MSG_EXEC.execute(new TugasPesan(
-                        () -> kirimSinkronKe(app, id, msg, markup), labelPesan(msg)));
+                        () -> kirimSinkronKe(app, id, msg, markup, potret),
+                        labelPesan(msg)));
             }
             return true;
         } catch (Exception ignored) {
@@ -1395,12 +1431,15 @@ public final class TgBackup {
         }
         final String msg = text == null ? "" : text;
         final String markup = markupJson;
+        final String[] potret = potretKonfigTg(app);
         try {
             TG_INTERAKTIF_EXEC.execute(new TugasPesan(() -> {
                 if (editPerluFallbackKirim(
-                        ubahSinkron(app, chatId, messageId, msg, markup))) {
+                        ubahSinkron(app, chatId, messageId, msg, markup,
+                                potret))) {
 
-                    kirimSinkronKe(app, String.valueOf(chatId), msg, markup);
+                    kirimSinkronKe(app, String.valueOf(chatId), msg, markup,
+                            potret);
                 }
             }, labelPesan(msg)));
             return true;
@@ -1555,14 +1594,21 @@ public final class TgBackup {
                 logTgFailure("kirim pesan", -1, "daftar chat melebihi batas");
                 return;
             }
-            kirimKeDaftar(app, token, tujuan, msg, markup);
+            kirimKeDaftar(app, token, tujuan, msg, markup,
+                    new String[]{token, chat});
         } catch (Exception e) {
             logTgFailure("kirim pesan", -1, String.valueOf(e.getMessage()));
         }
     }
 
-    private static void kirimSinkronKe(Context app, String chatId, String msg, String markup) {
+    private static void kirimSinkronKe(Context app, String chatId, String msg,
+            String markup, String[] potret) {
         try {
+            if (!konfigTgMasihSama(app, potret)) {
+                logTgFailure("kirim balasan", -1,
+                        "konfig Telegram berubah selagi antre");
+                return;
+            }
             java.util.List<String> satu = tujuanBalasan(chatId);
             if (satu == null) {
                 logTgFailure("kirim balasan", -1, "chat tujuan tak valid");
@@ -1574,7 +1620,7 @@ public final class TgBackup {
             if (token.isEmpty()) {
                 return;
             }
-            kirimKeDaftar(app, token, satu, msg, markup);
+            kirimKeDaftar(app, token, satu, msg, markup, potret);
         } catch (Exception e) {
             logTgFailure("kirim balasan", -1, String.valueOf(e.getMessage()));
         }
@@ -1591,7 +1637,8 @@ public final class TgBackup {
     }
 
     private static void kirimKeDaftar(Context app, String token,
-                                      java.util.List<String> tujuan, String msg, String markup)
+                                      java.util.List<String> tujuan, String msg,
+                                      String markup, String[] potret)
             throws Exception {
 
         java.util.List<String> bagian = pecahPesan(msg, BATAS_PESAN_TELEGRAM);
@@ -1615,7 +1662,7 @@ public final class TgBackup {
                 byte[] body = param.getBytes(StandardCharsets.UTF_8);
 
                 try {
-                    kirimSatuPesan(app, token, body, bi, bagian.size());
+                    kirimSatuPesan(app, token, body, bi, bagian.size(), potret);
                 } catch (Exception e) {
                     logTgFailure("kirim pesan " + (bi + 1) + "/" + bagian.size(),
                             -1, String.valueOf(e.getMessage()));
@@ -1625,8 +1672,12 @@ public final class TgBackup {
     }
 
     private static void kirimSatuPesan(Context app, String token, byte[] body,
-                                       int bi, int total) throws Exception {
+                                       int bi, int total, String[] potret)
+            throws Exception {
         for (int percobaan = 0; percobaan < 2; percobaan++) {
+            if (!konfigTgMasihSama(app, potret)) {
+                return;
+            }
             HttpURLConnection conn = null;
             try {
                 conn = bukaPostTelegram(app, TG_API + token + "/sendMessage", body,
@@ -1705,14 +1756,20 @@ public final class TgBackup {
     }
 
     private static int ubahSinkron(Context app, long chatId, int messageId,
-                                       String msg, String markup) {
-        return ubahSinkronDenganUlang(app, chatId, messageId, msg, markup, false);
+                                       String msg, String markup,
+                                       String[] potret) {
+        return ubahSinkronDenganUlang(app, chatId, messageId, msg, markup,
+                false, potret);
     }
 
     private static int ubahSinkronDenganUlang(Context app, long chatId, int messageId,
-                                       String msg, String markup, boolean ulang429) {
+                                       String msg, String markup, boolean ulang429,
+                                       String[] potret) {
         HttpURLConnection conn = null;
         try {
+            if (!konfigTgMasihSama(app, potret)) {
+                return UBAH_BERHASIL;
+            }
             SharedPreferences sp = app.getSharedPreferences(ServerService.PREFS,
                     Context.MODE_PRIVATE);
             String token = Util.amanTrim(amanString(sp, KEY_TG_TOKEN, ""));
@@ -1754,7 +1811,8 @@ public final class TgBackup {
                     // tidak diterapkan.
                     return UBAH_GAGAL_PASTI;
                 }
-                return ubahSinkronDenganUlang(app, chatId, messageId, msg, markup, true);
+                return ubahSinkronDenganUlang(app, chatId, messageId, msg, markup,
+                        true, potret);
             }
             if (code == 200) {
                 // Audit 1655: server menjawab 200 = permintaan

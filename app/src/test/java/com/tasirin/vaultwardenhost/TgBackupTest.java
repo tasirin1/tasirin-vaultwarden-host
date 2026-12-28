@@ -19,6 +19,20 @@ import java.util.zip.ZipOutputStream;
 public class TgBackupTest {
 
     @Test
+    public void konfigTgMasihSamaIssue3857() {
+        assertTrue(TgBackup.konfigTgMasihSama(
+                "tok", "123", "tok", "123"));
+        assertFalse(TgBackup.konfigTgMasihSama(
+                "tok", "123", "baru", "123"));
+        assertFalse(TgBackup.konfigTgMasihSama(
+                "tok", "123", "tok", "456"));
+        assertFalse(TgBackup.konfigTgMasihSama(
+                "", "123", "", "123"));
+        assertFalse(TgBackup.konfigTgMasihSama(
+                "tok", "123", "tok", ""));
+    }
+
+    @Test
     public void trampolinTokenBolehJalanAudit3566() {
         // Audit 3566: token cocok sekali jalan; sesudah
         // terkonsumsi (tersimpan kosong, intent ber-token)
