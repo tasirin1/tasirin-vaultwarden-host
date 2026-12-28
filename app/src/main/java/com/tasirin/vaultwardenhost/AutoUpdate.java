@@ -30,6 +30,38 @@ public final class AutoUpdate {
         void atur(String versi);
     }
 
+    private static void catatAman(Aksi aksi, String baris) {
+        try {
+            aksi.catat(baris);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void pendingAman(AturPending pending, String versi) {
+        try {
+            pending.atur(versi);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static boolean webVaultSiapAman(Context ctx, Aksi aksi,
+            String dataDir) {
+        try {
+            return aksi.webVaultSiap(dataDir);
+        } catch (Exception e) {
+            return Updater.webVaultReady(ctx, dataDir);
+        }
+    }
+
+    static boolean pendingUpdateBasi(String terpasang, String target) {
+        if (terpasang == null || terpasang.isEmpty()
+                || target == null || target.isEmpty()) {
+            return false;
+        }
+        return !Updater.versiPerluNaik(terpasang, target)
+                && Updater.bandingVersi(terpasang, target) >= 0;
+    }
+
     static final String KEY_TAWARAN_UPDATE = "update_ditawarkan_untuk";
 
     // Audit 3707: penanda restart-update tertunda - versi
@@ -501,7 +533,7 @@ public final class AutoUpdate {
         // berjam-jam) hanya membuang utas; lewati dengan catatan.
         if (!KUNCI_CEK.tryLock()) {
             try {
-                aksi.catat("[app] Cek update dilewati: cek lain sedang berjalan.");
+                catatAman(aksi, "[app] Cek update dilewati: cek lain sedang berjalan.");
             } catch (Exception ignored) {
             }
             return;
@@ -516,7 +548,7 @@ public final class AutoUpdate {
                 // aman terhadap latest null: versiSamaPersis
                 // false, bandingVersi terhadap null >= 0, dan
                 // cabang bandingReal > 0 digerbang eksplisit.
-                aksi.catat("[app] Cek update binary dilewati: versi terbaru"
+                catatAman(aksi, "[app] Cek update binary dilewati: versi terbaru"
                         + " tak terbaca (offline/rate-limit).");
             }
 
@@ -543,7 +575,7 @@ public final class AutoUpdate {
                                 + ".sha256", 20000, 20000);
                 if (probe.hex == null) {
                     pinTakTerbukti = true;
-                    aksi.catat("[app] Pin binary v" + latest
+                    catatAman(aksi, "[app] Pin binary v" + latest
                             + (probe.sementara
                                     ? " belum bisa diverifikasi (jaringan"
                                             + " terganggu); pengumuman dan"
@@ -556,7 +588,7 @@ public final class AutoUpdate {
             int bandingReal = Updater.bandingVersi(real, latest);
             if (Updater.versiSamaPersis(real, latest)) {
                 sp.edit().putString(ServerService.KEY_UPDATE_VERSION, latest).apply();
-                pending.atur(null);
+                pendingAman(pending, null);
                 batalkanNotifikasiUpdate(ctx);
             } else if (latest != null && bandingReal > 0) {
 
@@ -566,7 +598,10 @@ public final class AutoUpdate {
                 // versiSaatIni tak salah menilai saat
                 // server mati.
                 sp.edit().putString(ServerService.KEY_UPDATE_VERSION, real).apply();
-                pending.atur(null);
+                pendingAman(pending, null);
+                batalkanNotifikasiUpdate(ctx);
+            } else if (pendingUpdateBasi(current, latest)) {
+                pendingAman(pending, null);
                 batalkanNotifikasiUpdate(ctx);
             } else if (!pinTakTerbukti && Updater.versiPerluNaik(current, latest)) {
                 if (TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_UPDATE, false) && tanpaKuota(ctx)) {
@@ -577,12 +612,12 @@ public final class AutoUpdate {
                     // soakTerlewati).
                     long terbitBinMs = Updater.rilisTerbitMs(ctx, latest);
                     if (!soakTerlewati(terbitBinMs, kiniUntukSoak(sp))) {
-                        aksi.catat(pesanSoakDitunda("binary", latest,
+                        catatAman(aksi, pesanSoakDitunda("binary", latest,
                                 terbitBinMs));
-                        pending.atur(latest);
+                        pendingAman(pending, latest);
                     } else if (bolehLewatiCobaLagi(gagalAt, System.currentTimeMillis())) {
 
-                        pending.atur(latest);
+                        pendingAman(pending, latest);
                     } else {
                         String msgBin = null;
                         try {
@@ -605,9 +640,9 @@ public final class AutoUpdate {
                                             System.currentTimeMillis()).apply();
                                 } catch (Exception ignored) {
                                 }
-                                pending.atur(latest);
+                                pendingAman(pending, latest);
                             } else {
-                                pending.atur(null);
+                                pendingAman(pending, null);
                                 batalkanNotifikasiUpdate(ctx);
                                 if (Updater.binaryBerubah(msgBin)) {
                                     adaTerpasang = true;
@@ -618,7 +653,7 @@ public final class AutoUpdate {
                                 }
                             }
                         } catch (Exception e) {
-                            aksi.catat("[app] Auto-update gagal: " + e.getMessage());
+                            catatAman(aksi, "[app] Auto-update gagal: " + e.getMessage());
                             // Audit 3605: metered tak dicatat gagal.
                             if (!penundaanMetered(e.getMessage())) {
                                 try {
@@ -627,7 +662,7 @@ public final class AutoUpdate {
                                 } catch (Exception ignored) {
                                 }
                             }
-                            pending.atur(latest);
+                            pendingAman(pending, latest);
                             msgBin = null;
                         }
                         // Audit 2617: callback UI/log berjalan di luar
@@ -640,13 +675,13 @@ public final class AutoUpdate {
                             } catch (Exception ignored) {
                             }
                             try {
-                                aksi.catat("[app] " + msgBin);
+                                catatAman(aksi, "[app] " + msgBin);
                             } catch (Exception ignored) {
                             }
                         }
                     }
                 } else {
-                    pending.atur(latest);
+                    pendingAman(pending, latest);
                     // Audit 3707: callback pengumuman yang
                     // melempar tak boleh membatalkan sisa
                     // putaran (blok web-vault di bawah).
@@ -705,7 +740,9 @@ public final class AutoUpdate {
                     try {
                         String dataDir = TgBackup.amanString(sp, ServerService.KEY_DATA_DIR,
                                 ServerService.dataDirBawaanSegar());
-                        if (aksi.webVaultSiap(dataDir)) {
+                        {
+                            boolean payloadHilang = !webVaultSiapAman(
+                                    ctx, aksi, dataDir);
                             String targetWv = Updater.versiTargetWebVault(ctx);
                             String marker = Updater.webVaultFromVersion(ctx);
                             boolean terkunciWv = Updater.adaKuncianWebVault(ctx);
@@ -716,14 +753,23 @@ public final class AutoUpdate {
                             // Audit 3706: tapi hash-nya dilewati
                             // bila hasil tak bisa dipakai (target
                             // + penanda kosong, atau backoff).
-                            boolean payloadBerubah = perluHashPayloadWv(
+                            String penandaPrefWv = Updater
+                                    .webVaultPenandaPref(ctx);
+                            boolean payloadBerubah = !Updater
+                                    .sidikWvDalamJeda(ctx)
+                                    && perluHashPayloadWv(
                                     targetWv, marker,
-                                    Updater.webVaultPenandaPref(ctx),
+                                    penandaPrefWv,
                                     ServerService.bolehCobaUnduhLagi(
                                             gagalWvAt,
                                             System.currentTimeMillis()))
                                     && Updater.payloadWvTerpasangBerubah(
                                             ctx, dataDir);
+                            if (payloadHilang && penandaPrefWv != null
+                                    && !penandaPrefWv.isEmpty()) {
+                                payloadBerubah = true;
+                                marker = penandaPrefWv;
+                            }
                             if (payloadBerubah) {
                                 // Audit 3658: versi disk
                                 // dikuasai payload berubah -
@@ -756,7 +802,7 @@ public final class AutoUpdate {
                                                 targetWv)
                                         && !soakTerlewati(terbitWvMs,
                                         kiniUntukSoak(sp))) {
-                                    aksi.catat(pesanSoakDitunda(
+                                    catatAman(aksi, pesanSoakDitunda(
                                             "web-vault", targetWv,
                                             terbitWvMs));
                                 } else if (ServerService.bolehCobaUnduhLagi(gagalWvAt,
@@ -801,7 +847,7 @@ public final class AutoUpdate {
                             } catch (Exception ignored) {
                             }
                         }
-                        aksi.catat("[app] Auto-update web-vault gagal: " + e.getMessage());
+                        catatAman(aksi, "[app] Auto-update web-vault gagal: " + e.getMessage());
                         msgWv = null;
                     }
                     // Audit 2617: callback di luar try pemasangan,
@@ -812,7 +858,7 @@ public final class AutoUpdate {
                         } catch (Exception ignored) {
                         }
                         try {
-                            aksi.catat("[app] " + msgWv);
+                            catatAman(aksi, "[app] " + msgWv);
                         } catch (Exception ignored) {
                         }
                     }
@@ -826,7 +872,7 @@ public final class AutoUpdate {
                 // (toast jalur alarm hanya log, Telegram hanya
                 // cabang auto-restart) sehingga versi baru tak
                 // pernah aktif dan pemilik mengira terlindungi.
-                aksi.catat("[app] Update otomatis terpasang - restart"
+                catatAman(aksi, "[app] Update otomatis terpasang - restart"
                         + " server manual agar versi baru aktif.");
                 try {
                     TgBackup.sendMessage(ctx, "Update otomatis terpasang"
@@ -860,7 +906,7 @@ public final class AutoUpdate {
             if (perluRestartUpdate(adaTerpasang, penandaRestart,
                     versiJalanKini, ServerService.running,
                     TgBackup.amanBoolean(sp, ServerService.KEY_AUTO_RESTART_UPDATE, false))) {
-                aksi.catat("[app] Auto-restart setelah update...");
+                catatAman(aksi, "[app] Auto-restart setelah update...");
                 // Audit 2792: kabari pemilik lewat Telegram
                 // SEBELUM restart, bukan sesudah - vault akan
                 // tak terjangkau sebentar dan ia berhak tahu
@@ -881,7 +927,7 @@ public final class AutoUpdate {
                 try {
                     restartOk = aksi.restartServer();
                 } catch (Exception e) {
-                    aksi.catat("[app] Auto-restart sesudah update"
+                    catatAman(aksi, "[app] Auto-restart sesudah update"
                             + " gagal: " + e.getMessage()
                             + " - dicoba lagi putaran cek berikut.");
                 }
@@ -895,22 +941,28 @@ public final class AutoUpdate {
                                 versiJalanKini == null
                                         ? "" : versiJalanKini)
                                 .apply();
-                        aksi.catat("[app] Auto-restart sesudah"
+                        catatAman(aksi, "[app] Auto-restart sesudah"
                                 + " update belum berhasil - dicoba"
                                 + " lagi putaran cek berikut.");
                     }
                 } catch (Exception ignored) {
                 }
             }
-            TgBackup.notifyLowStorage(ctx);
+            try {
+                TgBackup.notifyLowStorage(ctx);
+            } catch (Exception ignored) {
+            }
             if (lengkap) {
-                aksi.tawarkanWebVault();
+                try {
+                    aksi.tawarkanWebVault();
+                } catch (Exception ignored) {
+                }
             }
         } catch (Exception e) {
 
             try {
                 String m = e.getMessage();
-                aksi.catat("[app] Cek update gagal: "
+                catatAman(aksi, "[app] Cek update gagal: "
                         + (m != null && !m.isEmpty() ? m : e.getClass().getSimpleName()));
             } catch (Exception ignored) {
             }

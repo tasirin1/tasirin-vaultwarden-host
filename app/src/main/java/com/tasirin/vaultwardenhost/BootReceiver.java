@@ -140,6 +140,10 @@ public class BootReceiver extends BroadcastReceiver {
                         }
                         bootSedangDiproses = true;
                         klaimGantiPaket[0] = true;
+                        capBoot[0] = android.os.SystemClock.elapsedRealtime();
+                        capBoot[1] = System.currentTimeMillis();
+                        capBoot[2] = bacaBootCount(ctx);
+                        perluCapBoot[0] = true;
                     }
                 }
                 SharedPreferences sp = ctx.getSharedPreferences(
@@ -248,8 +252,13 @@ public class BootReceiver extends BroadcastReceiver {
                 kerjaBootGagal[0] = true;
                 ServerService.catatLog("[app] Penanganan boot gagal: "
                         + e.getClass().getSimpleName());
+            } catch (Error e) {
+                kerjaBootGagal[0] = true;
+                ServerService.catatLog("[app] Penanganan boot gagal: "
+                        + e.getClass().getSimpleName());
+                throw e;
             } finally {
-                if (klaimGantiPaket[0]) {
+                if (klaimGantiPaket[0] && !perluCapBoot[0]) {
                     synchronized (KUNCI_BOOT) {
                         bootSedangDiproses = false;
                     }
@@ -269,18 +278,18 @@ public class BootReceiver extends BroadcastReceiver {
                         }
                     }
                 }
-                pending.finish();
+                try {
+                    pending.finish();
+                } catch (Exception ignored) {
+                }
             }
         };
-        if (!Util.jalankanBg(kerja)) {
-            try {
-                new Thread(kerja, "vw-boot-cadangan").start();
-            } catch (Throwable t) {
-                ServerService.catatLog("[app] Penanganan boot dilewati:"
-                        + " antrean latar penuh dan thread cadangan gagal"
-                        + " dibuat.");
-                pending.finish();
-            }
+        try {
+            new Thread(kerja, "vw-boot").start();
+        } catch (Throwable t) {
+            ServerService.catatLog("[app] Penanganan boot dilewati:"
+                    + " thread khusus boot gagal dibuat.");
+            pending.finish();
         }
     }
 

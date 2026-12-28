@@ -415,8 +415,7 @@ public final class Util {
             if (h == null) {
                 return false;
             }
-            h.postDelayed(r, tundaMs);
-            return true;
+            return h.postDelayed(r, tundaMs);
         } catch (Exception ignored) {
             return false;
         }
@@ -487,7 +486,7 @@ public final class Util {
                     return;
                 }
                 try {
-                    if (selesai != null && !selesai.get() && proc != null) {
+                    if ((selesai == null || !selesai.get()) && proc != null) {
                         proc.destroy();
                         // Audit 2615: eskalasi paksa bila proses
                         // mengabaikan destroy() - pola yang sama
@@ -497,7 +496,7 @@ public final class Util {
                         } catch (InterruptedException e) {
                             return;
                         }
-                        if (!selesai.get()) {
+                        if (selesai == null || !selesai.get()) {
                             if (android.os.Build.VERSION.SDK_INT
                                     >= android.os.Build.VERSION_CODES.O) {
                                 proc.destroyForcibly();

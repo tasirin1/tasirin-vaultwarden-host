@@ -688,6 +688,15 @@ public class UtilTest {
     }
 
     @Test
+    public void watchdogSelesaiNullTetapEskalasi() throws Exception {
+        ProsesPalsu p = new ProsesPalsu();
+        Thread w = Util.pasangWatchdogProses(p, null, 100, "uji-watchdog");
+        w.join(6000);
+        assertFalse(w.isAlive());
+        assertTrue(p.panggilanHancur.get() >= 2);
+    }
+
+    @Test
     public void watchdogTakHancurkanBilaSelesai() throws Exception {
         ProsesPalsu p = new ProsesPalsu();
         java.util.concurrent.atomic.AtomicBoolean selesai =

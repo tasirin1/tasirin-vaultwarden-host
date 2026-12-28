@@ -2747,6 +2747,8 @@ public class UpdaterTest {
         // Audit 3322: jam mundur - dulu False (jeda lolos, cek
         // Audit 3322: langsung diulang); kini True (fail-closed).
         assertTrue(Updater.dalamJedaCek(sekarang + 60_000, sekarang));
+        assertFalse(Updater.dalamJedaCek(
+                sekarang + Updater.JEDA_CEK_GANGGUAN_MS + 1, sekarang));
     }
 
     @Test
@@ -2876,6 +2878,9 @@ public class UpdaterTest {
         assertNull(Updater.versiWebVaultRapi(null));
         assertNull(Updater.versiWebVaultRapi(""));
         assertEquals("1.37.3", Updater.versiWebVaultRapi("1.37.3"));
+        assertEquals("1.33.0", Updater.versiWebVaultRapi("v1.33.0"));
+        assertEquals("1.33.0", Updater.versiWebVaultRapi(" V1.33.0 "));
+        assertNull(Updater.versiWebVaultRapi("  "));
     }
 
     @Test
@@ -4108,5 +4113,51 @@ public class UpdaterTest {
         jahat.append("\",\"name\":\"a.sha256\"}]}");
         assertNull(Updater.urlApiAsetDariRilisJson(
                 jahat.toString(), "a.sha256"));
+    }
+
+    @Test
+    public void rentang206SahHanyaRentangPenuhDariAwalDiminta() {
+        assertTrue(Updater.rentang206Sah(
+                "bytes 0-4095/4096", 0, 4096));
+        assertTrue(Updater.rentang206Sah(
+                "bytes 1024-4095/4096", 1024, 3072));
+        assertFalse(Updater.rentang206Sah(null, 0, 4096));
+        assertFalse(Updater.rentang206Sah(
+                "bytes 1024-4095/4096", 0, 3072));
+        assertFalse(Updater.rentang206Sah(
+                "bytes 0-1023/4096", 0, 1024));
+        assertFalse(Updater.rentang206Sah(
+                "bytes 0-4095/4096", 0, 1024));
+    }
+
+    @Test
+    public void cacheVersiBasiTerbatas() {
+        long kini = 100L * 24L * 3600L * 1000L;
+        assertTrue(Updater.cacheVersiMasihLayak("1.37.3",
+                kini - Updater.BATAS_BASI_VERSI_MS, kini));
+        assertFalse(Updater.cacheVersiMasihLayak("1.37.3",
+                kini - Updater.BATAS_BASI_VERSI_MS - 1, kini));
+        assertFalse(Updater.cacheVersiMasihLayak(null, kini, kini));
+        assertFalse(Updater.cacheVersiMasihLayak("", kini, kini));
+    }
+
+    @Test
+    public void sidikWvGagalBerjeda() {
+        long kini = 100_000_000L;
+        assertFalse(Updater.sidikWvGagalDalamJeda(0, kini));
+        assertTrue(Updater.sidikWvGagalDalamJeda(kini - 1000, kini));
+        assertFalse(Updater.sidikWvGagalDalamJeda(
+                kini - Updater.JEDA_SIDIK_WV_GAGAL_MS, kini));
+        assertFalse(Updater.sidikWvGagalDalamJeda(
+                kini + Updater.JEDA_SIDIK_WV_GAGAL_MS + 1, kini));
+    }
+
+    @Test
+    public void stempelMasaDepanJauhTakMengunciShimDanFallback() {
+        long kini = 100_000_000L;
+        assertTrue(Updater.shimPerluCekBerkala(
+                kini + Updater.JEDA_CEK_SHIM_MS + 1, kini));
+        assertFalse(Updater.fallbackBinaryBerlaku("1.34.3", "1.34.3",
+                kini + Updater.WV_FALLBACK_TUNDA_MS + 1, kini));
     }
 }

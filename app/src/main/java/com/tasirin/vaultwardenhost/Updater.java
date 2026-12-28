@@ -733,6 +733,32 @@ public final class Updater {
     // membuktikan isi folder yang kini disajikan.
     static final String KEY_WV_PAYLOAD_SHA = "wv_payload_sha";
 
+    static final String KEY_WV_SIDIK_GAGAL_AT = "wv_sidik_gagal_at";
+
+    static final long JEDA_SIDIK_WV_GAGAL_MS = 6L * 3600L * 1000L;
+
+    static boolean sidikWvGagalDalamJeda(long gagalAt, long kini) {
+        if (gagalAt <= 0) {
+            return false;
+        }
+        if (kini < gagalAt) {
+            return gagalAt - kini <= JEDA_SIDIK_WV_GAGAL_MS;
+        }
+        return kini - gagalAt < JEDA_SIDIK_WV_GAGAL_MS;
+    }
+
+    static boolean sidikWvDalamJeda(Context ctx) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(
+                    ServerService.PREFS, Context.MODE_PRIVATE);
+            return sidikWvGagalDalamJeda(TgBackup.amanLong(
+                    sp, KEY_WV_SIDIK_GAGAL_AT, 0),
+                    System.currentTimeMillis());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // Audit 3568: keputusan integritas payload - sidik
     // tercatat kosong pada payload yang ADA berarti garis
     // dasar belum pernah diverifikasi (instalasi lama):
@@ -932,6 +958,12 @@ public final class Updater {
                     new File(ctx.getFilesDir(), "web-vault")};
             for (File folder : calon) {
                 if (folder != null && wvPayloadBukanTautan(folder)) {
+                    if ((tercatat == null || tercatat.isEmpty())
+                            && sidikWvGagalDalamJeda(TgBackup.amanLong(
+                                    sp, KEY_WV_SIDIK_GAGAL_AT, 0),
+                                    System.currentTimeMillis())) {
+                        return false;
+                    }
                     return payloadWvBerubah(tercatat,
                             sidikPayloadWv(folder));
                 }
@@ -1049,7 +1081,7 @@ public final class Updater {
         // jendela batal dan unduhan membuang round-trip
         // ke URL latest yang 404.
         if (kiniWall < at) {
-            return true;
+            return at - kiniWall <= WV_FALLBACK_TUNDA_MS;
         }
         return kiniWall - at < WV_FALLBACK_TUNDA_MS;
     }
@@ -1064,8 +1096,12 @@ public final class Updater {
     /** Status gabungan untuk banner UI: jenis yang sedang aktif;
      *  bila dua-duanya aktif, keduanya tampil berurutan. */
     public static String downloadStatus() {
-        String m = statusMesin;
-        String w = statusWebVault;
+        String m;
+        String w;
+        synchronized (KUNCI_STATUS_UNDUH) {
+            m = statusMesin;
+            w = statusWebVault;
+        }
         if (m.isEmpty()) {
             return w;
         }
@@ -1075,11 +1111,15 @@ public final class Updater {
         return m + " · " + w;
     }
 
+    private static final Object KUNCI_STATUS_UNDUH = new Object();
+
     static void catatStatusUnduh(String label, String teks) {
-        if ("web vault".equals(label)) {
-            statusWebVault = teks;
-        } else {
-            statusMesin = teks;
+        synchronized (KUNCI_STATUS_UNDUH) {
+            if ("web vault".equals(label)) {
+                statusWebVault = teks;
+            } else {
+                statusMesin = teks;
+            }
         }
     }
 
@@ -1100,35 +1140,39 @@ public final class Updater {
             unduhanAktifWv = new java.util.concurrent.atomic.AtomicInteger();
 
     static void mulaiUnduhan(String label) {
-        unduhanAktif.incrementAndGet();
-        ("web vault".equals(label) ? unduhanAktifWv : unduhanAktifMesin)
-                .incrementAndGet();
+        synchronized (KUNCI_STATUS_UNDUH) {
+            unduhanAktif.incrementAndGet();
+            ("web vault".equals(label) ? unduhanAktifWv : unduhanAktifMesin)
+                    .incrementAndGet();
+        }
     }
 
     static void selesaiUnduhan(String label) {
-        // Audit 1517: dulu kedua field hanya dibersihkan
-        // bersama saat hitungan global mencapai 0, jadi teks
-        // akhir jenis yang selesai lebih dulu (mis. progres
-        // 100%) tampil basi berdampingan dengan progres jenis
-        // yang masih berjalan. Kini field dibersihkan saat
-        // kelompoknya sendiri tuntas; jalur bersarang
-        // binary -> shim berbagi kelompok mesin sehingga
-        // shim yang selesai tak menghapus status binary induk.
-        java.util.concurrent.atomic.AtomicInteger hitung =
-                "web vault".equals(label) ? unduhanAktifWv : unduhanAktifMesin;
-        if (hitung.decrementAndGet() <= 0) {
-            hitung.set(0);
-            if ("web vault".equals(label)) {
-                statusWebVault = "";
-            } else {
-                statusMesin = "";
+        synchronized (KUNCI_STATUS_UNDUH) {
+            // Audit 1517: dulu kedua field hanya dibersihkan
+            // bersama saat hitungan global mencapai 0, jadi teks
+            // akhir jenis yang selesai lebih dulu (mis. progres
+            // 100%) tampil basi berdampingan dengan progres jenis
+            // yang masih berjalan. Kini field dibersihkan saat
+            // kelompoknya sendiri tuntas; jalur bersarang
+            // binary -> shim berbagi kelompok mesin sehingga
+            // shim yang selesai tak menghapus status binary induk.
+            java.util.concurrent.atomic.AtomicInteger hitung =
+                    "web vault".equals(label) ? unduhanAktifWv : unduhanAktifMesin;
+            if (hitung.decrementAndGet() <= 0) {
+                hitung.set(0);
+                if ("web vault".equals(label)) {
+                    statusWebVault = "";
+                } else {
+                    statusMesin = "";
+                }
             }
-        }
-        int sisa = unduhanAktif.decrementAndGet();
-        if (sisa <= 0) {
-            unduhanAktif.set(0);
-            statusMesin = "";
-            statusWebVault = "";
+            int sisa = unduhanAktif.decrementAndGet();
+            if (sisa <= 0) {
+                unduhanAktif.set(0);
+                statusMesin = "";
+                statusWebVault = "";
+            }
         }
     }
 
@@ -1596,28 +1640,57 @@ public final class Updater {
         }
     }
 
+    static long[] uraiContentRange(String header) {
+        if (header == null) {
+            return null;
+        }
+        try {
+            String rendah = header.trim().toLowerCase(Locale.US);
+            if (!rendah.startsWith("bytes ")) {
+                return null;
+            }
+            String sisa = rendah.substring(6).trim();
+            int strip = sisa.indexOf('-');
+            int garis = sisa.lastIndexOf('/');
+            if (strip <= 0 || garis <= strip) {
+                return null;
+            }
+            long awal = Long.parseLong(sisa.substring(0, strip).trim());
+            long akhir = Long.parseLong(
+                    sisa.substring(strip + 1, garis).trim());
+            String totalTeks = sisa.substring(garis + 1).trim();
+            long total = "*".equals(totalTeks) ? -1
+                    : Long.parseLong(totalTeks);
+            if (awal < 0 || akhir < awal
+                    || (total > 0 && akhir >= total)) {
+                return null;
+            }
+            return new long[]{awal, akhir, total};
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     static boolean rangeCocok(HttpURLConnection dl, long lanjutDari) {
         if (lanjutDari <= 0) {
             return true;
         }
-        try {
-            String v = dl.getHeaderField("Content-Range");
-            if (v == null) {
-                return false;
-            }
-            String rendah = v.trim().toLowerCase(Locale.US);
-            if (!rendah.startsWith("bytes ")) {
-                return false;
-            }
-            String sisa = rendah.substring(6).trim();
-            int strip = sisa.indexOf('-');
-            if (strip <= 0) {
-                return false;
-            }
-            return Long.parseLong(sisa.substring(0, strip).trim()) == lanjutDari;
-        } catch (Exception ignored) {
+        long[] rentang = uraiContentRange(
+                dl.getHeaderField("Content-Range"));
+        return rentang != null && rentang[0] == lanjutDari;
+    }
+
+    static boolean rentang206Sah(String header, long lanjutDari,
+            long panjangKonten) {
+        long[] rentang = uraiContentRange(header);
+        if (rentang == null || rentang[0] != lanjutDari) {
             return false;
         }
+        if (panjangKonten >= 0
+                && rentang[1] - rentang[0] + 1 != panjangKonten) {
+            return false;
+        }
+        return rentang[2] <= 0 || rentang[1] == rentang[2] - 1;
     }
 
     static boolean bolehCobaLagiUnduh(Exception e) {
@@ -1873,7 +1946,15 @@ public final class Updater {
                 return false;
             }
         }
-        return true;
+        try {
+            String kanonBasis = basis.getCanonicalPath();
+            String kanonTujuan = tujuan.getCanonicalPath();
+            return kanonTujuan.equals(kanonBasis)
+                    || kanonTujuan.startsWith(
+                            kanonBasis + File.separator);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     static void catatZipGagal(File penanda, File zip) {
@@ -2055,6 +2136,7 @@ public final class Updater {
                         tmp.delete();
                         throw new IOException("Checksum SHA-256 tidak cocok; update dibatalkan.");
                     }
+                    fsyncBerkas(tmp);
                     ServerService.gantiAtomik(tmp, out);
                 }
             }
@@ -2712,6 +2794,13 @@ public final class Updater {
                     code = dl.getResponseCode();
                 }
             }
+            if (code == 206 && !rentang206Sah(
+                    dl.getHeaderField("Content-Range"), resumeFrom,
+                    uraiContentLength(dl.getHeaderField("Content-Length")))) {
+                throw new IOException("Respons 206 Content-Range"
+                        + " tidak sah untuk unduhan " + label
+                        + " - parsial dibuang dan diulang.");
+            }
             if (code != 200 && code != 206) {
                 throw new IOException("Unduhan gagal (HTTP " + code + ").");
             }
@@ -2811,7 +2900,8 @@ public final class Updater {
             }
         }
         try (InputStream in = dl.getInputStream();
-             FileOutputStream fos = new FileOutputStream(tmp, kodeHttp == 206)) {
+             FileOutputStream fos = new FileOutputStream(tmp,
+                     kodeHttp == 206 && lanjutDari > 0)) {
             byte[] buf = new byte[64 * 1024];
             int n;
             long lastReport = done;
@@ -2837,6 +2927,11 @@ public final class Updater {
                     reportDownload(label, done, total, tmplProgres, tmplProgresTanpaTotal);
                 }
             }
+            try {
+                fos.flush();
+                fos.getFD().sync();
+            } catch (Exception ignoredSync) {
+            }
         }
         if (badanTerpotong(done, total)) {
 
@@ -2857,6 +2952,19 @@ public final class Updater {
     }
 
     private static final long VERSION_TTL_MS = 15 * 60 * 1000L;
+
+    static final long BATAS_BASI_VERSI_MS = 30L * 24L * 3600L * 1000L;
+
+    static boolean cacheVersiMasihLayak(String cached, long cachedAt,
+            long kiniElapsed) {
+        if (cached == null || cached.isEmpty()) {
+            return false;
+        }
+        if (kiniElapsed < cachedAt) {
+            return true;
+        }
+        return kiniElapsed - cachedAt <= BATAS_BASI_VERSI_MS;
+    }
     private static final Object KUNCI_VERSI = new Object();
     private static volatile String sLatestVersion;
     private static volatile long sLatestAt;
@@ -2885,7 +2993,8 @@ public final class Updater {
                 }
 
                 if (gagalBaruSaja(now, sLatestGagalAt, VERSION_GAGAL_TTL_MS)) {
-                    return cached;
+                    return cacheVersiMasihLayak(cached, sLatestAt, now)
+                            ? cached : null;
                 }
             }
             if (sLatestMengambil) {
@@ -2903,7 +3012,9 @@ public final class Updater {
                     }
                 }
                 synchronized (KUNCI_VERSI) {
-                    return sLatestVersion;
+                    return cacheVersiMasihLayak(sLatestVersion, sLatestAt,
+                            SystemClock.elapsedRealtime())
+                            ? sLatestVersion : null;
                 }
             }
             sLatestMengambil = true;
@@ -2934,10 +3045,14 @@ public final class Updater {
                     conn.disconnect();
                 }
             }
+            long kiniGagal = SystemClock.elapsedRealtime();
+            long cachedAt;
             synchronized (KUNCI_VERSI) {
-                sLatestGagalAt = SystemClock.elapsedRealtime();
+                sLatestGagalAt = kiniGagal;
+                cachedAt = sLatestAt;
             }
-            return cached;
+            return cacheVersiMasihLayak(cached, cachedAt, kiniGagal)
+                    ? cached : null;
         } finally {
             synchronized (KUNCI_AMBIL_VERSI) {
                 sLatestMengambil = false;
@@ -2953,7 +3068,7 @@ public final class Updater {
     }
 
     public static String tryUpdateVersi(Context ctx, String versiDiminta) throws Exception {
-        return tryUpdateVersiIsi(ctx, versiDiminta, true);
+        return tryUpdateVersiIsi(ctx, versiEksplisitRapi(versiDiminta), true);
     }
 
     // Audit 3529: target tetap non-eksplisit untuk auto-update
@@ -3754,7 +3869,7 @@ public final class Updater {
             return true;
         }
         if (kini < cekTerakhir) {
-            return false;
+            return cekTerakhir - kini > JEDA_CEK_SHIM_MS;
         }
         return kini - cekTerakhir >= JEDA_CEK_SHIM_MS;
     }
@@ -4783,8 +4898,17 @@ public final class Updater {
     // versi eksplisit. Dipakai updateWebVaultVersi agar "" tak
     // lolos sebagai eksplisit dan tak dipakai harfiah sebagai
     // latest di hilir.
+    static String versiEksplisitRapi(String versi) {
+        if (versi == null || versi.trim().isEmpty()) {
+            return null;
+        }
+        String normal = normVersion(versi);
+        return normal == null || normal.isEmpty()
+                ? versi.trim() : normal;
+    }
+
     static String versiWebVaultRapi(String versi) {
-        return (versi == null || versi.isEmpty()) ? null : versi;
+        return versiEksplisitRapi(versi);
     }
 
     public static String updateWebVaultVersi(Context ctx, String versi) throws Exception {
@@ -5432,6 +5556,11 @@ public final class Updater {
                             totalInflasi = lewatiEntriZipWv(zis, buf,
                                     totalInflasi, jumlahEntri);
                             outFile.mkdirs();
+                            if (!jalurStagingAman(newDir, outFile)) {
+                                throw new IOException("Jalur staging"
+                                        + " web-vault memuat tautan"
+                                        + " simbol - ekstrak dibatalkan.");
+                            }
                             // Audit 1516: entri direktori + semua
                             // perantaranya ikut daftar fsync.
                             File pDir = outFile;
@@ -5471,6 +5600,11 @@ public final class Updater {
                             // memindahkannya ke satu lintasan
                             // sesudah loop (lihat berkasSiap).
                             try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                if (!jalurStagingAman(newDir, outFile)) {
+                                    throw new IOException("Jalur staging"
+                                            + " web-vault memuat tautan"
+                                            + " simbol - ekstrak dibatalkan.");
+                                }
                                 int n;
                                 while ((n = zis.read(buf)) != -1) {
                                     totalInflasi = Util.tambahUkuranUnzip(
@@ -5792,9 +5926,15 @@ public final class Updater {
         // sidik basi yang tak akan pernah cocok.
         String sidikBaru = sidikPayloadWv(targetDir);
         if (sidikBaru != null && !sidikBaru.isEmpty()) {
-            sp.edit().putString(KEY_WV_PAYLOAD_SHA, sidikBaru).commit();
+            sp.edit().putString(KEY_WV_PAYLOAD_SHA, sidikBaru)
+                    .remove(KEY_WV_SIDIK_GAGAL_AT).commit();
         } else {
-            sp.edit().remove(KEY_WV_PAYLOAD_SHA).commit();
+            sp.edit().remove(KEY_WV_PAYLOAD_SHA)
+                    .putLong(KEY_WV_SIDIK_GAGAL_AT,
+                            System.currentTimeMillis()).commit();
+            ServerService.catatLog("[app] Web-vault terpasang tapi"
+                    + " sidik payload tak terhitung - unduh ulang"
+                    + " otomatis ditunda 6 jam.");
         }
         if (latest != null && !wvFallback) {
             sp.edit().remove(KEY_WV_FALLBACK_FOR).commit();
@@ -6608,8 +6748,10 @@ public final class Updater {
                         c.getInputStream(), 1024 * 1024), StandardCharsets.UTF_8);
                 java.util.List<String> baris = pecahBarisChecksum(badan);
                 String hex = pindaiHexDariBaris(baris, namaAssetDariUrl(url));
-                return hex == null ? HasilChecksum.BELUM_TERBIT
-                        : new HasilChecksum(hex, false);
+                if (hex == null) {
+                    throw new IOException("HTTP 200 tanpa hex checksum");
+                }
+                return new HasilChecksum(hex, false);
             } catch (Exception e) {
                 if (coba >= 2) {
                     return HasilChecksum.GANGGUAN;
@@ -6672,7 +6814,7 @@ public final class Updater {
             return false;
         }
         if (sekarang < terakhirGagal) {
-            return true;
+            return terakhirGagal - sekarang <= JEDA_CEK_GANGGUAN_MS;
         }
         return sekarang - terakhirGagal < JEDA_CEK_GANGGUAN_MS;
     }
@@ -7030,8 +7172,42 @@ public final class Updater {
     // staging. Tumpukan eksplisit + urutan terbalik
     // (anak sebelum induk); tautan simbol tak ditelusuri,
     // hanya tautannya yang dihapus (Audit 3434).
+    static boolean dalamPohonHapus(String kanonAkar, File f,
+            boolean tautan) {
+        try {
+            String kanon;
+            if (tautan) {
+                File induk = f.getAbsoluteFile().getParentFile();
+                if (induk == null) {
+                    return false;
+                }
+                kanon = new File(induk.getCanonicalFile(),
+                        f.getName()).getPath();
+            } else {
+                kanon = f.getCanonicalPath();
+            }
+            return kanon.equals(kanonAkar)
+                    || kanon.startsWith(kanonAkar + File.separator);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static void deleteRecursive(File file) {
         if (file == null) {
+            return;
+        }
+        if (tautanSimbol(file)) {
+            file.delete();
+            return;
+        }
+        if (!file.exists()) {
+            return;
+        }
+        String kanonAkar;
+        try {
+            kanonAkar = file.getCanonicalPath();
+        } catch (Exception e) {
             return;
         }
         java.util.Deque<File> antre =
@@ -7041,7 +7217,11 @@ public final class Updater {
         antre.push(file);
         while (!antre.isEmpty()) {
             File f = antre.pop();
-            if (tautanSimbol(f)) {
+            boolean tautan = tautanSimbol(f);
+            if (!dalamPohonHapus(kanonAkar, f, tautan)) {
+                continue;
+            }
+            if (tautan) {
                 urutan.add(f);
                 continue;
             }
@@ -7050,6 +7230,10 @@ public final class Updater {
             }
             urutan.add(f);
             if (f.isDirectory()) {
+                if (tautanSimbol(f)
+                        || !dalamPohonHapus(kanonAkar, f, false)) {
+                    continue;
+                }
                 File[] children = f.listFiles();
                 if (children != null) {
                     for (File c : children) {
@@ -7059,7 +7243,10 @@ public final class Updater {
             }
         }
         for (int i = urutan.size() - 1; i >= 0; i--) {
-            urutan.get(i).delete();
+            File f = urutan.get(i);
+            if (dalamPohonHapus(kanonAkar, f, tautanSimbol(f))) {
+                f.delete();
+            }
         }
     }
 }

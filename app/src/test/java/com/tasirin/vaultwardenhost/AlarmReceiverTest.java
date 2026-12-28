@@ -64,6 +64,13 @@ public class AlarmReceiverTest {
     }
 
     @Test
+    public void batasTahanPendingCekDiBawahThrottle() {
+        assertTrue(AlarmReceiver.BATAS_TAHAN_PENDING_CEK_MS > 0);
+        assertTrue(AlarmReceiver.BATAS_TAHAN_PENDING_CEK_MS
+                < AlarmReceiver.THROTTLE_ALARM_MS);
+    }
+
+    @Test
     public void klaimSelesaiFallback_sekaliSaja() {
         // Audit 3724: PendingResult fallback goAsync hanya
         // diselesaikan callback pertama.

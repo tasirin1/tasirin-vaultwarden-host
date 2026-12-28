@@ -3,6 +3,9 @@
 ## [Belum rilis] — perbaikan audit workflow #3789–#3795
 
 - Perbaikan: publish binary hanya memasang latest bila 8 aset lengkap dan tidak lebih tua dari latest kini; APK belum ada memicu Build APK. Flip latest APK juga menolak turun versi. workflow_run checkout commit pemicu (head_sha). Auto-merge Dependabot memperlakukan semua workflow/action sebagai kelas manual. Unggah aset identik dilewati (jendela clobber). Bundel CA dicek jumlah/parse/umur ≤270 hari. Shim dikompilasi -Wall -Wextra -Werror dan diuji interposisi armv7 via qemu.
+## [Belum rilis] — maraton perbaikan inti Java audit 2026-12-28
+
+- Perbaikan: 31 dari 33 temuan inti Java (#3796–#3828) diperbaiki — stop/backup tak lagi mengalahkan cek update atau Stop pengguna, reader proses lahir lebih awal, klasifikasi crash berkonteks, env warisan dibuang, TOCTOU symlink web-vault diperketat, auto-update menyembuhkan payload rusak dengan jeda sidik gagal, stempel masa depan/206 tanpa Range/checksum captive portal/cache basi ditangani, fsync sebelum rename, throttle alarm tunda-boot, PendingResult tak ditahan bermenit-menit, stempel throttle boot benar pada MY_PACKAGE_REPLACED/Error, kerja boot thread khusus, watchdog null tetap eskalasi, dan postTunda melaporkan hasil handler. Dua digugurkan sebagai tradeoff: pin sementara TOFU offline (#3801) dan kernel tak ter-parse fail-open (#3826, jalur pemulihan panic getrandom sudah ada).
 
 ## [Belum rilis] — build binary otomatis sesudah rilis APK + fitur vendored_openssl dihapus upstream
 

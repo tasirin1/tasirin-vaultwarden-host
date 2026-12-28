@@ -412,4 +412,14 @@ public class AutoUpdateTest {
         // stempel 0, dan lewati-coba-lagi selalu false.
         assertFalse(AutoUpdate.bolehLewatiCobaLagi(0, 10_000_000L));
     }
+
+    @Test
+    public void pendingUpdateBasiBilaTerpasangSudahMencapaiTarget() {
+        assertTrue(AutoUpdate.pendingUpdateBasi("1.37.5", "1.37.5"));
+        assertTrue(AutoUpdate.pendingUpdateBasi("1.37.6", "1.37.5"));
+        assertFalse(AutoUpdate.pendingUpdateBasi("1.37.4", "1.37.5"));
+        assertFalse(AutoUpdate.pendingUpdateBasi("1.37.5-beta", "1.37.5"));
+        assertFalse(AutoUpdate.pendingUpdateBasi(null, "1.37.5"));
+        assertFalse(AutoUpdate.pendingUpdateBasi("1.37.5", null));
+    }
 }

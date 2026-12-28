@@ -48,8 +48,39 @@ public class ServerServiceTest {
         assertEquals("dua", ServerService.bacaBarisBatas(r, 4096));
         assertNull(ServerService.bacaBarisBatas(r, 4096));
         java.io.BufferedReader besar = new java.io.BufferedReader(
-                new java.io.StringReader(besar3586()));
+                new java.io.StringReader(besar3586() + "\nfatal sesudahnya\n"));
+        String potong = ServerService.bacaBarisBatas(besar, 4096);
+        assertTrue(potong.length() > 4096);
+        assertTrue(potong.endsWith(ServerService.PENANDA_BARIS_DIPOTONG));
+        assertEquals("fatal sesudahnya",
+                ServerService.bacaBarisBatas(besar, 4096));
         assertNull(ServerService.bacaBarisBatas(besar, 4096));
+    }
+
+    @Test
+    public void penandaStopDanTundaInstanceLama() {
+        assertTrue(ServerService.restartMasihBerlaku(true, 3, 3));
+        assertFalse(ServerService.restartMasihBerlaku(true, 3, 4));
+        assertFalse(ServerService.restartMasihBerlaku(false, 3, 3));
+        assertTrue(ServerService.startDibatalkanStop(3, 4));
+        assertFalse(ServerService.startDibatalkanStop(3, 3));
+        assertTrue(ServerService.bolehPosTunda(false));
+        assertFalse(ServerService.bolehPosTunda(true));
+    }
+
+    @Test
+    public void envWarisanBerbahayaDibuang() {
+        assertTrue(ServerService.envWarisanPerluDibuang("DATABASE_URL"));
+        assertTrue(ServerService.envWarisanPerluDibuang("ADMIN_TOKEN"));
+        assertTrue(ServerService.envWarisanPerluDibuang("LD_PRELOAD"));
+        assertTrue(ServerService.envWarisanPerluDibuang("ROCKET_PORT"));
+        assertTrue(ServerService.envWarisanPerluDibuang("WEB_VAULT_FOLDER"));
+        assertTrue(ServerService.envWarisanPerluDibuang("SIGNUPS_ALLOWED"));
+        assertTrue(ServerService.envWarisanPerluDibuang("smtp_host"));
+        assertFalse(ServerService.envWarisanPerluDibuang("PATH"));
+        assertFalse(ServerService.envWarisanPerluDibuang("ANDROID_ROOT"));
+        assertFalse(ServerService.envWarisanPerluDibuang("HOME"));
+        assertFalse(ServerService.envWarisanPerluDibuang(null));
     }
 
     @Test
@@ -440,8 +471,16 @@ public class ServerServiceTest {
     public void varianPesanTicketerTetapTerdeteksi() {
         assertTrue(ServerService.isKernelRandomPanic(
                 "bad TLS ticketer: failed to get random bytes"));
-        assertTrue(ServerService.isKernelRandomPanic(
+        assertFalse(ServerService.isKernelRandomPanic(
                 "failed to get random bytes"));
+        assertFalse(ServerService.isKernelRandomPanic(
+                "nama pengguna: failed to generate random data"));
+        assertFalse(ServerService.portDirebut(
+                "nama organisasi: address already in use"));
+        assertTrue(ServerService.portDirebut(
+                "Error: Rocket failed to launch\n"
+                        + "[CAUSE] Bind(\n"
+                        + "error: \"Address already in use (os error 98)\""));
     }
 
     @Test
@@ -1210,8 +1249,8 @@ public class ServerServiceTest {
         // bawah membuktikan umpan memang bekerja); sesudah
         // saring, tak ada lagi bukti panic/bind.
         String tanam = "GET /panicked/getrandom\nGET /eaddrinuse\nRunning (PID 123)";
-        assertTrue(ServerService.isKernelRandomPanic(tanam));
-        assertTrue(ServerService.portDirebut(tanam));
+        assertFalse(ServerService.isKernelRandomPanic(tanam));
+        assertFalse(ServerService.portDirebut(tanam));
         String saring = ServerService.saringBarisGemaRequest(tanam);
         assertFalse(ServerService.isKernelRandomPanic(saring));
         assertFalse(ServerService.portDirebut(saring));

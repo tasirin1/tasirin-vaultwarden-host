@@ -32,6 +32,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             "com.tasirin.vaultwardenhost.ALARM_SECRET";
 
     static final long THROTTLE_ALARM_MS = 60_000;
+    static final long BATAS_TAHAN_PENDING_CEK_MS = 8_000;
     private static volatile long terakhirAlarmElapsed = 0;
     private static volatile long terakhirWaktuElapsed = 0;
 
@@ -139,18 +140,25 @@ public class AlarmReceiver extends BroadcastReceiver {
     private static void mulaiBackup(Context context) {
 
         TgBackup.healkanStringPrefs(context);
+        boolean otomatis;
         try {
             SharedPreferences cek = context.getSharedPreferences(
                     ServerService.PREFS, Context.MODE_PRIVATE);
-            if (TgBackup.amanBoolean(cek, TgBackup.KEY_TG_AUTO, false)) {
-                TgBackup.schedule(context, true);
-            } else {
-
-                return;
-            }
+            otomatis = TgBackup.amanBoolean(cek, TgBackup.KEY_TG_AUTO, false);
         } catch (Exception ignored) {
             jadwalUlangBilaOtomatis(context);
+            TgBackup.tandaiBackupTertunda(context);
             return;
+        }
+        if (!otomatis) {
+            return;
+        }
+        try {
+            TgBackup.schedule(context, true);
+        } catch (Exception eJadwal) {
+            ServerService.catatLog("[tg] Jadwal backup harian gagal dipasang: "
+                    + eJadwal.getClass().getSimpleName()
+                    + " - backup hari ini tetap dicoba.");
         }
 
         boolean terkirim = false;
@@ -252,17 +260,31 @@ public class AlarmReceiver extends BroadcastReceiver {
                 final java.util.concurrent.atomic.AtomicBoolean
                         selesai = new java.util.concurrent.atomic
                                 .AtomicBoolean(false);
-                AutoUpdate.cekBerkala(context, () -> {
-                    if (!klaimSelesaiFallback(selesai)) {
+                final java.util.concurrent.atomic.AtomicBoolean
+                        pendingSelesai = new java.util.concurrent.atomic
+                                .AtomicBoolean(false);
+                final Runnable selesaikanPending = () -> {
+                    if (!klaimSelesaiFallback(pendingSelesai)) {
                         return;
-                    }
-                    if (wl != null && wl.isHeld()) {
-                        wl.release();
                     }
                     try {
                         pending.finish();
                     } catch (Exception ignored) {
                     }
+                };
+                Util.postTunda(selesaikanPending, BATAS_TAHAN_PENDING_CEK_MS);
+                AutoUpdate.cekBerkala(context, () -> {
+                    if (!klaimSelesaiFallback(selesai)) {
+                        return;
+                    }
+                    Util.batalkanTunda(selesaikanPending);
+                    try {
+                        if (wl != null && wl.isHeld()) {
+                            wl.release();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    selesaikanPending.run();
                 });
             }
             return;
@@ -317,6 +339,13 @@ public class AlarmReceiver extends BroadcastReceiver {
             SharedPreferences sp = context.getSharedPreferences(
                     ServerService.PREFS, Context.MODE_PRIVATE);
             if (!TgBackup.amanBoolean(sp, TgBackup.KEY_TG_AUTO, false)) {
+                return;
+            }
+            if (!lolosThrottleAlarm(context)) {
+                jadwalUlangBilaOtomatis(context);
+                TgBackup.tandaiBackupTertunda(context);
+                ServerService.catatLog("[tg] Alarm tunda boot tertelan throttle"
+                        + " - rantai dipasang ulang dan backup ditandai tertunda.");
                 return;
             }
             long last = TgBackup.stempelEfektif(

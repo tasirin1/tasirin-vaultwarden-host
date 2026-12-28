@@ -432,11 +432,24 @@ public class ServerService extends Service {
     private static final List<String> RESTART_REASONS = new ArrayList<>();
     private static final List<Long> RESTART_JAM_TIMES = new ArrayList<>();
 
-    private static void posUtama(Runnable r, long tundaMs) {
-        Util.postTunda(r, tundaMs);
+    private final Object KUNCI_TUNDA = new Object();
+    private volatile boolean hancur = false;
+
+    static boolean bolehPosTunda(boolean sudahHancur) {
+        return !sudahHancur;
     }
-    private static void batalUtama(Runnable r) {
-        Util.batalkanTunda(r);
+
+    private void posUtama(Runnable r, long tundaMs) {
+        synchronized (KUNCI_TUNDA) {
+            if (bolehPosTunda(hancur)) {
+                Util.postTunda(r, tundaMs);
+            }
+        }
+    }
+    private void batalUtama(Runnable r) {
+        synchronized (KUNCI_TUNDA) {
+            Util.batalkanTunda(r);
+        }
     }
 
     private static void resetPenandaJalan() {
@@ -529,6 +542,14 @@ public class ServerService extends Service {
 
     private static final java.util.concurrent.atomic.AtomicLong nomorStop =
             new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong
+            nomorStopSaatRestartDiminta =
+            new java.util.concurrent.atomic.AtomicLong(-1);
+
+    static boolean restartMasihBerlaku(boolean mulaiLagi,
+            long nomorStopAwal, long nomorStopKini) {
+        return mulaiLagi && nomorStopAwal == nomorStopKini;
+    }
 
     // Audit 1607: AtomicBoolean — konsumsi bendera di
     // jalankanStartTertundaStop kini getAndSet atomik; pola
@@ -671,7 +692,7 @@ public class ServerService extends Service {
         @Override
         public void run() {
 
-            if (!healthActive || !autoRestart) {
+            if (hancur || !healthActive || !autoRestart) {
                 return;
             }
             jagaWakeLock();
@@ -792,6 +813,7 @@ public class ServerService extends Service {
     }
 
     public static boolean stop(Context context) {
+        nomorStop.incrementAndGet();
         // Audit 3566: Stop membatalkan trampolin menanti
         // agar alarm cadangan tak menyalakan lagi.
         TgBackup.batalkanTrampolin(context);
@@ -799,6 +821,7 @@ public class ServerService extends Service {
     }
 
     public static boolean restart(Context context) {
+        nomorStopSaatRestartDiminta.set(nomorStop.get());
         return mulaiService(context, ACTION_RESTART);
     }
 
@@ -1478,6 +1501,7 @@ public class ServerService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        hancur = false;
         try {
             TgBackup.healkanStringPrefs(this);
             migrasiPortSekali(getSharedPreferences(PREFS, MODE_PRIVATE));
@@ -1637,6 +1661,9 @@ public class ServerService extends Service {
         if (ACTION_RESTART.equals(action)) {
             autoRestart = true;
             startForegroundCompat();
+            long nomorRestartAwal = nomorStopSaatRestartDiminta.getAndSet(-1);
+            final long nomorStopRestartAwal = nomorRestartAwal >= 0
+                    ? nomorRestartAwal : nomorStop.get();
 
             boolean masuk = Util.jalankanLama(() -> {
                 appendLog("[app] Restart server diminta.");
@@ -1688,20 +1715,23 @@ public class ServerService extends Service {
                 try {
                     android.os.Looper ui = android.os.Looper.getMainLooper();
                     if (ui == null) {
-                        if (autoRestart) {
+                        if (restartMasihBerlaku(autoRestart,
+                                nomorStopRestartAwal, nomorStop.get())) {
                             ServerService.start(appCtx);
                         }
                     } else {
 
                         Util.postUtama(() -> {
-                            if (autoRestart) {
+                            if (restartMasihBerlaku(autoRestart,
+                                    nomorStopRestartAwal, nomorStop.get())) {
                                 ServerService.start(appCtx);
                             }
                         });
                     }
                 } catch (Exception ignored) {
                     try {
-                        if (autoRestart) {
+                        if (restartMasihBerlaku(autoRestart,
+                                nomorStopRestartAwal, nomorStop.get())) {
                             ServerService.start(appCtx);
                         }
                     } catch (Exception ignored2) {
@@ -1829,8 +1859,11 @@ public class ServerService extends Service {
             cekUpdateBerjalan.incrementAndGet();
             cekUpdateIdTerakhir.set(startId);
             AutoUpdate.cekBerkala(this, () -> {
-                if (wl != null && wl.isHeld()) {
-                    wl.release();
+                try {
+                    if (wl != null && wl.isHeld()) {
+                        wl.release();
+                    }
+                } catch (Exception ignored) {
                 }
                 int sisa = cekUpdateBerjalan.decrementAndGet();
                 if (sisa > 0) {
@@ -1845,7 +1878,8 @@ public class ServerService extends Service {
                 if (stopTertunda > 0 && !niatJalanTersimpan()) {
                     turunkanForeground(true);
                     try {
-                        stopSelf(stopTertunda);
+                        stopSelf(Math.max(stopTertunda,
+                                cekUpdateIdTerakhir.get()));
                     } catch (Exception ignored) {
                     }
                 } else if (bolehStopSelfSesudahCek(running,
@@ -1952,6 +1986,13 @@ public class ServerService extends Service {
         boolean serverJalan = process != null && alive(process);
 
         boolean mulai = starting.get();
+        if (!serverJalan && !mulai && cekUpdateSedangBerjalan()) {
+            stopIdTertundaCek.set(startId);
+            if (cekUpdateSedangBerjalan()) {
+                return;
+            }
+            stopIdTertundaCek.set(0);
+        }
         if (!serverJalan && !mulai && !autoAktif) {
             turunkanForeground(true);
             stopSelf(startId);
@@ -2342,6 +2383,7 @@ public class ServerService extends Service {
             return;
         }
 
+        final long nomorStopAwalStart = nomorStop.get();
         boolean masuk = Util.jalankanLama(() -> {
             boolean kunci = false;
 
@@ -2417,7 +2459,8 @@ public class ServerService extends Service {
                     startTertundaJam.set(0);
                 }
 
-                if (!tundaHabis && startGagalPermanen(running,
+                if (!tundaHabis && !startDibatalkanStop(nomorStopAwalStart,
+                        nomorStop.get()) && startGagalPermanen(running,
                         process != null && alive(process), tunda,
                         idAwal == startIdTerakhir, idEpisodaProses >= 0)) {
                     // Audit 2971: kegagalan start dulu langsung
@@ -2459,7 +2502,7 @@ public class ServerService extends Service {
 
                 if (startSusulanDiminta) {
                     startSusulanDiminta = false;
-                    if (perluStartSusulan(!tunda, running,
+                    if (!hancur && perluStartSusulan(!tunda, running,
                             process != null && alive(process),
                             niatJalanTersimpan())) {
                         appendLog("[app] Start susulan dijalankan.");
@@ -2495,6 +2538,11 @@ public class ServerService extends Service {
         } else {
             startTertundaAntre.set(0);
         }
+    }
+
+    static boolean startDibatalkanStop(long nomorStopAwal,
+            long nomorStopKini) {
+        return nomorStopAwal != nomorStopKini;
     }
 
     static boolean startGagalPermanen(boolean running, boolean prosesHidup,
@@ -2536,6 +2584,13 @@ public class ServerService extends Service {
         // menumpang hidup tanpa proses. Dulu cabang auto membuat
         // notifikasi "Stopped" menetap dan service makan baterai
         // sampai aplikasi dibuka.
+        if (cekUpdateSedangBerjalan()) {
+            stopIdTertundaCek.set(idAwal);
+            if (cekUpdateSedangBerjalan()) {
+                return;
+            }
+            stopIdTertundaCek.set(0);
+        }
         turunkanForeground(true);
         try {
 
@@ -2928,8 +2983,57 @@ public class ServerService extends Service {
         return true;
     }
 
+    static boolean envWarisanPerluDibuang(String kunci) {
+        if (kunci == null) {
+            return false;
+        }
+        String k = kunci.toUpperCase(java.util.Locale.US);
+        return k.startsWith("ROCKET_") || k.startsWith("WEB_VAULT_")
+                || k.startsWith("DATABASE_") || k.startsWith("SMTP_")
+                || k.startsWith("SIGNUPS_") || k.startsWith("INVITATIONS_")
+                || k.startsWith("ADMIN_") || k.startsWith("LD_")
+                || k.equals("DATA_FOLDER") || k.equals("DOMAIN")
+                || k.equals("RUST_LOG") || k.equals("IP_HEADER")
+                || k.equals("USE_SYSLOG") || k.equals("LOG_FILE")
+                || k.equals("EXTENDED_LOGGING") || k.equals("SHOW_PASSWORD_HINT")
+                || k.equals("PASSWORD_HINTS_ALLOWED")
+                || k.equals("ORG_CREATION_USERS")
+                || k.equals("DISABLE_2FA_REMEMBER")
+                || k.equals("AUTHENTICATOR_DISABLE_TIME_DRIFT")
+                || k.equals("REQUIRE_DEVICE_EMAIL")
+                || k.equals("SENDS_ALLOWED") || k.equals("EMERGENCY_ACCESS_ALLOWED")
+                || k.equals("TRASH_AUTO_DELETE_DAYS")
+                || k.equals("INCOMPLETE_2FA_TIME_LIMIT")
+                || k.equals("DISABLE_ICON_DOWNLOAD")
+                || k.equals("ICON_SERVICE") || k.equals("ICON_CACHE_TTL")
+                || k.equals("ICON_CACHE_NEGTTL")
+                || k.equals("ICON_DOWNLOAD_TIMEOUT")
+                || k.equals("ICON_BLACKLIST_NON_GLOBAL_IPS")
+                || k.equals("HTTP_REQUEST_BLOCK_NON_GLOBAL_IPS")
+                || k.equals("HTTP_REQUEST_BLOCK_REGEX")
+                || k.equals("PUSH_ENABLED") || k.equals("PUSH_INSTALLATION_ID")
+                || k.equals("PUSH_INSTALLATION_KEY")
+                || k.equals("PUSH_RELAY_URI") || k.equals("PUSH_IDENTITY_URI")
+                || k.equals("SSO_ENABLED") || k.startsWith("SSO_")
+                || k.equals("YUBICO_CLIENT_ID")
+                || k.equals("YUBICO_SECRET_KEY")
+                || k.equals("DUO_IKEY") || k.equals("DUO_SKEY")
+                || k.equals("DUO_HOST") || k.equals("DUO_USE_PHI")
+                || k.equals("GLOB_MATCH");
+    }
+
+    private static void buangEnvWarisan(ProcessBuilder pb) {
+        for (String kunci : new java.util.ArrayList<>(
+                pb.environment().keySet())) {
+            if (envWarisanPerluDibuang(kunci)) {
+                pb.environment().remove(kunci);
+            }
+        }
+    }
+
     private ProcessBuilder bangunEnv(SharedPreferences sp, SesiStart sesi) {
         ProcessBuilder pb = new ProcessBuilder(sesi.binary.getAbsolutePath());
+        buangEnvWarisan(pb);
         pb.environment().put("DATA_FOLDER", sesi.dataDir);
         pb.environment().put("ROCKET_ADDRESS", "0.0.0.0");
         pb.environment().put("ROCKET_PORT", sesi.port);
@@ -3093,6 +3197,7 @@ public class ServerService extends Service {
 
         boolean batal;
 
+        pindahLogFile(new File(sesi.dataFolder, "vaultwarden.log"));
         Process lahir = null;
         synchronized (KUNCI_PROSET) {
             batal = batalStart;
@@ -3129,7 +3234,16 @@ public class ServerService extends Service {
         configSajaBeruntun.set(0);
         lastStartElapsed = SystemClock.elapsedRealtime();
 
-        pindahLogFile(new File(sesi.dataFolder, "vaultwarden.log"));
+        final Process p = lahir;
+        Thread reader = new Thread(() -> pumpOutput(p), "vw-output");
+        reader.setDaemon(true);
+        pembacaOutput = reader;
+        reader.start();
+
+        Thread watcher = new Thread(() -> watchProcess(p, reader), "vw-watch");
+        watcher.setDaemon(true);
+        watcher.start();
+
         umumkanJalan(sesi, lahir);
         // Audit 3019: backup otomatis saat Start dulu
         // hanya terpicu dari layar (MainActivity dan
@@ -3144,16 +3258,6 @@ public class ServerService extends Service {
         } catch (Exception ignored) {
             catatLog("[app] Pemicu backup otomatis sesudah start gagal: " + ignored);
         }
-
-        final Process p = lahir;
-        Thread reader = new Thread(() -> pumpOutput(p), "vw-output");
-        reader.setDaemon(true);
-        pembacaOutput = reader;
-        reader.start();
-
-        Thread watcher = new Thread(() -> watchProcess(p, reader), "vw-watch");
-        watcher.setDaemon(true);
-        watcher.start();
 
         appendLog("[app] start: " + sesi.binary.getAbsolutePath()
                 + " | versi: " + binaryVersion
@@ -3454,6 +3558,9 @@ public class ServerService extends Service {
     };
 
     private void jalankanStartTunda(Runnable diri) {
+        if (hancur) {
+            return;
+        }
         int putusan = putusanStartTunda(healthActive, autoRestart, starting.get(),
                 process != null && alive(process));
         if (putusan == 1) {
@@ -3571,6 +3678,9 @@ public class ServerService extends Service {
     }
 
     private void scheduleRestart() {
+        if (hancur) {
+            return;
+        }
         boolean menyerah;
         synchronized (KUNCI_RESTART) {
             menyerah = scheduleRestartTerkunci();
@@ -3782,23 +3892,41 @@ public class ServerService extends Service {
         return out;
     }
 
+    private static boolean barisTetanggaMengandung(String[] baris,
+            int indeks, String... penanda) {
+        for (int i = Math.max(0, indeks - 1);
+                i <= Math.min(baris.length - 1, indeks + 1); i++) {
+            for (String p : penanda) {
+                if (Util.mengandungAbaikanHuruf(baris[i], p)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     static boolean isKernelRandomPanic(String logTail) {
         if (logTail == null) {
             return false;
         }
-        if (logTail.contains("failed to generate random data")) {
-            return true;
-        }
-        if (logTail.contains("bad TLS ticketer")
-                || logTail.contains("failed to get random bytes")) {
-            return true;
-        }
-        // Audit 3562: "panicked" dan "getrandom" wajib
-        // satu baris yang sama - gabungan lintas baris
-        // dari kejadian berbeda bukan bukti panic kernel.
-        for (String baris : logTail.split("\n")) {
-            if (Util.mengandungAbaikanHuruf(baris, "panicked")
-                    && Util.mengandungAbaikanHuruf(baris, "getrandom")) {
+        String[] baris = logTail.split("\n");
+        for (int i = 0; i < baris.length; i++) {
+            String b = baris[i];
+            if (Util.mengandungAbaikanHuruf(b, "panicked at")
+                    && Util.mengandungAbaikanHuruf(b, "getrandom")) {
+                return true;
+            }
+            if (Util.mengandungAbaikanHuruf(b, "bad TLS ticketer")
+                    && Util.mengandungAbaikanHuruf(b,
+                            "failed to get random bytes")) {
+                return true;
+            }
+            if ((Util.mengandungAbaikanHuruf(b,
+                            "failed to generate random data")
+                    || Util.mengandungAbaikanHuruf(b,
+                            "failed to get random bytes"))
+                    && barisTetanggaMengandung(baris, i, "panicked",
+                            "errno=", "ticketer", "thread '")) {
                 return true;
             }
         }
@@ -3821,10 +3949,20 @@ public class ServerService extends Service {
         if (logTail == null || logTail.isEmpty()) {
             return false;
         }
-        return Util.mengandungAbaikanHuruf(logTail, "address already in use")
-                || Util.mengandungAbaikanHuruf(logTail, "address in use")
-                || Util.mengandungAbaikanHuruf(logTail, "eaddrinuse")
-                || Util.mengandungAbaikanHuruf(logTail, "os error 98");
+        String[] baris = logTail.split("\n");
+        for (int i = 0; i < baris.length; i++) {
+            String b = baris[i];
+            boolean penanda = Util.mengandungAbaikanHuruf(b,
+                            "address already in use")
+                    || Util.mengandungAbaikanHuruf(b, "address in use")
+                    || Util.mengandungAbaikanHuruf(b, "eaddrinuse")
+                    || Util.mengandungAbaikanHuruf(b, "os error 98");
+            if (penanda && barisTetanggaMengandung(baris, i, "bind",
+                    "launch", "rocket", "listen")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Audit 3365: baris log akses HTTP menggemakan URI request
@@ -6149,6 +6287,8 @@ public class ServerService extends Service {
     }
 
     private String capProbeOtomatisTerakhir;
+    private String versiProbeOtomatisTerakhir;
+    private String keluaranProbeOtomatisTerakhir;
 
     private boolean detectBinaryVersion(File binary) {
         return detectBinaryVersionMode(binary, PROBE_OTOMATIS);
@@ -6182,7 +6322,11 @@ public class ServerService extends Service {
                 ? capProbeOtomatis(binary) : null;
         if (modeProbe == PROBE_OTOMATIS
                 && probeBolehDilewati(capSekali,
-                        capProbeOtomatisTerakhir)) {
+                        capProbeOtomatisTerakhir)
+                && versiProbeOtomatisTerakhir != null) {
+            binaryVersion = versiProbeOtomatisTerakhir;
+            lastVersionOutput = keluaranProbeOtomatisTerakhir == null
+                    ? "" : keluaranProbeOtomatisTerakhir;
             return true;
         }
         Process p = null;
@@ -6196,6 +6340,7 @@ public class ServerService extends Service {
             capOtomatis = capSekali;
             ProcessBuilder pb = new ProcessBuilder(binary.getAbsolutePath(), "--version")
                     .redirectErrorStream(true);
+            buangEnvWarisan(pb);
             if (modeProbe == PROBE_PAKSA_SHIM
                     || (modeProbe == PROBE_OTOMATIS && KernelCompat.legacyPerangkat())) {
                 File shim = new File(getFilesDir(), "bin/" + KernelCompat.SHIM_ASSET);
@@ -6278,12 +6423,16 @@ public class ServerService extends Service {
                 binaryVersion = "?";
                 if (capOtomatis != null) {
                     capProbeOtomatisTerakhir = null;
+                    versiProbeOtomatisTerakhir = null;
+                    keluaranProbeOtomatisTerakhir = null;
                 }
                 return false;
             }
             binaryVersion = first.trim();
             if (capOtomatis != null) {
                 capProbeOtomatisTerakhir = capOtomatis;
+                versiProbeOtomatisTerakhir = binaryVersion;
+                keluaranProbeOtomatisTerakhir = lastVersionOutput;
             }
             return true;
         } catch (Exception e) {
@@ -6300,6 +6449,8 @@ public class ServerService extends Service {
             }
             if (capOtomatis != null) {
                 capProbeOtomatisTerakhir = null;
+                versiProbeOtomatisTerakhir = null;
+                keluaranProbeOtomatisTerakhir = null;
             }
             binaryVersion = "?";
             lastVersionOutput = "";
@@ -6902,19 +7053,25 @@ public class ServerService extends Service {
         StringBuilder sb = new StringBuilder();
         int c;
         boolean ada = false;
+        boolean potong = false;
         while ((c = r.read()) != -1) {
             ada = true;
             if (c == '\n') {
                 break;
             }
             if (c != '\r') {
-                sb.append((char) c);
-                if (sb.length() > maks) {
-                    return null;
+                if (sb.length() < maks) {
+                    sb.append((char) c);
+                } else {
+                    potong = true;
                 }
             }
         }
-        return ada ? sb.toString() : null;
+        if (!ada) {
+            return null;
+        }
+        return potong ? sb.toString() + PENANDA_BARIS_DIPOTONG
+                : sb.toString();
     }
 
     private static String readText(File f) {
@@ -6922,7 +7079,8 @@ public class ServerService extends Service {
                 new InputStreamReader(new java.io.FileInputStream(f), StandardCharsets.UTF_8))) {
             // Audit 3586: penanda sebaris (ips/version)
             // ber-cap 4 KB.
-            return bacaBarisBatas(r, 4096);
+            String hasil = bacaBarisBatas(r, 4096);
+            return hasil != null && hasil.length() > 4096 ? null : hasil;
         } catch (Exception e) {
             return null;
         }
@@ -7941,7 +8099,9 @@ public class ServerService extends Service {
 
     @Override
     public void onDestroy() {
-
+        synchronized (KUNCI_TUNDA) {
+            hancur = true;
+        }
         notifForeground = false;
 
         healthActive = false;
