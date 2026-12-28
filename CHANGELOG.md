@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — sisa maraton audit #3829/#3854
+
+- Perbaikan: username Telegram maks 32 aksara; deteksi unit test FileShareProvider hanya dari properti eksplisit, bukan nama VM.
+
 ## [Belum rilis] — perbaikan audit workflow #3789–#3795
 
 - Perbaikan: publish binary hanya memasang latest bila 8 aset lengkap dan tidak lebih tua dari latest kini; APK belum ada memicu Build APK. Flip latest APK juga menolak turun versi. workflow_run checkout commit pemicu (head_sha). Auto-merge Dependabot memperlakukan semua workflow/action sebagai kelas manual. Unggah aset identik dilewati (jendela clobber). Bundel CA dicek jumlah/parse/umur ≤270 hari. Shim dikompilasi -Wall -Wextra -Werror dan diuji interposisi armv7 via qemu.
