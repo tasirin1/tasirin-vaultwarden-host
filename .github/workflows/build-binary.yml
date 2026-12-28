@@ -16,6 +16,11 @@ on:
       - 'shim/**'
   workflow_dispatch:
 
+  workflow_run:
+    workflows: [ "Build APK" ]
+    types: [ completed ]
+    branches: [ main ]
+
   schedule:
     - cron: '0 0 1 * *'
 
@@ -38,6 +43,7 @@ jobs:
   # tidak boleh dilaporkan oleh job yang lebih ringan.
   verifikasi:
     name: Cek patch yang berubah (build-binary)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -51,7 +57,7 @@ jobs:
 
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             RENTANG="${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             RENTANG="${{ github.sha }}~1...${{ github.sha }}"
           else
             RENTANG="${{ github.event.before }}...${{ github.sha }}"
@@ -62,6 +68,7 @@ jobs:
 
   resolve:
     name: Resolve latest Vaultwarden
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -114,7 +121,7 @@ jobs:
             printf '%s\n' "$DAFTAR" | grep -x "$a" >/dev/null || LENGKAP=no
           done
           echo "Aset non-APK v$TAG lengkap: $LENGKAP"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$LENGKAP" = yes ]; then
+          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_run" ]; } && [ "$LENGKAP" = yes ]; then
             # Audit 1346: lengkap saja tidak cukup — rilis juga harus
             # sudah berstatus latest. Tanpa cek ini, flip latest yang
             # gagal keras pada run publish (Audit 1267) tidak pernah
@@ -340,7 +347,7 @@ jobs:
           export CARGO_PROFILE_RELEASE_OPT_LEVEL=s
 
           cargo build --release --locked --target armv7-linux-androideabi \
-            --features sqlite,vendored_openssl
+            --features sqlite
           BIN=target/armv7-linux-androideabi/release/vaultwarden
           ls -lh "$BIN"
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Belum rilis] — build binary otomatis sesudah rilis APK + fitur vendored_openssl dihapus upstream
+
+- Perbaikan: workflow Build Binary kini juga terpicu workflow_run sesudah Build APK sukses di main, sehingga rilis baru tidak lagi menunggu jadwal bulanan/manual untuk aset binary/web-vault/shim; bila aset non-APK sudah lengkap dan rilis sudah latest, run itu skip seperti jadwal bulanan. Perintah cargo tidak lagi meminta fitur vendored_openssl yang dihapus Vaultwarden 1.38.0 (TLS upstream kini rustls), yang membuat build binary 1.38.0 gagal exit 101.
+
 ## [Belum rilis] — detekt sebagai gerbang CI
 
 - Penambahan: detekt 1.23.8 (aturan bawaan penuh, ambang gagal 0 temuan) berjalan di job Assemble APK sesudah lint + unit test; temuan baru menggagalkan build dan laporannya diunggah sebagai artefak laporan-detekt. Repo belum punya sumber Kotlin, jadi cakupan nyata hari ini tiga skrip build .kts; pohon sumber app ikut dipindai agar berkas .kt pertama langsung kena gerbang. Baseline config/detekt/baseline.xml kosong (0 temuan lama); pengecualian hanya untuk skrip build (magic number konfigurasi dan sarang blok DSL). Skrip app/build.gradle.kts dibersihkan dari cast tak aman dan operator !! agar lolos tanpa baseline. Gerbang verifikasi-patch memin versi detekt, bentuk perintah gradlew-nya, dan path config/detekt/** sebagai pemicu build.

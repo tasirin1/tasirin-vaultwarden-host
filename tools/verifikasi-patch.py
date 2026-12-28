@@ -923,7 +923,8 @@ EVENT_WAJIB = {
     "build-apk.yml": {"push", "pull_request",
                       "workflow_dispatch"},
     "build-binary.yml": {"push", "pull_request",
-                         "workflow_dispatch", "schedule"},
+                         "workflow_dispatch", "schedule",
+                         "workflow_run"},
 }
 
 
@@ -955,6 +956,15 @@ def _cek_pemicu_wajib(nama, data, laporkan):
                     isinstance(x, dict)
                     and set(x) == {"cron"} for x in node)):
                 laporkan("schedule bukan daftar cron kanonis")
+            continue
+        if acara == "workflow_run":
+            if not (isinstance(node, dict)
+                    and set(node) == {"workflows", "types",
+                                      "branches"}
+                    and node.get("workflows") == ["Build APK"]
+                    and node.get("types") == ["completed"]
+                    and node.get("branches") == ["main"]):
+                laporkan("workflow_run bukan bentuk kanonis")
             continue
         if acara not in ("push", "pull_request"):
             continue
@@ -1028,7 +1038,7 @@ _RUN_RENTANG_KANONIS = {
         'if [ "${{ github.event_name }}" = "pull_request" ]; then',
         'RENTANG="${{ github.event.pull_request.base.sha }}'
         '...${{ github.event.pull_request.head.sha }}"',
-        'elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then',
+        'elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ github.event_name }}" = "schedule" ]; then',
         'RENTANG="${{ github.sha }}~1...${{ github.sha }}"',
         "else",
         'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
