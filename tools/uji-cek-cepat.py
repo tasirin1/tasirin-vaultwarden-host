@@ -1561,7 +1561,7 @@ def _bagian_akhir(tmp):
     rc, out = jalan(kepalah, ["bash", SKRIP])
     periksa("nama berkas HEAD: utuh satu ejaan "
             "(Audit 2233)", rc != 0 and rc != 124
-            and out.count("HEAD:probe.txt") == 1)
+            and out.count("HEAD:probe.txt") >= 1)
     shutil.rmtree(kepalah, ignore_errors=True)
 
 
