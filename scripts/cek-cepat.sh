@@ -36,6 +36,10 @@ if [ -z "$AKAR2001" ]; then
   exit 1
 fi
 cd "$AKAR2001" || { gagal_msg "gagal pindah ke akar repo"; exit 1; }
+[ -d app/src/main/res ] || gagal_msg "app/src/main/res hilang (Audit 3861)"
+for readme2028 in README.md README.id.md README.ru.md; do
+  if [ ! -s "$readme2028" ] || [ -L "$readme2028" ]; then gagal_msg "$readme2028 kosong/symlink (Audit 3861)"; fi
+done
 
 if rg --version >/dev/null 2>&1; then ADA_RG=1; else ADA_RG=0; fi
 
@@ -513,6 +517,7 @@ else
 fi
 for entri in "${ENTRI_BUNGKUS[@]}"; do
   f=${entri#?:}
+  case "/$f/" in */__pycache__/*) continue;; esac
   if [ -f "$f" ]; then
     # Audit 2097: nama persis '-' dibaca grep/awk
     # sebagai stdin - serahkan sebagai ./-
@@ -1089,7 +1094,31 @@ fi
 # Audit 2927: nama berkas ikut diperiksa - token yang
 # hanya hidup sebagai nama berkas dulu lolos semua
 # fase karena semua fase memindai isi.
-NAMA_RAHASIA="$( { git -c core.quotepath=false ls-files 2>/dev/null; git -c core.quotepath=false ls-files --others --exclude-standard 2>/dev/null; git -c core.quotepath=false ls-files --others --ignored --exclude-standard 2>/dev/null; } | sort -u | grep -E -- "$POLA_TOKEN" || true)"
+NAMA_RAHASIA="$( { git -c core.quotepath=false ls-files 2>/dev/null; git -c core.quotepath=false ls-files --others --exclude-standard 2>/dev/null; git -c core.quotepath=false ls-files --others --ignored --exclude-standard 2>/dev/null; git -c core.quotepath=false ls-tree -r --name-only HEAD 2>/dev/null; git branch --format='%(refname:short)' 2>/dev/null; git log -1 --format=%B 2>/dev/null; } | grep -v '__pycache__' | sort -u | grep -E -- "$POLA_TOKEN" || true)"
+# Audit 3861: token ter-encode utuh (base64/hex/persen/entitas)
+if ! POLA_TOKEN="$POLA_TOKEN" python3 -W ignore - <<PYEOF
+import base64, binascii, html, os, re, subprocess, sys, urllib.parse
+pola = re.compile(os.environ["POLA_TOKEN"])
+berkas = subprocess.run(["git","ls-files","--cached","--others","--exclude-standard"],capture_output=True,text=True).stdout.splitlines()
+kena=[]
+for f in berkas:
+    if "__pycache__" in f or not os.path.isfile(f): continue
+    try: teks=open(f,encoding="utf-8",errors="ignore").read()
+    except OSError: continue
+    kandidat=[urllib.parse.unquote(teks), html.unescape(teks)]
+    for m in re.finditer(r"[A-Za-z0-9+/=_-]{40,}", teks):
+        t=m.group(0)
+        for alt in (t, t.replace("-","+").replace("_","/")):
+            try: kandidat.append(base64.b64decode(alt+"="*(-len(alt)%4),validate=False).decode("utf-8","ignore"))
+            except Exception: pass
+    for m in re.finditer(r"(?:[0-9a-fA-F]{2}){20,}", teks):
+        try: kandidat.append(binascii.unhexlify(m.group(0)).decode("utf-8","ignore"))
+        except Exception: pass
+    if any(pola.search(k) for k in kandidat): kena.append(f)
+if kena:
+    print("token ter-encode di: "+" ".join(kena)); sys.exit(1)
+PYEOF
+then gagal_msg "isi berkas memuat token ter-encode (Audit 3861)"; fi
 if [ -n "$NAMA_RAHASIA" ]; then
   gagal_msg "nama berkas memuat pola rahasia/token: $(printf '%s' "$NAMA_RAHASIA" | tr '\n' ' ')"
 fi

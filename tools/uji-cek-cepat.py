@@ -1871,6 +1871,10 @@ def _bagian_akhir(tmp):
 
 
 def lapor():
+    if uji_bersama.JUMLAH[0] == 0:
+        print('GAGAL: nol skenario berjalan')
+        return 1
+    print('Skenario berjalan: %d' % uji_bersama.JUMLAH[0])
     if GAGAL:
         print("GAGAL: %d skenario menyimpang: %s"
               % (len(GAGAL), ", ".join(GAGAL)))

@@ -69,10 +69,10 @@ public class MemoVersiCocokTest {
     public void pendNullTidakNpe() {
         // Audit 2805: pend null dinormalkan "", tak meledak.
         MemoVersiCocok m = new MemoVersiCocok();
-        m.cocokTahap1("1.32.0", null);
-        m.cocokTahap1("1.32.0", null);
-        m.cocokTahap2(null, null);
-        m.cocokTahap2(null, null);
+        assertFalse(m.cocokTahap1("1.32.0", null));
+        assertFalse(m.cocokTahap1("1.32.0", null));
+        assertFalse(m.cocokTahap2(null, null));
+        assertFalse(m.cocokTahap2(null, null));
     }
 
     @Test

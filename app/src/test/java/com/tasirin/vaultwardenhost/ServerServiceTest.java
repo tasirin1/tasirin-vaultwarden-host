@@ -1831,11 +1831,11 @@ public class ServerServiceTest {
                     java.nio.charset.StandardCharsets.UTF_8);
             assertEquals("SENTINEL-TARGET\n", isiTarget);
         } finally {
+            fLog.set(null, asliLog);
+            buf.setLength(0);
             if (!tautanDibuat) {
                 org.junit.Assume.assumeTrue("symlink tak bisa dibuat di mesin ini", false);
             }
-            fLog.set(null, asliLog);
-            buf.setLength(0);
         }
     }
 

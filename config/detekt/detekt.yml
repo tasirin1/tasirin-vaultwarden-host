@@ -9,7 +9,7 @@ build:
   excludeCorrectable: false
 config:
   validation: true
-  warningsAsErrors: false
+  warningsAsErrors: true
   checkExhaustiveness: false
   excludes: ''
 complexity:

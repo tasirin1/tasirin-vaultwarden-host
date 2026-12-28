@@ -15,6 +15,7 @@ import shutil
 import subprocess
 
 GAGAL = []
+JUMLAH = [0]
 
 
 def jalan(cwd, perintah, env=None):
@@ -104,6 +105,7 @@ def periksa(nama, ok, detail=""):
     # Audit 1628: flush per vonis — keluaran suite yang ter-buffer
     # penuh membuat lari yang mati di tengah meninggalkan log
     # KOSONG (seluruh vonis yang sudah tercetak ikut hilang).
+    JUMLAH[0] += 1
     print("%s %s %s" % ("LOLOS " if ok else "GAGAL ", nama, detail),
           flush=True)
     if not ok:

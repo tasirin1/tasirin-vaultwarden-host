@@ -22,6 +22,8 @@ def jalankan(nama_berkas, paruh):
         "suite_paruh", os.path.join(dasar, nama_berkas))
     u = importlib.util.module_from_spec(spes)
     spes.loader.exec_module(u)
+    if str(paruh) not in ("1", "2"):
+        raise ValueError("paruh wajib 1 atau 2")
     bagian = (u._bagian_awal if int(paruh) == 1
               else u._bagian_akhir)
     awalan = nama_berkas[:-3] + "-%d-" % int(paruh)

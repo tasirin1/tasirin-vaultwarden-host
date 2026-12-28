@@ -49,6 +49,9 @@ def nomor_hari_ini():
                         "tools", "daftar-audit.txt"):
                     continue
                 try:
+                    with open(path, "rb") as fb:
+                        if b"\0" in fb.read(8192):
+                            continue
                     with open(path, encoding="utf-8",
                               errors="replace") as f:
                         isi = f.read()
@@ -103,6 +106,14 @@ def main():
     if hilang:
         print("GAGAL: direktori lingkup hilang: %s"
               % ", ".join(hilang), file=sys.stderr)
+        return 1
+    dangkal = subprocess.run(
+        ["git", "-C", AKAR, "rev-parse",
+         "--is-shallow-repository"],
+        capture_output=True, text=True)
+    if dangkal.stdout.strip() == "true":
+        print("GAGAL: klon dangkal - atribusi tak lengkap, "
+              "daftar tidak ditulis", file=sys.stderr)
         return 1
     hasil_kepala = subprocess.run(
         ["git", "-C", AKAR, "rev-parse", "HEAD"],

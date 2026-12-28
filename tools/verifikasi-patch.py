@@ -64,6 +64,8 @@ def bekas_hapusan_berjenis():
             jenis["python"].add(nama)
         elif not pisah:
             jenis["metode"].add(token)
+        else:
+            jenis.setdefault("asing", set()).add(token)
     return jenis
 
 
@@ -180,6 +182,10 @@ def cek_daftar_hapusan(gagal):
                 gagal.append("Pohon masih memanggil %s() yang sudah "
                              "dihapus (di %s) — regresi hapusan di luar "
                              "rentang diff" % (nama, pertama_uji[nama]))
+        for token_asing in sorted(JENIS_HAPUSAN.get("asing", ())):
+            gagal.append("Entri bekas-hapusan %r berjenis tak dikenal - "
+                         "jenis sah field:/konstanta:/python: atau nama "
+                         "metode polos (Audit 3861)" % token_asing)
         # Audit 2915: entri berjenis field:/konstanta:/python:
         if JENIS_HAPUSAN["field"] or JENIS_HAPUSAN["python"]:
             _cek_bekas_berjenis(gagal, JENIS_HAPUSAN, isi_java)
@@ -199,6 +205,9 @@ def cek_daftar_audit_segara(gagal):
     # Audit 3321: python3 tools/daftar-audit.py lalu commit hasilnya
     # Audit 3321: di commit yang sama dengan nomor barunya.
     isi = baca("tools/daftar-audit.txt")
+    if isi.strip() and not re.search(
+            r"# Dibangkitkan tools/daftar-audit\.py pada [0-9a-f]{12}\b", isi):
+        gagal.append("tools/daftar-audit.txt header sha hilang/tak berbentuk - regenerasi daftar (Audit 3861)")
     if not isi.strip():
         gagal.append("tools/daftar-audit.txt tak terbaca atau kosong — "
                      "jalankan python3 tools/daftar-audit.py")
@@ -577,6 +586,18 @@ def _nilai_konstan_expr(nilai, pemicu):
             return True
         return False if pemicu == {nama_event} else None
     m = re.fullmatch(
+        r"(contains|startsWith|endsWith)\(\s*'([^']*)'\s*,\s*'([^']*)'\s*\)", t)
+    if m:
+        if m.group(1) == "contains":
+            return m.group(3) in m.group(2)
+        if m.group(1) == "startsWith":
+            return m.group(2).startswith(m.group(3))
+        return m.group(2).endswith(m.group(3))
+    m = re.fullmatch(r"'([^']*)'\s*(==|!=)\s*'([^']*)'", t)
+    if m:
+        sama = m.group(1) == m.group(3)
+        return sama if m.group(2) == "==" else not sama
+    m = re.fullmatch(
         r"(.+?)\s*(==|!=)\s*(true|false)", rendah)
     if m:
         kiri = _nilai_konstan_expr(m.group(1).strip(), pemicu)
@@ -626,6 +647,12 @@ KONTEKS_WAJIB = {
          "base_ref": "main", "head_ref": "fitur", "lanjut": ""},
         {"event": "push", "ref": "refs/heads/main",
          "base_ref": "", "head_ref": "", "lanjut": ""},
+        {"event": "workflow_run", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": ""},
+        {"event": "schedule", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": ""},
+        {"event": "workflow_dispatch", "ref": "refs/heads/main",
+         "base_ref": "", "head_ref": "", "lanjut": ""},
     ),
 }
 
@@ -655,6 +682,7 @@ def _operand_expr(t, konteks):
             "github.ref": konteks.get("ref", ""),
             "github.base_ref": konteks.get("base_ref", ""),
             "github.head_ref": konteks.get("head_ref", ""),
+            "github.event.workflow_run.conclusion": "success" if konteks.get("event")=="workflow_run" else "",
             "needs.saring-push.outputs.lanjut":
                 konteks.get("lanjut", "")}
     if rendah in peta:
@@ -1088,7 +1116,10 @@ def _checkout_kanonis(s):
     if not isinstance(with_, dict):
         return "checkout tanpa with kanonis"
     asing = set(with_) - {"fetch-depth",
-                          "persist-credentials"}
+                          "persist-credentials", "ref"}
+    if with_.get("ref") not in (None,
+            "${{ github.event.workflow_run.head_sha }}"):
+        return "checkout ref %r tak kanonis" % (with_.get("ref"),)
     if asing:
         return "checkout with asing %r" % sorted(asing)
     if with_.get("persist-credentials") is not False:
@@ -1438,6 +1469,45 @@ def _cek_workflow_umum(nama, data, gagal):
     jobs = data.get("jobs")
     if not isinstance(jobs, dict):
         return
+    # Audit 3861: job hilir dipin ke gerbang.
+    pin_hilir = {
+        "build-binary.yml": {
+            "build-binary": ({"resolve", "verifikasi"}, ("skip",)),
+            "publish-binary": ({"resolve", "build-binary"},
+                               ("skip", "refs/heads/main"))},
+        "build-apk.yml": {
+            "build-apk": ({"resolve", "verifikasi", "verifikasi-2",
+                           "verifikasi-cek", "verifikasi-cek-2"}, ())},
+    }.get(nama, {})
+    for nama_job, (wajib_needs, wajib_if) in pin_hilir.items():
+        job_h = jobs.get(nama_job)
+        if not isinstance(job_h, dict):
+            gagal.append("Workflow %s job hilir %s hilang (Audit 3861)" % (nama, nama_job))
+            continue
+        needs_h = job_h.get("needs")
+        needs_set = {needs_h} if isinstance(needs_h, str) else set(needs_h or [])
+        if not wajib_needs <= needs_set:
+            gagal.append("Workflow %s job %s needs %r tak memuat gerbang %r (Audit 3861)" % (nama, nama_job, sorted(needs_set), sorted(wajib_needs)))
+        if_h = str(job_h.get("if") or "")
+        if "always()" in if_h or any(w not in if_h for w in wajib_if):
+            gagal.append("Workflow %s job %s if %r melepas syarat hilir %r (Audit 3861)" % (nama, nama_job, if_h, wajib_if))
+    if nama == "build-apk.yml":
+        if data.get("name") != "Build APK":
+            gagal.append("Workflow build-apk.yml name %r != 'Build APK' - pemicu workflow_run build-binary mati diam-diam (Audit 3861)" % data.get("name"))
+        job_apk = jobs.get("build-apk") or {}
+        for s_apk in job_apk.get("steps") or []:
+            if isinstance(s_apk, dict) and isinstance(s_apk.get("run"), str) and "gh release" in s_apk["run"]:
+                if_apk = str(s_apk.get("if") or "")
+                if "pull_request" not in if_apk or "refs/heads/main" not in if_apk:
+                    gagal.append("Workflow build-apk.yml langkah rilis %r if %r tanpa syarat PR/main (Audit 3861)" % (s_apk.get("name"), if_apk))
+            if isinstance(s_apk, dict) and isinstance(s_apk.get("run"), str) and re.search(r"python3\s+-c\b", s_apk["run"]):
+                gagal.append("Workflow build-apk.yml langkah %r python3 -c bisa memutasi berkas sesudah gerbang (Audit 3861)" % s_apk.get("name"))
+    if nama == "build-binary.yml":
+        teks_bin = baca(".github/workflows/build-binary.yml")
+        if "vendored_openssl" in teks_bin:
+            gagal.append("Workflow build-binary.yml meminta vendored_openssl yang dihapus upstream 1.38 (Audit 3861)")
+        if (data.get("env") or {}).get("NDK_VERSION") != "25.2.9519653":
+            gagal.append("Workflow build-binary.yml NDK_VERSION %r != pin 25.2.9519653 (Audit 3861)" % (data.get("env") or {}).get("NDK_VERSION"))
     for nama_job, job in jobs.items():
         if not isinstance(job, dict):
             continue
@@ -32365,6 +32435,25 @@ def cek_yaml_github_lain(gagal, peringatan):
                     if isinstance(langkah, dict) and langkah.get("id"):
                         id_internal.add(str(langkah["id"]))
             mentah_action = baca(rel_action)
+            for langkah_act in (runs.get("steps") or []) if isinstance(runs, dict) else []:
+                if isinstance(langkah_act, dict) and _kondisi_selalu_salah(langkah_act.get("if")):
+                    gagal.append("%s: langkah action if konstan-salah - output tak pernah ditulis (Audit 3861)" % rel_action)
+            _dalam_heredoc = False
+            _sudah_exit = False
+            for _baris_act in mentah_action.splitlines():
+                _b = _baris_act.strip()
+                if "<<" in _b and "EOF" in _b:
+                    _dalam_heredoc = True
+                elif _dalam_heredoc and _b == "EOF":
+                    _dalam_heredoc = False
+                if re.match(r"(false|exit\s+0)\s*&&", _b) and "GITHUB_OUTPUT" in _b:
+                    gagal.append("%s: echo output di belakang false/exit && tak pernah jalan (Audit 3861)" % rel_action)
+                if _sudah_exit and "GITHUB_OUTPUT" in _b and "echo" in _b:
+                    gagal.append("%s: echo output sesudah exit 0 tak pernah jalan (Audit 3861)" % rel_action)
+                if _dalam_heredoc and "GITHUB_OUTPUT" in _b and "echo" in _b:
+                    gagal.append("%s: echo output di badan heredoc bukan penulisan output (Audit 3861)" % rel_action)
+                if re.fullmatch(r"exit\s+0;?", _b):
+                    _sudah_exit = True
             # Hanya echo yang benar-benar mengarah ke $GITHUB_OUTPUT
             # yang dihitung (Audit 867): echo log polos bernama sama tak
             # boleh memenuhi kontrak. Redirect wajib menunjuk PERSIS
@@ -33594,6 +33683,7 @@ def cek_anotasi_tes(gagal):
     # @Override untuk kelas palsu di berkas yang sama.
     akar_tes = os.path.join(AKAR, "app", "src", "test", "java")
     if not os.path.isdir(akar_tes):
+        gagal.append("Pohon uji app/src/test/java hilang (Audit 3861)")
         return
     pola = re.compile(r"^\s*public void (\w+)\(\)")
     diterima = ("@Test", "@org.junit.Test", "@Before",
@@ -34210,6 +34300,13 @@ def cek_aturan_repo(gagal, berubah):
                 "wajib hanya di app/build.gradle.kts agar "
                 "terbaca gerbang (Audit 3560/3636)"
                 % berkas_lain)
+    for path_java in jalan_repo("app/src/main/java"):
+        kode_java = kupas_java(baca(path_java))
+        if re.search(r"\.to(?:Lower|Upper)Case\s*\(\s*\)", kode_java):
+            gagal.append("%s: toLower/UpperCase tanpa Locale di pohon (Audit 3861)" % path_java)
+    if re.search(r"\b(?:val|var)\s+(?:targetSdk|minSdk|abiFilters)\b",
+                 kupas_java(tetap)):
+        gagal.append("Deklarasi val/var targetSdk/minSdk/abiFilters membayangi nilai SDK/ABI gerbang (Audit 3861)")
     abi = himpun_abi(tetap)
     if "abiFilters" not in kupas_komentar_saja(tetap) or not abi:
         gagal.append("abiFilters tak ditemukan/tak terbaca di app/build.gradle.kts "
@@ -34219,7 +34316,7 @@ def cek_aturan_repo(gagal, berubah):
         gagal.append("ABI tambahan %s membengkakkan APK (aturan: armeabi-v7a saja)" % asing)
     for path in berubah:
 
-        if not os.path.exists(os.path.join(AKAR, path)):
+        if not os.path.lexists(os.path.join(AKAR, path)):
             continue
         rendah = path.lower()
         if rendah.endswith((".apk", ".aab", ".dex", ".jks", ".keystore",
@@ -34966,6 +35063,35 @@ def cek_gradle_akar(gagal):
             gagal.append("gradle.properties: nilai efektif "
                          "android.useAndroidX bukan false (terbaca %r) — "
                          "app ini Java murni tanpa AndroidX" % nilai_ax)
+    for berkas_repo in ("settings.gradle.kts", "build.gradle.kts",
+                        "app/build.gradle.kts"):
+        isi_repo = kupas_komentar_kotlin(baca(berkas_repo))
+        if re.search(r"\.repositories\b|\bdependencyResolutionManagement\s*\.\s*repositories\b", isi_repo):
+            gagal.append("%s: akses .repositories di luar blok repositories terpaku (Audit 3861)" % berkas_repo)
+        if re.search(r"\b(?:maven|ivy|flatDir|jcenter)\s*\{", isi_repo):
+            gagal.append("%s: repositori maven/ivy/flatDir di luar allowlist (Audit 3861)" % berkas_repo)
+        if re.search(r"\burl\s*=\s*uri\s*\(", isi_repo):
+            gagal.append("%s: url repositori eksplisit di luar allowlist (Audit 3861)" % berkas_repo)
+    isi_root = kupas_komentar_kotlin(baca("build.gradle.kts"))
+    for pola_detekt, sebab_detekt in (
+            (r"buildUponDefaultConfig\s*=\s*true", "buildUponDefaultConfig=true"),
+            (r"allRules\s*=\s*false", "allRules=false"),
+            (r"config\.setFrom\(files\(\"config/detekt/detekt\.yml\"\)\)", "config detekt.yml"),
+            (r"baseline\s*=\s*file\(\"config/detekt/baseline\.xml\"\)", "baseline detekt"),
+            (r"\"app/src/main/java\"", "source app/src/main/java"),
+            (r"\"app/src/test/java\"", "source app/src/test/java")):
+        if not re.search(pola_detekt, isi_root):
+            gagal.append("build.gradle.kts: pin detekt %s hilang/berubah (Audit 3861)" % sebab_detekt)
+    isi_detekt = baca("config/detekt/detekt.yml")
+    for pola_detekt, sebab_detekt in (
+            (r"maxIssues:\s*0\b", "maxIssues 0"),
+            (r"warningsAsErrors:\s*true\b", "warningsAsErrors true"),
+            (r"validation:\s*true\b", "validation true")):
+        if not re.search(pola_detekt, isi_detekt):
+            gagal.append("config/detekt/detekt.yml: pin %s hilang/berubah (Audit 3861)" % sebab_detekt)
+    isi_baseline = baca("config/detekt/baseline.xml")
+    if "<ID>" in isi_baseline or re.search(r"<CurrentIssues>\s*<", isi_baseline):
+        gagal.append("config/detekt/baseline.xml memuat penekanan temuan - baseline wajib kosong (Audit 3861)")
     _cek_struktur_gradle(gagal)
 
 
@@ -35200,6 +35326,7 @@ def cek_format_commit(gagal, rentang):
     out = jalan("git", "log", "--no-merges",
                 "--format=%s", rentang)
     if out is None:
+        gagal.append("git log format commit gagal - cek tak bisa dipercaya (Audit 3861)")
         return
     pola = re.compile(
         r"^(feat|fix|docs|chore|perf|test|build|ci|"
@@ -35931,16 +36058,25 @@ def cek_secret_perantara(gagal, rentang):
         blob_commit = []
         induk = jalan("git", "rev-list", "--parents", "-n", "1",
                       commit)
+        if induk is None:
+            gagal.append("Pindai secret perantara gagal: rev-list --parents %s gagal (Audit 3861)" % commit[:8])
+            return
         orang_tua = induk.split()[1:] if induk else []
         mentah = []
         if not orang_tua:
             keluar = jalan("git", "diff-tree", "--root", "-r",
                            "--raw", "-z", "--no-commit-id", commit)
+            if keluar is None:
+                gagal.append("Pindai secret perantara gagal: diff-tree %s gagal (Audit 3861)" % commit[:8])
+                return
             if keluar:
                 mentah.append(keluar)
         for tua in orang_tua:
             keluar = jalan("git", "diff", "--raw", "-z",
                            tua, commit)
+            if keluar is None:
+                gagal.append("Pindai secret perantara gagal: diff --raw %s gagal (Audit 3861)" % commit[:8])
+                return
             if keluar:
                 mentah.append(keluar)
         for keluar in mentah:
@@ -36028,7 +36164,7 @@ def utama():
     parser = argparse.ArgumentParser(description="Verifikasi patch yang baru dikerjakan.")
     parser.add_argument("jalur", nargs="*", help="berkas spesifik (opsional)")
     parser.add_argument("--semua", action="store_true", help="cek seluruh repo")
-    parser.add_argument("--rentang", default="", help="rentang diff A...B (dipakai CI)")
+    parser.add_argument("--rentang", default=None, help="rentang diff A...B (dipakai CI)")
     parser.add_argument("--hanya-workflow", action="store_true",
                         help="hanya cek YAML .github (skenario generate suite)")
     args = parser.parse_args()
@@ -36057,6 +36193,8 @@ def utama():
 
     diff_gagal = False
     rentang_cek = ""
+    if args.jalur and args.rentang is not None:
+        gagal.append("Jalur eksplisit + --rentang bersamaan - rentang tak boleh dibuang diam-diam (Audit 3861)")
     if args.jalur:
         for j in args.jalur:
             if not os.path.exists(os.path.join(AKAR, j)):
@@ -36067,7 +36205,10 @@ def utama():
         berubah = [j for j in args.jalur if os.path.exists(os.path.join(AKAR, j))]
         diff, ok = jalan_diff("git", "diff", "HEAD", "--", *berubah)
         diff_gagal = diff_gagal or not ok
-    elif args.rentang:
+    elif args.rentang is not None:
+        if not args.rentang.strip():
+            gagal.append("Rentang eksplisit kosong - cek diff tak boleh menyempit ke mode lokal (Audit 3861)")
+            args.rentang = "HEAD~1...HEAD"
         r = rentang_normal(args.rentang)
         if r is None:
             # Audit 3581: rentang yang diminta eksplisit tapi
@@ -36239,6 +36380,13 @@ def utama():
     # di tempat yang paling penting). Pindai pohon
     # tesnya murah (25 berkas).
     cek_anotasi_tes(gagal)
+    for berkas_kabel, pola_kabel in (
+            ("app/src/main/java/com/tasirin/vaultwardenhost/DialogAman.java", r"addFlags\(flagDialogAman\(\)\)"),
+            ("app/src/main/java/com/tasirin/vaultwardenhost/PinGate.java", r"perlu = perluLayarPinSaatGalat\(\);"),
+            ("app/src/main/java/com/tasirin/vaultwardenhost/PinGate.java", r"if \(commitGagalPerluCatatan\(berhasil\)\)"),
+            ("app/src/main/java/com/tasirin/vaultwardenhost/FileShareProvider.java", r"if \(!identitasJalurTerbukti\(statJalur != null\)\)")):
+        if not re.search(pola_kabel, baca(berkas_kabel)):
+            gagal.append("%s: kabel pemanggil helper %s hilang (Audit 3861)" % (berkas_kabel, pola_kabel))
     if diff_gagal:
 
         gagal.append(

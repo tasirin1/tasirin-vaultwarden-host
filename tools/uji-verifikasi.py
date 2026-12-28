@@ -6791,7 +6791,7 @@ def _bagian_awal(tmp):
         "tambahan aksi706 tidak menembak"
     with open(berkas_aksi706, "w", encoding="utf-8") as f:
         f.write(isi_baru706)
-    rc, out = jalan(sub706, [sys.executable, GERBANG, "--hanya-workflow"])
+    rc, out = jalan(sub706, [sys.executable, GERBANG, "--semua"])
     periksa("header terbelah dua literal di baris baru: gerbang tetap lolos (Audit 1571)",
             rc == 0)
     shutil.rmtree(sub706, ignore_errors=True)
@@ -7165,6 +7165,7 @@ def _bagian_awal(tmp):
     def racun_workflow(nama, ubah, label, frag):
         klon_w = klon(tmp, nama)
         ubah(klon_w)
+        assert git(klon_w, "status", "--porcelain").strip(), label + ": mutasi tak menembak"
         git(klon_w, "add", "-A")
         git(klon_w, "commit", "-qm", "racun workflow uji")
         rc, out = jalan(klon_w,
@@ -8317,6 +8318,7 @@ def _bagian_awal(tmp):
     def racun_pohon(nama, ubah, label, frag):
         klon_p = klon(tmp, nama)
         ubah(klon_p)
+        assert git(klon_p, "status", "--porcelain").strip(), label + ": mutasi tak menembak"
         git(klon_p, "add", "-A")
         git(klon_p, "commit", "-qm", "racun pohon uji")
         rc, out = jalan(klon_p,
@@ -19057,6 +19059,10 @@ def _bagian_akhir(tmp):
 
 
 def lapor():
+    if uji_bersama.JUMLAH[0] == 0:
+        print('GAGAL: nol skenario berjalan')
+        return 1
+    print('Skenario berjalan: %d' % uji_bersama.JUMLAH[0])
     if GAGAL:
         print("GAGAL: %d skenario menyimpang: %s"
               % (len(GAGAL), ", ".join(GAGAL)))

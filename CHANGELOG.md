@@ -6,6 +6,9 @@
 ## [Belum rilis] — maraton perbaikan inti Java audit 2026-12-28
 
 - Perbaikan: 31 dari 33 temuan inti Java (#3796–#3828) diperbaiki — stop/backup tak lagi mengalahkan cek update atau Stop pengguna, reader proses lahir lebih awal, klasifikasi crash berkonteks, env warisan dibuang, TOCTOU symlink web-vault diperketat, auto-update menyembuhkan payload rusak dengan jeda sidik gagal, stempel masa depan/206 tanpa Range/checksum captive portal/cache basi ditangani, fsync sebelum rename, throttle alarm tunda-boot, PendingResult tak ditahan bermenit-menit, stempel throttle boot benar pada MY_PACKAGE_REPLACED/Error, kerja boot thread khusus, watchdog null tetap eskalasi, dan postTunda melaporkan hasil handler. Dua digugurkan sebagai tradeoff: pin sementara TOFU offline (#3801) dan kernel tak ter-parse fail-open (#3826, jalur pemulihan panic getrandom sudah ada).
+## [Belum rilis] — gerbang/tools audit 2026-12-28 (#3830-#3854)
+
+- Perbaikan: pin needs/if job hilir, repo Gradle di luar blok, workflow_run/nama Build APK/vendored_openssl/NDK, SDK val bayangan, penilai konstan contains/literal, kontrak resolve-vw alur kontrol, secret perantara dan rentang kosong fail-closed, sub706 mode --semua, mutasi racun wajib menembak, nama token HEAD/metadata dan token ter-encode di cek-cepat, pin isi detekt + warningsAsErrors, daftar-audit klon dangkal/biner, jenis bekas-hapusan, kabel helper test, symlink/locale/git-log/pohon uji, hitungan skenario suite.
 
 ## [Belum rilis] — build binary otomatis sesudah rilis APK + fitur vendored_openssl dihapus upstream
 

@@ -62,7 +62,7 @@ muatKataRentangSetaraWrapper
 # State diagnostik mati: `pauseStamp` (ditulis, tak pernah dibaca),
 # `kapanDibuka()` (tak dipanggil) dan `kapanBukaBersama()` (hanya dipakai
 # `kapanDibuka`): jangkar grace sebenarnya cukup lewat dalamGraceBersama().
-pauseStamp
+field:pauseStamp
 kapanDibuka
 kapanBukaBersama
 # Audit 236: sapuDecTmpBasi diganti sapuTmpPlainBasi (kini juga menyapu file
@@ -117,7 +117,7 @@ ensure_leafMemuatSanDnsDanIp
 # Duplikat fsyncDirektori (TlsCert) yang disatukan (Audit 827).
 syncDirAman
 # Fungsi gerbang yatim tanpa pemanggil sejak Audit 929 (Audit 955).
-_pola_kurung_redirect
+python:_pola_kurung_redirect
 # Mesin pencatat async PinGate; pencatatan hasil PIN kini selalu sinkron (Audit 1362).
 catatHasilAsync
 diMainThread
@@ -126,11 +126,11 @@ gagalTrustTerakhir
 # Penghash awalan unduhan lanjutan di Updater; resume kini mengembalikan hex null (Audit 1471).
 digestPrefix
 # Konstanta folder data bawaan yang di-cache saat class-load; produksi memakai dataDirBawaanSegar() (Audit 1518).
-DEFAULT_DATA_DIR
+konstanta:DEFAULT_DATA_DIR
 folderCekRuangBackupIkutCacheSaatTerenkripsi
 ruangBackupDibutuhkanIkutUkuranDb
 databaseUrlIkutEksporTapiTakBolehImpor
-_numerik_penuh
+python:_numerik_penuh
 sidikUjung
 sidikUjung_bedaIsiBedaSidik
 simpanThrottleBoot
