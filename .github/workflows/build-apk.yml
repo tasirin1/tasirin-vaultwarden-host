@@ -395,6 +395,12 @@ jobs:
 
           unggah_asset() {
             berkas="$1"
+            DIGEST_LOKAL="sha256:$(sha256sum "$berkas" | cut -d' ' -f1)"
+            DIGEST_RILIS=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$berkas\") | .digest // \"\"" 2>/dev/null || true)
+            if [ "$DIGEST_RILIS" = "$DIGEST_LOKAL" ]; then
+              echo "$berkas sudah identik di rilis - unggah ulang dilewati (jendela clobber dihindari)."
+              return 0
+            fi
             percobaan=1
             while [ "$percobaan" -le 6 ]; do
               if gh release upload "$TAG" "$berkas" --clobber 2>"$berkas.gagal.log"; then
@@ -490,9 +496,17 @@ jobs:
               break
             fi
           done
-          if [ "$LENGKAP" = true ]; then
+          TERBARU=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' 2>/dev/null || true)
+          LEBIH_TUA=false
+          if [ -n "$TERBARU" ] && [ "$TERBARU" != "$TAG" ]; then
+            URUT=$(printf '%s\n%s\n' "${TERBARU#v}" "${TAG#v}" | sort -V | tail -1)
+            [ "$URUT" = "${TERBARU#v}" ] && LEBIH_TUA=true
+          fi
+          if [ "$LENGKAP" = true ] && [ "$LEBIH_TUA" != true ]; then
             gh release edit "$TAG" --latest \
               || echo "::warning::Gagal menandai $TAG sebagai latest dari langkah APK."
+          elif [ "$LEBIH_TUA" = true ]; then
+            echo "$TAG lebih tua dari latest $TERBARU - latest tidak diturunkan."
           fi
 
       - name: Upload APK artifact
