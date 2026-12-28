@@ -49,7 +49,7 @@ jobs:
           if echo "$FILES" | grep -qE '^(\.github/workflows/build-binary\.yml|shim/)'; then
             echo "BINARY_PR=true" >> "$GITHUB_ENV"
           fi
-          if echo "$FILES" | grep -qE '^\.github/workflows/cek-wajib\.yml$'; then
+          if echo "$FILES" | grep -qE '^\.github/(workflows|actions)/'; then
             echo "GERBANG_PR=true" >> "$GITHUB_ENV"
           fi
           # Audit 1117: HARUS_BUILD wajib selaras dengan saringan
@@ -111,7 +111,7 @@ jobs:
         run: |
           gh pr comment ${{ github.event.pull_request.number }} -R ${{ github.repository }} --body "PR ini menyentuh workflow Build Binary atau shim. Perubahan itu hanya teruji oleh workflow Build Binary (15-120 menit) yang tidak bisa ditunggu auto-merge, jadi PR ditangani manual: pastikan run Build Binary untuk head PR ini hijau dulu, lalu merge manual."
 
-      - name: Matikan auto-merge bila menyentuh workflow gerbang cek
+      - name: Matikan auto-merge bila menyentuh workflow/action
         if: env.GERBANG_PR == 'true' && env.GRADLE_DEPS != 'true' && env.BINARY_PR != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -125,12 +125,12 @@ jobs:
             echo "Auto-merge memang belum aktif di PR ini."
           fi
 
-      - name: Komentar panduan (PR workflow gerbang cek)
+      - name: Komentar panduan (PR workflow/action)
         if: env.GERBANG_PR == 'true' && env.GRADLE_DEPS != 'true' && env.BINARY_PR != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh pr comment ${{ github.event.pull_request.number }} -R ${{ github.repository }} --body "PR ini menyentuh workflow Cek Wajib (cek-wajib.yml) - workflow yang menghasilkan check wajib itu sendiri. Supaya perubahan gerbang tidak menggerbang dirinya sendiri, PR ditangani manual: pastikan check untuk head PR ini hijau dan isinya sudah ditinjau, lalu merge manual."
+          gh pr comment ${{ github.event.pull_request.number }} -R ${{ github.repository }} --body "PR ini menyentuh workflow/action GitHub. Bump action di workflow yang tersaring path (codeql/gitleaks/labeler/stale/auto-merge) tidak pernah dijalankan di PR ini, jadi PR ditangani manual: pastikan workflow yang disentuh hijau untuk head PR ini dan isinya sudah ditinjau, lalu merge manual."
 
       - name: Pastikan cek wajib muncul di PR ini
         if: env.GRADLE_DEPS != 'true' && env.BINARY_PR != 'true' && env.GERBANG_PR != 'true'
