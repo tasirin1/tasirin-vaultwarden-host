@@ -2,7 +2,7 @@
 
 ## [Belum rilis] — sisa maraton audit #3829/#3854
 
-- Perbaikan: username Telegram maks 32 aksara; deteksi unit test FileShareProvider hanya dari properti eksplisit, bukan nama VM.
+- Perbaikan: id ScrollView dialog About tak terpakai dibuang (lint UnusedIds). Username Telegram maks 32 aksara; deteksi unit test FileShareProvider hanya dari properti eksplisit, bukan nama VM.
 
 ## [Belum rilis] — perbaikan audit workflow #3789–#3795
 
