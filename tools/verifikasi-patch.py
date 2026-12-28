@@ -1066,7 +1066,9 @@ _RUN_RENTANG_KANONIS = {
         'if [ "${{ github.event_name }}" = "pull_request" ]; then',
         'RENTANG="${{ github.event.pull_request.base.sha }}'
         '...${{ github.event.pull_request.head.sha }}"',
-        'elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ github.event_name }}" = "schedule" ]; then',
+        'elif [ "${{ github.event_name }}" = "workflow_run" ]; then',
+        'RENTANG="${{ github.event.workflow_run.head_sha }}~1...${{ github.event.workflow_run.head_sha }}"',
+        'elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "schedule" ]; then',
         'RENTANG="${{ github.sha }}~1...${{ github.sha }}"',
         "else",
         'RENTANG="${{ github.event.before }}...${{ github.sha }}"',
@@ -1118,7 +1120,9 @@ def _checkout_kanonis(s):
     asing = set(with_) - {"fetch-depth",
                           "persist-credentials", "ref"}
     if with_.get("ref") not in (None,
-            "${{ github.event.workflow_run.head_sha }}"):
+            "${{ github.event.workflow_run.head_sha }}",
+            "${{ github.event_name == 'workflow_run' && "
+            "github.event.workflow_run.head_sha || github.sha }}"):
         return "checkout ref %r tak kanonis" % (with_.get("ref"),)
     if asing:
         return "checkout with asing %r" % sorted(asing)
@@ -1415,7 +1419,8 @@ PERMISSIONS_WAJIB = {
         {"build-apk": {"contents": "write"}}),
     "build-binary.yml": (
         {"contents": "read"},
-        {"publish-binary": {"contents": "write"}}),
+        {"publish-binary": {"contents": "write",
+                            "actions": "write"}}),
     "cek-wajib.yml": ({"contents": "read"}, {}),
     "codeql.yml": (
         {"contents": "read"},

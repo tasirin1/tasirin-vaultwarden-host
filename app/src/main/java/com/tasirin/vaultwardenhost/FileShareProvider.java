@@ -229,15 +229,8 @@ public class FileShareProvider extends ContentProvider {
 
     static boolean diJvmUnitTest() {
         try {
-            if ("true".equalsIgnoreCase(System.getProperty("vaultwardenhost.unittest"))) {
-                return true;
-            }
-            String vm = System.getProperty("java.vm.name");
-            if (vm == null) {
-                return false;
-            }
-            String v = vm.toLowerCase(java.util.Locale.US);
-            return !v.contains("dalvik") && !v.contains("art");
+            return "true".equalsIgnoreCase(
+                    System.getProperty("vaultwardenhost.unittest"));
         } catch (Exception e) {
             return false;
         }

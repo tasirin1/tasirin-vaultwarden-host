@@ -806,6 +806,13 @@ public final class Util {
         // membangun ulang dari pecahDaftarChat membuang entri
         // ke-33+ (batas 32) dan duplikat diam-diam pada konfig
         // impor/rusak. Pemisah dan entri lain utuh persis.
+        boolean baruSudahAda = false;
+        for (String entri : pecahDaftarChat(config)) {
+            if (cocokChat(entri, baru, "")) {
+                baruSudahAda = true;
+                break;
+            }
+        }
         StringBuilder sb = new StringBuilder();
         boolean ganti = false;
         int n = config.length();
@@ -818,7 +825,10 @@ public final class Util {
                 if (awal >= 0) {
                     String potong = config.substring(awal, i);
                     if (cocokChat(potong, lama, "")) {
-                        sb.append(baru);
+                        if (!baruSudahAda) {
+                            sb.append(baru);
+                            baruSudahAda = true;
+                        }
                         ganti = true;
                     } else {
                         sb.append(potong);
@@ -922,7 +932,8 @@ public final class Util {
             return true;
         }
         String nama = isi.startsWith("@") ? isi.substring(1) : isi;
-        if (nama.isEmpty() || semuaDigit(nama) || nama.length() < 5) {
+        if (nama.isEmpty() || semuaDigit(nama) || nama.length() < 5
+                || nama.length() > 32) {
             return false;
         }
         // Audit 3545: username Telegram wajib diawali huruf.
