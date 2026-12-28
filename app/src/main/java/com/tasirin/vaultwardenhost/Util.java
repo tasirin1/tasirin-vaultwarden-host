@@ -806,13 +806,6 @@ public final class Util {
         // membangun ulang dari pecahDaftarChat membuang entri
         // ke-33+ (batas 32) dan duplikat diam-diam pada konfig
         // impor/rusak. Pemisah dan entri lain utuh persis.
-        boolean baruSudahAda = false;
-        for (String entri : pecahDaftarChat(config)) {
-            if (cocokChat(entri, baru, "")) {
-                baruSudahAda = true;
-                break;
-            }
-        }
         StringBuilder sb = new StringBuilder();
         boolean ganti = false;
         int n = config.length();
@@ -825,10 +818,7 @@ public final class Util {
                 if (awal >= 0) {
                     String potong = config.substring(awal, i);
                     if (cocokChat(potong, lama, "")) {
-                        if (!baruSudahAda) {
-                            sb.append(baru);
-                            baruSudahAda = true;
-                        }
+                        sb.append(baru);
                         ganti = true;
                     } else {
                         sb.append(potong);
